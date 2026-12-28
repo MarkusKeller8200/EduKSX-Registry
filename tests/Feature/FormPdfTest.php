@@ -7,6 +7,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\OverlayPdf;
 use EduKSX\Core\Settings\Settings;
@@ -98,6 +99,20 @@ final class FormPdfTest extends TestCase
         // kurze Einträge bleiben unverändert
         $fit = $overlay->fitLine(OverlayPdf::layout('sek-formular')['fields']['family_name'], 'Bärtschi');
         $this->assertSame(['size' => OverlayPdf::SIZE, 'stretch' => 100, 'text' => 'Bärtschi'], array_intersect_key($fit, ['size' => 0, 'stretch' => 0, 'text' => 0]));
+    }
+
+    public function test_person_ohne_rolle_steht_nicht_unter_vater(): void
+    {
+        $student = $this->studentWithDecisions();
+        $printed = FormPdf::labelled(app(FormPdf::class)->formValues($student));
+        $this->assertSame(['Gerda Vormund', 'Erz.-ber. Person:', 'Email:', 'Mobile:'],
+            [$printed['father'], $printed['father_label'], $printed['father_email_label'], $printed['father_mobile_label']]);
+        // jede Beschriftung hat ihren Platz in der Vorlage
+        $this->assertSame([], array_diff(preg_grep('/_label$/', array_keys($printed)), array_keys(OverlayPdf::layout('sek-formular')['fields'])));
+        $this->assertSame('Erika Erfunden', $printed['mother']);
+        $this->assertArrayNotHasKey('mother_label', $printed);
+        // der Dokumentcode verteilter Blätter hängt an den bisherigen Einträgen und bleibt gleich
+        $this->assertArrayNotHasKey('father_label', app(FormPdf::class)->documentValues($student, DocumentCodes::FORM));
     }
 
     public function test_formular_werte_und_pdf_ohne_kindernamen_in_metadaten(): void

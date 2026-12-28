@@ -99,7 +99,7 @@ final class AppointmentConfirmations
                     if ($fresh === null || $fresh->appointment_mail_key === $key) {
                         return false;
                     }
-                    $fresh->forceFill(['appointment_mail_at' => now(), 'appointment_mail_for' => $appointment->scheduled_at, 'appointment_mail_key' => $key])->save();
+                    self::mark($fresh, $appointment);
                     $dispatch = ParentAccessService::dispatchRecord($student, (string) $guardian->email, SendParentMail::APPOINTMENT);
                     SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $fresh->id, SendParentMail::APPOINTMENT, '')->afterCommit();
 
@@ -111,6 +111,25 @@ final class AppointmentConfirmations
         SecurityLog::record('parent_access.appointments_confirmed', Organization::id(), ['transition_class_id' => $class->id, 'mails' => $mails]);
 
         return ['mails' => $mails, 'skipped' => $skipped];
+    }
+
+    /** Hält fest, welcher Termin dieser Person bestätigt wurde; null = keiner mehr (Absage). */
+    public static function mark(ParentAccess $access, ?ConversationAppointment $appointment): void
+    {
+        $access->forceFill([
+            'appointment_mail_at' => $appointment !== null ? now() : null,
+            'appointment_mail_for' => $appointment?->scheduled_at,
+            'appointment_mail_key' => $appointment !== null ? self::key($appointment) : null,
+        ])->save();
+    }
+
+    /** Kalenderdatei zum Termin des Kindes; $withPlace false, wo auch die Mail den Ort nicht nennt (#723). */
+    public static function ics(ParentAccess $access, bool $withPlace = true): ?string
+    {
+        $appointment = $access->student->conversationAppointment;
+
+        return $appointment === null ? null : AppointmentIcs::build($appointment->scheduled_at, self::minutes($access->student),
+            $withPlace ? $appointment->place : null, self::uid($access), self::sequence($access));
     }
 
     /** Dauer des Termins: aus dem gebuchten Fenster, sonst die Vorgabe. */

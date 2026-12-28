@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Collection;
  * nicht, Auflage 1102), mit erledigtem Zuteilungsentscheid 1, mit Uneinigkeit und davon mit erledigtem Zuteilungsentscheid 2.
  * Bei Uneinigkeit ist der Entscheid 1 mit Abteilung und Erklärung der Eltern erledigt, sonst mit dem Abschluss des Formulars.
  *
- * @phpstan-type TeacherNumbers array{students: int, not_entering: int, to_sign: int, queries: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
+ * @phpstan-type TeacherNumbers array{students: int, not_entering: int, to_sign: int, queries: int, data_done: int, checklist: array<string, int>, steps: array<string, int>, decisions: array{recommended: int, first: int, disagreed: int, second: int}}
  */
 final class TeacherStatistics
 {
@@ -67,7 +67,8 @@ final class TeacherStatistics
         $steps = array_fill_keys(array_keys(FormSteps::ITEMS), 0);
         $decisions = ['recommended' => 0, 'first' => 0, 'disagreed' => 0, 'second' => 0];
         $queries = 0;
-        $entering->each(function (TransitionStudent $student) use ($forms, $protected, &$checklist, &$steps, &$decisions, &$queries): void {
+        $dataDone = 0;
+        $entering->each(function (TransitionStudent $student) use ($forms, $protected, &$checklist, &$steps, &$decisions, &$queries, &$dataDone): void {
             $done = TeacherChecklist::of($student, $forms, $protected);
             $queries += (int) $done['query'];
             // «nicht einzuteilen» braucht keine Unterschrift, wie in der Erinnerung (Auflage 1240)
@@ -78,6 +79,8 @@ final class TeacherStatistics
             foreach (FormSteps::of($student) as $key => $value) {
                 $steps[$key] += (int) $value;
             }
+            // «Mit den Eltern geprüft» ist freiwillig: Mit dem erledigten Formular ist auch die Prüfung der Daten erledigt (#723)
+            $dataDone += (int) ($done['form'] || $student->form?->data_checked_at !== null);
             $first = $student->placementDecisions->firstWhere('stage', 1);
             $disagreed = $first?->parent_consent === ParentConsent::Disagreed->value;
             $decisions['recommended'] += (int) ($first?->division !== null);
@@ -91,6 +94,7 @@ final class TeacherStatistics
             'not_entering' => $all->count() - $entering->count(),
             'to_sign' => $entering->reject(fn (TransitionStudent $s): bool => $s->isNotPlaced())->count(),
             'queries' => $queries,
+            'data_done' => $dataDone,
             'checklist' => $checklist,
             'steps' => $steps,
             'decisions' => $decisions,

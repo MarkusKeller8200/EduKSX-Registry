@@ -29,6 +29,8 @@
 >
 > 2026-12-28: Kleine Verbesserungen für 0.7.0: Rückfrage in «Zugang verwalten», Hinweis im Ablauf nach der Löschung, neutrale Adressen je Kind, wöchentliche Prüfung der Barrierefreiheit in «Campus» und «Bühne» (#651, #669, #716, #557, Auflage 2151). Keine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Klassenlehrperson mit weniger Einzelschritten: Blätter der Klasse in einem PDF, gebuchte Termine gelten als bestätigt, Hinweis auf neue Elternadressen (#723, Auflagen 2152–2154). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Fehler für 0.7.0: Konflikt beim zweiten Speichern, Eingaben während des Speicherns, verschobene Terminfenster, Leisten über der Fusszeile, Tests im Browser-Code (#604, #605, #688, #689, #717, #725, Auflage 2150). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.

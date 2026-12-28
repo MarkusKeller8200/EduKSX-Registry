@@ -3,13 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\ConversationAppointment;
+use App\Models\DocumentCode;
 use App\Models\OnsiteSignature;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormPdf;
+use App\Transition\ParentConsent;
 use App\Transition\ReadLog;
 use App\Transition\Reminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,7 +68,7 @@ final class TeacherCockpitTest extends TestCase
             ->where('figures', ['students' => 2, 'planned_talks' => 1, 'to_sign' => 2,
                 'checklist' => ['conversation' => 1, 'form' => 1, 'signature' => 1, 'submitted' => 1]])
             ->has('students', 2)
-            ->where('tasks', fn ($tasks): bool => collect($tasks)->pluck('done', 'key')->all() === ['list' => 0, 'talks' => 1, 'decision' => 1, 'signatures' => 1]
+            ->where('tasks', fn ($tasks): bool => collect($tasks)->pluck('done', 'key')->all() === ['list' => 1, 'talks' => 1, 'decision' => 1, 'signatures' => 1]
                 && collect($tasks)->pluck('total')->unique()->values()->all() === [2]));
         $props = $response->viewData('page')['props'];
         // Namen stehen nur in der Checkliste, die fremde Klasse nirgends
@@ -250,6 +254,73 @@ final class TeacherCockpitTest extends TestCase
         // dieselbe Zahl wie in der Erinnerung und in der Übersicht der Verwaltung
         $this->assertSame(['missing' => 1, 'total' => 4], app(Reminders::class)->missingSignatures($this->round)[$this->class->id]);
         $this->assertSame('paper', TeacherChecklist::channel($paper->fresh()));
+    }
+
+    public function test_blaetter_der_klasse_in_einem_pdf_mit_denselben_codes(): void
+    {
+        $this->createClassWithStudents();
+        [$first, $second] = $this->class->students()->orderBy('family_name')->get()->all();
+        TransitionGuardian::factory()->create(['transition_student_id' => $first->id, 'position' => 1]);
+        // Formular noch offen: kein Blatt
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id]);
+        $signed = TransitionStudent::factory()->create(['transition_class_id' => $this->class->id]);
+        $this->submit($first);
+        $this->submit($second);
+        $this->submit($signed, paper: true);
+        $this->submit($this->foreignStudent);
+        $pdf = app(FormPdf::class);
+        $pdf->formBytes($first->fresh());
+        $code = DocumentCode::query()->sole();
+        $this->signInTeacher();
+
+        $this->get('/uebertritt/unterschriften')->assertInertia(fn (AssertableInertia $page) => $page->where('sheets', 2));
+        $response = $this->get('/uebertritt/unterschriften/blaetter.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('uebertritt-unterschriften-klasse.pdf', (string) $response->headers->get('Content-Disposition'));
+        $this->assertSame(2, preg_match_all('#/Type\s*/Page\b(?!s)#', (string) $response->getContent()));
+        // derselbe Code wie einzeln gedruckt, keine Rückseite, nur die eigene Klasse
+        $codes = DocumentCode::query()->get();
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $codes->pluck('transition_student_id')->all());
+        $this->assertTrue($codes->contains('id', $code->id));
+        $this->assertSame(['formular'], $codes->pluck('document')->unique()->values()->all());
+        $event = DB::table('security_events')->where('action', ReadLog::ACTION)->where('details', 'like', '%"pdf"%')->sole();
+        $this->assertStringContainsString('"count":2', (string) $event->details);
+    }
+
+    public function test_blaetter_der_klasse_ohne_offene_unterschrift_gibt_es_nicht(): void
+    {
+        $this->createClassWithStudents();
+        $this->get('/uebertritt/unterschriften/blaetter.pdf')->assertRedirect();
+        $this->signInTeacher();
+        $this->get('/uebertritt/unterschriften/blaetter.pdf')->assertNotFound();
+        $this->assertSame(0, DocumentCode::query()->count());
+    }
+
+    public function test_blaetter_ohne_eigenes_formular_mit_zweitem_entscheid_nur_bei_uneinigkeit(): void
+    {
+        $this->createClassWithStudents();
+        $this->round->forceFill(['school_form' => false])->save();
+        [$first, $second] = $this->class->students()->orderBy('family_name')->get()->all();
+        $this->submit($first);
+        $this->submit($second);
+        $second->placementDecisions()->where('stage', 1)->firstOrFail()->forceFill(['parent_consent' => ParentConsent::Disagreed->value])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $second->id, 'stage' => 2, 'division' => 'B']);
+        $this->signInTeacher();
+
+        $this->get('/uebertritt/unterschriften/blaetter.pdf')->assertOk();
+        $this->assertEqualsCanonicalizing(
+            [[$first->id, 'ze1'], [$second->id, 'ze1'], [$second->id, 'ze2']],
+            DocumentCode::query()->get()->map(fn (DocumentCode $c): array => [$c->transition_student_id, $c->document])->all(),
+        );
+    }
+
+    public function test_daten_geprueft_ist_mit_erledigtem_formular_erledigt(): void
+    {
+        $this->createClassWithStudents();
+        $this->submit($this->class->students()->orderBy('family_name')->firstOrFail());
+        $this->signInTeacher();
+        $this->get('/uebertritt/uebersicht')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tasks.0.key', 'list')->where('tasks.0.done', 1));
     }
 
     public function test_weg_der_unterschrift_je_kind_das_schwaechste_dokument_ohne_rueckseite(): void

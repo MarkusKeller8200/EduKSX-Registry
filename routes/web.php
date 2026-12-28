@@ -1090,6 +1090,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         // Startseite mit der Checkliste der eigenen Klasse und Stand der Unterschriften (#673)
         Route::get('/uebersicht', [ClassController::class, 'index'])->name('uebertritt.class');
         Route::get('/unterschriften', [ClassController::class, 'signatures'])->name('uebertritt.signatures');
+        // Blätter zum Unterschreiben der ganzen Klasse (#723)
+        Route::get('/unterschriften/blaetter.pdf', [ClassController::class, 'signatureSheets'])->middleware('throttle:10,1')->name('uebertritt.signatures.sheets');
         // frühere Adresse der Klassenliste, z. B. in Lesezeichen
         Route::redirect('/klasse', '/uebertritt/uebersicht');
         // Überblick (#564): nur die eigene Klasse

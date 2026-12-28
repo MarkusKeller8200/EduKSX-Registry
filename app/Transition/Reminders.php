@@ -3,20 +3,26 @@
 namespace App\Transition;
 
 use App\Jobs\SendTransitionMail;
+use App\Mail\ParentAddressNoticeMail;
 use App\Mail\QueryNoticeMail;
 use App\Mail\ReminderMail;
 use App\Mail\SignatureReminderMail;
 use App\Mail\TaskReminderMail;
 use App\Models\AccessLink;
 use App\Models\EmailDispatch;
+use App\Models\ParentAccess;
+use App\Models\ParentReportItem;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\HashKey;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Form\ReviewState;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Process\RoundSchedule;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -265,6 +271,41 @@ final class Reminders
     }
 
     /**
+     * Hinweis auf neue E-Mail-Adressen von Eltern, welche die Schulverwaltung übernommen hat und die noch nicht bestätigt
+     * sind (#723, Auflage 2152), am Morgen danach und einmal je Stand. Ohne Kind, Person und Adresse.
+     */
+    public function sendParentAddressesDue(TransitionRound $round): int
+    {
+        if (! $round->isAccessible() || $round->isReopened() || ! ParentAccessService::enabled()) {
+            return 0;
+        }
+        $items = ParentReportItem::query()->where('transition_round_id', $round->id)
+            ->where('field', 'email')->where('status', ParentReportItem::ACCEPTED)
+            ->with(['guardian', 'student'])->get()
+            ->filter(fn (ParentReportItem $i): bool => $i->guardian !== null && $i->student->not_entering_at === null);
+        $accesses = ParentAccess::query()->whereIn('transition_guardian_id', $items->pluck('transition_guardian_id'))->get()->keyBy('transition_guardian_id');
+        $latest = $items->filter(fn (ParentReportItem $i): bool => self::confirmable($i->guardian, $accesses->get($i->transition_guardian_id)))
+            ->groupBy('student.transition_class_id')
+            ->map(fn (Collection $group): ?Carbon => $group->max('decided_at'));
+        $sent = 0;
+        foreach ($latest->isEmpty() ? [] : $this->classes($round) as $class) {
+            $at = $latest->get($class->id);
+            if ($at instanceof Carbon) {
+                $sent += $this->remind($class, $round->submission_due_on, $at, type: 'parent_address_notice');
+            }
+        }
+
+        return $sent;
+    }
+
+    /** Kann und muss die Klassenlehrperson für diese Person eine Bestätigung anfordern? */
+    private static function confirmable(?TransitionGuardian $guardian, ?ParentAccess $access): bool
+    {
+        return $guardian !== null && $guardian->no_delivery_at === null && ParentAccessService::validEmail($guardian->email)
+            && ($access === null || ($access->no_access_at === null && $access->revoked_at === null && ! ParentAccessService::confirmed($access, $guardian)));
+    }
+
+    /**
      * Erinnerung an die Termine vor den Formularen (Schlusstest): Gespräch zur voraussichtlichen Zuteilung und
      * Übertrittsempfehlung, wenn sie nahe sind und in der Klasse noch Kinder offen sind. Beide zusammen in einer Mail,
      * höchstens einmal je Fenster und Lehrperson; nur Zahlen, keine Namen. Gibt die Anzahl versandter Erinnerungen zurück.
@@ -358,6 +399,7 @@ final class Reminders
                 $invitedOn = self::invitedOn($link);
                 $mail = match ($type) {
                     'query_notice' => new QueryNoticeMail($name, $invitedOn),
+                    'parent_address_notice' => new ParentAddressNoticeMail($name, $invitedOn),
                     'task_reminder' => new TaskReminderMail($name, $class->name, $class->school->name, $tasks, $invitedOn),
                     'signature_reminder' => $this->signatureMail($class, $link, $deadline, (int) $missing),
                     default => new ReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $invitedOn),

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Eltern\BookingController;
+use App\Mail\ParentAppointmentMail;
 use App\Mail\ParentBookingMail;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
@@ -160,7 +161,32 @@ final class ConversationSlotsTest extends TestCase
         $this->get('/uebertritt/terminfenster')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('slots.items.0.booked_by', 'Zoë Bärtschi'));
         $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.booked_online', true));
+            ->where('students.0.booked_online', true)
+            // die Buchung ist per E-Mail bestätigt (#723): nicht mehr offen
+            ->where('students.0.confirmation', 'sent'));
+        $ics = $mail->attachments()[0]->attachWith(fn () => '', fn ($data): string => $data());
+        $this->assertStringContainsString('DTSTART:'.$start->copy()->setTimezone('UTC')->format('Ymd\THis\Z'), $ics);
+        $this->assertStringNotContainsString('LOCATION', $ics);
+        $this->post('/uebertritt/gespraeche-bestaetigen')->assertRedirect()->assertSessionHasNoErrors();
+        Mail::assertNotSent(ParentAppointmentMail::class);
+
+        // Lehrperson verschiebt: wieder zu bestätigen
+        $appointment->refresh()->forceFill(['place' => 'Aula'])->save();
+        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.confirmation', 'changed'));
+    }
+
+    public function test_absage_hebt_die_bestaetigung_auf(): void
+    {
+        $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
+        $this->signInParent();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
+        $this->delete('/eltern/termin')->assertSessionHasNoErrors();
+        $this->assertSame([], Mail::sent(ParentBookingMail::class)->last()->attachments());
+        // derselbe Termin, von der Lehrperson neu eingetragen, ist nicht bestätigt
+        ConversationAppointment::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => $slot->starts_at, 'place' => $slot->place]);
+        $this->flushSession();
+        $this->signInTeacher();
+        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.confirmation', 'open'));
     }
 
     public function test_seit_der_anzeige_verschobenes_fenster_wird_nicht_gebucht(): void

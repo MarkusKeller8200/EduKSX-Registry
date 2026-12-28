@@ -20,11 +20,15 @@ import { formatDate } from '@/types/shared';
 const FILTER_PREFIX = '#filter=';
 const LIST_ID = 'kinder-der-klasse';
 
+/** «Mit den Eltern geprüft» ist freiwillig: Ist das Formular erledigt, fehlt nichts mehr (#723). */
+const dataOpen = (s: CockpitStudent): boolean =>
+    s.data_checked === false && s.checklist?.form !== true;
+
 const FILTERS = {
     alle: { label: 'Alle Kinder', test: () => true },
     daten: {
         label: 'Daten noch nicht geprüft',
-        test: (s) => s.data_checked === false,
+        test: dataOpen,
     },
     gespraech: {
         label: 'Gespräch offen',
@@ -123,9 +127,7 @@ const stepOf = (key: ChecklistKey, student: CockpitStudent): string => {
         return DOCUMENT_PATH.ze1;
     }
 
-    return key === 'form' && student.data_checked === false
-        ? 'daten'
-        : 'abschluss';
+    return key === 'form' && dataOpen(student) ? 'daten' : 'abschluss';
 };
 
 /** Checkliste der Klasse: je Kind vier Punkte, jeder führt zum passenden Schritt. */
@@ -313,7 +315,7 @@ function Name({ student }: { student: CockpitStudent }) {
                 </span>
             ) : student.locked ? (
                 <span className="text-sm font-semibold">Frist abgelaufen</span>
-            ) : student.data_checked === false ? (
+            ) : dataOpen(student) ? (
                 <span className="text-sm text-muted-foreground">
                     Daten noch nicht geprüft
                 </span>

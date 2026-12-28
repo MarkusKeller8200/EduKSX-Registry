@@ -1359,5 +1359,6 @@ Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in 
   wirksam nur mit Systemschalter; Ausschalten des Schalters nimmt alle Freigaben zurück (1115).
 - Terminbestätigung (L6): «Bestätigung an alle» nur für künftige Termine, erneut nur bei geänderter Zeit oder Ort
   (HMAC); ICS mit fester UID je Zugang (ohne IDs) und SEQUENCE, damit ein geänderter Termin den Eintrag ersetzt.
+- Online gebuchte Termine (#723): Die Mail zur Buchung ist die Bestätigung, mit Kalenderdatei ohne Ort. Eine Absage hebt sie auf.
 - Verzicht (L8): je Kind, nur Zeitpunkt; eine Buchung hebt ihn auf; die KLP kann trotzdem einen Termin setzen.
 - Gespräch (L7): Frage SoPäd Ja/Nein in «Daten prüfen» (bisheriger Schalter K4/Z7), Schritt «Sonderpädagogik» nur bei Ja.

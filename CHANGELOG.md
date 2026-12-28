@@ -779,6 +779,14 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Klassenzuteilung und bei den Zweitgesprächen verschwand, was man während des Speicherns weitertippte.
 - **Terminfenster zur angezeigten Zeit buchen (#688):** Verschiebt die Klassenlehrperson ein Fenster, während Eltern die Seite offen haben, wird
   nichts gebucht. Die Eltern sehen die neuen Zeiten und wählen nochmals.
+- **Weniger Einzelschritte für die Klassenlehrperson (#723):**
+  - «Unterschriften» druckt die Blätter aller Kinder mit offener Unterschrift in einem PDF. Die Rückseite bleibt ein eigenes Blatt je Kind.
+  - Von Eltern selbst gebuchte Termine gelten als bestätigt. Ihre E-Mail enthält neu eine Kalenderdatei.
+  - Die Elterninfo sagt, dass «Alle einladen …» den Zugang der ganzen Klasse auf einmal sendet.
+  - «Daten noch nicht geprüft» steht nicht mehr neben einem erledigten Formular.
+  - Das Papierformular druckt Personen ohne erfasste Rolle nicht mehr unter «Vater» oder «Mutter».
+  - Übernimmt die Schulverwaltung eine neue E-Mail-Adresse von Eltern, erhält die Klassenlehrperson am nächsten Morgen einen Hinweis. Neue
+    E-Mail-Vorlage «Neue E-Mail-Adresse von Eltern». **Vor dem Update:** eine Migration.
 - **Zugang verwalten fragt nach (#651):** Wer eine neue E-Mail-Adresse eingetippt und noch nicht gespeichert hat, wird vor dem Schliessen gefragt.
 - **Ablauf nach der Löschung (#669):** Sind die Angaben der Kinder gelöscht, zeigen Ablauf, Zuteilung, Terminplan und
   Einschulung keinen Stand mehr aus dem Rest.

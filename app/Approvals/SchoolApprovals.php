@@ -1,0 +1,272 @@
+<?php
+
+namespace App\Approvals;
+
+use App\Documents\DocumentTemplateCatalog;
+use App\Documents\DocumentTemplates;
+use App\Models\SchoolApproval;
+use App\Signature\DigitalSignature;
+use App\Support\Organization;
+use App\Support\RegistrySettings;
+use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Bestätigungen der Schule und der Schulpflege (#780, U112). Die Registry hält fest, dass eine zuständige Stelle etwas bestätigt
+ * hat, und knüpft daran die Wirkung:
+ *
+ * - digitale Unterschrift: Die Einstellung «ersetzt das Papier» lässt sich nur im bestätigten Umfang einschalten.
+ * - Briefe «Entscheid der Schulpflege» und «Klassenzuteilung»: Ohne Bestätigung ihres heutigen Wortlauts tragen sie «ENTWURF».
+ *   Eine Änderung an der Vorlage verlangt eine neue Bestätigung.
+ * - Information der Schulleitungen der Primarschulen: nur Nachweis.
+ *
+ * Festgehalten werden Funktion, Datum und Grundlage, nie der Name der bestätigenden Person.
+ */
+final class SchoolApprovals
+{
+    public const DIGITAL_SIGNATURE = 'digital_signature';
+
+    public const BOARD_LETTER = 'board_letter';
+
+    public const CLASS_LETTER = 'class_letter';
+
+    public const PRIMARY_HEADS = 'primary_heads';
+
+    public const SCHOOL_HEAD = 'school_head';
+
+    public const SCHOOL_BOARD = 'school_board';
+
+    public const APPROVERS = [self::SCHOOL_HEAD => 'Schulleitung der Sekundarschule', self::SCHOOL_BOARD => 'Schulpflege'];
+
+    public const MAX_REFERENCE = 120;
+
+    public const TEXT_CHANGED = 'Die Vorlage hat sich geändert. Bitte die Seite neu laden und den Wortlaut nochmals prüfen.';
+
+    public const OPEN_POINTS = 'Die Vorlage hat noch offene Punkte. Bitte zuerst dort ergänzen.';
+
+    public const IN_USE = 'Die digitale Unterschrift ersetzt zurzeit das Papier. Bitte zuerst die Einstellung auf «Nein, es gilt immer das Papier» stellen.';
+
+    public const NOT_COVERED = 'Dafür fehlt die Bestätigung der Schule. Bitte zuerst unter «Bestätigungen» festhalten, für welche Wege die digitale Unterschrift genügt.';
+
+    /** @var array<string, array{label: string, statement: string, effect: string, approvers: list<string>, template: string|null}> */
+    private const SUBJECTS = [
+        self::DIGITAL_SIGNATURE => [
+            'label' => 'Digitale Unterschrift statt Papier',
+            'statement' => 'Die digitale Unterschrift genügt nach rechtlicher Prüfung für das Übertrittsformular und die Zuteilungsentscheide 1 und 2. Für die Rückseite gilt immer das Papier.',
+            'effect' => 'Danach lässt sich unter «Einstellungen» wählen, dass die digitale Unterschrift das Papier ersetzt.',
+            'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
+            'template' => null,
+        ],
+        self::BOARD_LETTER => [
+            'label' => 'Brief «Entscheid der Schulpflege»',
+            'statement' => 'Die Schulpflege hat den ganzen Wortlaut gesehen, auch den Satz «Wenn Sie Rekurs erheben, gilt bis zum Rekursentscheid: …». Wortlaut und Rechtsmittelbelehrung sind rechtlich geprüft.',
+            'effect' => 'Ohne Bestätigung trägt der Brief «ENTWURF».',
+            'approvers' => [self::SCHOOL_BOARD],
+            'template' => DocumentTemplateCatalog::BOARD_DECISION,
+        ],
+        self::CLASS_LETTER => [
+            'label' => 'Brief «Klassenzuteilung»',
+            'statement' => 'Die Schule hat den Wortlaut des Briefs an die Eltern bestätigt.',
+            'effect' => 'Ohne Bestätigung tragen die Briefe «ENTWURF».',
+            'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
+            'template' => DocumentTemplateCatalog::CLASS_ASSIGNMENT,
+        ],
+        self::PRIMARY_HEADS => [
+            'label' => 'Information der Schulleitungen der Primarschulen',
+            'statement' => 'Alle Schulleitungen, deren Kontaktangaben schon vor dem Hinweis in der Vorinformation erfasst waren, sind nachträglich informiert. Eine eigene Fassung der Vorinformation enthält den Hinweis ebenfalls.',
+            'effect' => 'Nur Nachweis, ohne Wirkung auf eine Funktion.',
+            'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
+            'template' => null,
+        ],
+    ];
+
+    /** Geltende Bestätigung; bei einem Brief nur, wenn sie den heutigen Wortlaut meint. */
+    public static function valid(string $subject): ?SchoolApproval
+    {
+        $approval = self::current($subject);
+        $hash = self::textHash($subject);
+
+        return $approval !== null && ($hash === null || hash_equals($hash, (string) $approval->text_hash)) ? $approval : null;
+    }
+
+    /** Darf der Brief aus dieser Vorlage ohne «ENTWURF» erscheinen? Vorlagen ohne Bestätigungspflicht: ja. */
+    public static function templateApproved(string $template): bool
+    {
+        $subject = self::subjectOf($template);
+
+        return $subject === null || self::valid($subject) !== null;
+    }
+
+    public static function needsApproval(string $template): bool
+    {
+        return self::subjectOf($template) !== null;
+    }
+
+    /** Deckt die Bestätigung diese Auswahl der Einstellung «ersetzt das Papier»? */
+    public static function coversSignature(string $choice): bool
+    {
+        $scope = self::valid(self::DIGITAL_SIGNATURE)?->scope;
+
+        return $choice === DigitalSignature::NONE || $scope === DigitalSignature::BOTH || ($scope !== null && $scope === $choice);
+    }
+
+    /**
+     * @return list<array{subject: string, label: string, statement: string, effect: string, approvers: list<array{value: string, label: string}>, scopes: list<array{value: string, label: string}>, template: string|null, text_hash: string|null, open_points: int, state: string, warning: string|null, approval: array{scope: string|null, approved_by: string, approved_on: string, reference: string, recorded_on: string, recorded_by: string|null}|null}>
+     */
+    public static function overview(): array
+    {
+        $rows = [];
+        foreach (self::SUBJECTS as $subject => $definition) {
+            $approval = self::current($subject);
+            $valid = $approval !== null && self::valid($subject) !== null;
+            $rows[] = [
+                'subject' => $subject,
+                'label' => $definition['label'],
+                'statement' => $definition['statement'],
+                'effect' => $definition['effect'],
+                'approvers' => array_map(fn (string $value): array => ['value' => $value, 'label' => self::APPROVERS[$value]], $definition['approvers']),
+                'scopes' => $subject === self::DIGITAL_SIGNATURE ? self::scopes() : [],
+                'template' => $definition['template'],
+                'text_hash' => self::textHash($subject),
+                'open_points' => $definition['template'] === null ? 0 : count(DocumentTemplates::openPoints(DocumentTemplates::text($definition['template']))),
+                'state' => match (true) {
+                    $valid => 'confirmed',
+                    $approval !== null => 'outdated',
+                    default => 'open',
+                },
+                // vor diesem Nachweis eingeschaltet: weiter gültig, aber nachzutragen
+                'warning' => $subject === self::DIGITAL_SIGNATURE && ! self::coversSignature(RegistrySettings::digitalSignature())
+                    ? 'Die digitale Unterschrift ersetzt schon das Papier, ohne dass eine passende Bestätigung festgehalten ist.' : null,
+                'approval' => $approval === null ? null : [
+                    'scope' => $approval->scope === null ? null : (DigitalSignature::CHOICES[$approval->scope] ?? $approval->scope),
+                    'approved_by' => self::APPROVERS[$approval->approved_by] ?? $approval->approved_by,
+                    'approved_on' => $approval->approved_on->toDateString(),
+                    'reference' => $approval->reference,
+                    'recorded_on' => $approval->created_at->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                    'recorded_by' => $approval->recordedBy?->name,
+                ],
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** @return list<string> */
+    public static function subjects(): array
+    {
+        return array_keys(self::SUBJECTS);
+    }
+
+    /** @return list<string> */
+    public static function approvers(string $subject): array
+    {
+        return self::SUBJECTS[$subject]['approvers'];
+    }
+
+    /**
+     * Bestätigung festhalten; eine frühere zum selben Gegenstand gilt danach nicht mehr und bleibt als Nachweis.
+     *
+     * @param  string|null  $shown  Prüfwert des Wortlauts, den die Seite gezeigt hat
+     *
+     * @throws ValidationException
+     */
+    public static function record(string $subject, string $approvedBy, Carbon $approvedOn, string $reference, ?string $scope, ?string $shown, ?string $userId): SchoolApproval
+    {
+        $hash = self::textHash($subject);
+        if ($hash !== null && ! hash_equals($hash, (string) $shown)) {
+            throw ValidationException::withMessages(['text_hash' => self::TEXT_CHANGED]);
+        }
+        $template = self::SUBJECTS[$subject]['template'];
+        if ($template !== null && DocumentTemplates::openPoints(DocumentTemplates::text($template)) !== []) {
+            throw ValidationException::withMessages(['text_hash' => self::OPEN_POINTS]);
+        }
+        $setting = RegistrySettings::digitalSignature();
+        if ($scope === DigitalSignature::DEEPSIGN && $setting === DigitalSignature::BOTH) {
+            throw ValidationException::withMessages(['scope' => self::IN_USE]);
+        }
+        $approval = new SchoolApproval;
+        try {
+            DB::transaction(function () use ($approval, $subject, $approvedBy, $approvedOn, $reference, $scope, $hash, $userId): void {
+                self::close($subject, $userId);
+                $approval->forceFill([
+                    'subject' => $subject,
+                    'scope' => $scope,
+                    'approved_by' => $approvedBy,
+                    'approved_on' => $approvedOn,
+                    'reference' => $reference,
+                    'text_hash' => $hash,
+                    'recorded_by_id' => $userId,
+                ])->save();
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['text_hash' => 'Eben hat jemand anders diese Bestätigung festgehalten. Bitte die Seite neu laden.']);
+        }
+        self::log('school_approval.recorded', $approval);
+
+        return $approval;
+    }
+
+    /**
+     * @return bool gab es eine geltende Bestätigung?
+     *
+     * @throws ValidationException
+     */
+    public static function withdraw(string $subject, ?string $userId): bool
+    {
+        if ($subject === self::DIGITAL_SIGNATURE && RegistrySettings::digitalSignature() !== DigitalSignature::NONE) {
+            throw ValidationException::withMessages(['subject' => self::IN_USE]);
+        }
+        $approval = self::close($subject, $userId);
+        if ($approval !== null) {
+            self::log('school_approval.withdrawn', $approval);
+        }
+
+        return $approval !== null;
+    }
+
+    private static function close(string $subject, ?string $userId): ?SchoolApproval
+    {
+        $approval = self::current($subject);
+        $approval?->forceFill(['withdrawn_at' => now(), 'withdrawn_by_id' => $userId])->save();
+
+        return $approval;
+    }
+
+    private static function current(string $subject): ?SchoolApproval
+    {
+        /** @var SchoolApproval|null $approval */
+        $approval = SchoolApproval::query()->with('recordedBy')->where('subject', $subject)->whereNull('withdrawn_at')->first();
+
+        return $approval;
+    }
+
+    private static function subjectOf(string $template): ?string
+    {
+        return array_find_key(self::SUBJECTS, fn (array $definition): bool => $definition['template'] === $template);
+    }
+
+    /** Prüfwert des heutigen Wortlauts, null ohne Vorlage */
+    private static function textHash(string $subject): ?string
+    {
+        $template = self::SUBJECTS[$subject]['template'];
+
+        return $template === null ? null : hash('sha256', trim(str_replace(["\r\n", "\r"], "\n", DocumentTemplates::text($template))));
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    private static function scopes(): array
+    {
+        return [
+            ['value' => DigitalSignature::DEEPSIGN, 'label' => 'Nur mit Deepsign'],
+            ['value' => DigitalSignature::BOTH, 'label' => 'Mit Deepsign und vor Ort'],
+        ];
+    }
+
+    private static function log(string $event, SchoolApproval $approval): void
+    {
+        SecurityLog::record($event, Organization::id(), ['approval_id' => $approval->id, 'subject' => $approval->subject, 'scope' => $approval->scope]);
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Transition\ClassAssignment;
 
 use App\Access\HouseSight;
+use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentLogo;
 use App\Documents\DocumentPdf;
 use App\Documents\DocumentTemplateCatalog;
@@ -299,7 +300,7 @@ final class ClassLetters
     {
         $text = DocumentTemplates::text(DocumentTemplateCatalog::CLASS_ASSIGNMENT);
         $common = self::common($round);
-        $draft = DocumentTemplates::openPoints($text) !== [];
+        $draft = DocumentTemplates::openPoints($text) !== [] || ! SchoolApprovals::templateApproved(DocumentTemplateCatalog::CLASS_ASSIGNMENT);
         $documents = [];
         foreach ($classes as $class) {
             // ohne erfasste Klassenlehrperson fällt die Zeile weg, statt eine Lücke zu zeigen (Auflage 2042)

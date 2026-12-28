@@ -2,6 +2,7 @@
 
 namespace App\Transition\Process;
 
+use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentDocx;
 use App\Documents\DocumentLogo;
 use App\Documents\DocumentTemplateCatalog;
@@ -95,7 +96,7 @@ final class BoardDecisionLetter
             'title' => $title,
             'sender' => $values['schule'],
             'footer' => $title,
-            'draft' => $gaps !== [] || DocumentTemplates::openPoints($text) !== [],
+            'draft' => $gaps !== [] || DocumentTemplates::openPoints($text) !== [] || ! SchoolApprovals::templateApproved(DocumentTemplateCatalog::BOARD_DECISION),
             'parties' => [],
             'logo' => DocumentLogo::current(),
             'paper' => Letterhead::current(),

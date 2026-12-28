@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Bestätigungen von Schule und Schulpflege (#780):** Unter Administration › Einstellungen › «Bestätigungen» hält die Administration fest, wer was wann
+  bestätigt hat: die digitale Unterschrift statt Papier, den Wortlaut der Briefe «Entscheid der Schulpflege» und «Klassenzuteilung» und die
+  Information der Schulleitungen der Primarschulen. Ohne Bestätigung tragen die zwei Briefe «ENTWURF», und die digitale Unterschrift ersetzt das
+  Papier nicht. **Vor dem Update:** eine Migration. **Nach dem Update:** vorliegende Bestätigungen erfassen.
 - **Datum des Standortgesprächs per E-Mail (#744):** Wenn die Schule es einschaltet, teilen Klassenlehrpersonen das geplante Datum per Knopf
   mit: den Eltern und einer Lehrperson der Sekundarschule, die die Schulleitung dafür freigegeben hat. Die E-Mails nennen weder Kind noch
   Klasse. **Vor dem Update:** eine Migration.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Approvals\SchoolApprovals;
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
@@ -176,6 +177,8 @@ class DocumentTemplateController extends Controller
                 'open' => DocumentTemplates::openPoints($body),
                 'letter' => DocumentTemplateCatalog::isLetter($key),
                 'sendable' => $template['signatures'],
+                // Wortlaut braucht eine Bestätigung (#780): null = nein
+                'approved' => SchoolApprovals::needsApproval($key) ? SchoolApprovals::templateApproved($key) : null,
             ],
             // ohne Person (Auflage 1756); die erste ist die geltende, wenn seither niemand am Weg vorbei gespeichert hat
             'versions' => array_values($versions->map(fn (DocumentTemplateVersion $version, int $index): array => [

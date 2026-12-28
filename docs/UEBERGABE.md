@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Bestätigungen von Schule und Schulpflege
+
+| Punkt | Status |
+| --- | --- |
+| Seite Administration › Einstellungen › «Bestätigungen» (#780, U112, Auflagen 2179–2181, eine Migration). Braucht eine weitere Vorlage eine Bestätigung, dort in `SchoolApprovals::SUBJECTS` ergänzen (samt CHECK der Tabelle) und beim Erzeugen `templateApproved()` abfragen | Im Test |
+| Die Bestätigungen selbst liegen bei der Schule: digitale Unterschrift, beide Briefe, Information der Schulleitungen der Primarschulen | Offen |
+
 ## Nachtrag 2026-12-28: Eingabefenster auf grossen Bildschirmen
 
 | Punkt | Status |
@@ -68,7 +75,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Zugang der Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» (#440) nach 0.8.0 verschoben: Dem Core fehlt der Tausch eines Links bei gleichem Briefcode, er erlaubt höchstens 90 statt 150 Tage und weder AHV-Nummern noch Angaben der Rückseite. Angeglichen ist, was ohne ihn ging: Sperre nach 10 Fehlversuchen, Zähler ohne Lücke, ein Code öffnet nur eine Sitzung (1976) | Im Test |
 | Einschränkung einschalten: #783 (`triage`, 0.8.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
 | Nach 0.7.0 verschoben: #732, #744 und #746, deren erste Fassung 0.6.0 enthält; alle erledigt, siehe oben | Erledigt (28.12.2026) |
-| Ausgelagert nach #780 (`triage`, 0.7.0): Bestätigung der digitalen Unterschrift, Wortlaut des Briefs «Klassenzuteilung» | Offen |
+| Ausgelagert nach #780: Bestätigung der digitalen Unterschrift, Wortlaut des Briefs «Klassenzuteilung». Erfassen lassen sie sich seither unter «Bestätigungen» (U112) | Im Test |
 | Demo (#242): steht im Meilenstein «Echtbetrieb» (Vertrag mit dem Hoster, Vorabkontrolle) | Offen |
 
 ## Nachtrag 2026-12-27: `@eduksx/ui` 0.17.0

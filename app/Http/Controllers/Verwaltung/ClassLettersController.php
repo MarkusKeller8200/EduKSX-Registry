@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\HouseScope;
 use App\Access\HouseSight;
+use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Http\Controllers\Controller;
@@ -65,7 +66,8 @@ class ClassLettersController extends Controller
                 ], $class['entries']), $selected)),
                 'without_teacher' => array_values(array_map(fn (array $c): string => $c['name'], array_filter($selected, fn (array $c): bool => $c['teacher'] === '' && ClassLetters::count([$c]) > 0))),
             ],
-            // Solange der Text offene Punkte hat, tragen die Briefe «ENTWURF»
+            // Solange der Text offene Punkte hat oder nicht bestätigt ist (#780), tragen die Briefe «ENTWURF»
+            'approved' => SchoolApprovals::templateApproved(DocumentTemplateCatalog::CLASS_ASSIGNMENT),
             'open_points' => count(DocumentTemplates::openPoints(DocumentTemplates::text(DocumentTemplateCatalog::CLASS_ASSIGNMENT))),
             'gaps' => $refusal === null ? ClassLetters::gaps($round) : [],
             // Ohne Elternzugang gibt es keinen Vermerk «kein Elternzugang»: vor dem Druck selbst prüfen (Auflage 2040)

@@ -717,6 +717,9 @@ pflegt den Grund nicht. Diese Konten entsperrt danach die Schule von Hand.
 
 ## Schulhäuser und Schulleitungen (#439)
 
+**Nach dem Update auf 0.7.0 (#780):** Unter Administration › Einstellungen › «Bestätigungen» erfassen, was Schule und Schulpflege schriftlich bestätigt
+haben. Bis dahin tragen die Briefe «Entscheid der Schulpflege» und «Klassenzuteilung» den Vermerk «ENTWURF».
+
 **Nach dem Update auf 0.7.0:** Schulhäuser, Schulhausregeln und Klassengrössen pflegt nur noch die Verwaltung (`class_assignments.manage_houses`).
 
 1. Unter «Klasseneinteilung › Klassen der Sekundarschule» jede Schulleitung ihrem Schulhaus zuordnen. Niemand kann sich selbst zuordnen; wer beide Rollen

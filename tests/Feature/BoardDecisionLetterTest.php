@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentDocx;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
@@ -19,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\ApprovesTexts;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 use ZipArchive;
@@ -29,7 +31,7 @@ use ZipArchive;
  */
 final class BoardDecisionLetterTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ApprovesTexts, RefreshDatabase, TransitionFixtures;
 
     private TransitionGuardian $first;
 
@@ -144,6 +146,9 @@ final class BoardDecisionLetterTest extends TestCase
         $this->assertStringContainsString('ENTWURF', $header($this->first));
         app(Settings::class)->set([RegistrySettings::DISTRICT_COUNCIL => 'Musterbezirk, Musterplatz 1, 8888 Musterhausen'], null);
         $this->assertStringContainsString('Bezirksrat Musterbezirk, Musterplatz 1, 8888 Musterhausen.', $this->parts((string) $this->get($this->url($this->first))->getContent())['text']);
+        // ohne Bestätigung der Schulpflege ebenfalls (#780)
+        $this->assertStringContainsString('ENTWURF', $header($this->first));
+        $this->approve(SchoolApprovals::BOARD_LETTER);
         // Begründung, Zuteilung während eines Rekurses und Adresse ergänzt die Schule in Word, das ist kein Entwurf
         $this->assertStringNotContainsString('ENTWURF', $header($this->first));
         $this->assertStringNotContainsString('ENTWURF', $header($this->second));

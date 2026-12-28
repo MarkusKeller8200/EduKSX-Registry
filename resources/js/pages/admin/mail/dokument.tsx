@@ -22,6 +22,7 @@ import TemplateBlocks, {
 } from '@/components/template-preview';
 import type { Block } from '@/components/template-preview';
 import TemplateTools from '@/components/template-tools';
+import { TextLink } from '@/components/text-link';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { LetterTemplateSheet } from '@/components/letter-template-sheet';
 import type { TemplateLimits } from '@/components/letter-template-sheet';
@@ -48,6 +49,8 @@ type Template = {
     max_body: number;
     /** offene Punkte der gespeicherten Fassung */
     open: string[];
+    /** Wortlaut bestätigt (#780); null: braucht keine Bestätigung */
+    approved: boolean | null;
     /** Brief (#579), sonst Vereinbarung */
     letter: boolean;
     /** Registry versendet das Dokument selbst (Vereinbarung) */
@@ -174,6 +177,23 @@ export default function DocumentTemplateEdit({
                         vor dem ersten Versand von der zuständigen Stelle
                         prüfen.
                     </p>
+                </Alert>
+            ) : null}
+            {template.approved === false ? (
+                <Alert
+                    variant="warning"
+                    title="Der Wortlaut ist noch nicht bestätigt"
+                >
+                    Bis dahin trägt der Brief «ENTWURF».{' '}
+                    <TextLink href="/admin/einstellungen/bestaetigungen">
+                        Bestätigung festhalten
+                    </TextLink>
+                </Alert>
+            ) : null}
+            {template.approved === true ? (
+                <Alert variant="info">
+                    Der Wortlaut ist bestätigt. Wenn Sie ihn ändern, trägt der
+                    Brief «ENTWURF», bis die neue Fassung bestätigt ist.
                 </Alert>
             ) : null}
             {template.letter ? null : (

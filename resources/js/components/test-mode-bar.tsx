@@ -7,9 +7,11 @@ import {
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { usePageAlign } from '@/hooks/use-page-align';
 import DemoTourCard from '@/components/demo-tour';
+import { useTestBarHidden } from '@/hooks/use-test-bar';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import type { SharedProps } from '@/types/shared';
 
@@ -98,29 +100,75 @@ function DemoStrip({ demo, align }: { demo: Demo; align: string }) {
 /**
  * Banner «Testmodus» (KONZEPT-ADMIN AD23, nur dev): zeigt, als wer gearbeitet wird, wechselt die Testperson, öffnet
  * die Sicht der Klassenlehrperson und führt zurück zum eigenen Konto. Erscheint nur für festgelegte Tester:innen.
- * Im Demo-Modus (#162) zusätzlich das Banner «Demo» und ohne «Zurück zu mir».
+ * Im Demo-Modus (#162) zusätzlich das Banner «Demo» und ohne «Zurück zu mir». Steht zuoberst auf der Seite, auch über der
+ * Seitenleiste, und lässt sich ausser in der Demo ganz einklappen (#802).
  */
 export default function TestModeBar({
     sideNav = false,
 }: {
-    /** Layout mit Seitenleiste: Text der Leisten wie der Inhalt ausrichten (KONZEPT-TOKENS 4.3a) */
+    /** Layout mit Seitenleiste: Die Leisten gehen darüber über die ganze Breite */
     sideNav?: boolean;
 } = {}) {
     const page = usePage<SharedProps>();
-    const { demo } = page.props;
+    const { demo, testMode } = page.props;
     const [viewAlign] = usePageAlign();
     const [view] = useViewWidth();
-    // Breite und Ausrichtung wie der Inhalt der Seite (#303)
-    const align = cn(
-        viewAlignClass(viewAlign, sideNav),
-        pageWidthClass(view, page.component),
-    );
+    const ref = useRef<HTMLDivElement>(null);
+    useBarHeight(ref, Boolean(demo ?? testMode));
+    // Ohne Seitenleiste Breite und Ausrichtung wie der Inhalt der Seite (#303)
+    const align = sideNav
+        ? ''
+        : cn(
+              viewAlignClass(viewAlign, false),
+              pageWidthClass(view, page.component),
+          );
     return (
-        <>
+        <div ref={ref}>
             {demo ? <DemoStrip demo={demo} align={align} /> : null}
             <TestModeSection align={align} />
-        </>
+        </div>
     );
+}
+
+/**
+ * Höhe der Leisten für den Rahmen mit Seitenleiste (#802): `--registry-bar-height` ist die ganze Höhe,
+ * `--registry-bar-visible` der Teil, der beim Scrollen noch zu sehen ist. Um ihn ist die Seitenleiste kürzer, sonst
+ * läge die Person unten ausserhalb des Fensters.
+ */
+function useBarHeight(
+    ref: RefObject<HTMLDivElement | null>,
+    active: boolean,
+): void {
+    useEffect(() => {
+        const bar = ref.current;
+        if (bar === null || !active) {
+            return;
+        }
+        const root = document.documentElement.style;
+        const measure = (): void => {
+            root.setProperty('--registry-bar-height', `${bar.offsetHeight}px`);
+            root.setProperty(
+                '--registry-bar-visible',
+                `${Math.max(0, bar.getBoundingClientRect().bottom)}px`,
+            );
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(bar);
+        // Hinweis «Neue Version verfügbar» darüber verschiebt die Leisten
+        const notice = document.getElementById('neue-version');
+        if (notice) {
+            observer.observe(notice);
+        }
+        window.addEventListener('scroll', measure, { passive: true });
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('scroll', measure);
+            root.removeProperty('--registry-bar-height');
+            root.removeProperty('--registry-bar-visible');
+        };
+    }, [ref, active]);
 }
 
 /** Nur das Banner «Demo» (#162), z. B. auf den Seiten der Anmeldung; auf dev ohne Wirkung. */
@@ -139,11 +187,32 @@ function TestModeSection({ align }: { align: string }) {
     const [person, setPerson] = useState('');
     const [keep, setKeep] = useState(true);
     const [klasse, setKlasse] = useState('');
+    const [hidden, setHidden] = useTestBarHidden();
+    const toggleId = useId();
+    const shown = useRef(false);
+    useEffect(() => {
+        // Nach dem Einblenden weiter bei «Einklappen». Beim Einklappen kein Fokus auf «Testmodus einblenden»: Der Knopf wäre
+        // auf dem Bildschirmfoto, und die Leertaste würde ihn auslösen
+        if (shown.current && !hidden) {
+            shown.current = false;
+            document.getElementById(toggleId)?.focus();
+        }
+    }, [hidden, toggleId]);
 
     if (!testMode) {
         return null;
     }
     const isDemo = testMode.demo === true;
+    if (hidden && !isDemo) {
+        return (
+            <ShowBar
+                onShow={() => {
+                    shown.current = true;
+                    setHidden(false);
+                }}
+            />
+        );
+    }
     // Geführter Rundgang (AD27): die Karte wechselt Rolle und Sicht selbst, die Wahlfelder wären nur Ablenkung
     const touring = isDemo && Boolean(demo?.tour);
     const current = testMode.persona
@@ -281,6 +350,18 @@ function TestModeSection({ align }: { align: string }) {
                             : 'Testpersonen zurücksetzen'}
                     </Button>
                 ) : null}
+                {!isDemo ? (
+                    <Button
+                        id={toggleId}
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                        title="Ganz ausblenden, z. B. für Bildschirmfotos. Zurück: Maus oben in die Mitte des Fensters oder Menü der Person."
+                        onClick={() => setHidden(true)}
+                    >
+                        Einklappen
+                    </Button>
+                ) : null}
                 {testMode.transition ? (
                     <p className="basis-full text-xs">
                         {isDemo
@@ -290,5 +371,23 @@ function TestModeSection({ align }: { align: string }) {
                 ) : null}
             </div>
         </section>
+    );
+}
+
+/**
+ * Eingeklappt (#802): nichts zu sehen. Der Knopf liegt durchsichtig oben in der Mitte am Rand und erscheint, wenn die Maus
+ * oder die Tastatur ihn erreicht; Antippen genügt auch ohne Maus. Dazu «Testmodus einblenden» im Menü der Person
+ * (sidebar-shell.tsx).
+ */
+function ShowBar({ onShow }: { onShow: () => void }) {
+    return (
+        <button
+            type="button"
+            data-glossary-ignore
+            onClick={onShow}
+            className="fixed top-0 left-1/2 z-(--layer-dropdown) h-2 w-64 -translate-x-1/2 overflow-hidden rounded-b-md border-2 border-t-0 border-amber-500 bg-amber-100 px-4 text-sm font-semibold text-amber-950 opacity-0 hover:h-9 hover:opacity-100 focus-visible:h-9 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:bg-amber-950 dark:text-amber-50 print:hidden"
+        >
+            Testmodus einblenden
+        </button>
     );
 }

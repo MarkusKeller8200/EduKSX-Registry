@@ -104,6 +104,7 @@ export default function Start({
     return (
         <div className="flex min-h-screen flex-col">
             <Head title="Start" />
+            <TestModeBar />
             <AppHeader
                 product="Registry"
                 homeUrl="/"
@@ -124,7 +125,6 @@ export default function Start({
                     </Button>
                 ) : null}
             </AppHeader>
-            <TestModeBar />
             <main
                 id="inhalt"
                 className={cn(

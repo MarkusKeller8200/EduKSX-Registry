@@ -60,7 +60,8 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Archivpflicht der Zuteilungsentscheide durch die zuständige Stelle bestätigen lassen: aus der Testliste von #255 nach #749 (`triage`, 0.7.0) | Offen |
 | Alle Issues von 0.6.0 am 28.12.2026 freigegeben. #694, #696, #697, #719 umgesetzt | Im Test |
 | Klasseneinteilung mit visuellem Planer, Varianten und Vorschlag (#742, #754–#757, U98, Auflagen 2050–2067, eine Migration `2026_12_28_050000`). Prüfung einer Einteilung nur in `lib/placement-check.ts`, Wünsche in `lib/wish-check.ts`; Varianten nur über `ClassAssignmentVariants`, Vorschlag in `AssignmentSuggestion`. Plan: `docs/plan/PLAN-756-KLASSENEINTEILUNG-PLANER-2026-12.md` | Im Test |
-| Reihenfolge der Regeln im automatischen Vorschlag bestätigen (#742); umgesetzt ist die Schulhausregel vor den übrigen Wünschen. Rechtsgrundlage für das Geschlecht bei der Klassenbildung (2066, #45) | Offen |
+| Rechtsgrundlage für das Geschlecht bei der Klassenbildung (2066, #45) | Offen |
+| Reihenfolge der Regeln im automatischen Vorschlag (#742): Schulhausregel vor den übrigen Wünschen, Entscheid vom 28.12.2026 | Erledigt |
 | Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117). Vor dem Ausrollen `EDUKSX_ACCOUNT_CONTACT` und die Schritte in `DEPLOY.md` | Im Test |
 | Core #532: Befehl ohne auftraggebende Person, 7 Tage und Meldung beim Sperren prüft vorerst die Registry oder der Betrieb; folgt mit #726, #728 (0.8.0) | Offen |
 | Noch offen in 0.6.0: #242, #506, #510 | In Arbeit |

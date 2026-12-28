@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
@@ -12,6 +13,7 @@ use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
 use App\Transition\SchoolModel;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Grundlagen der Verteilungsprognose je Einschulung (#709): nur Anzahlen je Primarschulhaus, keine Namen, keine Abteilung
@@ -31,11 +33,12 @@ final class HouseForecast
 
     /**
      * Je Primarschulhaus: Kinder ohne Einteilung (`open`), eingeteilte je Sek-Schulhaus (`assigned`) und offene
-     * Schulhauswünsche der Kinder ohne Einteilung je gewünschtem Sek-Schulhaus (`wishes`).
+     * Schulhauswünsche der Kinder ohne Einteilung je gewünschtem Sek-Schulhaus (`wishes`). Nur Kinder, die das Konto sieht; übrige
+     * zählt {@see elsewhere()} je Sek-Schulhaus (#439, Auflage 2170).
      *
      * @return array<string, array{open: int, assigned: array<string, int>, wishes: array<string, int>}>
      */
-    public static function bySchool(TransitionRound $round): array
+    public static function bySchool(TransitionRound $round, HouseSight $sight): array
     {
         $schoolOfClass = TransitionClass::query()->where('transition_round_id', $round->id)->pluck('sending_school_id', 'id');
         $houseOf = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
@@ -43,7 +46,7 @@ final class HouseForecast
         $schoolOf = [];
         /** @var array<string, array{open: int, assigned: array<string, int>, wishes: array<string, int>}> $result */
         $result = [];
-        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->placeable()->toBase()
+        $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->placeable()->toBase()
             ->get(['transition_students.id', 'transition_students.transition_class_id']);
         foreach ($students as $student) {
             $school = (string) ($schoolOfClass[(string) $student->transition_class_id] ?? self::NO_SCHOOL);
@@ -59,6 +62,7 @@ final class HouseForecast
         }
         // je Kind und Schulhaus höchstens einmal, auch wenn der Wunsch doppelt erfasst ist
         $wishes = PlacementWish::query()->where('transition_round_id', $round->id)
+            ->when($sight->limited(), fn (Builder $q) => $q->whereIn('transition_student_id', $sight->idsIn($round->id)))
             ->where('kind', WishKind::SchoolHouse->value)->where('outcome', WishOutcome::Open->value)
             ->whereNotNull('secondary_school_house_id')->toBase()->distinct()
             ->get(['transition_student_id', 'secondary_school_house_id']);
@@ -68,6 +72,32 @@ final class HouseForecast
                 $house = (string) $wish->secondary_school_house_id;
                 $result[$school]['wishes'][$house] = ($result[$school]['wishes'][$house] ?? 0) + 1;
             }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Kinder, die eine Schulleitung nicht sieht: nur die Gesamtzahl je Sek-Schulhaus, nie je Primarschulhaus (#439, Auflage 2170).
+     *
+     * @return array<string, array{open: int, assigned: int}>
+     */
+    public static function elsewhere(TransitionRound $round, HouseSight $sight): array
+    {
+        if (! $sight->limited()) {
+            return [];
+        }
+        $rows = TransitionStudent::query()->where('transition_students.transition_round_id', $round->id)->placeable()
+            ->whereNotIn('transition_students.id', $sight->idsIn($round->id))->with(['transitionClass:id,sending_school_id'])
+            ->get(['transition_students.id', 'transition_students.transition_class_id']);
+        $houseOf = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->pluck('secondary_school_house_id', 'transition_student_id');
+        $rules = SecondaryHouseRules::map($round);
+        $result = [];
+        foreach ($rows as $student) {
+            $assigned = $houseOf[$student->id] ?? null;
+            $house = (string) ($assigned ?? $rules[$student->transitionClass?->sending_school_id] ?? '');
+            $result[$house] ??= ['open' => 0, 'assigned' => 0];
+            $result[$house][$assigned !== null ? 'assigned' : 'open']++;
         }
 
         return $result;
@@ -123,7 +153,7 @@ final class HouseForecast
         }
         $suggest = SecondaryHouseRules::suggester($round);
         $children = [];
-        foreach (ClassAssignmentOverview::students($round) as $student) {
+        foreach (ClassAssignmentOverview::students($round, HouseSight::everyone()) as $student) {
             $division = EffectivePlacement::of($student)?->division->value;
             $house = $student->classAssignment !== null ? $student->classAssignment->secondary_school_house_id
                 : $suggest($student->transitionClass?->sending_school_id);

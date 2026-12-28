@@ -2,6 +2,7 @@
 
 namespace App\Statistics;
 
+use App\Access\HouseSight;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStatistic;
@@ -92,7 +93,7 @@ final class StatisticsArchive
      */
     private static function published(TransitionRound $round): array
     {
-        $tables = array_column(RoundStatistics::for($round, true)['tables'], null, 'key');
+        $tables = array_column(RoundStatistics::for($round, true, HouseSight::everyone())['tables'], null, 'key');
         $cells = [];
         foreach ($tables['division']['totals'] ?? [] as $division => $value) {
             $cells["division.$division"] = $value;

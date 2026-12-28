@@ -2,6 +2,7 @@
 
 namespace App\Transition;
 
+use App\Access\HouseSight;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -13,17 +14,19 @@ use App\Models\TransitionStudent;
  */
 final class MunicipalityCounts
 {
-    /** @return array{classes: array<string, int>, students: array<string, int>, not_entering: array<string, int>, unassigned: array<string, int>, bista_incomplete: array<string, int>} Gemeinde-ID → Anzahl; unassigned = eintretend ohne Klasse, bista_incomplete = eintretend mit BISTA-Lücken */
-    public static function forRound(TransitionRound $round): array
+    /**
+     * @return array{classes: array<string, int>, students: array<string, int>, not_entering: array<string, int>, unassigned: array<string, int>, bista_incomplete: array<string, int>} Gemeinde-ID → Anzahl; unassigned = eintretend ohne Klasse, bista_incomplete = eintretend mit BISTA-Lücken
+     */
+    public static function forRound(TransitionRound $round, HouseSight $sight): array
     {
         // Gemeinde direkt an Klasse und Kind (#159 Teil B): Kinder ohne Klasse zählen mit
-        $classes = TransitionClass::query()
+        $classes = $sight->classes(TransitionClass::query())
             ->where('transition_round_id', $round->id)
             ->groupBy('sending_municipality_id')
             ->selectRaw('sending_municipality_id as municipality_id, count(*) as aggregate')
             ->pluck('aggregate', 'municipality_id');
 
-        $perMunicipality = fn (string $kind) => TransitionStudent::query()
+        $perMunicipality = fn (string $kind) => $sight->students(TransitionStudent::query())
             ->where('transition_round_id', $round->id)
             ->when($kind === 'entering', fn ($q) => $q->entering())
             ->when($kind === 'not_entering', fn ($q) => $q->notEntering())

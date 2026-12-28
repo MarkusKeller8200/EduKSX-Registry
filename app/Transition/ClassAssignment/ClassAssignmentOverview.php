@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
@@ -25,14 +26,14 @@ final class ClassAssignmentOverview
 {
     /**
      * Eintretende Kinder der Einschulung mit Einteilung und Zuteilung, ohne Kinder mit Eintritt an eine andere Schule
-     * (#324, «nicht einzuteilen»).
+     * (#324, «nicht einzuteilen»); nur Kinder, die das Konto sieht (#439).
      *
      * @param  array<int|string, mixed>  $with  weitere Beziehungen (auch mit Einschränkung: Name → Closure)
      * @return Collection<int, TransitionStudent>
      */
-    public static function students(TransitionRound $round, array $with = []): Collection
+    public static function students(TransitionRound $round, HouseSight $sight, array $with = []): Collection
     {
-        return TransitionStudent::query()->where('transition_round_id', $round->id)->placeable()
+        return $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->placeable()
             ->with(['classAssignment', 'placementDecisions', 'form', ...$with])
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
     }
@@ -43,9 +44,9 @@ final class ClassAssignmentOverview
      *
      * @return list<array{id: string, family_name: string, given_name: string, primary_class: string}>
      */
-    public static function notPlaced(TransitionRound $round): array
+    public static function notPlaced(TransitionRound $round, HouseSight $sight): array
     {
-        return array_values(TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+        return array_values($sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->whereIn('exit_outcome', ExitOutcome::leavingValues())->with('transitionClass')
             ->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get()
             ->map(fn (TransitionStudent $s): array => [
@@ -60,12 +61,13 @@ final class ClassAssignmentOverview
      *
      * @return array{with_class: int, house_only: int}
      */
-    public static function basicCounts(TransitionRound $round): array
+    public static function basicCounts(TransitionRound $round, HouseSight $sight): array
     {
         $row = SecondaryClassAssignment::query()->where('secondary_class_assignments.transition_round_id', $round->id)
             ->join('transition_students', fn ($j) => $j->on('transition_students.organization_id', '=', 'secondary_class_assignments.organization_id')
                 ->on('transition_students.id', '=', 'secondary_class_assignments.transition_student_id'))
             ->whereNull('transition_students.not_entering_at')
+            ->when($sight->houses !== null, fn ($q) => $q->whereIn('secondary_class_assignments.secondary_school_house_id', $sight->houses ?? []))
             ->selectRaw(implode(', ', [
                 'sum(case when secondary_class_assignments.secondary_class_id is not null then 1 else 0 end) as with_class',
                 'sum(case when secondary_class_assignments.secondary_class_id is null then 1 else 0 end) as house_only',
@@ -82,12 +84,11 @@ final class ClassAssignmentOverview
      * eingeteilt; Zuteilung noch offen (ohne massgebende Zuteilung und ohne Einteilung). Summe aus with_class_total,
      * house_only, unassigned und placement_open = entering.
      *
-     * @param  Collection<int, TransitionStudent>|null  $students  aus students(), sonst neu geladen
+     * @param  Collection<int, TransitionStudent>  $students  aus students()
      * @return array{entering: int, eligible: int, with_class: int, with_class_total: int, house_only: int, unassigned: int, placement_open: int}
      */
-    public static function counts(TransitionRound $round, ?Collection $students = null): array
+    public static function counts(Collection $students): array
     {
-        $students ??= self::students($round);
         $counts = ['entering' => $students->count(), 'eligible' => 0, 'with_class' => 0, 'with_class_total' => 0, 'house_only' => 0, 'unassigned' => 0, 'placement_open' => 0];
         foreach ($students as $student) {
             $eligible = EffectivePlacement::of($student) !== null;
@@ -147,12 +148,12 @@ final class ClassAssignmentOverview
     /**
      * Übersicht je Schulhaus und Klasse (K4): Anzahl Kinder; Verteilung nach Abteilung nur mit $students (nur mit
      * read_sensitive, aus students(), damit die Kinder nur einmal geladen und entschlüsselt werden). Ohne $students wird
-     * keine Zuteilung gelesen (Auflagen 524, 527).
+     * keine Zuteilung gelesen (Auflagen 524, 527). Fremde Schulhäuser nur mit der Gesamtzahl, ohne Klassen (#439).
      *
      * @param  Collection<int, TransitionStudent>|null  $students
      * @return array{houses: list<array<string, mixed>>, divisions: list<string>|null}
      */
-    public static function byClass(TransitionRound $round, ?Collection $students = null): array
+    public static function byClass(TransitionRound $round, HouseSight $sight, ?Collection $students = null): array
     {
         $sensitive = $students !== null;
         $assignments = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)
@@ -166,6 +167,14 @@ final class ClassAssignmentOverview
         $houses = [];
         foreach (self::houses($round) as $house) {
             $inHouse = $assignments->where('secondary_school_house_id', $house->id);
+            if (! $sight->includesHouse($house->id)) {
+                $houses[] = [
+                    'id' => $house->id, 'name' => $house->name, 'archived' => $house->archived_at !== null, 'elsewhere' => $inHouse->count(),
+                    'classes' => [], 'class_count' => 0, 'with_class' => 0, 'house_only' => 0, 'by_division' => null,
+                ];
+
+                continue;
+            }
             $classes = [];
             foreach ($house->classes as $class) {
                 $members = $inHouse->where('secondary_class_id', $class->id);
@@ -185,6 +194,7 @@ final class ClassAssignmentOverview
                 'id' => $house->id,
                 'name' => $house->name,
                 'archived' => $house->archived_at !== null,
+                'elsewhere' => null,
                 'classes' => $classes,
                 'class_count' => count($classes),
                 'with_class' => $inHouse->whereNotNull('secondary_class_id')->count(),
@@ -194,6 +204,18 @@ final class ClassAssignmentOverview
         }
 
         return ['houses' => $houses, 'divisions' => $divisions];
+    }
+
+    /**
+     * Eingeteilte, eintretende Kinder je Schulhaus, ohne weitere Angaben: für fremde Schulhäuser (#439).
+     *
+     * @return array<string, int> Schulhaus-ID → Anzahl
+     */
+    public static function totals(TransitionRound $round): array
+    {
+        return SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereHas('student', fn ($q) => $q->whereNull('not_entering_at'))
+            ->groupBy('secondary_school_house_id')->selectRaw('secondary_school_house_id, count(*) as total')->toBase()->get()
+            ->mapWithKeys(fn (object $row): array => [(string) $row->secondary_school_house_id => (int) $row->total])->all();
     }
 
     /**

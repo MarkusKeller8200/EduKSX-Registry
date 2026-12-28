@@ -5,6 +5,7 @@ namespace App\Transition\Delivery;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
+use App\Access\HouseSight;
 use App\Jobs\SendTransitionMail;
 use App\Mail\DeliveryInvitationMail;
 use App\Mail\DeliveryReceivedMail;
@@ -317,7 +318,7 @@ final class MunicipalityDeliveries
             return;
         }
         $round = $delivery->round;
-        $counts = MunicipalityCounts::forRound($round);
+        $counts = MunicipalityCounts::forRound($round, HouseSight::everyone());
         $office = RegistrySettings::officeEmail();
         if ($office !== '') {
             $this->send($round, 'delivery_received', $office, new DeliveryReceivedMail(

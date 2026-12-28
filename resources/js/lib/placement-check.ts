@@ -317,6 +317,16 @@ export function placementChecks(
         });
     }
 
+    const house = index.houses.get(place.house_id);
+    if (house && house.elsewhere !== null) {
+        checks.push({
+            key: 'elsewhere',
+            tone: 'hint',
+            label: 'Hinweis',
+            text: `Nach dem Speichern sehen Sie ${single ? 'diese Person' : 'diese Lernenden'} nicht mehr`,
+        });
+    }
+
     if (index.rulesApply) {
         const against = rows.filter(
             (s) =>

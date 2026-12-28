@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Access\RoleModel;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
@@ -30,6 +32,15 @@ use Inertia\Response;
  */
 class SignedDecisionsController extends Controller
 {
+    /** Kinder, deren Dokumente das Konto laden darf: Das Formular verlangt auch das Recht auf geschützte Angaben (#439) */
+    private static function sight(Request $request, string $grouping): HouseSight
+    {
+        // nach Sek-Klasse gruppiert zeigt die Seite auch die Einteilung (Auflage 525)
+        $assignment = $grouping === SignedDecisions::BY_SECONDARY_CLASS ? ['class_assignments.write', 'placement_decisions.read_sensitive'] : [];
+
+        return HouseScope::sight(self::user($request), 'signed_decisions.export', 'transition_students.read_protected', ...$assignment);
+    }
+
     /** Menüpunkt für Rollen ohne «Abschluss und Datenübernahme»: weiter zur laufenden Einschulung. */
     public function current(): RedirectResponse
     {
@@ -42,7 +53,7 @@ class SignedDecisionsController extends Controller
     {
         $groupings = self::groupings($request);
         $grouping = in_array($request->query('nach'), $groupings, true) ? (string) $request->query('nach') : SignedDecisions::BY_CLASS;
-        $classes = $decisions->classes($round, $grouping);
+        $classes = $decisions->classes($round, $grouping, self::sight($request, $grouping));
         $id = $request->query('auswahl');
         $selected = is_string($id) ? ($classes[$id] ?? null) : null;
         if ($selected !== null) {
@@ -97,7 +108,7 @@ class SignedDecisionsController extends Controller
             'stand' => ['required', 'string', 'size:64'],
             'teil' => ['required', 'integer', 'min:1'],
         ]);
-        $class = $decisions->classes($round, $data['nach'])[$data['auswahl']] ?? null;
+        $class = $decisions->classes($round, $data['nach'], self::sight($request, $data['nach']))[$data['auswahl']] ?? null;
         abort_if($class === null, 404);
         abort_unless(hash_equals(SignedDecisions::version($class['entries']), $data['stand']), 409, 'Der Stand hat sich geändert. Bitte die Liste nochmals prüfen und dann herunterladen.');
         $parts = SignedDecisions::parts($class['entries']);

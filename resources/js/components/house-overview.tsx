@@ -18,6 +18,7 @@ import {
     type SekClass,
     classCount,
     houseSeats,
+    classFill,
     withoutClass,
 } from '@/lib/house-seats';
 import { kinder } from '@/lib/kinder';
@@ -224,9 +225,7 @@ export function HouseCard({
                                             {c.name}
                                         </span>
                                         <span className="text-sm tabular-nums">
-                                            {c.seats === null
-                                                ? kinder(c.assigned)
-                                                : `${c.assigned} von ${c.seats}`}
+                                            {classFill(c)}
                                         </span>
                                         <SeatsBar
                                             assigned={c.assigned}

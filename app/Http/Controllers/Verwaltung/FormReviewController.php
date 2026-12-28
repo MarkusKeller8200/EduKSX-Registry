@@ -28,7 +28,11 @@ class FormReviewController extends Controller
 {
     public function index(Request $request, TransitionRound $round): Response
     {
-        $queue = new FormReviewQueue($round);
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401);
+        }
+        $queue = FormReviewQueue::first($user, $round);
         // Leseprotokoll wie bei der Klassenansicht: Liste mit Stand je Kind, nur Anzahl (Auflagen 14, 47; Review P1)
         ReadLog::placementDecisions('list', $queue->students()->pluck('id')->values()->all(), $round->id);
 

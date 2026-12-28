@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
@@ -19,7 +20,9 @@ use App\Transition\Process\WishOutcome;
 use App\Transition\Process\WishReason;
 use App\Transition\Process\WishRelations;
 use App\Transition\ReadLog;
+use Closure;
 use EduKSX\Core\Eloquent\StaleModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,28 +72,35 @@ class PlacementWishController extends Controller
     {
         $user = $this->user($request);
         $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
-        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+        $sight = HouseScope::sight($user, 'placement_wishes.write');
+        $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->with(['transitionClass', 'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'student', 'target.transitionClass'])])
             ->orderBy('family_name')->orderBy('given_name')->get();
+        // «nicht mit Kind», Freitext und Grund nur zu Kindern, zu denen auch dieses Recht gilt (#439 R5)
+        $open = $sensitive ? HouseScope::sight($user, 'placement_decisions.read_sensitive')->only($students) : [];
+        $students->each(fn (TransitionStudent $s) => $s->setRelation('placementWishes',
+            $s->placementWishes->filter(fn (PlacementWish $w): bool => ! $w->isNegative() || isset($open[$s->id]))->values()));
         $relations = WishRelations::of($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes));
+        $targets = $sight->only($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes->map(fn (PlacementWish $w) => $w->target))->filter());
         $placing = $sensitive && Features::classAssignment() && AccountRights::granted($user, 'class_assignments.write');
         // Namen der Klassenlehrpersonen nur mit den Rechten der Klasseneinteilung (Auflage 1926)
-        $teachers = $placing ? ClassTeachers::of($round) : null;
+        $teachers = $placing ? ClassTeachers::of($round, $sight) : null;
 
         $wishes = [];
         foreach ($students as $student) {
             foreach ($student->placementWishes as $wish) {
+                $known = $wish->target === null || isset($targets[$wish->target_student_id]);
                 $wishes[] = [
                     'student_id' => $student->id,
                     'student' => $student->given_name.' '.$student->family_name,
                     'class' => $student->className(),
                     // das gewünschte Kind wie im Kopf der Karte, sonst die Anzeige aus wishProps
-                    ...($wish->target !== null ? ['detail' => $wish->target->given_name.' '.$wish->target->family_name.' · '.$wish->target->className()] : []),
+                    ...($wish->target !== null && $known ? ['detail' => $wish->target->given_name.' '.$wish->target->family_name.' · '.$wish->target->className()] : []),
                     'relations' => $relations[$wish->id] ?? [],
                     'teacher_classes' => $wish->kind === WishKind::WithTeacher->value ? ($teachers?->classesFor($wish->teacher_name) ?? []) : [],
                     // Kinder mit Eintritt an eine andere Schule werden nicht eingeteilt und zählen nicht zum Erfüllungsgrad
                     'placeable' => ! $placing || ! $student->isNotPlaced(),
-                ] + self::wishProps($wish, $sensitive);
+                ] + self::wishProps($wish, isset($open[$student->id]), $known);
             }
         }
 
@@ -108,7 +118,7 @@ class PlacementWishController extends Controller
             'content_hint' => self::CONTENT_HINT,
             // Gesuche ohne zugeordnetes Kind löscht der Lösch-Job an diesem Tag (#746, Auflage 1998)
             'unassigned_deleted_on' => RetentionDates::unassignedWishesDue($round)->toDateString(),
-            'assignment' => $placing && $wishes !== [] ? $this->assignment($round, $wishes) : null,
+            'assignment' => $placing && $wishes !== [] ? $this->assignment($user, $round, $wishes) : null,
         ]);
     }
 
@@ -118,13 +128,14 @@ class PlacementWishController extends Controller
      * @param  list<array<string, mixed>>  $wishes
      * @return array<string, array{house_id: string, class_id: string|null, label: string}> Kind-ID → Einteilung
      */
-    private function assignment(TransitionRound $round, array $wishes): array
+    private function assignment(User $user, TransitionRound $round, array $wishes): array
     {
         $ids = array_values(array_unique(array_filter([...array_column($wishes, 'student_id'), ...array_column($wishes, 'target_student_id')])));
         $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->pluck('name', 'id');
         $houses = array_column(PlacementWishes::houseOptions(archived: true), 'label', 'value');
         $placed = [];
-        foreach (SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereIn('transition_student_id', $ids)->get() as $row) {
+        foreach (SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereIn('transition_student_id', $ids)
+            ->whereIn('transition_student_id', HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive')->idsIn($round->id))->get() as $row) {
             $class = $row->secondary_class_id !== null ? ', Klasse '.$classes->get($row->secondary_class_id, '–') : '';
             $placed[$row->transition_student_id] = [
                 'house_id' => $row->secondary_school_house_id,
@@ -142,7 +153,12 @@ class PlacementWishController extends Controller
     /** Offene Wünsche der laufenden Einschulung für das Menü; ohne read_sensitive ohne «nicht mit Kind» (Auflage 643). */
     public static function openCount(TransitionRound $round, User $user): int
     {
-        return PlacementWish::query()->visibleTo(AccountRights::has($user, 'placement_decisions.read_sensitive'))
+        $sensitive = AccountRights::has($user, 'placement_decisions.read_sensitive');
+
+        return PlacementWish::query()
+            ->where(fn (Builder $q) => $q->where('kind', '<>', WishKind::NotWithStudent->value)
+                ->when($sensitive, fn (Builder $q) => $q->orWhereIn('transition_student_id', HouseScope::sight($user, 'placement_decisions.read_sensitive')->idsIn($round->id))))
+            ->whereIn('transition_student_id', HouseScope::sight($user, 'placement_wishes.write')->idsIn($round->id))
             ->where('placement_wishes.transition_round_id', $round->id)->where('outcome', WishOutcome::Open->value)
             ->whereHas('student', fn ($q) => $q->entering())->count();
     }
@@ -150,9 +166,10 @@ class PlacementWishController extends Controller
     public function store(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->assertEntering($student);
-        $sensitive = AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
+        $user = $this->user($request);
+        $sensitive = HouseScope::granted($user, $student, 'placement_decisions.read_sensitive');
         $received = $request->validate($this->receivedRules(), self::RECEIVED_MESSAGES);
-        $values = PlacementWishes::validated($request->all(), $student, $sensitive);
+        $values = PlacementWishes::validated($request->all(), $student, $sensitive, $this->targets($user));
         $source = (string) ($received['source'] ?? PlacementWish::SOURCE_SCHOOL);
         $wish = new PlacementWish;
         $wish->forceFill($values + [
@@ -176,12 +193,16 @@ class PlacementWishController extends Controller
         }
         $student = $wish->student;
         $this->assertEntering($student);
+        // nennt ein Kind eines anderen Schulhauses: ändern kann das nur die Verwaltung (Auflage 1558)
+        if ($wish->target !== null && ! HouseScope::sight($this->user($request), 'placement_wishes.write')->includes($wish->target)) {
+            throw ValidationException::withMessages(['wish' => 'Dieser Wunsch nennt ein Kind eines anderen Schulhauses. Ändern kann ihn nur die Verwaltung.']);
+        }
         if ($wish->source === PlacementWish::SOURCE_PARENT) {
             return $this->assign($request, $wish, $student, $sensitive);
         }
         $data = $request->validate($this->receivedRules() + ['lock_version' => ['required', 'integer', 'min:0']], self::RECEIVED_MESSAGES);
         // bisherige Freitext-Wünsche werden beim Ändern in die Auswahl überführt (Freitext geleert)
-        $values = PlacementWishes::validated($request->all(), $student, $sensitive);
+        $values = PlacementWishes::validated($request->all(), $student, $sensitive, $this->targets($this->user($request)));
         // die Klassenlehrperson bleibt die Herkunft ihres Wunsches
         $source = $wish->source === PlacementWish::SOURCE_CLASS_TEACHER ? $wish->source : (string) ($data['source'] ?? $wish->source);
         $this->write($wish, (int) $data['lock_version'], $values + [
@@ -201,7 +222,7 @@ class PlacementWishController extends Controller
             throw ValidationException::withMessages(['wish' => 'Dieses Gesuch haben die Eltern gestellt. Ändern können es nur sie selbst.']);
         }
         $version = (int) $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
-        $values = PlacementWishes::validated(['kind' => $wish->kind, 'target_student_id' => $request->input('target_student_id')], $student, $sensitive);
+        $values = PlacementWishes::validated(['kind' => $wish->kind, 'target_student_id' => $request->input('target_student_id')], $student, $sensitive, $this->targets($this->user($request)));
         $this->write($wish, $version, ['target_student_id' => $values['target_student_id'], 'named_person' => null],
             resetOutcomeOnNewContent: $wish->target_student_id !== null);
         PlacementWishes::log('placement_wish.assigned', $wish, $student);
@@ -266,21 +287,23 @@ class PlacementWishController extends Controller
      */
     public static function forStudent(User $user, TransitionStudent $student): ?array
     {
-        if ($student->not_entering_at !== null || ! AccountRights::granted($user, 'placement_wishes.write')) {
+        if ($student->not_entering_at !== null || ! HouseScope::granted($user, $student, 'placement_wishes.write')) {
             return null;
         }
-        $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
+        $sensitive = HouseScope::granted($user, $student, 'placement_decisions.read_sensitive');
+        $wishes = $student->placementWishes()->visibleTo($sensitive)->with(['house', 'target.transitionClass'])->get();
+        $targets = HouseScope::sight($user, 'placement_wishes.write')->only($wishes->map(fn (PlacementWish $w) => $w->target)->filter());
 
-        return array_values($student->placementWishes()->visibleTo($sensitive)->with(['house', 'target.transitionClass'])->get()
-            ->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive))->all());
+        return array_values($wishes->map(fn (PlacementWish $w): array => self::wishProps($w, $sensitive, $w->target === null || isset($targets[$w->target_student_id])))->all());
     }
 
     /**
      * Bisheriger Freitext (content) nur mit read_sensitive: ohne das Recht detail null und nicht änderbar (Auflage 642).
      *
+     * @param  bool  $known  sieht das Konto das genannte Kind? Sonst nur dessen Name, ohne ID und Klasse, nicht änderbar (Auflage 1558)
      * @return array<string, mixed>
      */
-    public static function wishProps(PlacementWish $wish, bool $sensitive): array
+    public static function wishProps(PlacementWish $wish, bool $sensitive, bool $known): array
     {
         $freeText = $wish->content !== null;
 
@@ -289,12 +312,12 @@ class PlacementWishController extends Controller
             'kind' => $wish->kind,
             'kind_label' => WishKind::tryFrom($wish->kind)?->label() ?? $wish->kind,
             // Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext (Freitext nur mit read_sensitive)
-            'detail' => $freeText && ! $sensitive ? null : PlacementWishes::detail($wish),
+            'detail' => $freeText && ! $sensitive ? null : ($known ? PlacementWishes::detail($wish) : $wish->target?->given_name.' '.$wish->target?->family_name),
             'legacy' => $freeText || (WishKind::tryFrom($wish->kind)?->isLegacy() ?? false),
             // ein Gesuch aus dem Elternzugang lässt sich nur einem Kind zuordnen (#746)
-            'editable' => $wish->source === PlacementWish::SOURCE_PARENT
+            'editable' => $known && ($wish->source === PlacementWish::SOURCE_PARENT
                 ? WishKind::tryFrom($wish->kind)?->needsStudent() === true
-                : (! $freeText || $sensitive),
+                : (! $freeText || $sensitive)),
             'from_parents' => $wish->source === PlacementWish::SOURCE_PARENT,
             'unassigned' => $wish->isUnassigned(),
             'reason_code' => $wish->reason_code,
@@ -304,7 +327,7 @@ class PlacementWishController extends Controller
             'has_reason_note' => $wish->reason_note !== null,
             'source' => $wish->source,
             'secondary_school_house_id' => $wish->secondary_school_house_id,
-            'target_student_id' => $wish->target_student_id,
+            'target_student_id' => $known ? $wish->target_student_id : null,
             'teacher_name' => $wish->teacher_name,
             'source_label' => PlacementWish::SOURCES[$wish->source] ?? $wish->source,
             'received_on' => $wish->received_on?->toDateString(),
@@ -345,8 +368,8 @@ class PlacementWishController extends Controller
     {
         // Wunsch mit heikler Angabe: gezielter Zugriff, eine Ablehnung steht im Protokoll (#322)
         $sensitive = $wish->isNegative() || $wish->content !== null
-            ? $this->user($request)->can('placement_decisions.read_sensitive')
-            : AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
+            ? $this->user($request)->can('placement_decisions.read_sensitive') && HouseScope::has($this->user($request), $wish->student, 'placement_decisions.read_sensitive')
+            : HouseScope::granted($this->user($request), $wish->student, 'placement_decisions.read_sensitive');
         if ($wish->isNegative() && ! $sensitive) {
             abort(404);
         }
@@ -379,6 +402,15 @@ class PlacementWishController extends Controller
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => self::STALE]);
         }
+    }
+
+    /** @return Closure(Builder<TransitionStudent>): void Kinder, die das Konto in einem Wunsch nennen darf (Auflage 1558) */
+    private function targets(User $user): Closure
+    {
+        return function (Builder $students) use ($user): void {
+            /** @var Builder<TransitionStudent> $students */
+            HouseScope::sight($user, 'placement_wishes.write')->students($students);
+        };
     }
 
     private function assertEntering(TransitionStudent $student): void

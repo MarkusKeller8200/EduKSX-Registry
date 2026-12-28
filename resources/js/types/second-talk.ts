@@ -58,6 +58,8 @@ export type TalkTeacher = {
     takes_first_class: boolean;
     listed: boolean;
     talks: number;
+    /** Schulleitung: nur Gespräche des eigenen Schulhauses gezählt (#439) */
+    talks_partial: boolean;
 };
 
 /** Eintrag der Liste, die die Schulleitung pflegt; ohne Anzahl Gespräche (Auflage 683) */

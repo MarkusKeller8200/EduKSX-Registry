@@ -2,6 +2,7 @@
 
 namespace App\Transition\Parents;
 
+use App\Access\HouseSight;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -32,10 +33,10 @@ final class ParentAddressCheck
      *
      * @return array<string, list<array{id: string, name: string, class: string, issues: list<string>}>>
      */
-    public static function byMunicipality(TransitionRound $round): array
+    public static function byMunicipality(TransitionRound $round, HouseSight $sight): array
     {
         $result = [];
-        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->placeable()
+        $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->placeable()
             ->with(['guardians', 'transitionClass'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
         foreach ($students as $student) {
             $issues = self::issues($student);

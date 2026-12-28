@@ -2,7 +2,7 @@
 
 namespace App\Signature;
 
-use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Models\PlacementDecision;
@@ -177,7 +177,7 @@ final class PaperConfirmation
             $this->workflow->withdraw($running, $user, 'paper');
         } catch (SignatureException|InvalidArgumentException|StaleModel $e) {
             // ohne Recht für die Rückseite verrät die Meldung nicht, dass eine Unterschrift läuft (Auflagen 632, 1948)
-            if ($kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! AccountRights::has($user, 'transition_students.read_special_needs')) {
+            if ($kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! HouseScope::has($user, $student, 'transition_students.read_special_needs')) {
                 throw ValidationException::withMessages(['form' => self::FAILED]);
             }
             if ($e instanceof StaleModel) {

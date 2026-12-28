@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Auth\TwoFactor;
 use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
@@ -231,7 +232,7 @@ final class BoardCaseTest extends TestCase
     public function test_anzahl_offener_faelle_im_menue_nur_mit_recht(): void
     {
         $this->disagreed($this->student, null);
-        $this->assertSame(1, BoardCases::openCount($this->round));
+        $this->assertSame(1, BoardCases::openCount($this->round, HouseSight::everyone()));
         foreach (['admin', 'school_head'] as $role) {
             $this->signIn($role);
             $this->get('/verwaltung/einschulungen')->assertInertia(fn (AssertableInertia $p) => $p->where('navCounts.zuteilung-schulpflege', 1));
@@ -245,8 +246,8 @@ final class BoardCaseTest extends TestCase
         // eröffnet und ohne Rekurs: nichts mehr offen
         PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'A',
             'referred_on' => $this->day(-10), 'decided_on' => $this->day(-5), 'notified_on' => $this->day(-4)]);
-        $this->assertSame(0, BoardCases::openCount($this->round));
+        $this->assertSame(0, BoardCases::openCount($this->round, HouseSight::everyone()));
         $this->board()->forceFill(['appeal_filed_on' => $this->day(-1)])->save();
-        $this->assertSame(1, BoardCases::openCount($this->round));
+        $this->assertSame(1, BoardCases::openCount($this->round, HouseSight::everyone()));
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\TransitionStatistic;
@@ -51,12 +53,15 @@ use InvalidArgumentException;
  */
 class TransitionRoundController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+        $sight = HouseScope::sight($user, 'transition_rounds.read');
         // festgehaltene Zahlen: der Restbestand sind Kinder mit laufendem Rekurs (#669, Auflage 2151)
         $archived = TransitionStatistic::query()->distinct()->pluck('transition_round_id')->all();
         $rounds = TransitionRound::query()
-            ->withCount(['classes', 'students'])
+            ->withCount($sight->counts())
             ->orderByDesc('school_year_start')
             ->get()
             ->map(fn (TransitionRound $round): array => $this->roundProps($round) + [
@@ -96,14 +101,15 @@ class TransitionRoundController extends Controller
         $notes = $withNotes ? RoundSchedule::notes($round) : [];
         $steps = $user instanceof User ? $assistant->steps($assistant->snapshot($round, $user)) : [];
         $next = collect($steps)->firstWhere('current', true);
+        $sight = $user instanceof User ? HouseScope::sight($user, 'transition_rounds.read') : new HouseSight([]);
 
         return Inertia::render('verwaltung/runden/show', [
             'round' => $this->roundProps($round) + [
                 'lock_version' => $round->lock_version,
                 // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
-                'open_students_count' => StatisticsArchive::exists($round) ? null : $round->openStudentsCount(),
+                'open_students_count' => StatisticsArchive::exists($round) ? null : $round->openStudentsCount($sight),
                 'class_announcement_until' => ClassAnnouncement::endsOn($round),
-                'running_signatures_count' => SignatureWorkflow::runningCount($round),
+                'running_signatures_count' => SignatureWorkflow::runningCount($round, $sight),
                 'closed_at' => $round->closed_at?->toIso8601String(),
                 // Terminplan nach Handreichung VSA (#66, U28) mit Hinweisen zur Reihenfolge (nicht blockierend)
                 'schedule' => RoundSchedule::dates($round),

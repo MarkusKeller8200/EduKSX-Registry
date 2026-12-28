@@ -115,7 +115,7 @@ final class SecondaryClassesTest extends TestCase
 
         // Schulhaus mit Klassen: archivieren statt löschen
         $this->delete('/verwaltung/sek-schulhaeuser/'.$this->houseA->id.'?lock_version='.$this->houseA->lock_version)->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Schulhaus archiviert statt gelöscht: Es hat 2 Klassen (alle Einschulungen) und 1 eingeteiltes Kind. Es nimmt keine neuen Kinder auf; bestehende Einteilungen bleiben.');
+            ->assertSessionHas('status', 'Schulhaus archiviert statt gelöscht: Es hat 2 Klassen, 1 eingeteiltes Kind und 0 Schulhausregeln (alle Einschulungen). Es nimmt keine neuen Kinder auf; bestehende Einteilungen bleiben.');
         $this->assertNotNull($this->houseA->fresh()?->archived_at);
         $this->assertSame(1, SecondaryClassAssignment::query()->count());
         // archiviert: keine neuen Kinder

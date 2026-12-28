@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
-use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Transition\Process\NotEnteringService;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
@@ -35,10 +36,11 @@ class NotEnteringController extends Controller
             throw ValidationException::withMessages(['not_entering' => 'Die Angaben zum Kind wurden gerade geändert. Bitte die Seite neu laden und erneut versuchen.']);
         }
 
+        $user = $request->user();
         $message = 'Als nicht eintretend markiert. Erweiterte Personalien, Eltern, AHV-Nummer und Rückseite sind gelöscht.';
         // Anzahlen schliessen die Rückseite ein: ohne Recht für die Rückseite weder ob noch wie viele, nur ein fester
         // Hinweis (Z7, #202, Auflage 632)
-        if (! AccountRights::granted($request->user(), 'transition_students.read_special_needs')) {
+        if (! $user instanceof User || ! HouseScope::granted($user, $student, 'transition_students.read_special_needs')) {
             $message .= ' Allfällige laufende digitale Unterschriften sind abgebrochen und signierte Dokumente gelöscht.';
         } else {
             if ($result['signatures_withdrawn'] > 0) {

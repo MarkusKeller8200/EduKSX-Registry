@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Http\Controllers\Controller;
 use App\Mail\ParentClassMail;
 use App\Models\TransitionRound;
@@ -30,7 +32,7 @@ class ClassAnnouncementController extends Controller
         abort_unless(ClassAnnouncement::enabled(), 404);
         $refusal = ClassAnnouncement::refusal($round);
         $window = ClassAnnouncement::window($round);
-        $classes = $refusal === null && $round->placement_completed_at !== null ? ClassAnnouncement::classes($round) : [];
+        $classes = $refusal === null && $round->placement_completed_at !== null ? ClassAnnouncement::classes($round, self::sight($request)) : [];
         $id = $request->query('klasse');
         $selected = is_string($id) ? ClassLetters::select($classes, $id) : null;
         if ($selected !== null) {
@@ -42,6 +44,8 @@ class ClassAnnouncementController extends Controller
         return Inertia::render('verwaltung/runden/klassenzuteilung-eltern', [
             'round' => ['id' => $round->id, 'name' => $round->name, 'completed' => $round->placement_completed_at !== null],
             'refusal' => $refusal,
+            // Der Termin gilt für alle Schulhäuser (Auflage 2171)
+            'can_schedule' => ! self::sight($request)->limited(),
             'date' => $round->class_announcement_on?->toDateString(),
             'last_day' => self::lastDay($round),
             'window' => $window === null ? null : [
@@ -89,11 +93,21 @@ class ClassAnnouncementController extends Controller
         ]);
     }
 
+    /** Kinder, deren Eltern das Konto benachrichtigen darf: mit allen Rechten dieser Adressen (#439) */
+    private static function sight(Request $request): HouseSight
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive', 'parent_access.write', 'transition_students.read_personal');
+    }
+
     public function update(Request $request, TransitionRound $round): RedirectResponse
     {
         abort_unless(ClassAnnouncement::enabled(), 404);
         $refusal = ClassAnnouncement::refusal($round);
         abort_if($refusal !== null, 409, (string) $refusal);
+        abort_if(self::sight($request)->limited(), 403, 'Der Termin gilt für alle Schulhäuser. Ihn legt nur die Verwaltung fest.');
         $data = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.self::lastDay($round)],
         ], ['date.before_or_equal' => 'Bitte einen Tag bis zum '.$round->accessEndsAt()->subDay()->format('d.m.Y').' wählen. Danach enden die Zugänge der Eltern.']);
@@ -106,7 +120,7 @@ class ClassAnnouncementController extends Controller
     {
         abort_unless(ClassAnnouncement::enabled(), 404);
         $data = $request->validate(['klasse' => ['required', 'string', 'max:36'], 'stand' => ['required', 'string', 'size:64']]);
-        $selected = ClassLetters::select(ClassAnnouncement::classes($round), $data['klasse']);
+        $selected = ClassLetters::select(ClassAnnouncement::classes($round, self::sight($request)), $data['klasse']);
         abort_if($selected === null, 404);
         if (! hash_equals(ClassAnnouncement::version($selected), $data['stand'])) {
             throw ValidationException::withMessages(['klasse' => 'Der Stand hat sich geändert. Bitte die Liste nochmals prüfen und dann senden.']);

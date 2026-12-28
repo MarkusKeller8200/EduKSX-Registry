@@ -78,6 +78,8 @@ type Window = {
 type Props = {
     round: { id: string; name: string; completed: boolean };
     refusal: string | null;
+    /** nicht für eine Schulleitung mit mehreren Schulhäusern (#439) */
+    can_schedule: boolean;
     date: string | null;
     last_day: string;
     window: Window | null;
@@ -123,6 +125,7 @@ const VARIANTS = {
 export default function ClassAnnouncement({
     round,
     refusal,
+    can_schedule: canSchedule,
     date,
     last_day: lastDay,
     window,
@@ -184,12 +187,19 @@ export default function ClassAnnouncement({
                             </p>
                         }
                     >
-                        <DateForm
-                            action={base}
-                            date={date}
-                            lastDay={lastDay}
-                            shown={window?.state === 'open'}
-                        />
+                        {canSchedule ? (
+                            <DateForm
+                                action={base}
+                                date={date}
+                                lastDay={lastDay}
+                                shown={window?.state === 'open'}
+                            />
+                        ) : (
+                            <p>
+                                Der Termin gilt für alle Schulhäuser. Ihn legt
+                                nur die Verwaltung fest.
+                            </p>
+                        )}
                         <WindowNote
                             date={date}
                             window={window}

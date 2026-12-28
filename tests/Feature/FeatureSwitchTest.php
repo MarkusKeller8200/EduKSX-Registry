@@ -51,7 +51,7 @@ final class FeatureSwitchTest extends TestCase
     public function test_klasseneinteilung_aus_ist_fuer_niemanden_erreichbar(): void
     {
         $anna = $this->kids['Anna'];
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->post($this->assignmentUrl(), ['versions' => $this->versionsOf([$anna]), 'house_id' => $this->houseA->id, 'class_id' => $this->class1a->id])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, SecondaryClassAssignment::query()->count());
@@ -149,8 +149,11 @@ final class FeatureSwitchTest extends TestCase
             ->where('features.career', false));
         $this->assertTrue(Gate::forUser($user)->allows('career_events.read'));
 
-        // Auskunft über eine Person der Schullaufbahn weiterhin möglich und gleich vollständig wie mit dem Bereich
+        // Auskunft über eine Person der Schullaufbahn weiterhin möglich und gleich vollständig wie mit dem Bereich; mit einem
+        // einzigen Schulhaus gilt keine Beschränkung (#439)
         $this->flushSession();
+        $this->class2a->delete();
+        $this->houseB->delete();
         $this->actingAs(User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create())
             ->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $omitted = [];

@@ -3,6 +3,8 @@
 namespace App\Transition\Assistant;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
 use App\Models\PlacementDecision;
@@ -67,6 +69,12 @@ final class RoundSnapshot
         return $this->granted('placement_decisions.read_sensitive');
     }
 
+    /** Kinder, die das Konto im Ablauf zählt (#439): mit den Rechten der jeweiligen Zahl. */
+    public function sight(string ...$abilities): HouseSight
+    {
+        return HouseScope::sight($this->user, ...($abilities === [] ? ['transition_rounds.read'] : $abilities));
+    }
+
     public function closed(): bool
     {
         return $this->round->isClosed();
@@ -96,11 +104,11 @@ final class RoundSnapshot
     public function classes(): array
     {
         return $this->remember('classes', function (): array {
-            $row = TransitionClass::query()->where('transition_round_id', $this->round->id)
+            $row = $this->sight()->classes(TransitionClass::query())->where('transition_round_id', $this->round->id)
                 ->selectRaw('count(*) as total, sum(case when status = ? then 1 else 0 end) as submitted', [ClassStatus::Submitted->value])
                 ->toBase()->first();
             // Nach dem Abschluss der Klasse braucht es keinen gültigen Link mehr (Schlusstest)
-            $invited = TransitionClass::query()->where('transition_round_id', $this->round->id)
+            $invited = $this->sight()->classes(TransitionClass::query())->where('transition_round_id', $this->round->id)
                 ->where(fn (Builder $query) => $query->where('status', ClassStatus::Submitted->value)
                     ->orWhereIn('id', AccessLink::query()->whereNull('revoked_at')->where('expires_at', '>', now())->select('transition_class_id')))
                 ->count();
@@ -118,7 +126,7 @@ final class RoundSnapshot
     public function students(): array
     {
         return $this->remember('students', function (): array {
-            $row = TransitionStudent::query()->entering()
+            $row = $this->sight()->students(TransitionStudent::query())->entering()
                 ->where('transition_students.transition_round_id', $this->round->id)
                 // Joins und Unterabfrage zusätzlich über organization_id (zusammengesetzte Schlüssel, Indexnutzung)
                 ->leftJoin('transition_forms', fn ($j) => $j->on('transition_forms.organization_id', '=', 'transition_students.organization_id')
@@ -161,7 +169,7 @@ final class RoundSnapshot
                     ->on('transition_students.id', '=', 'placement_decisions.transition_student_id'))
                 ->join('transition_forms', fn ($j) => $j->on('transition_forms.organization_id', '=', 'transition_students.organization_id')
                     ->on('transition_forms.transition_student_id', '=', 'transition_students.id'))
-                ->where('transition_students.transition_round_id', $this->round->id)
+                ->whereIn('transition_students.id', $this->sight('placement_decisions.read_sensitive')->idsIn($this->round->id))
                 ->whereNull('transition_students.not_entering_at')
                 ->whereNotNull('transition_forms.submitted_at')
                 ->selectRaw(implode(', ', [

@@ -7,6 +7,8 @@ use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
 use App\Transition\Deadline;
+use App\Transition\Process\WishKind;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -106,7 +108,9 @@ final class AppealsAndRequests extends BaseStep
             $row = PlacementWish::query()->visibleTo($sensitive)
                 ->join('transition_students', fn ($j) => $j->on('transition_students.organization_id', '=', 'placement_wishes.organization_id')
                     ->on('transition_students.id', '=', 'placement_wishes.transition_student_id'))
-                ->where('transition_students.transition_round_id', $snapshot->round->id)
+                ->whereIn('transition_students.id', $snapshot->sight('placement_wishes.write')->idsIn($snapshot->round->id))
+                ->when($sensitive, fn (Builder $q) => $q->where(fn (Builder $q) => $q->where('placement_wishes.kind', '<>', WishKind::NotWithStudent->value)
+                    ->orWhereIn('transition_students.id', $snapshot->sight('placement_decisions.read_sensitive')->idsIn($snapshot->round->id))))
                 ->whereNull('transition_students.not_entering_at')
                 ->selectRaw("count(*) as total, sum(case when placement_wishes.outcome = 'open' then 1 else 0 end) as open")
                 ->toBase()->first();

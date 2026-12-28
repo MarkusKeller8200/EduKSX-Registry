@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\User;
@@ -25,15 +26,16 @@ class BoardCaseController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
+        $sight = HouseScope::sight($user, 'placement_decisions.read_sensitive');
         $write = AccountRights::granted($user, 'placement_decisions.board_write');
 
         return Inertia::render('verwaltung/runden/schulpflege', [
             'round' => ['id' => $round->id, 'name' => $round->name],
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
-            'cases' => BoardCases::forRound($round, $write),
+            'cases' => BoardCases::forRound($round, $sight, $write),
             'can_write' => $write,
-            'places' => $write ? BoardCases::places($round) : [],
+            'places' => $write ? BoardCases::places($round, $sight) : [],
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
             'school_model' => SchoolModel::fromRound($round)->props(),
         ]);

@@ -823,7 +823,7 @@ final class SubjectAccessTest extends TestCase
     {
         $abilities = Abilities::all();
         $user = User::factory()->role('reader')->create();
-        foreach (SubjectAccessReport::omittedFor($user) as $title) {
+        foreach (SubjectAccessReport::omittedFor($user, TransitionStudent::factory()->create()) as $title) {
             $this->assertNotSame('', $title);
         }
         $reflection = new \ReflectionClassConstant(SubjectAccessReport::class, 'RIGHTS');

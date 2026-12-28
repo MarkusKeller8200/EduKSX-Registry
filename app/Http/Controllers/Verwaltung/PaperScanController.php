@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentCode;
 use App\Models\PaperScan;
@@ -89,7 +90,7 @@ class PaperScanController extends Controller
         $entries = [];
         foreach ($list as $index => $entry) {
             // ZE2 nur mit dem Recht, auch beim erneuten Öffnen (Auflage 1354)
-            if ($entry['row'] !== null && $rows->get($entry['row'])?->document === DocumentCodes::SECOND_DECISION && ! $this->mayReadDecisions($request)) {
+            if ($entry['row'] !== null && ($row = $rows->get($entry['row']))?->document === DocumentCodes::SECOND_DECISION && ! $this->mayReadDecisions($request, $row)) {
                 $entry = ['row' => null, 'status' => 'no_right'] + $entry;
             }
             $entries[] = $this->describe($index, $entry, $entry['row'] !== null ? $rows->get($entry['row']) : null);
@@ -295,8 +296,8 @@ class PaperScanController extends Controller
         return $jpegs;
     }
 
-    /** Recht für ZE2, je Anfrage einmal gefragt: Ein Stapel zählt im Zugriffsprotokoll als ein Zugriff. */
-    private function mayReadDecisions(Request $request): bool
+    /** Recht für ZE2, je Anfrage einmal gefragt: Ein Stapel zählt im Zugriffsprotokoll als ein Zugriff. Dazu das Schulhaus je Kind (#439). */
+    private function mayReadDecisions(Request $request, DocumentCode $row): bool
     {
         $allowed = $request->attributes->get(self::SESSION.'.ze2');
         if (! is_bool($allowed)) {
@@ -304,13 +305,15 @@ class PaperScanController extends Controller
             $request->attributes->set(self::SESSION.'.ze2', $allowed);
         }
 
-        return $allowed;
+        $user = $request->user();
+
+        return $allowed && $user instanceof User && HouseScope::has($user, $row->student, 'placement_decisions.read_sensitive');
     }
 
     /** Stand eines Codes für den Stapel. */
     private function status(Request $request, DocumentCode $row): string
     {
-        if ($row->document === DocumentCodes::SECOND_DECISION && ! $this->mayReadDecisions($request)) {
+        if ($row->document === DocumentCodes::SECOND_DECISION && ! $this->mayReadDecisions($request, $row)) {
             return 'no_right';
         }
         if (! $this->state->isCurrent($row)) {

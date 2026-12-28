@@ -222,6 +222,7 @@ export function AssignmentCampus({
                     rows={selectedRows}
                     list={list}
                     divisions={board.divisions}
+                    canRemove={board.can_remove}
                     onDone={() => {
                         setSelected(new Set());
                         window.setTimeout(
@@ -307,11 +308,13 @@ function FilterRow({
                     >
                         <option value="">Alle</option>
                         <option value="none">Ohne Schulhaus</option>
-                        {houses.map((h) => (
-                            <option key={h.id} value={h.id}>
-                                {h.name}
-                            </option>
-                        ))}
+                        {houses
+                            .filter((h) => h.elsewhere === null)
+                            .map((h) => (
+                                <option key={h.id} value={h.id}>
+                                    {h.name}
+                                </option>
+                            ))}
                     </NativeSelect>
                 </Field>
                 <Field label="Klasse Sek">
@@ -512,11 +515,13 @@ function EditPanel({
     rows,
     list,
     divisions,
+    canRemove,
     onDone,
 }: {
     rows: Learner[];
     list: AssignmentList;
     divisions: string[];
+    canRemove: boolean;
     onDone: () => void;
 }) {
     const { index, counts, placeOf, processing } = list;
@@ -615,7 +620,9 @@ function EditPanel({
                             )
                             .map((h) => (
                                 <option key={h.id} value={h.id}>
-                                    {h.name}
+                                    {h.elsewhere === null
+                                        ? h.name
+                                        : `${h.name} (${learners(h.elsewhere)})`}
                                 </option>
                             ))}
                     </NativeSelect>
@@ -635,9 +642,16 @@ function EditPanel({
                     </span>
                 </p>
             ) : null}
-            <Field label="Klasse Sek">
+            <Field
+                label="Klasse Sek"
+                hint={
+                    house && house.elsewhere !== null
+                        ? 'Die Klasse wählt die Schulleitung dieses Schulhauses.'
+                        : undefined
+                }
+            >
                 <NativeSelect
-                    disabled={!house || blocked}
+                    disabled={!house || house.elsewhere !== null || blocked}
                     value={place.class_id ?? ''}
                     onChange={(e) =>
                         setTarget(
@@ -661,7 +675,7 @@ function EditPanel({
             </Field>
             {blocked ? (
                 <p className="text-sm">
-                    {`${single ? 'Diese Person hat' : 'Mindestens eine Person hat'} keine massgebende Zuteilung. Möglich ist nur, die Einteilung zu entfernen.`}
+                    {`${single ? 'Diese Person hat' : 'Mindestens eine Person hat'} keine massgebende Zuteilung. ${canRemove ? 'Möglich ist nur, die Einteilung zu entfernen.' : 'Ändern lässt sich die Einteilung erst danach.'}`}
                 </p>
             ) : null}
             {single ? (
@@ -711,7 +725,7 @@ function EditPanel({
                 ) : (
                     <span />
                 )}
-                {placedRows.length > 0 ? (
+                {canRemove && placedRows.length > 0 ? (
                     <Button
                         variant="ghost"
                         size="sm"

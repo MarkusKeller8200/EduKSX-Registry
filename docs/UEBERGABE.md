@@ -14,11 +14,17 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Bild «Schulgemeinde» misst neu 1000 × 230 wie alle Titelbilder (#798, AD66), der Test prüft das Format jeder Ebene. `scripts/schulgemeinde-bilder.py` passt die grössere Vorlage ein | Im Test |
 
+## Nachtrag 2026-12-28: Sitemap mit Einstiegsseiten
+
+| Punkt | Status |
+| --- | --- |
+| Seiten mit Platzhalter in der Adresse verlinken auf ihren Menüpunkt (#796). Führt der Weg über einen anderen Menüpunkt, in `lib/sitemap.ts` dessen ID als `entry` angeben | Im Test |
+
 ## Nachtrag 2026-12-28: Vorgaben des Erscheinungsbilds
 
 | Punkt | Status |
 | --- | --- |
-| Alle Angaben des Fensters «Erscheinungsbild» als Vorgabe der Schule (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». In Layouts `usePageAlign` statt `useViewAlign` verwenden, sonst fehlt die Vorgabe der Schule. Die CI prüft die Barrierefreiheit je Pull Request weiter im Stil «Klassisch», «Campus» wöchentlich (`barrierefreiheit-stile.yml`) | Im Test |
+| Alle Angaben des Fensters «Erscheinungsbild» als Vorgabe der Schule (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». In Layouts `usePageAlign` statt `useViewAlign` verwenden, sonst fehlt die Vorgabe der Schule. Die CI prüft die Barrierefreiheit je Pull Request im Stil «Campus» (#791), «Klassisch» und «Bühne» wöchentlich (`barrierefreiheit-stile.yml`) | Im Test |
 
 ## Nachtrag 2026-12-28: Issues im Test von 0.7.0 abgeschlossen
 
@@ -234,7 +240,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Bestandsabgleich mit Ident (#431): gebaut, Plan `docs/plan/PLAN-431-BESTANDSABGLEICH-2026-12.md`, ab Werk aus (`App\Access\Ident\IdentAbsence`). Auf test braucht es den Endpunkt in Ident und ein eigenes Token. Auflagen 1410–1417 | Im Test |
 | Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben. Pakete A und B gebaut (`App\Access\Ident\IdentRoles`), Schalter `REGISTRY_IDENT_ROLES` ab Werk aus und mit echten Daten gesperrt. Ohne Zuordnung der Schule meldet sich niemand über Ident an; die Notfallkonten (D) sind gebaut (`App\Access\EmergencyAccounts`), zuordnen mit `registry:ident-zuordnung` (#433), ungenutzte Konten sperrt `UnusedStaffAccountCategory` nach 12 Monaten, neue Sperren und fällige Löschungen meldet `registry:faellige-konten-melden` (C1, Im Test); neue Konten (C2, `App\Access\Ident\IdentNewAccounts`, Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`) sind gebaut, Schalter `REGISTRY_IDENT_NEW_ACCOUNTS` aus, seit Core 0.12.0-beta.9 auf test einschaltbar; offen sind die Punkte im Plan unter «Vor dem Einschalten». Zuordnen erst, wenn die Primar-Konten über Ident laufen (#433). Neues oder anderes Konto nach dem Lösen zu zweit freigeben (#477, `App\Access\Ident\IdentReplacement`) Im Test. Konto nach abgelaufener Frist von Hand öffnen (#481) und Randfälle dazu (#484, `App\Access\Ident\IdentReopening`, `IdentOutage`) Im Test. Auflagen 1313–1322, 1380–1387, 1442–1499 | In Arbeit |
 | Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`; Testpersonen und Mitteilungen) Im Test. Vor dem Umschalten mit echten Daten offen: 1329 (Schule), 1424, 1440, 1371 und 1376 (Schule); `REGISTRY_ACCESS_CORE` höchstens auf test einschalten; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1376 | In Arbeit |
-| Schulleitung sieht nur Kinder ihres Schulhauses (#439): [Plan](plan/PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md), Bau als Letztes in 0.7.0 (Entscheid vom 28.12.2026). Paket 5a (Recht `class_assignments.manage_houses`, U108, `HouseScope`, `HouseGaps`, Selbstzuordnung gesperrt, Protokoll) Im Test; 5b bis 5d folgen. Nach dem Update Schulleitungen zuordnen und das Manifest freigeben (`DEPLOY.md`) | In Arbeit |
+| Schulleitung sieht nur Kinder ihres Schulhauses (#439): [Plan](plan/PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md), Bau als Letztes in 0.7.0 (Entscheid vom 28.12.2026). Paket 5a (Recht `class_assignments.manage_houses`, U108, `HouseScope`, `HouseGaps`, Selbstzuordnung gesperrt, Protokoll) und 5b (U109: `HouseSight` für jede Liste und Zahl, Middleware `OwnSchoolHouse` für jede Adresse mit Kind; `HousePagesTest` scheitert, wenn eine neue Adresse fehlt) und 5c (U110: Klasseneinteilung, Klassenlisten, Briefe; Varianten nur Verwaltung) Im Test; 5d (Schullaufbahn) folgt. Nach dem Update Schulleitungen zuordnen und das Manifest freigeben (`DEPLOY.md`) | In Arbeit |
 | Felder nach Zweck (#322, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`, freigegeben): Pakete 5a (Lesen, Auskunft, Importdateien), 5b (Import, Aufenthalt gelöscht), 5c (Primarverwaltung) und 5d (Formular, AHV-Nummer nach EduKSX-Architektur RS10, RS11) Im Test. Vor der Freigabe des Manifests mit echten Daten offen: 1424, 1440; vor Echtbetrieb 1439. Das Manifest braucht eine neue Freigabe | Im Test |
 | Notfallkonten auf test einrichten: `EDUKSX_EMERGENCY_CONTACTS` setzen, beide Konten anlegen, Zugangsdaten versiegeln, Anmeldung üben (Projektverantwortliche:r, `DEPLOY.md`) | Offen |
 | Feste Rolle der Notfallkonten: Umgehung entfernt, der Core prüft sie seit 0.12.0-beta.5 (EduKSX-Core #481) | Im Test |

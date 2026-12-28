@@ -3,6 +3,7 @@
 namespace App\Transition;
 
 use App\Access\AccountRights;
+use App\Access\HouseScope;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
@@ -29,7 +30,7 @@ final class StudentView
             'class' => $student->className(),
         ];
 
-        if (AccountRights::granted($user, 'transition_students.read_personal')) {
+        if (HouseScope::granted($user, $student, 'transition_students.read_personal')) {
             $view['personal'] = [
                 'street_address' => $student->street_address,
                 'postal_code' => $student->postal_code,
@@ -51,19 +52,19 @@ final class StudentView
 
         // erhöhter Schutz (#322): ohne Angaben kein Zugriff, also auch kein Eintrag
         foreach (['student_languages.read_protected' => 'first_language_code', 'student_origins.read_protected' => 'nationality_code'] as $ability => $field) {
-            if (AccountRights::has($user, $ability) && ($student->{$field} === null || AccountRights::grantedFor($user, $ability, [$student->id]))) {
+            if (HouseScope::has($user, $student, $ability) && ($student->{$field} === null || AccountRights::grantedFor($user, $ability, [$student->id]))) {
                 $view[$field] = $student->{$field};
             }
         }
 
-        if ($student->social_security_number !== null && AccountRights::granted($user, 'transition_students.read_ahv_sensitive')) {
+        if ($student->social_security_number !== null && HouseScope::granted($user, $student, 'transition_students.read_ahv_sensitive')) {
             $view['social_security_number'] = $student->social_security_number;
             ReadLog::socialSecurityNumbers($context, [$student->id], $student->transition_round_id);
         }
 
         // ohne Rückseite K4 in der Einschulung (#124, M6, Entscheid B, Auflage 338) bzw. ohne «erforderlich» (Z7, #202):
         // Schlüssel fehlt ganz
-        if (SchoolModel::specialNeedsRequiredFor($student) && AccountRights::granted($user, 'transition_students.read_special_needs')) {
+        if (SchoolModel::specialNeedsRequiredFor($student) && HouseScope::granted($user, $student, 'transition_students.read_special_needs')) {
             $form = $student->form;
             // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16, Auflage 37)
             if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)) {

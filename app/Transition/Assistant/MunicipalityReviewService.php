@@ -2,6 +2,7 @@
 
 namespace App\Transition\Assistant;
 
+use App\Access\HouseSight;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionClass;
@@ -209,10 +210,10 @@ final class MunicipalityReviewService
      *
      * @return array<string, int>
      */
-    private function unassigned(TransitionRound $round, ?string $municipalityId = null): array
+    public function unassigned(TransitionRound $round, ?string $municipalityId = null, ?HouseSight $sight = null): array
     {
         $result = [];
-        $rows = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()->withoutClass()
+        $rows = ($sight ?? HouseSight::everyone())->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()->withoutClass()
             ->when($municipalityId !== null, fn ($q) => $q->where('sending_municipality_id', $municipalityId))
             ->groupBy('sending_municipality_id')->selectRaw('sending_municipality_id, count(*) as aggregate')
             ->toBase()->get();

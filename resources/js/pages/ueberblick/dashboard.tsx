@@ -4,6 +4,7 @@ import { useStil } from '@eduksx/ui/experimental';
 import { DashboardClassic } from '@/components/dashboard-classic';
 import { DashboardOverview } from '@/components/dashboard-overview';
 import { PictureHero } from '@/components/picture-hero';
+import { StatisticsScope } from '@/components/statistics-scope';
 import { StatisticsRoundPicker } from '@/components/statistics-overview';
 import AdminLayout from '@/layouts/admin-layout';
 import type { DashboardPage } from '@/types/dashboard';
@@ -13,7 +14,15 @@ import type { DashboardPage } from '@/types/dashboard';
  * Schritte aus dem Ablauf. Was der Server nicht liefert oder unterdrückt, erscheint auch hier nicht. Kein Export.
  */
 export default function Dashboard(props: DashboardPage) {
-    const { rounds, round, statistics, progress, tasks, closed } = props;
+    const {
+        archive_hidden,
+        rounds,
+        round,
+        statistics,
+        progress,
+        tasks,
+        closed,
+    } = props;
     const classic = useStil() === 'klassisch';
 
     return (
@@ -44,7 +53,12 @@ export default function Dashboard(props: DashboardPage) {
                             ) : undefined
                         }
                     />
-                    {round === null || statistics === null ? (
+                    <StatisticsScope
+                        ownHouses={props.own_houses}
+                        archiveHidden={props.archive_hidden}
+                    />
+                    {archive_hidden ? null : round === null ||
+                      statistics === null ? (
                         <Alert variant="info">
                             Es gibt noch keine Einschulung.
                         </Alert>

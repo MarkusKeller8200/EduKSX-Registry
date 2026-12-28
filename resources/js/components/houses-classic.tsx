@@ -169,7 +169,7 @@ export function HousesClassic({
                             </TableHead>
                             <TableCell>{divisionLabel(c.division)}</TableCell>
                             <TableCell>{c.teacher_name ?? '–'}</TableCell>
-                            <TableCell numeric>{c.assigned}</TableCell>
+                            <TableCell numeric>{c.assigned ?? '–'}</TableCell>
                             <TableCell numeric>{c.seats ?? '–'}</TableCell>
                             <TableCell>
                                 <SeatsBar

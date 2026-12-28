@@ -96,6 +96,9 @@ final class RoleModel
     /** Geltungsbereich «Klasse im Übertritt» des Core */
     private const TRANSITION_CLASS = 'transition_class';
 
+    /** Rolle Schulleitung, in beiden Modellen gleich benannt */
+    private const SCHOOL_HEAD = 'school_head';
+
     private const MEMO = 'registry.role_model.marks';
 
     /** Rechte, über die nie das Manifest entscheidet (M3); `roles.confirm` steht dort nur, damit die Vergabe zwei Personen braucht. */
@@ -250,6 +253,23 @@ final class RoleModel
 
         // der zweite Faktor zeigt sich erst bei der Aktion (wie AccessGates::shows)
         return AccessResolver::decide($manifest, $entries, new AccessRequest($ability, $claim->organizationId, $view['scopes'], $records), $claim->actor, $stale, true, $claim->secondFactor)->allowed;
+    }
+
+    /**
+     * Stammt das Recht nur aus der Funktion Schulleitung (#439 R5)? Dann gilt es nur für ihr Schulhaus ({@see HouseScope}). Hat das
+     * Konto das Recht auch aus einer anderen Funktion oder gar nicht, ist die Antwort nein.
+     */
+    public static function onlySchoolHead(User $user, string $ability): bool
+    {
+        if (! self::active()) {
+            $roles = array_filter(self::todayRoles($user), fn (string $role): bool => in_array($ability, self::todayRights($role), true));
+
+            return $roles !== [] && array_all($roles, fn (string $role): bool => $role === self::SCHOOL_HEAD);
+        }
+        $view = self::view($user);
+        $entries = array_filter($view['entries'], fn (ClaimEntry $entry): bool => self::allows(['entries' => [$entry]] + $view, $ability));
+
+        return $entries !== [] && array_all($entries, fn (ClaimEntry $entry): bool => $entry->role === self::SCHOOL_HEAD);
     }
 
     /**

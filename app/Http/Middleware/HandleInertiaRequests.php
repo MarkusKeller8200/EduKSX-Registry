@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Access\AccountRights;
 use App\Access\AuditHoldArea;
+use App\Access\HouseScope;
 use App\Access\Ident\IdentHandover;
 use App\Access\Ident\IdentLinks;
 use App\Access\MailSettingsNotice;
@@ -84,6 +85,8 @@ class HandleInertiaRequests extends Middleware
             // Änderung am E-Mail-Versand (#322, Auflage 1362): nur für die zweite Stelle, sonst null; im Elternzugang fehlt
             // die Angabe ganz
             ...($user instanceof User ? ['mailNotice' => fn (): ?string => MailSettingsNotice::for($user)] : []),
+            // Schulleitung ohne Schulhaus (#439 R6): Hinweis auf jeder Seite; nur angemeldet
+            ...($user instanceof User ? ['withoutHouse' => HouseScope::sight($user, 'transition_rounds.read')->houses === []] : []),
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],
@@ -212,7 +215,7 @@ class HandleInertiaRequests extends Middleware
             $counts['elternmeldungen'] = ParentReports::openCount(...);
         }
         if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_decisions.read_sensitive')) {
-            $counts['zuteilung-schulpflege'] = BoardCases::openCount(...);
+            $counts['zuteilung-schulpflege'] = fn (TransitionRound $round): int => BoardCases::openCount($round, HouseScope::sight($user, 'placement_decisions.read_sensitive'));
         }
         if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'transition_proposals.decide') && TransitionProposals::visible()) {
             $counts['vorschlaege'] = TransitionProposalController::openCount(...);

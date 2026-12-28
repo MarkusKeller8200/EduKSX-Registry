@@ -2,6 +2,7 @@
 
 namespace App\Statistics;
 
+use App\Access\HouseSight;
 use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionForm;
@@ -47,14 +48,14 @@ final class RoundStatistics
      * @return array{tables: list<StatTable>, round_totals: list<array{key: string, label: string, value: StatValue}>,
      *     classes_count: int, students_total: StatValue}
      */
-    public static function for(TransitionRound $round, bool $sensitive): array
+    public static function for(TransitionRound $round, bool $sensitive, HouseSight $sight): array
     {
-        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round);
+        ['classes' => $classes, 'students' => $students] = MunicipalityCounts::forRound($round, $sight);
         // archivierte Schulgemeinden nur, solange sie in dieser Einschulung Kinder haben
         $municipalities = SendingMunicipality::query()->orderBy('sort_order')->orderBy('name')->get()
             ->filter(fn (SendingMunicipality $m): bool => $m->archived_at === null || ($students[$m->id] ?? 0) > 0)->values();
         $schoolModel = SchoolModel::fromRound($round);
-        $raw = self::rawCounts($round, $schoolModel, $sensitive);
+        $raw = self::rawCounts($round, $schoolModel, $sensitive, $sight);
 
         $ids = array_values($municipalities->pluck('id')->map(fn (mixed $id): string => (string) $id)->all());
         $model = new SuppressionModel;
@@ -172,13 +173,13 @@ final class RoundStatistics
      *
      * @return array{division: array<string, array<string, int>>, round: array<string, int>, levels: array<string, array<string, int>>}
      */
-    private static function rawCounts(TransitionRound $round, SchoolModel $schoolModel, bool $sensitive): array
+    private static function rawCounts(TransitionRound $round, SchoolModel $schoolModel, bool $sensitive, HouseSight $sight): array
     {
         $division = [];
         $totals = [];
 
         // Gemeinde je Kind direkt am Kind, auch ohne Klasse (#159 Teil B); nur eintretende Kinder (#67, U31)
-        $municipalityOf = $round->students()->entering()
+        $municipalityOf = $sight->students($round->students())->entering()
             ->pluck('transition_students.sending_municipality_id', 'transition_students.id')
             ->map(fn (mixed $id): string => (string) $id)
             ->all();
@@ -226,7 +227,7 @@ final class RoundStatistics
                 }
             });
 
-        $totals['not_entering'] = $round->students()->notEntering()->count();
+        $totals['not_entering'] = $sight->students($round->students())->notEntering()->count();
 
         return ['division' => $division, 'round' => $totals, 'levels' => $sensitive ? self::rawLevels($schoolModel, array_keys($municipalityOf)) : []];
     }

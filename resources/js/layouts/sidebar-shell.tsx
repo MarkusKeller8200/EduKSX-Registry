@@ -68,8 +68,8 @@ export default function SidebarShell({
 }) {
     const page = usePage<SharedProps>();
     const { flash, footer, navCounts } = page.props;
-    const { auth, shell, mailNotice } = guest
-        ? { auth: null, shell: null, mailNotice: null }
+    const { auth, shell, mailNotice, withoutHouse } = guest
+        ? { auth: null, shell: null, mailNotice: null, withoutHouse: false }
         : page.props;
     // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
     const stabil = footer.stage === 'stabil';
@@ -250,6 +250,14 @@ export default function SidebarShell({
                     >
                         {mailNotice ? (
                             <Alert variant="warning">{mailNotice}</Alert>
+                        ) : null}
+                        {withoutHouse ? (
+                            <Alert variant="warning">
+                                Ihnen ist noch kein Schulhaus zugeordnet. Sie
+                                sehen darum nur Kinder ohne Schulhaus. Die
+                                Verwaltung ordnet das Schulhaus unter
+                                «Schulhäuser und Sek-Klassen» zu.
+                            </Alert>
                         ) : null}
                         {flash.status ? (
                             <Alert variant={flashVariant} announce>

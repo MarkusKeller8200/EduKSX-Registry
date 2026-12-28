@@ -5,15 +5,15 @@
 // Seitenleiste, jeweils hell und dunkel. Befunde «serious» und «critical» lassen den Lauf scheitern, «moderate» und
 // «minor» erscheinen als Warnung. Keine echten Daten, nichts verlässt den Runner.
 //
-// Aufruf: node scripts/barrierefreiheit.mjs [Basisadresse] [Stil]  (Vorgabe http://127.0.0.1:8000, «klassisch»). Die Stile
-// «campus» und «buehne» (#545) prüft .github/workflows/barrierefreiheit-stile.yml wöchentlich und beim Update von @eduksx/ui (#557).
+// Aufruf: node scripts/barrierefreiheit.mjs [Basisadresse] [Stil]  (Vorgabe http://127.0.0.1:8000, «campus»). Die Stile
+// «klassisch» und «buehne» (#545) prüft .github/workflows/barrierefreiheit-stile.yml wöchentlich und beim Update von @eduksx/ui (#557).
 // Vorgabe der Anwendung ist seit #785 «campus» mit Theme «EduKSX - Blau»; das Theme gilt hier in allen drei Läufen.
 // Braucht `playwright` und `@axe-core/playwright` (in der CI mit `npm install --no-save` geholt, keine Abhängigkeit).
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
 const BASE = (process.argv[2] ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
-const STIL = process.argv[3] ?? 'klassisch';
+const STIL = process.argv[3] ?? 'campus';
 if (!['klassisch', 'campus', 'buehne'].includes(STIL)) {
     console.log(`Unbekannter Stil: ${STIL}`);
     process.exit(1);

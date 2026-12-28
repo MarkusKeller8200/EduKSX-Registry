@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Career\TransitionTakeover;
 use App\Casts\SpecialDetailsEncrypted;
 use App\Casts\SpecialNeedsEncrypted;
@@ -530,7 +531,7 @@ final class NotEnteringTest extends TestCase
         app(NotEnteringService::class)->mark($this->fresh());
 
         $this->assertNull(app(Reminders::class)->nextDeadline($class(), now()));
-        $counts = MunicipalityCounts::forRound($this->round);
+        $counts = MunicipalityCounts::forRound($this->round, HouseSight::everyone());
         $this->assertSame(2, array_sum($counts['students']));
         $this->assertSame(1, array_sum($counts['not_entering']));
 
@@ -541,7 +542,7 @@ final class NotEnteringTest extends TestCase
             ->where('classes.0.students', 1)->where('classes.0.submitted', 1)->where('classes.0.not_entering', 1));
 
         // Statistik: eigene Zahl mit Kleinzahlregel (Auflage 201), nicht als eintretend
-        $stats = RoundStatistics::for($this->round, true);
+        $stats = RoundStatistics::for($this->round, true, HouseSight::everyone());
         $notEntering = collect($stats['round_totals'])->firstWhere('key', 'not_entering');
         $this->assertIsArray($notEntering);
         $this->assertNotSame(1, $notEntering['value']);

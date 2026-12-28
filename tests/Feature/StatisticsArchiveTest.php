@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
@@ -197,7 +198,7 @@ final class StatisticsArchiveTest extends TestCase
             TransitionStudent::factory()->count($count)->create(['transition_class_id' => TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id])->id]);
         }
         $table = fn (array $statistics): array => [array_column(array_column($statistics['tables'][0]['rows'], 'cells'), 'students'), $statistics['tables'][0]['totals']];
-        $live = $table(RoundStatistics::for($round, true));
+        $live = $table(RoundStatistics::for($round, true, HouseSight::everyone()));
         StatisticsArchive::freeze($round);
         $this->assertSame($live, $table(StatisticsArchive::for($round, true)));
         $this->assertSame([['suppressed' => 'small'], 10, 20], $live[0]);
@@ -218,7 +219,7 @@ final class StatisticsArchiveTest extends TestCase
                 }
             }
         }
-        $totals = array_column(RoundStatistics::for($round, true)['tables'], 'totals', 'key')['division'];
+        $totals = array_column(RoundStatistics::for($round, true, HouseSight::everyone())['tables'], 'totals', 'key')['division'];
         $hidden = ['suppressed' => 'secondary'];
         $this->assertSame([21, $hidden, $hidden], [$totals['A'], $totals['B'], $totals['C']], 'laufend: kleine Zahlen bei B, zwei Totale verborgen');
         StatisticsArchive::freeze($round);

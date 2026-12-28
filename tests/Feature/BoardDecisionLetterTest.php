@@ -207,10 +207,19 @@ final class BoardDecisionLetterTest extends TestCase
         ])->save();
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.decision_letters.0.clarify', true));
 
+        // der Abschluss löscht die Vermerke: allgemeiner Hinweis, auch nach dem Wiederöffnen (#771)
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.letters_access_gone', false));
+        $access->delete();
+        foreach ([['status' => 'closed'], ['status' => 'open', 'reopened_at' => now()]] as $state) {
+            $this->round->forceFill($state)->save();
+            $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('cases.0.decision_letters.0.clarify', false)->where('cases.0.decision_letters.1.clarify', true)->where('cases.0.letters_access_gone', true));
+        }
+
         $roles = (array) config('eduksx.access.roles.admin');
         config(['eduksx.access.roles.admin' => array_values(array_diff($roles, ['placement_decisions.board_write']))]);
         $this->signIn('admin');
-        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->missing('cases.0.decision_letters'));
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->missing('cases.0.decision_letters')->missing('cases.0.letters_access_gone'));
         $this->get($this->url($this->first))->assertForbidden();
     }
 

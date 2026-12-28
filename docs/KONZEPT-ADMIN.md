@@ -181,7 +181,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
   «zur Wahl» (`appearance.theme_<schlüssel>`); gemeinsame Angabe `appearance` und `data-*` am `<html>`, damit die Vorgabe schon beim ersten Zeichnen
   gilt. Orange und das vorgegebene Theme sind immer wählbar; eigene Farben der Schule gibt es noch nicht. `@eduksx/ui` kennt für die Ausrichtung keine
   Vorgabe von aussen: darum `use-page-align.ts` statt `useViewAlign`, `page-align-toggle.tsx` statt `ViewAlignToggle` (gleiche Schlüssel im Browser).
-- Barrierefreiheit (#252, DS7): CI-Job «barrierefreiheit» mit `scripts/barrierefreiheit.mjs` (axe-core, Demo-Modus). Die Stile «Campus» und «Bühne» prüft `barrierefreiheit-stile.yml` jeden Montag und bei Änderungen an `package.json` (#557).
+- Barrierefreiheit (#252, DS7): CI-Job «barrierefreiheit» mit `scripts/barrierefreiheit.mjs` (axe-core, Demo-Modus) im Stil «Campus», der Vorgabe (#791). Die Stile «Klassisch» und «Bühne» prüft `barrierefreiheit-stile.yml` jeden Montag und bei Änderungen an `package.json` (#557).
 - Hinweis «Neue Version verfügbar» (DS30, `NewVersionNotice`): `public/version.json` aus `docker/entrypoint.sh`, Meta-Element `registry-version` aus `App\Support\AppVersion` (#250, Auflagen 861/862).
 - Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
   CSP-Nonce (`Vite::cspNonce()`), sobald eine Script-CSP gilt.

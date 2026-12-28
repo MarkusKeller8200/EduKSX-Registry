@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountRights;
+use App\Access\HouseSight;
 use App\Access\Ident\IdentRoles;
 use App\Access\PrimaryStaff;
 use App\Access\RoleModel;
@@ -141,7 +142,7 @@ class PrimaryOfficeController extends Controller
             return $result;
         }
         // feste Zahl Abfragen, unabhängig von der Zahl der Gemeinden und Klassen (#26)
-        ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round);
+        ['classes' => $classes, 'students' => $students, 'unassigned' => $unassigned] = MunicipalityCounts::forRound($round, HouseSight::everyone());
         // Lieferaufträge der Primarschulgemeinden (#111): Stand je Gemeinde, eine Abfrage
         $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->with('invitedUser')->get()
             // die Einschulung ist geladen: isExpired() fragt sonst je Gemeinde nach

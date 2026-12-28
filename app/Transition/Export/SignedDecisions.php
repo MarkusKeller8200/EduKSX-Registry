@@ -2,6 +2,7 @@
 
 namespace App\Transition\Export;
 
+use App\Access\HouseSight;
 use App\Models\DocumentCode;
 use App\Models\PaperScan;
 use App\Models\SignatureRequest;
@@ -79,9 +80,9 @@ final class SignedDecisions
      *
      * @return array<string, array{id: string, name: string, place: string, entries: list<array{student: TransitionStudent, document: string, state: string, source: string|null, bytes: int}>}>
      */
-    public function classes(TransitionRound $round, string $grouping): array
+    public function classes(TransitionRound $round, string $grouping, HouseSight $sight): array
     {
-        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
+        $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->with(['transitionClass.school', 'transitionClass.teachers', 'placementDecisions', 'form', 'guardians', 'round',
                 'onsiteSignatures' => fn ($q) => $q->select(OnsiteSignatures::LIST_COLUMNS), 'classAssignment.secondaryClass.house'])
             ->get()->reject(fn (TransitionStudent $s): bool => $s->isNotPlaced());

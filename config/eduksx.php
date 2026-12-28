@@ -165,6 +165,12 @@ return [
             // Zugänge abgebender Schulgemeinden über EduKSX-Ident (#510 Paket 6): Beginn und Ende
             'transition_access.lead_' => 'roles',
             'transition_access.teacher_' => 'roles',
+            // Schulhaus der Schulleitungen und Regeln bestimmen, welche Kinder sie sehen (#439, Auflage 2167); Einträge zu Kindern: Grundfrist
+            'class_assignment.house_heads_changed' => 'roles',
+            'class_assignment.house_rules_changed' => 'roles',
+            'class_assignment.house_deleted' => 'roles',
+            'class_assignment.house_archived' => 'roles',
+            'class_assignment.house_restored' => 'roles',
             'subject_access.role_' => 'roles',
             'primary_staff.admin_' => 'roles',
             'primary_staff.confirmed' => 'roles',

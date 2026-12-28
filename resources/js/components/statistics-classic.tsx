@@ -17,6 +17,8 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { ArchivedNotice } from '@/components/archived-notice';
+import { RoundSelect } from '@/components/overview-layout';
+import { StatisticsScope } from '@/components/statistics-scope';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import type { AdminStatistics, StatTable } from '@/types/statistics';
 
@@ -27,6 +29,8 @@ export function StatisticsClassic({
     statistics,
     sensitive,
     threshold,
+    archive_hidden,
+    own_houses,
 }: AdminStatistics) {
     return (
         <>
@@ -49,7 +53,17 @@ export function StatisticsClassic({
                 exportieren.
             </PageBand>
 
-            {round === null || statistics === null ? (
+            <StatisticsScope
+                ownHouses={own_houses}
+                archiveHidden={archive_hidden}
+            />
+            {archive_hidden && round !== null ? (
+                <RoundSelect
+                    url="/verwaltung/statistik"
+                    rounds={rounds}
+                    round={round}
+                />
+            ) : round === null || statistics === null ? (
                 <Alert variant="info">Es gibt noch keine Einschulung.</Alert>
             ) : (
                 <>

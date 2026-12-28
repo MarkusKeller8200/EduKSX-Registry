@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Models\PlacementWish;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -83,7 +84,7 @@ final class AssignmentSuggestion
                 $this->balance[$class->id] = 0;
             }
         }
-        $students = ClassAssignmentOverview::students($round, ['transitionClass'])
+        $students = ClassAssignmentOverview::students($round, HouseSight::everyone(), ['transitionClass'])
             ->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null || $s->classAssignment?->secondary_class_id !== null)->sortBy('id')->values();
         $this->readWishes($round);
         $this->readGender($students->modelKeys());

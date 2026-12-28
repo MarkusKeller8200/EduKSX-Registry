@@ -344,6 +344,13 @@ function DecisionLetters({
                 </p>
             ) : (
                 <>
+                    {row.letters_access_gone ? (
+                        <p>
+                            Vermerke zum Elternzugang sind seit dem Abschluss
+                            der Einschulung gelöscht. Klären Sie vor dem
+                            Zustellen, ob jede Person den Entscheid erhält.
+                        </p>
+                    ) : null}
                     <ul className="flex flex-col divide-y divide-border rounded-lg border border-input">
                         {letters.map((letter) => (
                             <li

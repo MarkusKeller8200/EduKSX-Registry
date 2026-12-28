@@ -26,7 +26,8 @@ export type SekClass = {
     /** geltende Plätze, null = weder Kapazität noch Klassengrösse erfasst */
     seats: number | null;
     lock_version: number;
-    assigned: number;
+    /** null = Klasse eines anderen Schulhauses, Zahl nur je Schulhaus (#439) */
+    assigned: number | null;
 };
 
 export type House = {
@@ -55,7 +56,18 @@ export const houseSeats = (house: House): number | null =>
         : house.classes.reduce((sum, c) => sum + (c.seats ?? 0), 0);
 
 export const withoutClass = (house: House): number =>
-    house.assigned - house.classes.reduce((sum, c) => sum + c.assigned, 0);
+    house.classes.some((c) => c.assigned === null)
+        ? 0
+        : house.assigned -
+          house.classes.reduce((sum, c) => sum + (c.assigned ?? 0), 0);
+
+/** «12 von 20», ohne Plätze «12 Kinder» */
+export const classFill = (c: SekClass): string =>
+    c.assigned === null
+        ? '–'
+        : c.seats === null
+          ? kinder(c.assigned)
+          : `${c.assigned} von ${c.seats}`;
 
 export function seatsText(assigned: number, seats: number): string {
     const free = seats - assigned;

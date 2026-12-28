@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Documents\DocumentLogo;
 use App\Documents\DocumentPdf;
 use App\Documents\DocumentTemplateCatalog;
@@ -87,9 +88,9 @@ final class ClassLetters
      *
      * @return array<string, LetterClass>
      */
-    public static function classes(TransitionRound $round): array
+    public static function classes(TransitionRound $round, HouseSight $sight): array
     {
-        $students = ClassAssignmentOverview::students($round, ['guardians', 'round', 'classAssignment.secondaryClass.house']);
+        $students = ClassAssignmentOverview::students($round, $sight, ['guardians', 'round', 'classAssignment.secondaryClass.house']);
         $blocked = BoardDecisionLetter::withoutAccess($students->modelKeys());
         $reported = self::addressReported($students->modelKeys());
         $proceedings = ProceedingMark::for($round);

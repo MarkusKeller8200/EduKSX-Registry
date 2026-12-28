@@ -104,6 +104,7 @@ final class EmailConfirmations
         $email = trim((string) $guardian->email);
         ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::CONFIRM);
         DB::transaction(function () use ($access, $student, $email, $token, $hash): void {
+            LoginWithoutLetter::lock($access);
             $changed = $access->email_hash === null || ! hash_equals($access->email_hash, ParentAccessService::emailHash($email));
             $access->forceFill([
                 'email_hash' => ParentAccessService::emailHash($email),

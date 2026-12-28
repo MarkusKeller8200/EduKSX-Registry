@@ -178,7 +178,7 @@ class ParentAccessController extends Controller
         $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])->get();
         ['mails' => $mails, 'skipped' => $skipped] = $invitations->inviteMany($students, $this->actor($request));
         if ($mails === 0 && $skipped === 0) {
-            throw ValidationException::withMessages(['parent_access' => 'In der Klasse ist keine E-Mail-Adresse bestätigt. Bitte Briefe drucken.']);
+            throw ValidationException::withMessages(['parent_access' => 'In der Klasse kann niemand eine Einladung per E-Mail erhalten: Die Adressen sind nicht bestätigt, oder die Anmeldung ohne Brief ist nicht möglich. Bitte Briefe drucken.']);
         }
 
         return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie eben oder heute schon genug Mails ausgelöst wurden." : ''));

@@ -76,6 +76,13 @@ final class LoginWithoutLetter
         return self::applies($access) && ! self::holds($access, $guardian);
     }
 
+    /** Zugang in der laufenden Transaktion sperren und neu lesen: Eine gleichzeitige Umstellung geht sonst unbemerkt durch. */
+    public static function lock(ParentAccess $access): void
+    {
+        ParentAccess::query()->whereKey($access->id)->lockForUpdate()->value('id');
+        $access->refresh();
+    }
+
     /**
      * Zurück auf Brief (auch bei neuer Adresse, Widerruf, «kein Elternzugang»). «Angaben stimmen» galt nur für die gezeigten Felder, darum
      * bestätigt die Person mit Brief nochmals.
@@ -202,8 +209,7 @@ final class LoginWithoutLetter
     {
         DB::transaction(function () use ($access, $mode, $check): void {
             RoundLock::assertAccessible($access->student->transition_round_id, 'parent_access');
-            ParentAccess::query()->whereKey($access->id)->lockForUpdate()->value('id');
-            $access->refresh();
+            self::lock($access);
             if ($check !== null) {
                 $check();
             }

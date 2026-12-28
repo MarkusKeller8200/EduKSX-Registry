@@ -463,6 +463,13 @@ final class ParentLoginWithoutLetterTest extends TestCase
         });
         $this->get('/uebertritt/eltern')->assertOk();
         $this->assertSame(1, $count);
+
+        $this->enable();
+        $this->flushSession();
+        $this->signIn('secretariat');
+        $count = 0;
+        $this->get("/verwaltung/einschulungen/{$this->round->id}/elternzugaenge")->assertOk();
+        $this->assertSame(2, $count);
     }
 
     public function test_mails_nennen_weder_kind_noch_zweck_und_code_steht_nie_im_betreff(): void

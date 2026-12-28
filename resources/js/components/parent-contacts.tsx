@@ -693,7 +693,7 @@ function Actions({
     return (
         <div className="flex items-center justify-between gap-3">
             {next ? (
-                <span className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
                     <Button
                         variant="outline"
                         className="w-56 max-w-full"
@@ -704,7 +704,7 @@ function Actions({
                         {next.label}
                     </Button>
                     <ActionNote guardian={g} />
-                </span>
+                </div>
             ) : (
                 <span className="text-sm text-muted-foreground">
                     {contactNote(g) ??

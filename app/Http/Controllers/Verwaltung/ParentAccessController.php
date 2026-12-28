@@ -28,7 +28,9 @@ class ParentAccessController extends Controller
     {
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->select('id');
         $accesses = ParentAccess::query()->whereIn('transition_student_id', $students)
-            ->with(['guardian', 'student.round', 'student.transitionClass.school'])->get()
+            ->with(['guardian', 'student.round', 'student.transitionClass.school', 'student.guardians'])->get()
+            // «ohne Brief» (#745) vergleicht die Personen des Kindes: keine Abfrage je Zeile
+            ->each(fn (ParentAccess $a) => $a->guardian->setRelation('student', $a->student))
             ->sortBy(fn (ParentAccess $a): string => ($a->student->transitionClass->name ?? '').'|'.$a->student->family_name.'|'.$a->student->given_name.'|'.$a->guardian->position)
             ->values();
 

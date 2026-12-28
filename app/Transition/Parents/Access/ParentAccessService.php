@@ -490,6 +490,7 @@ final class ParentAccessService
     public function revoke(ParentAccess $access, ?Actor $actor = null): void
     {
         DB::transaction(function () use ($access): void {
+            LoginWithoutLetter::lock($access);
             $access->forceFill([
                 'revoked_at' => now(),
                 'link_token_hash' => null,
@@ -557,6 +558,7 @@ final class ParentAccessService
             return;
         }
         DB::transaction(function () use ($access): void {
+            LoginWithoutLetter::lock($access);
             $access->forceFill([
                 'no_access_at' => now(),
                 'email_hash' => null,

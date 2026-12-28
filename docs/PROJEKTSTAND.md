@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: `@eduksx/ui` 0.18.0 mit viertem Stil «Clay», ohne «Campus 3D». Keine Migration. Status: Im Test.
+>
 > 2026-12-28: Elternzugang ohne Brief mit Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189), Schalter aus. Eine Migration. Status: Im Test.
 >
 > 2026-12-28: Bestätigungen von Schule und Schulpflege mit Wirkung auf digitale Unterschrift und zwei Briefe (#780, U112, Auflagen 2179–2181). Eine Migration. Status: Im Test.
@@ -450,7 +452,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.17.0, `eduksx/core` ^0.13.0 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.18.0, `eduksx/core` ^0.13.0 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

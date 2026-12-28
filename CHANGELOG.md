@@ -92,6 +92,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   ist der Stil «Campus» mit dem Theme «EduKSX - Blau», bisher «Klassisch» und «EduKSX - Orange». Eine eigene Wahl im Browser bleibt bestehen; «Auf
   Vorgabe zurücksetzen» führt zur Vorgabe der Schule. Wer im Fenster schon einmal etwas geändert hat, behält alle damaligen Werte, auch Stil und
   Theme. Keine Migration.
+- **Vierter Stil «Clay» (`@eduksx/ui` 0.18.0):** Unter «Erscheinungsbild» lässt sich der Stil «Clay» wählen, weich und plastisch. Die Modul-Symbole
+  gibt es passend zu jedem Stil; «Campus 3D» entfällt, wer es gewählt hatte, sieht «Campus 2D». Keine Migration.
 - **Vorinformation und Terminplan (#730):** Beide Vorlagen haben keine offenen Stellen mehr. E-Mail-Adressen der Erziehungsberechtigten sind nur
   noch gefragt, soweit sie bekannt sind. Die Vorinformation sagt den Schulleitungen, wofür ihre Angaben verwendet werden (#748). Eigene Fassungen der Vorlagen bleiben unverändert.
 - **Brief «Entscheid der Schulpflege» (#780):** Geprüfter Wortlaut, Feld für die Zuteilung während eines Rekurses, Unterschriften von Präsidium und

@@ -27,6 +27,7 @@ import { withNavCounts } from '@/components/nav-count';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import { usePageTitle } from '@/hooks/use-page-title';
+import { useTestBarHidden } from '@/hooks/use-test-bar';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { stageLabel } from '@/lib/app-stage';
 import { FOCUS_RING } from '@/lib/focus';
@@ -67,7 +68,7 @@ export default function SidebarShell({
     children: ReactNode;
 }) {
     const page = usePage<SharedProps>();
-    const { flash, footer, navCounts } = page.props;
+    const { flash, footer, navCounts, testMode } = page.props;
     const { auth, shell, mailNotice, withoutHouse } = guest
         ? { auth: null, shell: null, mailNotice: null, withoutHouse: false }
         : page.props;
@@ -75,6 +76,18 @@ export default function SidebarShell({
     const stabil = footer.stage === 'stabil';
     const [view, setView] = useViewWidth();
     const [align] = usePageAlign();
+    const [testBarHidden, setTestBarHidden] = useTestBarHidden();
+    // Testmodus eingeklappt (#802): Weg zurück auch ohne Maus am oberen Rand
+    const testBarItem =
+        testMode && !testMode.demo && testBarHidden
+            ? [
+                  {
+                      id: 'testmodus',
+                      label: 'Testmodus einblenden',
+                      onSelect: () => setTestBarHidden(false),
+                  },
+              ]
+            : [];
     const path = page.url.split('?')[0];
     const match = matchNav(groups, navPath(page));
     const searchPages = useMemo(
@@ -98,7 +111,9 @@ export default function SidebarShell({
             >
                 Zum Inhalt springen
             </a>
+            <TestModeBar sideNav />
             <SidebarLayout
+                height="calc(100dvh - var(--registry-bar-visible, 0px))"
                 sheetTitle="Menü"
                 header={
                     <InertiaLinks>
@@ -158,6 +173,7 @@ export default function SidebarShell({
                                         onSelect: () => router.visit('/hilfe'),
                                     },
                                     ...(guest.items ?? []),
+                                    ...testBarItem,
                                     {
                                         id: 'abmelden',
                                         label: 'Abmelden',
@@ -203,6 +219,7 @@ export default function SidebarShell({
                                               },
                                           ]
                                         : []),
+                                    ...testBarItem,
                                     {
                                         id: 'abmelden',
                                         label: 'Abmelden',
@@ -238,8 +255,7 @@ export default function SidebarShell({
                     </div>
                 }
             >
-                <div className="flex min-h-[calc(100dvh-3.25rem)] flex-col">
-                    <TestModeBar sideNav />
+                <div className="flex min-h-[calc(100dvh-3.25rem-var(--registry-bar-height,0px))] flex-col">
                     <main
                         id="inhalt"
                         className={cn(

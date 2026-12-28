@@ -57,6 +57,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Testmodus (#802):** Die gelbe Leiste steht neu zuoberst, über Seitenleiste und Kopfzeile, und lässt sich für Bildschirmfotos ganz einklappen. Zurück
+  kommt sie mit der Maus oben in der Mitte des Fensters oder über «Testmodus einblenden» im Menü der Person. Die Demo behält ihre Leisten immer.
 - **Sitemap (#796):** Seiten ohne eigene feste Adresse, zum Beispiel ein Kind oder eine Schulgemeinde, haben neu auch einen Link. Er führt auf die
   letzte Seite davor, die sich direkt öffnen lässt, und nennt sie.
 - **Anmeldung der Klassenlehrperson (#440):** Der Zugang sperrt neu nach 10 statt 15 Fehlversuchen in Folge. Ein richtiger Code setzt den Zähler
@@ -76,12 +78,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
-- **Titelbild «Schulgemeinde» im gleichen Format (#798):** Das gezeichnete Bild hat jetzt dasselbe Seitenverhältnis wie alle anderen Titelbilder.
-  Schulhaus und Kirche sind ganz zu sehen. Eigene Bilder der Schulgemeinden bleiben unverändert.
 - **Brief der Schulpflege nach dem Abschluss (#771):** Vermerke zum Elternzugang sind dann gelöscht. Statt des fehlenden Hinweises steht jetzt für alle
   Personen, dass vor dem Zustellen zu klären ist, wer den Entscheid erhält.
 - **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,
   meldet Registry das auch beim zweiten Versuch und zeigt die Meldung gleich an. Bisher ging der zweite Versuch durch und überschrieb.
+- **Titelbild «Schulgemeinde» im gleichen Format (#798):** Das gezeichnete Bild hat jetzt dasselbe Seitenverhältnis wie alle anderen Titelbilder.
+  Schulhaus und Kirche sind ganz zu sehen. Eigene Bilder der Schulgemeinden bleiben unverändert.
 - **Eingaben während des Speicherns bleiben stehen (#605):** In den Einstellungen, bei E-Mail und Vorlagen, in der Signatur der Gemeinde, bei der
   Klassenzuteilung und bei den Zweitgesprächen verschwand, was man während des Speicherns weitertippte.
 - **Terminfenster zur angezeigten Zeit buchen (#688):** Verschiebt die Klassenlehrperson ein Fenster, während Eltern die Seite offen haben, wird

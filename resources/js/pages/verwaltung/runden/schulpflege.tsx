@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Alert, AlertDialog, Sheet } from '@eduksx/ui';
+import { Alert, AlertDialog } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
 import { BoardCasesClassic } from '@/components/board-cases-classic';
@@ -16,6 +16,8 @@ import {
     stepTitle,
 } from '@/components/board-timeline';
 import { ChoiceGroup } from '@/components/choice-group';
+import { InputWindow } from '@/components/input-window';
+import { SplitPane } from '@/components/split-pane';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
 import { RuleDetails } from '@/components/rule-notes';
@@ -117,23 +119,29 @@ export default function BoardCases({
             ) : (
                 <>
                     <BoardFilters state={state} canWrite={canWrite} />
-                    <div className="grid items-start gap-4 lg:grid-cols-2">
-                        <BoardCaseList state={state} canWrite={canWrite} />
-                        {canWrite && current ? (
-                            <StepPanel
-                                row={current}
-                                step={currentStep}
-                                onClose={() => state.closeStep()}
-                            >
-                                {form}
-                            </StepPanel>
-                        ) : null}
-                    </div>
+                    <SplitPane
+                        name="schulpflege"
+                        defaultSize={50}
+                        start={
+                            <BoardCaseList state={state} canWrite={canWrite} />
+                        }
+                        end={
+                            canWrite && current ? (
+                                <StepPanel
+                                    row={current}
+                                    step={currentStep}
+                                    onClose={() => state.closeStep()}
+                                >
+                                    {form}
+                                </StepPanel>
+                            ) : null
+                        }
+                    />
                     <RuleDetails title="Angaben und Löschung" rules={RULES} />
                 </>
             )}
             {classic && canWrite ? (
-                <Sheet
+                <InputWindow
                     open={sheet && current !== null}
                     onOpenChange={(open) =>
                         open ? null : state.closeStep(() => setSheet(false))
@@ -174,7 +182,7 @@ export default function BoardCases({
                             {form}
                         </div>
                     ) : null}
-                </Sheet>
+                </InputWindow>
             ) : null}
             <HearingInviteDialog
                 row={byId(inviting)}

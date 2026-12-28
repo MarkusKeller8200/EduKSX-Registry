@@ -62,6 +62,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Eingabefenster auf grossen Bildschirmen (#810):** Ein kleines Fenster öffnet neu beim angeklickten Link, ein grosses in der Mitte, und «Speichern»
+  steht direkt unter den Feldern. Bisher standen alle ganz rechts. Bei «Gespräche planen», «Schulpflege und Rekurse» und «Rückmeldungen der Eltern» lässt
+  sich im Stil «Campus» die Breite der Eingabe mit einer Trennlinie ändern; der Browser merkt sie sich je Seite. Auf schmalen Bildschirmen und dem Handy
+  bleiben die Fenster wie bisher.
 - **Testmodus (#802):** Die gelbe Leiste steht neu zuoberst, über Seitenleiste und Kopfzeile, und lässt sich für Bildschirmfotos ganz einklappen. Zurück
   kommt sie mit der Maus oben in der Mitte des Fensters oder über «Testmodus einblenden» im Menü der Person. Die Demo behält ihre Leisten immer.
 - **Sitemap (#796):** Seiten ohne eigene feste Adresse, zum Beispiel ein Kind oder eine Schulgemeinde, haben neu auch einen Link. Er führt auf die

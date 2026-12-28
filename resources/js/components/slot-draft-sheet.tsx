@@ -1,14 +1,8 @@
 import { router } from '@inertiajs/react';
-import {
-    Alert,
-    AlertDialog,
-    Button,
-    Checkbox,
-    NativeSelect,
-    Sheet,
-} from '@eduksx/ui';
+import { Alert, AlertDialog, Button, Checkbox, NativeSelect } from '@eduksx/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { InputWindow } from '@/components/input-window';
 import { SLOTS_URL } from '@/components/slot-edit-sheet';
 import { SlotBadge } from '@/components/slot-look';
 import { clock } from '@/lib/day-time';
@@ -124,13 +118,13 @@ export function SlotDraftSheet({
 
     return (
         <>
-            <Sheet
+            <InputWindow
                 open
                 onOpenChange={(next) => (next ? undefined : close())}
                 title={title}
                 description={description}
                 size="lg"
-                className="w-[64rem]! max-w-full!"
+                className="w-[64rem]! max-w-full! lg:max-w-[calc(100%-2rem)]!"
                 footer={
                     <>
                         <Button
@@ -242,7 +236,7 @@ export function SlotDraftSheet({
                         ))}
                     </section>
                 </div>
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={discard}
                 onOpenChange={setDiscard}

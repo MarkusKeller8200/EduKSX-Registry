@@ -6,7 +6,6 @@ import {
     Field,
     Input,
     NativeSelect,
-    Sheet,
     Table,
     TableBody,
     TableCaption,
@@ -17,6 +16,7 @@ import {
 } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
+import { InputWindow } from '@/components/input-window';
 import { getJson } from '@/lib/post-json';
 import { formatDate } from '@/types/shared';
 
@@ -208,7 +208,7 @@ export function CompareRow({
     const other = inFile ? `Zeile ${comparison?.line}` : 'Schon erfasst';
 
     return (
-        <Sheet
+        <InputWindow
             open
             onOpenChange={(open) => (open ? undefined : onClose())}
             size="lg"
@@ -299,6 +299,6 @@ export function CompareRow({
                     )}
                 </div>
             ) : null}
-        </Sheet>
+        </InputWindow>
     );
 }

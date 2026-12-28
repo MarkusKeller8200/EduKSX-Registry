@@ -30,6 +30,7 @@ import {
     ReportedValue,
 } from '@/components/parent-message-parts';
 import { ParentMessagesPicture } from '@/components/parent-messages-picture';
+import { SplitPane } from '@/components/split-pane';
 import { TextButton } from '@/components/text-button';
 import { MESSAGE_HEADING } from '@/hooks/use-parent-messages';
 import { FOCUS_RING } from '@/lib/focus';
@@ -60,28 +61,35 @@ export function ParentMessagesInbox(props: ParentMessages) {
     }
 
     return (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <section
-                aria-labelledby="posteingang-titel"
-                className={cn(CARD, 'flex min-w-0 flex-col gap-4 p-3 sm:p-4')}
-            >
-                <CardTitle icon={Inbox} id="posteingang-titel">
-                    Posteingang
-                </CardTitle>
-                <ul className="flex flex-col divide-y divide-border lg:max-h-[34rem] lg:overflow-y-auto">
-                    {messages.map((message) => (
-                        <li key={message.id}>
-                            <InboxEntry
-                                message={message}
-                                selected={message.id === current.id}
-                                onSelect={() => select(message.id)}
-                            />
-                        </li>
-                    ))}
-                </ul>
-            </section>
-            <MessageReview {...props} message={current} />
-        </div>
+        <SplitPane
+            name="elternmeldungen"
+            defaultSize={60}
+            start={
+                <section
+                    aria-labelledby="posteingang-titel"
+                    className={cn(
+                        CARD,
+                        'flex min-w-0 flex-col gap-4 p-3 sm:p-4',
+                    )}
+                >
+                    <CardTitle icon={Inbox} id="posteingang-titel">
+                        Posteingang
+                    </CardTitle>
+                    <ul className="flex scrollbar-quiet flex-col divide-y divide-border lg:max-h-[34rem] lg:overflow-y-auto">
+                        {messages.map((message) => (
+                            <li key={message.id}>
+                                <InboxEntry
+                                    message={message}
+                                    selected={message.id === current.id}
+                                    onSelect={() => select(message.id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            }
+            end={<MessageReview {...props} message={current} />}
+        />
     );
 }
 

@@ -1,17 +1,10 @@
 import { router } from '@inertiajs/react';
-import {
-    Alert,
-    AlertDialog,
-    Badge,
-    Button,
-    Field,
-    Input,
-    Sheet,
-} from '@eduksx/ui';
+import { Alert, AlertDialog, Badge, Button, Field, Input } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { CategoryBadge } from '@/components/category-badge';
+import { InputWindow } from '@/components/input-window';
 import { TextLink } from '@/components/text-link';
 import { getJson } from '@/lib/post-json';
 import { weekday } from '@/lib/schedule-items';
@@ -80,7 +73,7 @@ export function ConversationSheet({
 
     return (
         <>
-            <Sheet
+            <InputWindow
                 open={open}
                 onOpenChange={(next) => (next ? undefined : onClose())}
                 title={
@@ -206,7 +199,7 @@ export function ConversationSheet({
                         </>
                     )}
                 </div>
-            </Sheet>
+            </InputWindow>
             <AlertDialog
                 open={asking}
                 onOpenChange={setAsking}

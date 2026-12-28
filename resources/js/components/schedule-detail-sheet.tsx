@@ -1,9 +1,10 @@
 import { router } from '@inertiajs/react';
-import { Badge, Button, Sheet } from '@eduksx/ui';
+import { Badge, Button } from '@eduksx/ui';
 import { Pencil } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { CategoryBadge } from '@/components/category-badge';
+import { InputWindow } from '@/components/input-window';
 import { CheckDetail } from '@/components/schedule-checks';
 import { TextLink } from '@/components/text-link';
 import { daysBetween, weekday } from '@/lib/schedule-items';
@@ -62,7 +63,7 @@ export function ScheduleDetailSheet({
     };
 
     return (
-        <Sheet
+        <InputWindow
             open={open}
             onOpenChange={(next) => (next ? undefined : onClose())}
             title={item.label}
@@ -123,7 +124,7 @@ export function ScheduleDetailSheet({
                     />
                 ) : null}
             </div>
-        </Sheet>
+        </InputWindow>
     );
 }
 

@@ -340,14 +340,6 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Benutzer › Zuordnung zu Ident',
         },
     ],
-    '/admin/einstellungen': [
-        {
-            path: '/admin/einstellungen/bestaetigungen',
-            label: 'Bestätigungen',
-            reach: 'link',
-            via: 'Einstellungen › Reiter «Bestätigungen»',
-        },
-    ],
     '/admin/mail/vorlagen': [
         {
             path: '/admin/mail/vorlagen/{key}/{variant?}',

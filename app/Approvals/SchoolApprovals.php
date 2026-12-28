@@ -43,6 +43,9 @@ final class SchoolApprovals
 
     public const MAX_REFERENCE = 120;
 
+    /** so viele frühere Bestätigungen je Gegenstand zeigt die Seite */
+    private const SHOWN_EARLIER = 5;
+
     public const TEXT_CHANGED = 'Die Vorlage hat sich geändert. Bitte die Seite neu laden und den Wortlaut nochmals prüfen.';
 
     public const OPEN_POINTS = 'Die Vorlage hat noch offene Punkte. Bitte zuerst dort ergänzen.';
@@ -62,8 +65,8 @@ final class SchoolApprovals
         ],
         self::BOARD_LETTER => [
             'label' => 'Brief «Entscheid der Schulpflege»',
-            'statement' => 'Die Schulpflege hat den ganzen Wortlaut gesehen, auch den Satz «Wenn Sie Rekurs erheben, gilt bis zum Rekursentscheid: …». Wortlaut und Rechtsmittelbelehrung sind rechtlich geprüft.',
-            'effect' => 'Ohne Bestätigung trägt der Brief «ENTWURF».',
+            'statement' => 'Die Schulpflege hat den ganzen Wortlaut gesehen, auch was er darüber sagt, was während eines Rekurses gilt. Wortlaut und Rechtsmittelbelehrung sind rechtlich geprüft.',
+            'effect' => 'Ohne Bestätigung trägt der Brief «ENTWURF». Auch ein anderer Bezirksrat in den Einstellungen verlangt eine neue.',
             'approvers' => [self::SCHOOL_BOARD],
             'template' => DocumentTemplateCatalog::BOARD_DECISION,
         ],
@@ -114,7 +117,7 @@ final class SchoolApprovals
     }
 
     /**
-     * @return list<array{subject: string, label: string, statement: string, effect: string, approvers: list<array{value: string, label: string}>, scopes: list<array{value: string, label: string}>, template: string|null, text_hash: string|null, open_points: int, state: string, warning: string|null, approval: array{scope: string|null, approved_by: string, approved_on: string, reference: string, recorded_on: string, recorded_by: string|null}|null}>
+     * @return list<array{subject: string, label: string, statement: string, effect: string, approvers: list<array{value: string, label: string}>, scopes: list<array{value: string, label: string}>, template: string|null, text_hash: string|null, open_points: int, state: string, warning: string|null, earlier: list<array{id: string, approved_by: string, approved_on: string, reference: string, withdrawn_on: string|null}>, approval: array{scope: string|null, approved_by: string, approved_on: string, reference: string, recorded_on: string, recorded_by: string|null}|null}>
      */
     public static function overview(): array
     {
@@ -122,6 +125,7 @@ final class SchoolApprovals
         foreach (self::SUBJECTS as $subject => $definition) {
             $approval = self::current($subject);
             $valid = $approval !== null && self::valid($subject) !== null;
+            $earlier = SchoolApproval::query()->where('subject', $subject)->whereNotNull('withdrawn_at')->orderByDesc('withdrawn_at')->orderByDesc('id')->limit(self::SHOWN_EARLIER)->get();
             $rows[] = [
                 'subject' => $subject,
                 'label' => $definition['label'],
@@ -140,6 +144,13 @@ final class SchoolApprovals
                 // vor diesem Nachweis eingeschaltet: weiter gültig, aber nachzutragen
                 'warning' => $subject === self::DIGITAL_SIGNATURE && ! self::coversSignature(RegistrySettings::digitalSignature())
                     ? 'Die digitale Unterschrift ersetzt schon das Papier, ohne dass eine passende Bestätigung festgehalten ist.' : null,
+                'earlier' => array_values($earlier->map(fn (SchoolApproval $a): array => [
+                    'id' => $a->id,
+                    'approved_by' => self::APPROVERS[$a->approved_by] ?? $a->approved_by,
+                    'approved_on' => $a->approved_on->toDateString(),
+                    'reference' => $a->reference,
+                    'withdrawn_on' => $a->withdrawn_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                ])->all()),
                 'approval' => $approval === null ? null : [
                     'scope' => $approval->scope === null ? null : (DigitalSignature::CHOICES[$approval->scope] ?? $approval->scope),
                     'approved_by' => self::APPROVERS[$approval->approved_by] ?? $approval->approved_by,
@@ -253,7 +264,13 @@ final class SchoolApprovals
     {
         $template = self::SUBJECTS[$subject]['template'];
 
-        return $template === null ? null : hash('sha256', trim(str_replace(["\r\n", "\r"], "\n", DocumentTemplates::text($template))));
+        if ($template === null) {
+            return null;
+        }
+        $text = trim(str_replace(["\r\n", "\r"], "\n", DocumentTemplates::text($template)));
+
+        // der Bezirksrat steht in der Rechtsmittelbelehrung: Ändert er sich, braucht sie eine neue Bestätigung
+        return hash('sha256', $subject === self::BOARD_LETTER ? $text."\0".RegistrySettings::districtCouncil() : $text);
     }
 
     /** @return list<array{value: string, label: string}> */

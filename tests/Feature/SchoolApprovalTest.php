@@ -89,6 +89,30 @@ class SchoolApprovalTest extends TestCase
         $this->assertTrue(SchoolApprovals::templateApproved('terminplan'));
     }
 
+    public function test_anderer_bezirksrat_verlangt_eine_neue_bestaetigung(): void
+    {
+        $this->approve(SchoolApprovals::BOARD_LETTER);
+        $this->assertNotNull(SchoolApprovals::valid(SchoolApprovals::BOARD_LETTER));
+        app(Settings::class)->set([RegistrySettings::DISTRICT_COUNCIL => 'Musterbezirk, Musterplatz 1, 8888 Musterhausen'], null);
+        $this->assertNull(SchoolApprovals::valid(SchoolApprovals::BOARD_LETTER));
+    }
+
+    public function test_nachweis_schulleitungen_und_verlauf(): void
+    {
+        $this->signIn('admin');
+        $this->put(self::URL.'/primary_heads', $this->data('primary_heads', ['approved_by' => SchoolApprovals::SCHOOL_HEAD]))->assertSessionHasNoErrors();
+        $this->delete(self::URL.'/primary_heads')->assertSessionHasNoErrors();
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.3.state', 'open')->has('approvals.3.earlier', 1)
+            ->where('approvals.3.earlier.0.reference', 'Geschäft 2027-14'));
+    }
+
+    public function test_aendern_nur_mit_frischem_zweitem_faktor(): void
+    {
+        foreach (['admin.bestaetigungen.store', 'admin.bestaetigungen.destroy'] as $name) {
+            $this->assertContains('two-factor.fresh', app('router')->getRoutes()->getByName($name)?->gatherMiddleware() ?? []);
+        }
+    }
+
     public function test_digitale_unterschrift_nur_im_bestaetigten_umfang(): void
     {
         $this->signIn('admin');

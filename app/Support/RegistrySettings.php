@@ -473,7 +473,7 @@ final class RegistrySettings
         $settings->define(self::DIGITAL_SIGNATURE, [
             'type' => 'choice', 'label' => 'Digitale Unterschrift ersetzt das Papier', 'options' => DigitalSignature::CHOICES,
             'default' => DigitalSignature::NONE, 'group' => self::GROUP_SIGNATURE,
-            'hint' => 'Erst umstellen, wenn die Schule rechtlich bestätigt hat, dass die digitale Unterschrift genügt. Gilt für das Übertrittsformular und die Zuteilungsentscheide 1 und 2, nicht für die Rückseite. Auf Papier unterschreiben bleibt immer möglich. Danach bitte den Terminplan und die Vorinformation der Klassenlehrpersonen unter «Korrespondenzvorlagen» und eigene Fassungen der Mail-Vorlage «Erinnerung fehlende Unterschriften» anpassen.',
+            'hint' => 'Zuerst im Reiter «Bestätigungen» festhalten, für welche Wege die digitale Unterschrift nach rechtlicher Prüfung genügt. Gilt für das Übertrittsformular und die Zuteilungsentscheide 1 und 2, nicht für die Rückseite. Auf Papier unterschreiben bleibt immer möglich. Danach bitte den Terminplan und die Vorinformation der Klassenlehrpersonen unter «Korrespondenzvorlagen» und eigene Fassungen der Mail-Vorlage «Erinnerung fehlende Unterschriften» anpassen.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [

@@ -47,6 +47,17 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Dokumenteneingang mit Registern «Papier zuordnen» und «Scan einlesen» (#707, U93, Auflagen 1940–1949). Stapel und Papier leben in `use-scan-stack.ts` und `use-paper-code.ts`, die Status in `IntakeState`. Kamera nur auf `?kamera=1` (`CameraPermission`). Noch zu prüfen: echter Handscanner und Kamera auf iPad und Smartphone; Einscannen durch das Sekretariat mit rund 100 Blättern. Offene Punkte: #719 (`triage`) | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
+## Nachtrag 2026-12-28: Issues im Test abgeschlossen
+
+Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test sind abgehakt, geschlossen und der Version 0.6.0 zugeordnet.
+«Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Geschlossen: #255, #550, #564, #568, #569, #571, #572, #573, #574, #577, #578, #579, #580, #581, #584, #585, #587, #590, #591, #592, #593, #596, #598, #607, #611, #612, #615, #618, #619, #620, #621, #626, #627, #630, #632, #633, #634, #635, #638, #639, #640, #641, #642, #644, #645, #649, #653, #654, #655, #656, #658, #662, #663, #664, #665, #666, #667, #668, #673, #674, #676, #677, #678, #679, #680, #682, #684, #685, #690, #691, #702, #703, #704, #705, #706, #707, #709, #710, #721 | Erledigt (28.12.2026) |
+| Archivpflicht der Zuteilungsentscheide durch die zuständige Stelle bestätigen lassen: aus der Testliste von #255 nach #749 (`triage`, 0.7.0) | Offen |
+| Noch offen in 0.6.0: #242, #506, #510, #532, #540 (freigegeben bzw. in Arbeit), #694, #696, #697, #719 (`triage`) | Offen |
+
 ## Nachtrag 2026-12-26: Issues für 0.6.0
 
 Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.

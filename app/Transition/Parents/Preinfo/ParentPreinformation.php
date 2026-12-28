@@ -49,6 +49,24 @@ final class ParentPreinformation
     }
 
     /**
+     * Eigene Antwort mit Stand für die Seite «Rückmeldung» (#840): nachträglich geändert ja/nein und Tag der letzten Antwort.
+     *
+     * @return array{response: string|null, changed: bool, sent_on: string|null}
+     */
+    public static function stateOf(ParentAccess $access): array
+    {
+        $row = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->first();
+        $response = in_array($row?->response, self::RESPONSES, true) ? $row->response : null;
+
+        return [
+            'response' => $response,
+            // der Zähler steigt nur, wenn sich die Antwort wirklich ändert
+            'changed' => $response !== null && $row->lock_version > 0,
+            'sent_on' => $response !== null ? $row->updated_at?->copy()->setTimezone('Europe/Zurich')->toDateString() : null,
+        ];
+    }
+
+    /**
      * Darf die Person (noch) antworten? Nur offenes Kind, ZE1 ohne Erklärung der Eltern, Termin nicht vorbei.
      */
     public static function editable(TransitionStudent $student): bool

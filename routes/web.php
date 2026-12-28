@@ -1292,6 +1292,7 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
         });
         // Gesprächstermin (#227 E4): freie Fenster der eigenen Klasse buchen, umbuchen, absagen (bis 48 h vorher)
         Route::get('/termin', [ParentBookingController::class, 'show'])->name('eltern.booking');
+        Route::get('/termin/kalender', [ParentBookingController::class, 'calendar'])->middleware('throttle:20,1')->name('eltern.booking.calendar');
         Route::middleware('throttle:20,1')->group(function (): void {
             Route::post('/termin', [ParentBookingController::class, 'store'])->name('eltern.booking.store');
             Route::delete('/termin', [ParentBookingController::class, 'destroy'])->name('eltern.booking.destroy');

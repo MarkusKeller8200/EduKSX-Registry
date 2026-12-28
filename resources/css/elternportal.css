@@ -1,0 +1,30 @@
+/*
+ * Elternzugang (#838, U120): Knöpfe, Auswahl und Menü in Grün statt in der Hauptfarbe des gewählten Themes, hell und dunkel aus
+ * denselben Tokens. Am Dokument gesetzt, damit auch Fenster ausserhalb des Rahmens folgen. Mit hohem Kontrast gelten die
+ * Farben aus @eduksx/ui.
+ */
+:root:not([data-kontrast='an']):has([data-elternportal]) {
+    --primary: var(--success);
+    --primary-mark: var(--success);
+    --primary-foreground: var(--background);
+    --primary-shade: black;
+    --accent: var(--success-soft);
+    --accent-foreground: var(--success);
+}
+
+:root.dark:not([data-kontrast='an']):has([data-elternportal]) {
+    --primary-shade: white;
+}
+
+/* Leisten am unteren Rand (Menü, Buchung): Was den Fokus erhält, rollt darüber (WCAG 2.4.11) */
+@media (width < 80rem) {
+    :root:has([data-elternportal] > nav[data-bottom]) {
+        --action-bar-height: calc(4.25rem + env(safe-area-inset-bottom));
+    }
+}
+
+@media (width < 64rem) and (min-height: 30rem) {
+    :root:has([data-elternportal] div[data-booking-bar]) {
+        --action-bar-height: calc(11rem + env(safe-area-inset-bottom));
+    }
+}

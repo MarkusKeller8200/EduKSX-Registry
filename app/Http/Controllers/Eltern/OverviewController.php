@@ -11,6 +11,7 @@ use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ParentDates;
+use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
@@ -21,15 +22,15 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Übersicht des Elternzugangs (#224 E1b): Grundgerüst mit dem Vornamen des Kindes und Abschnitten für Angaben (E2),
- * Termin (E4) und Rückmeldung (E5). Nur Angaben aus der Allowlist (Auflage 737): nie AHV, Rückseite, besondere
+ * Übersicht des Elternzugangs (#224 E1b, #838): nächster Schritt, Stand von Angaben (E2), Termin (E4) und Rückmeldung (E5),
+ * wichtige Termine und Kontakt. Nur Angaben aus der Allowlist (Auflage 737): nie AHV, Rückseite, besondere
  * Angaben, ZE1/ZE2, Klasse oder andere Kinder; die provisorische Zuteilung nur mit Freigabe (#294, F1); von der anderen erziehungsberechtigten Person nur «erfasst ja/nein»
  * (Auflage 738). Kind und Zugang kommen aus der Sitzung, nie aus der Adresse.
  */
 class OverviewController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['child', 'person', 'other_person', 'appointment', 'preliminary_talk', 'provisional', 'sections', 'dates', 'session'];
+    public const PROPS = ['portal', 'teachers', 'person', 'other_person', 'appointment', 'preliminary_talk', 'provisional', 'sections', 'dates', 'session'];
 
     public function show(Request $request): Response
     {
@@ -44,13 +45,15 @@ class OverviewController extends Controller
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
 
         return Inertia::render('eltern/uebersicht', [
-            'child' => ['given_name' => trim($student->given_name)],
+            'portal' => ParentPortal::header($access),
+            'teachers' => ParentPortal::teachers($access),
             'person' => ['first_name' => $access->guardian->first_name],
             'other_person' => $limited ? null : ['recorded' => $other],
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
                 'place' => $appointment->place,
+                'past' => $at->isPast(),
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
             'preliminary_talk' => $limited ? null : self::preliminaryTalk($student),

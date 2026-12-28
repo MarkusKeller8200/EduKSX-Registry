@@ -7,6 +7,13 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Elternzugang neu gestaltet (#838, #839, #840):** Die Seiten der Eltern sind für das Handy gebaut und sehen einheitlich aus. Die Übersicht
+  begrüsst persönlich, zeigt den nächsten Schritt mit einem grossen Knopf, die Termine und die Klassenlehrperson mit E-Mail-Adresse. Das
+  Menü steht auf dem Handy am unteren Rand. Beim Termin wählen Eltern eine Zeit und buchen mit einem eigenen Knopf; den Termin
+  übernehmen sie in den Kalender. Die Rückmeldung zeigt, ob und wann sie gesendet oder geändert wurde.
+
 ## [0.7.0] – 2026-12-28
 
 **In Kürze**

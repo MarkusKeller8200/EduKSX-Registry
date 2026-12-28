@@ -635,8 +635,9 @@ async function setView(view, align = null, header = false) {
 async function measure(path, view, align = null) {
     await setView(view, align);
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
-    return page
-        .locator('main')
+    // Seiten mit Kopf über die ganze Breite (Elternzugang) kennzeichnen den Inhalt mit der Seitenbreite
+    const content = page.locator('main [data-page-width]');
+    return ((await content.count()) > 0 ? content : page.locator('main'))
         .first()
         .evaluate((main) => {
             const r = main.getBoundingClientRect();

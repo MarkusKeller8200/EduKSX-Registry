@@ -13,11 +13,13 @@ import type { SharedProps } from '@/types/shared';
 export default function RegistryFooter({
     sideNav = false,
     centered = false,
+    className,
 }: {
     /** Layout mit Seitenleiste: «Automatisch» richtet links aus */
     sideNav?: boolean;
     /** Immer zentriert wie der Inhalt der Anmeldeseiten, unabhängig von der Ausrichtung */
     centered?: boolean;
+    className?: string;
 }) {
     const page = usePage<SharedProps>();
     const [view] = useViewWidth();
@@ -26,6 +28,7 @@ export default function RegistryFooter({
     return (
         <AppFooter
             {...page.props.footer}
+            className={className}
             // Core-Schema: Stempel «DEV»/«Beta»/«RC» wie in der Seitenleiste, «stabil» ohne Stempel
             stage={stageLabel(page.props.footer.stage) ?? 'stabil'}
             widthClassName={pageWidthClass(view, page.component)}

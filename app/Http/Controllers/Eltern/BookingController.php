@@ -5,12 +5,17 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendParentMail;
 use App\Models\ConversationSlot;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\Slots\AppointmentConfirmations;
+use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\ConversationAppointments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,11 +28,12 @@ use Inertia\Response;
 class BookingController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['appointment', 'booking', 'slots', 'change_hours', 'writable', 'waived', 'session'];
+    public const PROPS = ['portal', 'teachers', 'appointment', 'booking', 'slots', 'change_hours', 'writable', 'waived', 'session'];
 
     public function show(Request $request): Response
     {
-        $student = ParentSession::student($request);
+        $access = ParentSession::access($request);
+        $student = $access->student;
         $student->load('conversationAppointment');
         $appointment = $student->conversationAppointment;
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
@@ -38,12 +44,15 @@ class BookingController extends Controller
         $canChoose = $writable && ($appointment === null || $changeable);
 
         return Inertia::render('eltern/termin', [
+            'portal' => ParentPortal::header($access),
+            'teachers' => ParentPortal::teachers($access),
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
                 'place' => $appointment->place,
                 // nur eine eingetragene Dauer oder die des gebuchten Fensters, nie die Vorgabe
                 'duration' => $appointment->duration_minutes ?? $booking?->slot->duration_minutes,
+                'past' => $at->isPast(),
             ] : null,
             'booking' => [
                 'online' => $booking !== null,
@@ -55,6 +64,23 @@ class BookingController extends Controller
             // Verzicht auf einen Termin (#294 L8): nur ja/nein
             'waived' => ConversationWaivers::waived($student),
             'session' => ParentSession::remaining($request),
+        ]);
+    }
+
+    /**
+     * Eigener Termin als Kalenderdatei (#839, Auflage 2211), wie in der Bestätigung per E-Mail: gleiche UID, damit im Kalender ein
+     * Eintrag bleibt. Ohne Brief (#745) mit neutralem Titel.
+     */
+    public function calendar(Request $request): HttpResponse
+    {
+        $access = ParentSession::access($request);
+        $neutral = LoginWithoutLetter::applies($access);
+        $ics = AppointmentConfirmations::ics($access, neutral: $neutral);
+        abort_if($ics === null, 404);
+
+        return response($ics, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.($neutral ? AppointmentIcs::NEUTRAL_FILENAME : AppointmentIcs::FILENAME).'"',
         ]);
     }
 
@@ -95,7 +121,7 @@ class BookingController extends Controller
         }
         ConversationWaivers::withdraw($student, ParentSession::access($request));
 
-        return redirect('/eltern/termin')->with('status', 'Der Verzicht ist zurückgenommen. Bitte wählen Sie einen Termin.');
+        return redirect('/eltern/termin')->with('status', 'Der Verzicht ist zurückgenommen.');
     }
 
     public function destroy(Request $request, ConversationAppointments $appointments): RedirectResponse

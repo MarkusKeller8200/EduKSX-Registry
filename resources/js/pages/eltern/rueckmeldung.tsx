@@ -1,114 +1,262 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Badge, RadioGroup } from '@eduksx/ui';
-import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
+import { Button } from '@eduksx/ui';
+import type { ValueColor } from '@eduksx/ui';
+import { CircleCheck, Clock, Lock, Pencil, RefreshCw } from '@eduksx/ui/lucide';
+import type { LucideIcon } from '@eduksx/ui/lucide';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+    PORTAL_BUTTON,
+    PortalNote,
+    PortalPanel,
+    PortalStatus,
+} from '@/components/parent-portal';
+import { SaveButton } from '@/components/save-button';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
 import { afterSave } from '@/lib/after-save';
-import { SaveButton } from '@/components/save-button';
+import type { PortalHeader } from '@/lib/parent-portal';
+import { formatDate } from '@/types/shared';
 
 type Answer = 'agreed' | 'discuss';
 
 type Props = {
+    portal: PortalHeader;
     response: Answer | null;
+    /** nach dem ersten Senden geändert */
+    changed: boolean;
+    sent_on: string | null;
     editable: boolean;
     session: ParentSessionTime;
 };
 
 const LABELS: Record<Answer, string> = {
-    agreed: 'Ich bin mit der besprochenen Zuteilung einverstanden.',
-    discuss: 'Ich möchte die Zuteilung im Gespräch noch besprechen.',
+    agreed: 'Ich bin mit der voraussichtlichen Zuteilung einverstanden.',
+    discuss: 'Ich möchte die Zuteilung im Gespräch besprechen.',
 };
 
+function statusOf(
+    response: Answer | null,
+    changed: boolean,
+    editable: boolean,
+): { icon: LucideIcon; color: ValueColor; label: string } {
+    if (!editable) {
+        return { icon: Lock, color: 'slate', label: 'Abgeschlossen' };
+    }
+    if (response === null) {
+        return { icon: Clock, color: 'amber', label: 'Noch keine Rückmeldung' };
+    }
+
+    return changed
+        ? { icon: RefreshCw, color: 'sky', label: 'Rückmeldung geändert' }
+        : {
+              icon: CircleCheck,
+              color: 'emerald',
+              label: 'Rückmeldung gesendet',
+          };
+}
+
 /**
- * Vorinformation im Elternzugang (#228, Paket E5, Auflage 743): Rückmeldung vor dem Gespräch, ohne Rechtswirkung und ohne
+ * Vorinformation im Elternzugang (#228, #840, U120, Auflage 743): Rückmeldung vor dem Gespräch, ohne Rechtswirkung und ohne
  * Abteilung (O12). Nur die eigene Antwort; änderbar bis zum Gespräch, danach nur lesen.
  */
-export default function ParentResponse({ response, editable, session }: Props) {
-    const form = useForm<{ response: string }>({ response: response ?? '' });
+export default function ParentResponse({
+    portal,
+    response,
+    changed,
+    sent_on: sentOn,
+    editable,
+    session,
+}: Props) {
+    const [editing, setEditing] = useState(false);
+    const change = useRef<HTMLDivElement>(null);
+    const [cancelled, setCancelled] = useState(false);
+    const { icon, color, label } = statusOf(response, changed, editable);
+    const form = editable && (response === null || editing);
+
+    // «Abbrechen» verschwindet mit dem Formular: Fokus zurück auf «Rückmeldung ändern»
+    useEffect(() => {
+        if (cancelled) {
+            change.current?.querySelector('button')?.focus();
+            setCancelled(false);
+        }
+    }, [cancelled]);
 
     return (
-        <ParentLayout signedIn session={session}>
+        <ParentLayout
+            signedIn
+            session={session}
+            hero={{
+                title: 'Rückmeldung vor dem Gespräch',
+                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+            }}
+        >
             <Head title="Rückmeldung – Zugang Übertritt" />
-            <PageBand
-                title="Rückmeldung vor dem Gespräch"
-                badges={
-                    response ? (
-                        <Badge variant="success">Rückmeldung gegeben</Badge>
-                    ) : (
-                        <Badge variant="outline">Noch keine Rückmeldung</Badge>
-                    )
-                }
-            >
-                Die Klassenlehrperson bespricht mit Ihnen die voraussichtliche
-                Zuteilung. Teilen Sie ihr vorher mit, ob Sie einverstanden sind.
-            </PageBand>
-            <PageSection
-                number={1}
-                title="Ihre Rückmeldung"
-                columns={1}
-                description={
-                    <SectionNote>
-                        Dies ist eine Vorinformation. Massgebend ist Ihre
-                        Unterschrift auf dem Zuteilungsentscheid.
-                    </SectionNote>
-                }
-            >
-                {editable ? (
-                    <form
-                        className="flex flex-col gap-4"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            form.put('/eltern/rueckmeldung', {
-                                preserveScroll: true,
-                                onSuccess: afterSave(form),
-                            });
+            <PortalPanel title="Ihre Rückmeldung">
+                <PortalStatus icon={icon} color={color}>
+                    {label}
+                </PortalStatus>
+                {form ? (
+                    <ResponseForm
+                        name={portal.given_name}
+                        response={response}
+                        onDone={() => setEditing(false)}
+                        onCancel={() => {
+                            setEditing(false);
+                            setCancelled(true);
                         }}
-                    >
-                        <RadioGroup
-                            legend="Zur voraussichtlichen Zuteilung"
-                            name="response"
-                            required
-                            value={form.data.response || null}
-                            onChange={(value) =>
-                                form.setData('response', value)
-                            }
-                            error={form.errors.response}
-                            options={(Object.keys(LABELS) as Answer[]).map(
-                                (value) => ({ value, label: LABELS[value] }),
-                            )}
-                        />
-                        <p className="text-sm text-muted-foreground">
-                            Sie können Ihre Rückmeldung bis zum Gespräch ändern.
-                            Die andere erziehungsberechtigte Person sieht Ihre
-                            Antwort nicht.
-                        </p>
-                        <div>
-                            <SaveButton
-                                changed={form.isDirty}
-                                type="submit"
-                                size="lg"
-                                loading={form.processing}
-                            >
-                                {response
-                                    ? 'Rückmeldung ändern'
-                                    : 'Rückmeldung senden'}
-                            </SaveButton>
-                        </div>
-                    </form>
+                    />
                 ) : (
                     <>
                         {response ? (
-                            <p className="text-lg font-medium">
-                                {LABELS[response]}
-                            </p>
+                            <div className="rounded-lg border border-border p-4">
+                                <h3 className="font-semibold">Ihre Antwort</h3>
+                                <p className="text-lg">{LABELS[response]}</p>
+                                {sentOn ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        Gesendet am {formatDate(sentOn)}
+                                    </p>
+                                ) : null}
+                            </div>
                         ) : null}
-                        <p>
-                            Eine Rückmeldung ist nicht mehr möglich. Massgebend
-                            ist der Zuteilungsentscheid.
-                        </p>
+                        {editable ? (
+                            <>
+                                <p>
+                                    Sie können Ihre Antwort bis zum Gespräch
+                                    ändern.
+                                </p>
+                                <div ref={change}>
+                                    <Button
+                                        variant="outline"
+                                        size="lg"
+                                        className={`${PORTAL_BUTTON} self-start`}
+                                        icon={
+                                            <Pencil
+                                                className="size-5"
+                                                aria-hidden
+                                            />
+                                        }
+                                        onClick={() => setEditing(true)}
+                                    >
+                                        Rückmeldung ändern
+                                    </Button>
+                                </div>
+                            </>
+                        ) : (
+                            <p>
+                                Eine Rückmeldung ist nicht mehr möglich. Es gilt
+                                der Zuteilungsentscheid.
+                            </p>
+                        )}
                     </>
                 )}
-            </PageSection>
+            </PortalPanel>
+            <PortalNote>
+                <p>
+                    Ihre Antwort dient der Vorbereitung auf das Gespräch. Sie
+                    ersetzt die Unterschrift auf dem Zuteilungsentscheid nicht.
+                </p>
+            </PortalNote>
+            <PortalNote icon={Lock}>
+                <p>
+                    Die andere erziehungsberechtigte Person sieht Ihre Antwort
+                    nicht.
+                </p>
+            </PortalNote>
         </ParentLayout>
+    );
+}
+
+function ResponseForm({
+    name,
+    response,
+    onDone,
+    onCancel,
+}: {
+    name: string;
+    response: Answer | null;
+    onDone: () => void;
+    onCancel: () => void;
+}) {
+    const form = useForm<{ response: string }>({ response: response ?? '' });
+    const errorId = useId();
+    const error = form.errors.response;
+    const choice = useRef<HTMLFieldSetElement>(null);
+
+    // «Rückmeldung ändern» verschwindet beim Öffnen: Fokus auf die bisherige Antwort
+    useEffect(() => {
+        choice.current
+            ?.querySelector<HTMLInputElement>('input:checked')
+            ?.focus();
+    }, []);
+
+    return (
+        <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                const saved = afterSave(form);
+                form.put('/eltern/rueckmeldung', {
+                    preserveScroll: true,
+                    onSuccess: (page) => {
+                        saved(page);
+                        onDone();
+                    },
+                });
+            }}
+        >
+            <fieldset
+                ref={choice}
+                className="flex min-w-0 flex-col gap-3"
+                aria-describedby={error ? errorId : undefined}
+            >
+                <legend className="mb-3 text-lg">
+                    Wie stehen Sie zur voraussichtlichen Zuteilung von {name}?
+                </legend>
+                {(Object.keys(LABELS) as Answer[]).map((value) => (
+                    <label
+                        key={value}
+                        className="flex min-h-16 cursor-pointer items-center gap-4 rounded-lg border-2 border-input bg-background p-4 text-lg hover:bg-muted has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+                    >
+                        <input
+                            type="radio"
+                            name="response"
+                            value={value}
+                            required
+                            checked={form.data.response === value}
+                            onChange={() => form.setData('response', value)}
+                            className="size-6 shrink-0 accent-primary outline-none"
+                        />
+                        {LABELS[value]}
+                    </label>
+                ))}
+            </fieldset>
+            {error ? (
+                <p id={errorId} role="alert" className="text-destructive">
+                    {error}
+                </p>
+            ) : null}
+            <p>Sie können Ihre Antwort bis zum Gespräch ändern.</p>
+            <div className="grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col">
+                <SaveButton
+                    changed={form.isDirty}
+                    type="submit"
+                    size="lg"
+                    className={PORTAL_BUTTON}
+                    loading={form.processing}
+                >
+                    Rückmeldung senden
+                </SaveButton>
+                {response ? (
+                    <Button
+                        variant="outline"
+                        size="lg"
+                        className={PORTAL_BUTTON}
+                        onClick={onCancel}
+                    >
+                        Abbrechen
+                    </Button>
+                ) : null}
+            </div>
+        </form>
     );
 }

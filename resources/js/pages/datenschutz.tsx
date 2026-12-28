@@ -175,7 +175,10 @@ export default function Datenschutz({ school, notice }: Props) {
                         Sonderpädagogische Angaben und die AHV-Nummer sehen nur
                         wenige Rollen.
                     </li>
-                    <li>Eltern sehen nur Angaben zum eigenen Kind.</li>
+                    <li>
+                        Eltern sehen nur Angaben zum eigenen Kind sowie Name und
+                        dienstliche E-Mail-Adresse der Klassenlehrperson.
+                    </li>
                 </ul>
             </InfoSection>
 

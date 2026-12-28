@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
 import { formatDate } from '@/types/shared';
@@ -37,12 +37,16 @@ export default function ParentClass({
         : [];
 
     return (
-        <ParentLayout signedIn session={session} only="/eltern/klasse">
+        <ParentLayout
+            signedIn
+            session={session}
+            only="/eltern/klasse"
+            hero={{
+                title: 'Klassenzuteilung',
+                subtitle: `${schoolYear}.${until ? ` Hier sichtbar bis ${formatDate(until)}.` : ''}`,
+            }}
+        >
             <Head title="Klassenzuteilung – Zugang Übertritt" />
-            <PageBand title="Klassenzuteilung">
-                {`${schoolYear}.`}
-                {until ? ` Hier sichtbar bis ${formatDate(until)}.` : ''}
-            </PageBand>
             <PageSection number={1} title={child.given_name} columns={1}>
                 {assignment ? (
                     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">

@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ChildAddress;
+use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\RelationshipType;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ use Inertia\Response;
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session', 'address_hidden', 'limited'];
+    public const PROPS = ['portal', 'child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session', 'address_hidden', 'limited'];
 
     public function show(Request $request): Response
     {
@@ -41,6 +42,7 @@ class DetailsController extends Controller
         $address = ChildAddress::visibleTo($guardian, $student);
 
         return Inertia::render('eltern/angaben', [
+            'portal' => ParentPortal::header($access),
             'child' => [
                 'family_name' => $student->family_name,
                 'given_name' => $student->given_name,
@@ -80,6 +82,7 @@ class DetailsController extends Controller
         $reports = array_filter(ParentReports::forParent($access), fn (array $r): bool => in_array($r['field'], $fields[$r['target']] ?? [], true));
 
         return Inertia::render('eltern/angaben', [
+            'portal' => ParentPortal::header($access),
             'child' => ['family_name' => $access->student->family_name, 'given_name' => $access->student->given_name],
             'person' => [
                 'last_name' => $guardian->last_name,

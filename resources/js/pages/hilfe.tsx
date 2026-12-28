@@ -134,13 +134,13 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                     <Shot
                         narrow
                         src={IMG_ELTERN_UEBERSICHT}
-                        alt="Elternzugang auf dem Handy: Übersicht mit dem Hinweis «Nächster Schritt: Bitte prüfen Sie die Angaben zu Ihrem Kind und zu Ihnen»"
+                        alt="Elternzugang auf dem Handy: Übersicht mit der Karte «Ihr nächster Schritt: Angaben prüfen» und dem Menü am unteren Rand"
                         caption="Die Übersicht zeigt, was als Nächstes kommt."
                     />
                     <Shot
                         narrow
                         src={IMG_ELTERN_TERMIN}
-                        alt="Elternzugang auf dem Handy: Seite «Gesprächstermin» mit dem Hinweis «Bitte wählen Sie unten einen Termin»"
+                        alt="Elternzugang auf dem Handy: Seite «Gesprächstermin» mit dem Stand «Termine verfügbar» und dem Hinweis «Bitte wählen Sie unten eine Zeit, die Ihnen passt»"
                         caption="Die freien Termine stehen weiter unten auf der Seite."
                     />
                 </div>

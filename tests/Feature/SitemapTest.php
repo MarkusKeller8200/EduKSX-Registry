@@ -39,6 +39,7 @@ final class SitemapTest extends TestCase
         '/admin/mail/dokumente/{key}/fassungen/{version}',
         // Kalenderabo des Terminplans für Outlook und Apple Kalender (#667)
         '/kalender/{token}.ics',
+        '/eltern/termin/kalender',             // Kalenderdatei zum Gesprächstermin (#839)
         // Technik und Steckbrief; Suchmaschinen (S5/S6)
         '/robots.txt', '/sitemap.xml', '/.well-known/eduksx-module.json', '/up', '/health', '/openapi/registry-v1.json', '/storage/{path}',
         // Kennzahlen aus eduksx/core ab 0.9.0 (Core #161), keine Seite (#381); siehe CORE_ROUTES

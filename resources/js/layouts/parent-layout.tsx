@@ -4,17 +4,32 @@ import {
     AppHeader,
     Button,
     cn,
+    ColorSchemeToggle,
+    ContrastToggle,
     Dialog,
+    useColorScheme,
+    useContrast,
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
+import {
+    CalendarDays,
+    ClipboardPenLine,
+    House,
+    LogOut,
+    MessageCircleMore,
+    User,
+} from '@eduksx/ui/lucide';
+import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
+import { ParentHero } from '@/components/parent-portal';
 import RegistryFooter from '@/components/registry-footer';
+import SchoolAppearanceButton from '@/components/school-appearance-button';
 import TestModeBar from '@/components/test-mode-bar';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { pageWidthClass } from '@/hooks/use-view-width';
@@ -28,42 +43,65 @@ export type ParentSessionTime = {
     absolute_seconds: number;
 };
 
+type NavItem = {
+    href: string;
+    label: string;
+    /** kurz für die Leiste auf dem Handy */
+    short?: string;
+    icon: LucideIcon;
+};
+
 /** Menü des Elternzugangs (#225–#228): Übersicht, Angaben, Termin, Rückmeldung */
-const PARENT_NAV = [
-    { href: '/eltern/uebersicht', label: 'Übersicht' },
-    { href: '/eltern/angaben', label: 'Angaben' },
-    { href: '/eltern/termin', label: 'Termin' },
-    { href: '/eltern/rueckmeldung', label: 'Rückmeldung' },
+const PARENT_NAV: NavItem[] = [
+    { href: '/eltern/uebersicht', label: 'Übersicht', icon: House },
+    { href: '/eltern/angaben', label: 'Angaben', icon: User },
+    { href: '/eltern/termin', label: 'Termin', icon: CalendarDays },
+    {
+        href: '/eltern/rueckmeldung',
+        label: 'Rückmeldung',
+        icon: MessageCircleMore,
+    },
 ];
 
 /** nur mit dem Systemschalter «Einteilungsgesuche im Elternzugang» (#746) */
-const WISHES_NAV = { href: '/eltern/gesuch', label: 'Einteilungsgesuch' };
+const WISHES_NAV: NavItem = {
+    href: '/eltern/gesuch',
+    label: 'Einteilungsgesuch',
+    short: 'Gesuch',
+    icon: ClipboardPenLine,
+};
 
 /** Warnung so viele Sekunden vor dem Ablauf (WCAG 2.2.1) */
 const WARN_SECONDS = 120;
 
 /**
- * Layout des Elternzugangs (#224, Muster transition-layout): schlank und mobil zuerst, ohne Namen von Schule oder Ort;
- * nach der Anmeldung «Abmelden» auf jeder Seite und das Menü Übersicht · Angaben · Termin · Rückmeldung (#225–#228). Kopfzeile mit Suche, Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser); Breite wie Info-Seiten: «Darstellungsoptimiert» und «Breit»; die Code-Eingabe bleibt schmal (#303). Mit
- * `session` warnt das Layout 2 Minuten vor dem Ablauf der Sitzung und bietet «Angemeldet bleiben» an (WCAG 2.2.1);
- * die absolute Höchstdauer von 1 Stunde lässt sich nicht verlängern.
+ * Rahmen des Elternzugangs (#224, #838, U120): Seiten der Registry unter «EduKSX-Übertritt», mobil zuerst, ohne Namen von Schule oder
+ * Ort. Das Menü Übersicht · Angaben · Termin · Rückmeldung steht bis 1280 Pixel Breite fest am unteren Rand, darüber in der
+ * Kopfzeile; nach der Anmeldung «Abmelden» auf jeder Seite. Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall
+ * (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser), auf dem Handy im Menü. Breite wie
+ * Info-Seiten: «Darstellungsoptimiert» und «Breit»; die Code-Eingabe bleibt schmal (#303).
+ *
+ * `hero` ist der Kopf mit dem Bild der Jahreszeit. Mit `session` warnt das Layout 2 Minuten vor dem Ablauf der Sitzung und
+ * bietet «Angemeldet bleiben» an (WCAG 2.2.1); die absolute Höchstdauer von 1 Stunde lässt sich nicht verlängern.
  */
 export default function ParentLayout({
     children,
     signedIn = false,
     session,
     only,
+    hero,
 }: {
     children: ReactNode;
     signedIn?: boolean;
     session?: ParentSessionTime;
     /** einzige erreichbare Seite (Klassenzuteilung, #739): kein Menü, die Startseite ist sie selbst */
     only?: string;
+    hero?: { eyebrow?: string; title: string; subtitle?: string };
 }) {
     const page = usePage<SharedProps>();
     const { flash, parentWishes, parentLimited } = page.props;
     const nav =
-        only !== undefined
+        !signedIn || only !== undefined
             ? []
             : parentLimited
               ? PARENT_NAV.filter(({ href }) => href !== '/eltern/rueckmeldung')
@@ -72,98 +110,228 @@ export default function ParentLayout({
                 : PARENT_NAV;
     const url = page.url.split('?')[0];
     const [view, setView] = useViewWidth();
-    const widthClass = pageWidthClass(view, page.component);
     const [align] = usePageAlign();
+    const widthClass = cn(
+        viewAlignClass(align, false),
+        pageWidthClass(view, page.component),
+    );
     const title = usePageTitle();
+    // Zähler der Aktionen: Die gleiche Meldung zweimal nacheinander erhält wieder den Fokus
+    const [actions, setActions] = useState(0);
+    useEffect(
+        () =>
+            router.on('finish', ({ detail: { visit } }) => {
+                if (visit.method !== 'get') {
+                    setActions((n) => n + 1);
+                }
+            }),
+        [],
+    );
+    const signOut = () => router.post('/eltern/abmelden');
 
     return (
-        <div className="flex min-h-screen flex-col">
+        <div data-elternportal className="flex min-h-screen flex-col">
             {/* nur im Testmodus und in der Demo (#804), sonst leer */}
             <TestModeBar />
             <AppHeader
                 product="Übertritt"
                 currentModule="registry"
-                brandActions={<DeveloperPreview />}
+                brandActions={
+                    <>
+                        <DeveloperPreview />
+                        {nav.length > 0 ? (
+                            <PortalNav
+                                items={nav}
+                                url={url}
+                                className="ml-2 hidden xl:block"
+                            />
+                        ) : null}
+                    </>
+                }
                 homeUrl={signedIn ? (only ?? '/eltern/uebersicht') : '/eltern'}
+                mobileMenuTitle="Menü"
+                mobileMenu={
+                    <ul className="flex flex-col gap-1">
+                        {MENU_LINKS.map((link) => (
+                            <li key={link.href}>
+                                <Link
+                                    href={link.href}
+                                    className={cn(
+                                        'flex min-h-11 items-center px-2 font-medium hover:bg-muted',
+                                        FOCUS_RING,
+                                    )}
+                                >
+                                    {link.label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                }
+                mobileMenuFooter={<MobileDisplayTools />}
+                mobileActions={
+                    signedIn ? (
+                        <Button
+                            variant="ghost"
+                            className="min-h-11"
+                            icon={<LogOut className="size-5" aria-hidden />}
+                            onClick={signOut}
+                        >
+                            {/* auf sehr schmalen Geräten nur das Symbol, der Name bleibt vorlesbar */}
+                            <span className="max-[22.5rem]:sr-only">
+                                Abmelden
+                            </span>
+                        </Button>
+                    ) : undefined
+                }
             >
                 <HeaderTools
-                    pages={[
-                        ...(signedIn ? nav : []),
-                        { label: 'Hilfe', href: '/hilfe' },
-                    ]}
+                    pages={[...nav, { label: 'Hilfe', href: '/hilfe' }]}
                     view={view}
                     onViewChange={setView}
                 />
                 {signedIn ? (
                     <Button
                         variant="outline"
-                        size="default"
-                        onClick={() => router.post('/eltern/abmelden')}
+                        icon={<LogOut className="size-4" aria-hidden />}
+                        onClick={signOut}
                     >
                         Abmelden
                     </Button>
                 ) : null}
             </AppHeader>
-            {signedIn && nav.length > 0 ? (
-                <nav
-                    aria-label="Elternzugang"
-                    className="border-b border-border bg-background"
-                >
-                    <ul
-                        className={cn(
-                            'flex w-full flex-wrap gap-1 px-4 py-2 sm:px-6',
-                            viewAlignClass(align, false),
-                            widthClass,
-                        )}
-                    >
-                        {nav.map((item) => {
-                            const current = url === item.href;
-
-                            return (
-                                <li key={item.href}>
-                                    <Link
-                                        href={item.href}
-                                        aria-current={
-                                            current ? 'page' : undefined
-                                        }
-                                        className={cn(
-                                            'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-muted',
-                                            current
-                                                ? 'bg-muted text-foreground underline underline-offset-4'
-                                                : 'text-muted-foreground',
-                                            FOCUS_RING,
-                                        )}
-                                    >
-                                        {item.label}
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </nav>
-            ) : null}
-            <main
-                id="inhalt"
-                className={cn(
-                    'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
-                    viewAlignClass(align, false),
-                    widthClass,
-                )}
-            >
-                {/* Pfad (#302): nur nach der Anmeldung; Code und Adresse sind Anmeldeschritte */}
-                {signedIn && nav.length > 0 ? (
-                    <PageTrail items={parentTrail(url, title, nav)} />
+            <main id="inhalt" className="flex w-full flex-1 flex-col">
+                {hero ? (
+                    <ParentHero {...hero} widthClassName={widthClass} />
                 ) : null}
-                <FocusMessage trigger={flash.status}>
-                    <Alert variant="info" announce>
-                        {flash.status}
-                    </Alert>
-                </FocusMessage>
-                {children}
+                {/* der Kopf geht über die ganze Breite: die Seitenbreite gilt für den Inhalt (misst auch der Endtest) */}
+                <div
+                    data-page-width
+                    className={cn(
+                        'flex w-full flex-1 flex-col gap-6 p-4 sm:p-6',
+                        widthClass,
+                    )}
+                >
+                    {/* Pfad (#302): nur nach der Anmeldung; auf der Übersicht und dem Handy zeigt das Menü, wo man ist */}
+                    {nav.length > 0 && url !== nav[0].href ? (
+                        <PageTrail
+                            className="hidden xl:block"
+                            items={parentTrail(url, title, nav)}
+                        />
+                    ) : null}
+                    <FocusMessage trigger={flash.status} source={actions}>
+                        <Alert variant="success" announce>
+                            {flash.status}
+                        </Alert>
+                    </FocusMessage>
+                    {children}
+                </div>
             </main>
             {signedIn && session ? <SessionWarning session={session} /> : null}
-            <RegistryFooter />
+            {/* mit der Leiste am unteren Rand scrollt die Fusszeile mit */}
+            <RegistryFooter
+                className={nav.length > 0 ? 'max-xl:static' : undefined}
+            />
+            {nav.length > 0 ? (
+                <PortalNav
+                    items={nav}
+                    url={url}
+                    bottom
+                    className="sticky bottom-0 z-(--layer-header) xl:hidden print:hidden"
+                />
+            ) : null}
         </div>
+    );
+}
+
+const MENU_LINKS = [
+    { href: '/hilfe', label: 'Hilfe' },
+    { href: '/datenschutz', label: 'Datenschutz' },
+];
+
+/** Farbschema, Kontrast und Erscheinungsbild im Menü auf dem Handy */
+function MobileDisplayTools() {
+    const [scheme, setScheme] = useColorScheme();
+    const [contrast, setContrast] = useContrast();
+
+    return (
+        <div className="flex flex-wrap items-center gap-2">
+            <ColorSchemeToggle value={scheme} onChange={setScheme} />
+            <ContrastToggle value={contrast} onChange={setContrast} />
+            <SchoolAppearanceButton />
+        </div>
+    );
+}
+
+/** Menü des Elternzugangs: am unteren Rand mit Symbol über dem Text, in der Kopfzeile nur Text. Der aktive Punkt ist fett und unterstrichen. */
+function PortalNav({
+    items,
+    url,
+    bottom = false,
+    className,
+}: {
+    items: NavItem[];
+    url: string;
+    bottom?: boolean;
+    className?: string;
+}) {
+    return (
+        <nav
+            data-bottom={bottom ? '' : undefined}
+            aria-label="Elternzugang"
+            className={cn(
+                bottom &&
+                    'border-t border-border bg-background pb-[env(safe-area-inset-bottom)]',
+                className,
+            )}
+        >
+            <ul
+                className={cn(
+                    'flex',
+                    bottom
+                        ? 'mx-auto w-full max-w-2xl items-stretch'
+                        : 'items-center gap-1',
+                )}
+            >
+                {items.map(({ href, label, short, icon: Icon }) => {
+                    const current = url === href;
+
+                    return (
+                        <li
+                            key={href}
+                            className={cn(bottom && 'min-w-0 flex-1')}
+                        >
+                            <Link
+                                href={href}
+                                aria-label={bottom && short ? label : undefined}
+                                aria-current={current ? 'page' : undefined}
+                                className={cn(
+                                    'relative flex items-center justify-center hover:bg-muted',
+                                    bottom
+                                        ? 'min-h-16 flex-col gap-1 text-xs tracking-tight'
+                                        : 'min-h-11 px-2.5 text-sm whitespace-nowrap 2xl:px-3 2xl:text-base',
+                                    current
+                                        ? 'font-bold text-foreground after:absolute after:inset-x-2 after:bottom-0.5 after:h-1 after:rounded-full after:bg-primary-mark'
+                                        : 'font-medium text-muted-foreground',
+                                    FOCUS_RING,
+                                    'focus-visible:-outline-offset-2',
+                                )}
+                            >
+                                {bottom ? (
+                                    <Icon
+                                        className={cn(
+                                            'size-6 shrink-0',
+                                            current && 'text-primary-mark',
+                                        )}
+                                        aria-hidden
+                                    />
+                                ) : null}
+                                {bottom ? (short ?? label) : label}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
     );
 }
 

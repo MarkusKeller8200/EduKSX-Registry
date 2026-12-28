@@ -62,11 +62,10 @@ final class ParentPreinformationTest extends TestCase
             $this->assertStringNotContainsString($value, $json, $value);
         }
         // der Hinweis steht auf der Seite
-        $page = (string) file_get_contents(resource_path('js/pages/eltern/rueckmeldung.tsx'));
-        $this->assertStringContainsString('Dies ist eine Vorinformation. Massgebend ist Ihre', $page);
-        $this->assertStringContainsString('Unterschrift auf dem Zuteilungsentscheid.', $page);
-        $this->assertStringContainsString('Ich bin mit der besprochenen Zuteilung einverstanden.', $page);
-        $this->assertStringContainsString('Ich möchte die Zuteilung im Gespräch noch besprechen.', $page);
+        $page = (string) preg_replace('/\s+/', ' ', (string) file_get_contents(resource_path('js/pages/eltern/rueckmeldung.tsx')));
+        $this->assertStringContainsString('Ihre Antwort dient der Vorbereitung auf das Gespräch. Sie ersetzt die Unterschrift auf dem Zuteilungsentscheid nicht.', $page);
+        $this->assertStringContainsString('Ich bin mit der voraussichtlichen Zuteilung einverstanden.', $page);
+        $this->assertStringContainsString('Ich möchte die Zuteilung im Gespräch besprechen.', $page);
     }
 
     public function test_speichern_aendern_verschluesselt_und_unbekannte_antwort(): void

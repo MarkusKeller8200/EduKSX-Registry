@@ -191,6 +191,7 @@ function Tree({
 
 function Entry({ node }: { node: SitemapNode }) {
     const hintId = useId();
+    const viaId = useId();
     const off = node.reach !== 'menu';
     let name: ReactNode = node.label;
     const target = node.href ?? node.entry?.href;
@@ -198,8 +199,12 @@ function Entry({ node }: { node: SitemapNode }) {
         name = (
             <Link
                 href={target}
-                // Ziel steht als Text daneben und gehört zum Link (WCAG 2.4.4)
-                aria-describedby={node.entry ? hintId : undefined}
+                // Weg und Ziel stehen als Text daneben und gehören zum Link (WCAG 2.4.4)
+                aria-describedby={
+                    node.entry
+                        ? [node.via && viaId, hintId].filter(Boolean).join(' ')
+                        : undefined
+                }
                 className={cn(
                     'font-medium underline underline-offset-4',
                     FOCUS_RING,
@@ -229,7 +234,7 @@ function Entry({ node }: { node: SitemapNode }) {
                 ) : null}
                 {node.planned ? <Badge variant="outline">geplant</Badge> : null}
                 {node.via ? (
-                    <span className="text-sm text-muted-foreground">
+                    <span id={viaId} className="text-sm text-muted-foreground">
                         {node.via}
                     </span>
                 ) : null}

@@ -3,7 +3,9 @@
 namespace App\Mail;
 
 use App\Mail\Templates\TemplatedMail;
+use App\Transition\Parents\Slots\AppointmentIcs;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 
 /**
  * Bestätigung einer Buchung bzw. Absage eines Gesprächsfensters (#227 E4, Auflagen 740, 748): Mail an eine
@@ -22,7 +24,20 @@ final class ParentBookingMail extends Mailable
         public readonly ?string $appointment,
         public readonly bool $cancelled,
         public readonly int $changeHours,
+        #[\SensitiveParameter]
+        public readonly ?string $ics = null,
     ) {}
+
+    /** @return list<Attachment> Kalenderdatei zur Buchung (#723), ohne Ort wie die Mail selbst */
+    public function attachments(): array
+    {
+        $ics = $this->ics;
+
+        return $ics === null ? [] : [
+            Attachment::fromData(fn (): string => $ics, AppointmentIcs::FILENAME)
+                ->withMime('text/calendar; charset=utf-8; method=PUBLISH'),
+        ];
+    }
 
     protected function template(): array
     {

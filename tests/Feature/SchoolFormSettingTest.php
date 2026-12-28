@@ -268,7 +268,7 @@ final class SchoolFormSettingTest extends TestCase
                 $this->assertStringNotContainsString('Bärtschi', (string) $back->getContent());
             }
         }
-        $this->get($url.'/zuteilungsentscheid-1.pdf')->assertOk();
+        $this->get($url.'/entscheid-a.pdf')->assertOk();
     }
 
     /** Auflage 328: ohne Formular weder Gymnasium noch Bemerkungen; Abschluss ohne Rückseite, wenn es keine gibt. */
@@ -356,7 +356,7 @@ final class SchoolFormSettingTest extends TestCase
 
         $formPdf = $this->get($base.'/formular.pdf');
         $schoolForm ? $formPdf->assertOk() : $formPdf->assertNotFound();
-        $this->get($base.'/zuteilungsentscheid-1.pdf')->assertOk();
+        $this->get($base.'/entscheid-a.pdf')->assertOk();
 
         // Papierbestätigung der Rückseite auf der Seite des Kindes nur mit dem Recht für die Rückseite (Z7, Auflage 632);
         // sonst über «Papier zuordnen»
@@ -524,7 +524,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->assertSame(['form'], SignatureRequest::query()->pluck('document_kind')->all());
 
         $this->signIn('admin');
-        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2/erneut-senden')
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/b/erneut-senden')
             ->assertSessionHasErrors(['signature' => 'Zuteilungsentscheid 2: '.SignatureWorkflow::NOT_NEEDED]);
         $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'ze2')->count());
     }
@@ -675,7 +675,7 @@ final class SchoolFormSettingTest extends TestCase
         $student = $this->submitted(secondStage: true);
         $this->signInTeacher();
         $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
-        $url = '/verwaltung/kinder/'.$student->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf';
+        $url = '/verwaltung/kinder/'.$student->id.'/unterschrift/signiert-b.pdf';
 
         // Auftrag läuft noch: neutraler 404, kein Leseprotokoll
         $this->signIn('admin');
@@ -703,15 +703,15 @@ final class SchoolFormSettingTest extends TestCase
         $this->assertTrue($this->pdfReadLogged());
 
         // Kind einer anderen Klasse ohne Dokument, unbekannte ID: neutraler 404
-        $this->get('/verwaltung/kinder/'.$this->foreignStudent->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertNotFound();
-        $this->get('/verwaltung/kinder/01937a00-0000-7000-8000-00000000dead/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertNotFound();
+        $this->get('/verwaltung/kinder/'.$this->foreignStudent->id.'/unterschrift/signiert-b.pdf')->assertNotFound();
+        $this->get('/verwaltung/kinder/01937a00-0000-7000-8000-00000000dead/unterschrift/signiert-b.pdf')->assertNotFound();
 
         // anderer Mandant: weder herunterladen noch zurückziehen oder erneut senden
         config(['registry.organization_id' => self::OTHER_ORGANIZATION]);
         $this->signIn('admin');
         $this->get($url)->assertNotFound();
-        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2/zurueckziehen')->assertNotFound();
-        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2/erneut-senden')->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/b/zurueckziehen')->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$student->id.'/unterschrift/b/erneut-senden')->assertNotFound();
         $this->assertSame('stored', $second->refresh()->status);
     }
 
@@ -723,7 +723,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->signInTeacher();
         $this->post('/uebertritt/kinder/'.$student->id.'/unterschrift')->assertSessionHasNoErrors();
         $first = SignatureRequest::query()->where('document_kind', 'ze2')->firstOrFail();
-        $base = '/verwaltung/kinder/'.$student->id.'/unterschrift/zuteilungsentscheid-2';
+        $base = '/verwaltung/kinder/'.$student->id.'/unterschrift/b';
 
         $this->signIn('reader');
         $this->post($base.'/zurueckziehen')->assertForbidden();
@@ -782,7 +782,7 @@ final class SchoolFormSettingTest extends TestCase
         Queue::assertPushed(DeleteRemoteDocument::class, fn (DeleteRemoteDocument $job): bool => $job->requestId === $second->id);
         $this->assertTrue(DB::table('security_events')->where('action', 'signatures.superseded')->exists());
         $this->signIn('admin');
-        $this->get('/verwaltung/kinder/'.$this->student->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertNotFound();
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/unterschrift/signiert-b.pdf')->assertNotFound();
     }
 
     /** Abgelegter bzw. laufender ZE2 bleibt im Stand sichtbar, auch wenn er kein eigenes Dokument mehr wäre. */
@@ -802,7 +802,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->get('/verwaltung/kinder/'.$student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('signatures.ze2.stored', true)
             ->where('signature_downloads.ze2', true));
-        $this->get('/verwaltung/kinder/'.$student->id.'/unterschrift/signiert-zuteilungsentscheid-2.pdf')->assertOk();
+        $this->get('/verwaltung/kinder/'.$student->id.'/unterschrift/signiert-b.pdf')->assertOk();
 
         // laufender Auftrag ebenso; beendeter (zurückgezogener) nicht mehr
         $second->forceFill(['status' => 'sent'])->save();

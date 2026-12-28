@@ -94,7 +94,7 @@ final class SecondTalkRequestTest extends TestCase
 
     private function url(): string
     {
-        return '/uebertritt/kinder/'.$this->student->id.'/zweitgespraech-anfrage';
+        return '/uebertritt/kinder/'.$this->student->id.'/gespraech/anfrage';
     }
 
     public function test_klp_nur_eigenes_kind(): void
@@ -102,7 +102,7 @@ final class SecondTalkRequestTest extends TestCase
         $this->disagreed($this->foreignStudent);
         $this->signInTeacher();
         // fremde Klasse: 404 (Auflage 716)
-        $this->post('/uebertritt/kinder/'.$this->foreignStudent->id.'/zweitgespraech-anfrage', ['lock_version' => 0, 'message' => self::MESSAGE])->assertNotFound();
+        $this->post('/uebertritt/kinder/'.$this->foreignStudent->id.'/gespraech/anfrage', ['lock_version' => 0, 'message' => self::MESSAGE])->assertNotFound();
         // ohne «nicht einverstanden»
         $this->post($this->url(), ['lock_version' => 0, 'message' => self::MESSAGE])
             ->assertSessionHasErrors(['second_talk_request' => SecondTalkRequests::NOT_ELIGIBLE]);

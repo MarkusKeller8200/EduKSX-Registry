@@ -33,6 +33,22 @@
 >
 > 2026-12-28: «Lernende einteilen» mit Listenansicht, visueller Einteilung per Drag-and-drop und bis fünf Varianten, automatischer Vorschlag, «Stand der Einteilung» zum Drucken (#742, #754–#757, U98, Auflagen 2050–2067). Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Kleine Verbesserungen für 0.7.0: Rückfrage in «Zugang verwalten», Hinweis im Ablauf nach der Löschung, neutrale Adressen je Kind, wöchentliche Prüfung der Barrierefreiheit in «Campus» und «Bühne» (#651, #669, #716, #557, Auflage 2151). Keine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Klassenlehrperson mit weniger Einzelschritten: Blätter der Klasse in einem PDF, gebuchte Termine gelten als bestätigt, Hinweis auf neue Elternadressen (#723, Auflagen 2152–2154). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Schulverwaltung: Sek-Klassen nacheinander erfassen, freigegebene Termine auf der öffentlichen Seite für Eltern, Weg bei Zuzug nach Abschluss der Lieferung (#724, U106, Auflagen 2156–2158). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Neu gedruckte Formulare erhalten einen Dokumentcode ohne Vermerk «AHV-Nummer möglich», ihr Scan wird wieder gespeichert (#556, Auflage 2159). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Administration › System zeigt Prüfungen, Version und Umgebung aus dem Core (`SystemOverview`, #388, Auflagen 2161, 2162). Import: Fehlerliste über `Download::table()`, Excel-Leser bleibt mit Begründung (#387). Keine Migration. Status: Im Test.
+>
+> 2026-12-28: Konten: neues Konto statt Wiederöffnen für Schulgemeinden (#616), Sperre nach 12 Monaten auch verknüpft (#727), zweiter Faktor nach neuer Adresse nur zu zweit (#606), Kalenderabo nur ab heute (#708), Löschfristen beschlossen (#22), Auflagen 2163–2165. Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Eigenes Bild je Schulhaus der Sekundarschule (#720, U107, Auflage 2160). Eine Migration, Manifest unverändert. Status: Im Test.
+>
+> 2026-12-28: Fehler für 0.7.0: Konflikt beim zweiten Speichern, Eingaben während des Speicherns, verschobene Terminfenster, Leisten über der Fusszeile, Tests im Browser-Code (#604, #605, #688, #689, #717, #725, Auflage 2150). Keine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Schlusstest über alle Rollen in vier Durchgängen mit 94 Befunden, davon 77 behoben: Korrekturen in allen Bereichen, Einladungsbriefe als PDF, Schulleitungen durch die Primarverwaltung, Unterschriften in der Abschlusskontrolle, Aufräumen der Sicherungen (#721, Auflagen 1970–1979). Eine Migration, Manifest unverändert. Der letzte Durchgang lief ohne Programmänderung und ohne Fehler der Registry durch (Schritte 11 bis 15 wegen eines Fehlers im Testskript wiederholt); alle Entscheide (E1–E25) sind am 28.12.2026 gefallen, offen ist ihre Umsetzung (#730–#748) sowie #723 und #724. Status: Im Test.

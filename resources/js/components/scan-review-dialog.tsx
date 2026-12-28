@@ -257,7 +257,7 @@ function CodeEntry({
         >
             <Field
                 label="Dokumentcode"
-                hint="Zum Beispiel 7K4M-Q2PX-R9TB"
+                hint="Den Code genau von diesem Blatt abschreiben, zum Beispiel 7K4M-Q2PX-R9TB"
                 error={error}
             >
                 <Input

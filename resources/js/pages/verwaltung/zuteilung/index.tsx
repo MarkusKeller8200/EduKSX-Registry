@@ -5,6 +5,7 @@ import { AllocationClassic } from '@/components/allocation-classic';
 import { AllocationCockpit } from '@/components/allocation-cockpit';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
+import { WorkflowArchived } from '@/components/workflow-archived';
 import AdminLayout from '@/layouts/admin-layout';
 import type { AllocationPage } from '@/types/allocation';
 
@@ -30,16 +31,32 @@ export default function AllocationOverview(props: Props) {
             <Head title="Zuteilung – Übersicht" />
             {props.round === null ? (
                 <>
-                    <PictureHero title="Zuteilung" picture="school" />
-                    <Alert variant="info">
-                        Zurzeit läuft keine Einschulung.{' '}
-                        <Link
-                            href="/verwaltung/einschulungen"
-                            className="underline underline-offset-4"
-                        >
-                            Zu Vorbereitung und Planung
-                        </Link>
-                    </Alert>
+                    <PictureHero
+                        title="Zuteilung"
+                        picture="school"
+                        tools={
+                            props.archived && props.rounds.length > 1 ? (
+                                <RoundPicker
+                                    rounds={props.rounds}
+                                    current={props.archived}
+                                    href={roundHref}
+                                />
+                            ) : undefined
+                        }
+                    />
+                    {props.archived ? (
+                        <WorkflowArchived roundId={props.archived} />
+                    ) : (
+                        <Alert variant="info">
+                            Zurzeit läuft keine Einschulung.{' '}
+                            <Link
+                                href="/verwaltung/einschulungen"
+                                className="underline underline-offset-4"
+                            >
+                                Zu Vorbereitung und Planung
+                            </Link>
+                        </Alert>
+                    )}
                 </>
             ) : classic ? (
                 <AllocationClassic

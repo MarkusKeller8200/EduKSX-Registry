@@ -8,7 +8,8 @@ import SettingsTabs from '@/components/settings-tabs';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 type Setting = {
     key: string;
@@ -47,31 +48,29 @@ export default function SettingsIndex({
     groups: Group[];
     logo: SchoolLogo;
 }) {
-    // Formular neu aufbauen, wenn sich Werte oder Sperren ändern
-    const formKey = JSON.stringify(
-        groups.map((group) =>
-            group.settings.map((s) => [s.key, s.value, s.locked, s.source]),
-        ),
-    );
-
     return (
         <AdministrationLayout>
             <Head title="Administration – Einstellungen" />
-            <SettingsForm key={formKey} groups={groups} logo={logo} />
+            <SettingsForm groups={groups} logo={logo} />
         </AdministrationLayout>
     );
 }
 
+/** Werte des Formulars aus dem gespeicherten Stand */
+function storedValues(groups: Group[]): { values: Record<string, string> } {
+    return {
+        values: Object.fromEntries(
+            groups.flatMap((group) =>
+                group.settings.map((s) => [s.key, String(s.value ?? '')]),
+            ),
+        ),
+    };
+}
+
 function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
-    const initial: Record<string, string> = {};
-    for (const group of groups) {
-        for (const setting of group.settings) {
-            initial[setting.key] = String(setting.value ?? '');
-        }
-    }
-    const form = useForm<{ values: Record<string, string> }>({
-        values: initial,
-    });
+    const stored = storedValues(groups);
+    const form = useForm<{ values: Record<string, string> }>(stored);
+    useStoredValues(form, stored);
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
@@ -102,7 +101,9 @@ function SettingsForm({ groups, logo }: { groups: Group[]; logo: SchoolLogo }) {
                     e.preventDefault();
                     form.put('/admin/einstellungen', {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: keepTyping(form, (props) =>
+                            storedValues(props.groups as Group[]),
+                        ),
                     });
                 }}
             >

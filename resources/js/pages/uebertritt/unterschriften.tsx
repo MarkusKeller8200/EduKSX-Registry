@@ -10,7 +10,14 @@ import {
     buttonClasses,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
-import { ArrowRight, FileText, Laptop, Users } from '@eduksx/ui/lucide';
+import {
+    ArrowRight,
+    FileText,
+    Laptop,
+    Printer,
+    Users,
+} from '@eduksx/ui/lucide';
+import type { ReactNode } from 'react';
 import { ClassHeader } from '@/components/class-header';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
@@ -35,9 +42,14 @@ export default function ClassSignatures({
     has_students: hasStudents,
     signatures,
     unsigned,
+    sheets,
+    special_needs_page: specialNeedsPage,
 }: SignaturesPage) {
     const classic = useStil() === 'klassisch';
     const empty = signatures.total === 0;
+    const print = (
+        <PrintSheets sheets={sheets} specialNeedsPage={specialNeedsPage} />
+    );
 
     return (
         <TransitionLayout>
@@ -56,16 +68,56 @@ export default function ClassSignatures({
                     Schulverwaltung die Klassenliste erfasst hat.
                 </Alert>
             ) : classic ? (
-                <Classic signatures={signatures} unsigned={unsigned} />
+                <Classic
+                    signatures={signatures}
+                    unsigned={unsigned}
+                    print={print}
+                />
             ) : (
-                <Campus signatures={signatures} unsigned={unsigned} />
+                <Campus
+                    signatures={signatures}
+                    unsigned={unsigned}
+                    print={print}
+                />
             )}
             <Disagreement paperHint={signatures.paper_hint} />
         </TransitionLayout>
     );
 }
 
-type Parts = Pick<SignaturesPage, 'signatures' | 'unsigned'>;
+type Parts = Pick<SignaturesPage, 'signatures' | 'unsigned'> & {
+    print: ReactNode;
+};
+
+/** Blätter aller Kinder mit offener Unterschrift in einem PDF (#723); die Rückseite bleibt ein eigenes PDF je Kind. */
+function PrintSheets({
+    sheets,
+    specialNeedsPage,
+}: {
+    sheets: number;
+    specialNeedsPage: boolean;
+}) {
+    return sheets === 0 ? null : (
+        <div className="flex flex-col items-start gap-2">
+            <a
+                href="/uebertritt/unterschriften/blaetter.pdf"
+                target="_blank"
+                rel="noreferrer noopener"
+                className={buttonClasses({ variant: 'outline' })}
+            >
+                <Printer className="size-4" aria-hidden />
+                Blätter der Klasse drucken (PDF)
+            </a>
+            <p className="text-sm text-muted-foreground">
+                Enthält {kinder(sheets)} mit abgeschlossenem Formular und
+                offener Unterschrift.
+                {specialNeedsPage
+                    ? ' Die Rückseite ist nicht dabei. Sie drucken sie vor dem Abschluss beim Kind.'
+                    : ''}
+            </p>
+        </div>
+    );
+}
 
 function DueBadge({ due }: { due: string | null }) {
     return (
@@ -96,7 +148,7 @@ function PaperNote({ missing, hint }: { missing: number; hint: string }) {
     ) : null;
 }
 
-function Campus({ signatures, unsigned }: Parts) {
+function Campus({ signatures, unsigned, print }: Parts) {
     return (
         <Card className="flex flex-col gap-5 p-4 sm:p-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border pb-4">
@@ -165,6 +217,7 @@ function Campus({ signatures, unsigned }: Parts) {
                             ))}
                         </ul>
                     ) : null}
+                    {print}
                     <Link
                         href="/uebertritt/uebersicht#filter=unterschrift"
                         className={buttonClasses({
@@ -194,7 +247,7 @@ function ChildLink({ child }: { child: Parts['unsigned'][number] }) {
 }
 
 /** Stil «Klassisch»: nummerierte Abschnitte untereinander, Tabellen. */
-function Classic({ signatures, unsigned }: Parts) {
+function Classic({ signatures, unsigned, print }: Parts) {
     return (
         <>
             <PageSection
@@ -222,6 +275,7 @@ function Classic({ signatures, unsigned }: Parts) {
                 />
             </PageSection>
             <PageSection number={2} title="Offene Unterschriften" panel={false}>
+                {print}
                 <ClassicTable
                     title="Kinder mit offenen Unterschriften"
                     note={kinder(unsigned.length)}

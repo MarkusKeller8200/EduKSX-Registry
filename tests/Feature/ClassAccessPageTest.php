@@ -10,9 +10,11 @@ use App\Models\TransitionClassTeacher;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Transition\Access\ClassAccesses;
 use App\Transition\Access\InvitationService;
 use App\Transition\ClassStatus;
 use App\Transition\Manual\ClassStudents;
+use App\Transition\Manual\MunicipalityClasses;
 use App\Transition\ParentConsent;
 use App\Transition\RoundStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -126,6 +128,23 @@ final class ClassAccessPageTest extends TestCase
         $this->assertSame(1, app(InvitationService::class)->changeEmail($this->teacher->refresh(), 'neu.6a@example.org'));
     }
 
+    public function test_linkstaende(): void
+    {
+        $link = app(InvitationService::class)->issue($this->class, $this->teacher);
+        $this->signIn('editor');
+        $state = fn (): string => ClassAccesses::rows($this->round, TransitionClass::query()->whereKey($this->class->id)->with('teachers')->get(), true)[$this->class->id][0]['link']['state'] ?? '';
+
+        EmailDispatch::query()->where('message_type', 'access_link')->update(['status' => 'failed']);
+        $this->assertSame('failed', $state());
+        // Vorrang: abgelaufen vor gescheitert, gesperrt vor abgelaufen, widerrufen vor allem
+        $link->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->assertSame('expired', $state());
+        $link->forceFill(['locked_at' => now()])->save();
+        $this->assertSame('locked', $state());
+        $link->forceFill(['revoked_at' => now()])->save();
+        $this->assertSame('revoked', $state());
+    }
+
     public function test_verlauf_ohne_codes_und_nur_fuer_diese_klasse(): void
     {
         $this->signInTeacher();
@@ -213,6 +232,30 @@ final class ClassAccessPageTest extends TestCase
         }
         $this->post($url, ['student_ids' => []])->assertSessionHasErrors('student_ids');
         $this->assertNull($free->refresh()->transition_class_id);
+    }
+
+    public function test_archivierte_schulgemeinde_ohne_zuweisen(): void
+    {
+        $free = $this->unassigned('Muster', 'Lina');
+        $this->class->school->municipality->forceFill(['archived_at' => now()])->save();
+        $url = '/verwaltung/klassen/'.$this->class->id;
+        $this->signIn('editor');
+
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('class.assign_blocked', MunicipalityClasses::ARCHIVED));
+        $this->getJson($url.'/kinder-ohne-klasse')->assertOk()->assertExactJson(['students' => []]);
+        $this->post($url.'/kinder', ['student_ids' => [$free->id]])->assertSessionHasErrors();
+        $this->assertNull($free->refresh()->transition_class_id);
+    }
+
+    public function test_geburtsdatum_nur_mit_leserecht(): void
+    {
+        $this->unassigned('Muster', 'Lina', '2015-01-02');
+        $this->unassigned('Muster', 'Lina', '2015-03-04');
+        $user = $this->signIn('editor');
+        $read = fn (bool $withBirth): array => array_column(app(ClassStudents::class)->candidates($user, $this->class, $withBirth), 'born_on');
+
+        $this->assertSame(['2015-01-02', '2015-03-04'], collect($read(true))->sort()->values()->all());
+        $this->assertSame([null, null], $read(false));
     }
 
     public function test_gesperrt_bei_abgeschlossener_klasse_und_einschulung(): void

@@ -27,6 +27,8 @@ export type House = {
     archived: boolean;
     source: DataSource;
     color: HouseColor;
+    /** eigenes Bild (#720), null = Zeichnung in der Standortfarbe */
+    image_url: string | null;
     lock_version: number;
     /** eingeteilte Kinder, auch solche noch ohne Klasse */
     assigned: number;

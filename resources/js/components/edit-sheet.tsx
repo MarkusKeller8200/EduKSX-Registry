@@ -15,6 +15,7 @@ export function EditSheet({
     changed,
     loading,
     onSave,
+    onSaveMore,
     children,
 }: {
     open: boolean;
@@ -24,6 +25,8 @@ export function EditSheet({
     changed: boolean;
     loading: boolean;
     onSave: () => void;
+    /** «Speichern und weitere erfassen»: speichert und lässt das Fenster offen (#724) */
+    onSaveMore?: () => void;
     children: ReactNode;
 }) {
     const formId = useId();
@@ -52,6 +55,15 @@ export function EditSheet({
                         <Button variant="outline" onClick={close}>
                             Abbrechen
                         </Button>
+                        {onSaveMore ? (
+                            <Button
+                                variant="outline"
+                                disabled={!changed || loading}
+                                onClick={onSaveMore}
+                            >
+                                Speichern und weitere erfassen
+                            </Button>
+                        ) : null}
                         <SaveButton
                             form={formId}
                             changed={changed}

@@ -5,6 +5,7 @@ namespace App\Access\Ident;
 use App\Access\AccountErasure;
 use App\Access\AccountRights;
 use App\Access\EmergencyAccounts;
+use App\Access\PrimaryAccessEnd;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Access\TransitionCodes;
@@ -76,6 +77,9 @@ final class IdentStatus
         }
         if (($accesses = TransitionCodes::check()) !== null) {
             $checks[] = ['name' => 'Zugänge im Übertritt', ...$accesses];
+        }
+        if (($primary = PrimaryAccessEnd::check()) !== null) {
+            $checks[] = ['name' => 'Primarschulen', ...$primary];
         }
         if (($reconciliation = self::reconciliation()) !== null) {
             $checks[] = ['name' => 'Bestandsabgleich', ...$reconciliation];

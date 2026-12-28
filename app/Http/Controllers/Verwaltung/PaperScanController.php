@@ -14,6 +14,7 @@ use App\Signature\PaperConfirmation;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCode as Code;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\Scan\PaperScans;
@@ -237,6 +238,7 @@ class PaperScanController extends Controller
     /** Gespeicherten Scan ansehen (Seite des Kindes), mit Recht je Dokument und Leseprotokoll. */
     public function view(Request $request, TransitionStudent $student, string $document): HttpResponse
     {
+        $document = DocumentPath::document($document);
         $user = $request->user();
         if (! $user instanceof User || ! PaperScans::mayView($user, $student, $document)) {
             abort(404);

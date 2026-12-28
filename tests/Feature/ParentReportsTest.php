@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Eltern\DetailsController;
+use App\Mail\ParentAddressNoticeMail;
+use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionForm;
@@ -12,10 +14,12 @@ use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ReviewState;
+use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\Reminders;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -265,6 +269,66 @@ final class ParentReportsTest extends TestCase
         $this->assertFalse(ParentAccessService::confirmed($this->access(), $this->mother));
         // Sitzung endet, weil der Zugang ohne bestätigte Adresse nicht mehr nutzbar ist
         $this->get('/eltern/angaben')->assertRedirect('/eltern/abgemeldet');
+    }
+
+    public function test_neue_mail_meldet_der_klassenlehrperson_am_morgen_ohne_angaben(): void
+    {
+        $this->inviteTeacher();
+        $reminders = app(Reminders::class);
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        // gemeldet, aber noch nicht übernommen
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        app(ParentReports::class)->accept(ParentReportItem::query()->sole(), null);
+        $this->travel(1)->days();
+        $this->assertSame(1, $reminders->sendParentAddressesDue($this->round));
+        Mail::assertSent(ParentAddressNoticeMail::class, function (ParentAddressNoticeMail $mail): bool {
+            foreach (['Bärtschi', 'Zoë', 'Erika', 'erika.neu', '6a', '#t='] as $text) {
+                $this->assertStringNotContainsString($text, $mail->envelope()->subject.$mail->render());
+            }
+
+            return $mail->hasTo($this->teacher->email);
+        });
+        $this->assertSame('parent_new_address', EmailDispatch::query()->latest('created_at')->orderByDesc('id')->where('recipient_email', $this->teacher->email)->where('message_type', '<>', 'access_link')->value('message_type'));
+        // einmal je Stand
+        $this->travel(1)->days();
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+    }
+
+    public function test_kein_hinweis_ohne_offene_bestaetigung(): void
+    {
+        $this->inviteTeacher();
+        $reminders = app(Reminders::class);
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'email', 'value' => 'erika.neu@eltern.example'])->assertSessionHasNoErrors();
+        app(ParentReports::class)->accept(ParentReportItem::query()->sole(), null);
+        $access = $this->access();
+        $hash = $access->email_hash;
+        // inzwischen bestätigt
+        $access->forceFill(['email_hash' => ParentAccessService::emailHash('erika.neu@eltern.example')])->save();
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        $access->forceFill(['email_hash' => $hash])->save();
+        // Bestätigung für diese Adresse schon angefordert
+        $this->travel(2)->minutes();
+        app(EmailConfirmations::class)->request($this->mother->refresh());
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        $this->access()->forceFill(['email_hash' => $hash])->save();
+        // «kein Zugang» und widerrufen
+        foreach (['no_access_at', 'revoked_at'] as $field) {
+            $this->access()->forceFill([$field => now()])->save();
+            $this->assertSame(0, $reminders->sendParentAddressesDue($this->round), $field);
+            $this->access()->forceFill([$field => null])->save();
+        }
+        // «keine Zustellung»
+        $this->mother->refresh()->forceFill(['no_delivery_at' => now()])->save();
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        $this->mother->forceFill(['no_delivery_at' => null])->save();
+        config(['registry.parents.enabled' => false]);
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        config(['registry.parents.enabled' => true]);
+        Mail::assertNotSent(ParentAddressNoticeMail::class);
+        // Gegenprobe: ohne diese Gründe geht der Hinweis hinaus
+        $this->assertSame(1, $reminders->sendParentAddressesDue($this->round));
     }
 
     public function test_rechte_nur_sekretariat_und_admin(): void

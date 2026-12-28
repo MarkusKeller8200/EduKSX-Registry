@@ -123,8 +123,8 @@ const TREES = [
 ];
 
 /**
- * Bild eines Sek-Schulhauses in seiner Standortfarbe (#710). Beispielhafte Zeichnung, kein wirkliches Gebäude; Bilder der
- * tatsächlichen Schulhäuser sind für später vorgesehen. Reiner Schmuck.
+ * Bild eines Sek-Schulhauses in seiner Standortfarbe (#710). Beispielhafte Zeichnung, kein wirkliches Gebäude; gilt,
+ * solange kein eigenes Bild hochgeladen ist (#720). Reiner Schmuck.
  */
 export function HousePicture({
     color,

@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $school_name
  * @property string|null $class_name ohne Namen der Klassenlehrperson
  * @property int $students_count
+ * @property 'shown'|'small'|'secondary'|null $published_as wie die laufende Statistik die Zahl zuletzt zeigte (#616), nur Abteilung und Stufe
  * @property Carbon|null $created_at
  */
 class TransitionStatistic extends Model
@@ -27,7 +28,7 @@ class TransitionStatistic extends Model
     use BelongsToOrganization, HasUuids;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'metric', 'value_key', 'municipality_name', 'school_name', 'class_name', 'students_count'];
+    protected $fillable = ['transition_round_id', 'metric', 'value_key', 'municipality_name', 'school_name', 'class_name', 'students_count', 'published_as'];
 
     /** @return array<string, string> */
     protected function casts(): array

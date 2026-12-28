@@ -4,6 +4,7 @@ namespace App\Access;
 
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
+use App\Access\Ident\IdentReplacement;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
@@ -22,6 +23,7 @@ use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
 use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
@@ -46,7 +48,8 @@ use Illuminate\Validation\ValidationException;
  *   registry:konto-anlegen; den zweiten Faktor setzen zwei Personen zurück, bei der Verwaltung nur der Server ({@see AccountRank}, #532);
  * - E-Mail-Adressen nur aus den erlaubten Domains (Administration › Einstellungen «Erlaubte Domains der Schule», #320; leer = alle);
  * - eine geänderte E-Mail-Adresse muss die Person bestätigen, vorher ist das Konto zu (#593);
- * - Adresse nur bei eingerichtetem zweitem Faktor ändern, und diesen danach EMAIL_CHANGE_DAYS Tage nicht zurücksetzen;
+ * - Adresse nur bei eingerichtetem zweitem Faktor ändern, und diesen danach EMAIL_CHANGE_DAYS Tage nicht und später nur zu zweit
+ *   zurücksetzen ({@see RegistryAccounts::resetNeedsTwo()}, #606);
  * - nach E-Mail-Änderung und 2FA-Reset: Mail an die bisherige Adresse, alle Sitzungen der Person beenden;
  * - wird die Person gesperrt oder verliert sie users.manage, verfallen ihre offenen Anträge;
  * - Sicherheitsprotokoll nur mit IDs und Rollennamen.
@@ -123,7 +126,7 @@ final class AccountAdministration
      * Konto einer anderen Gemeinde oder der Sek mit dieser Adresse wird abgelehnt. Gibt das Konto zurück und ob es neu
      * ist; die Einladungsmail versendet der Aufrufer (MunicipalityDeliveries), damit sie den Lieferauftrag nennt.
      *
-     * @return array{0: User, 1: bool}
+     * @return array{0: User, 1: bool, 2: User|null} Konto, neu angelegt, ersetztes Konto: zuletzt {@see eraseReplaced()} aufrufen
      */
     public function primaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email): array
     {
@@ -137,7 +140,14 @@ final class AccountAdministration
                 $this->deny('email', 'Diese Person wartet auf Bestätigung. Bitte zuerst in der Liste der Schulgemeinde bestätigen.');
             }
             if ($existing->primary_access_paused_at !== null) {
-                $this->reopenPrimaryAccess($existing, $actor, $municipality, $name);
+                // ausgesetzter Zugang der Schulgemeinde (1630): Die nächste Person erhält ein neues Konto mit derselben Adresse. So gehen
+                // weder Rechte noch Protokoll noch Verweise («geliefert durch», «eingeladen») auf sie über (#616)
+                if (IdentRoles::leads()) {
+                    $this->deny('email', self::NOT_HERE);   // MX19
+                }
+                IdentReplacement::releaseAddress($existing->id, $email);
+
+                return [$this->newPrimaryOffice($actor, $municipality, $name, $email, 'delivery_invitation'), true, $existing];
             }
             if (! $existing->isActive()) {
                 $this->deny('email', 'Das Konto mit dieser Adresse ist gesperrt. Es lässt sich in der Administration entsperren.');
@@ -145,10 +155,20 @@ final class AccountAdministration
             // für einen neuen Übertritt eingeladen: Eine Ankündigung zum bisherigen gilt nicht mehr
             $existing->forceFill(['primary_access_ends_on' => null, 'primary_access_end' => null])->save();
 
-            return [$existing, false];
+            return [$existing, false, null];
         }
 
-        return [$this->newPrimaryOffice($actor, $municipality, $name, $email, 'delivery_invitation'), true];
+        return [$this->newPrimaryOffice($actor, $municipality, $name, $email, 'delivery_invitation'), true, null];
+    }
+
+    /**
+     * Ersetztes Konto der Schulgemeinde löschen, als letzter Schritt der Transaktion: Den Eintrag im Löschregister nimmt ein Zurückrollen
+     * nicht zurück ({@see AccountDeletion}). Ist die Bearbeitung eingeschränkt (#506), bleibt es ausgesetzt und ohne Adresse stehen, bis
+     * der tägliche Lauf es löscht ({@see PrimaryAccountCategory}).
+     */
+    public function eraseReplaced(User $actor, User $replaced): void
+    {
+        AccountDeletion::delete($replaced, 'primary_staff.replaced', ['via' => 'delivery_invitation'], self::actor($actor));
     }
 
     /**
@@ -159,7 +179,7 @@ final class AccountAdministration
     {
         $email = $this->primaryOfficeEmail($actor, $municipality, $email);
         if (User::query()->whereRaw('lower(email) = ?', [$email])->whereNotNull('primary_access_paused_at')->exists()) {
-            $this->deny('email', 'Der Zugang mit dieser Adresse ist ausgesetzt. Die Einladung zum Lieferauftrag öffnet ihn wieder.');
+            $this->deny('email', 'Der Zugang mit dieser Adresse ist ausgesetzt. Die Einladung zum Lieferauftrag legt ein neues Konto an.');
         }
         if (User::query()->whereRaw('lower(email) = ?', [$email])->exists()) {
             $this->deny('email', 'Für diese E-Mail-Adresse besteht schon ein Konto.');
@@ -186,26 +206,6 @@ final class AccountAdministration
         }
 
         return $email;
-    }
-
-    /**
-     * Ausgesetzter Zugang der Schulgemeinde (1630), mit der Einladung zum nächsten Übertritt: neuer Name; Passwort und zweiter
-     * Faktor entstehen über den Link neu. Rolle wie bei einem neuen Konto.
-     */
-    private function reopenPrimaryAccess(User $user, User $actor, SendingMunicipality $municipality, string $name): void
-    {
-        if (IdentRoles::leads()) {
-            $this->deny('email', self::NOT_HERE);   // MX19
-        }
-        $user->forceFill([
-            'name' => $name,
-            'role' => PrimaryStaff::hasActiveAdmin($municipality) ? User::PRIMARY_OFFICE : User::PRIMARY_OFFICE_ADMIN,
-            'disabled_at' => null,
-            'primary_access_paused_at' => null,
-        ])->save();
-        // Beginn der 12 Monate ohne Anmeldung: sonst zählte die Anlage des Kontos
-        $user->primaryProfile?->forceFill(['confirmed_at' => now(), 'confirmed_by_id' => $actor->id])->save();
-        AccountLog::log('account.enabled', $user->organization_id, self::actor($actor), ['user_id' => $user->id, 'via' => 'delivery_invitation']);
     }
 
     private function newPrimaryOffice(User $actor, SendingMunicipality $municipality, string $name, string $email, string $via, #[\SensitiveParameter] ?string $initialPassword = null): User
@@ -456,11 +456,13 @@ final class AccountAdministration
         $this->limit($actor);
         // nur Prüfung und Änderung unter Sperre; Anträge, Protokoll und Mails folgen danach
         $previous = null;
-        $disabled = DB::transaction(function () use ($request, $actor, $target, $cause, &$previous): bool {
+        $overdue = false;
+        $disabled = DB::transaction(function () use ($request, $actor, $target, $cause, &$previous, &$overdue): bool {
             self::lockAdministrators($target->id);   // zuerst, in fester Reihenfolge
             // neu lesen: Eine Sperre oder Rückkehr über Ident kann dazwischenkommen
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
             $previous = $target->lock_reason;
+            $overdue = IdentReturn::overdue($target) || IdentReturn::exhausted($target);   // auch wenn Ident oder die Registry schon sperrte
             if (! $target->isActive() && $previous === null && ($target->lock_cause !== null || ! IdentReturn::lockedByIdent($target))) {
                 return false;   // schon von der Schule gesperrt
             }
@@ -486,7 +488,7 @@ final class AccountAdministration
         $this->endSessions($target);
         RoleRequests::expireRequestedBy($target);
         // ohne Grund: Er steht am Konto und, wenn der Core gesperrt hat, in dessen Eintrag `accounts.locked`; nie in der Mitteilung
-        AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($previous !== null ? ['previous_lock_reason' => $previous] : []));
+        AccountLog::log('account.disabled', $target->organization_id, self::actor($actor), ['user_id' => $target->id] + ($previous !== null ? ['previous_lock_reason' => $previous] : []) + ($overdue ? ['overdue' => true] : []));
         self::notify($target, new AccountNoticeMail('disabled', $target->name));
     }
 
@@ -508,7 +510,7 @@ final class AccountAdministration
             $this->deny('account', 'Die Person wartet auf Bestätigung durch die Schulverwaltung Sek (Schulgemeinde).');
         }
         if ($target->primary_access_paused_at !== null) {
-            $this->deny('account', 'Der Zugang ist nach dem Übertritt ausgesetzt. Die Einladung zum nächsten Lieferauftrag öffnet ihn wieder.');
+            $this->deny('account', 'Der Zugang ist nach dem Übertritt ausgesetzt. Die Einladung zum nächsten Lieferauftrag legt ein neues Konto an.');
         }
         $this->limit($actor);
         $reopening = DB::transaction(function () use ($request, $actor, $target, $lastConfirmed): ?array {
@@ -572,7 +574,7 @@ final class AccountAdministration
 
     /**
      * Zweiten Faktor zurücksetzen (#532, ZF1 bis ZF10): Die Person erhält einen Link und richtet ihn selbst neu ein. Bei einem geschützten
-     * Konto bestätigt eine zweite Person ({@see confirmReset()}); Konten der Verwaltung gehen nur auf dem Server.
+     * Konto und nach einer geänderten Adresse (#606) bestätigt eine zweite Person ({@see confirmReset()}); Konten der Verwaltung gehen nur auf dem Server.
      *
      * @return array{status: 'pending'|'issued', code: string|null} Den Code zeigt die Seite einmal; er wird persönlich übergeben
      */
@@ -604,7 +606,7 @@ final class AccountAdministration
         $target = User::query()->findOrFail($reset->account_id);
         $this->denyTestMode($actor, $target, 'two_factor');
         $this->denyRecentAddress($target);
-        if (($reason = AssignmentApproval::managerBlockReason($actor, (string) $reset->requested_by_id)) !== null) {
+        if (($reason = self::confirmResetProblem($actor, $target, $reset)) !== null) {
             $this->deny('account', $reason);
         }
         $code = DB::transaction(function () use ($request, $reset, $target): ?string {
@@ -619,6 +621,18 @@ final class AccountAdministration
         $this->factorReset($actor, $target);
 
         return (string) $code;
+    }
+
+    /** Weshalb diese Person nicht als zweite bestätigt; null = möglich. */
+    public static function confirmResetProblem(User $actor, User $target, FactorReset $reset): ?string
+    {
+        // Wer die Adresse geändert hat, erhielte sonst den Code und je nach Adresse auch den Link (#606)
+        if (RegistryAccounts::factorPredatesAddress($target) && DB::table(SecurityLog::table())->where('action', 'account.email_changed')->where('actor_id', $actor->id)
+            ->where('erasable_value', strtolower($target->id))->exists()) {
+            return 'Sie haben die E-Mail-Adresse dieses Kontos geändert. Bitte bestätigt eine andere Person.';
+        }
+
+        return AssignmentApproval::managerBlockReason($actor, (string) $reset->requested_by_id);
     }
 
     /** Ablehnen oder als erste Person zurückziehen. */
@@ -638,7 +652,7 @@ final class AccountAdministration
     private function denyRecentAddress(User $target): void
     {
         if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
-            $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
+            $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach und nur zu zweit zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
         }
     }
 

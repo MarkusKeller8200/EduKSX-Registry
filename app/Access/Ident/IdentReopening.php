@@ -58,12 +58,24 @@ final class IdentReopening
 
     /**
      * Jede Sperre von Hand seit dem letzten Öffnen, auch wenn die Schule das Konto dazwischen ohne Zuordnung selbst öffnete
-     * (EduKSX-Architektur #422 Punkt 5). War die Frist da schon abgelaufen und das Konto gesperrt, hinderte die Schule niemanden.
+     * (EduKSX-Architektur #422 Punkt 5). War das Konto da schon von selbst gesperrt oder fällig, hinderte die Schule niemanden
+     * (EduKSX-Architektur #426 Punkt 2); sonst liesse sich der Grund nachträglich herstellen. Das gilt bis zum nächsten Öffnen, auch
+     * wenn eine Sperre aus Ident den Grund der Registry inzwischen ersetzt hat.
      */
     private static function lockedSinceOpening(User $target): bool
     {
-        return self::events('account.disabled', $target)->where('actor_type', 'user')->where('occurred_at', '>=', self::lastPeriod($target)[0])
-            ->where(fn (Builder $q) => $q->whereNull('details->previous_lock_reason')->orWhereNotIn('details->previous_lock_reason', [IdentReturn::NOT_RETURNED, IdentReturn::UNUSED]))->exists();
+        $byItself = false;
+        foreach (self::events(['account.disabled', 'account.enabled'], $target)->where('occurred_at', '>=', self::lastPeriod($target)[0])
+            ->orderBy('occurred_at')->orderBy('id')->get(['action', 'actor_type', 'details']) as $event) {
+            $details = (array) json_decode((string) $event->details, true);
+            $reasons = array_intersect([IdentReturn::NOT_RETURNED, IdentReturn::UNUSED], [$details['lock_reason'] ?? null, $details['previous_lock_reason'] ?? null]);
+            $byItself = $event->action === 'account.disabled' && ($byItself || $reasons !== [] || ($details['overdue'] ?? false) === true);
+            if ($event->action === 'account.disabled' && $event->actor_type === 'user' && ! $byItself) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -74,7 +86,7 @@ final class IdentReopening
     private static function lastPeriod(User $target): array
     {
         $length = IdentReturn::LOGIN_DAYS + IdentOutage::MAX_DAYS;
-        $opened = self::events('account.enabled', $target)->where('details', 'like', '%last_reopening%')->orderByDesc('occurred_at')->pluck('occurred_at')
+        $opened = self::events(['account.enabled'], $target)->where('details', 'like', '%last_reopening%')->orderByDesc('occurred_at')->pluck('occurred_at')
             ->map(fn (mixed $at): Carbon => Carbon::parse((string) $at, 'UTC'));
         // in derselben Frist gesperrt und wieder geöffnet: Es zählt das erste Öffnen
         $start = $opened->last(fn (Carbon $at): bool => $at->gte($opened->first()?->copy()->subDays($length)));
@@ -88,9 +100,10 @@ final class IdentReopening
         return [self::utc($start), self::utc($end)];
     }
 
-    private static function events(string $action, User $target): Builder
+    /** @param  list<string>  $actions */
+    private static function events(array $actions, User $target): Builder
     {
-        return DB::table(SecurityLog::table())->where('action', $action)->where('erasable_value', strtolower($target->id));
+        return DB::table(SecurityLog::table())->whereIn('action', $actions)->where('erasable_value', strtolower($target->id));
     }
 
     private static function utc(Carbon $at): string

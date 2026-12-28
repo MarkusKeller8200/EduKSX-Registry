@@ -30,6 +30,13 @@ return [
         'social_security_number' => ['type' => 'text', 'x' => 127.7, 'y' => 50.1, 'w' => 62.3, 'h' => 4.2],
         'nationality' => ['type' => 'text', 'x' => 39.4, 'y' => 55.4, 'w' => 60.2, 'h' => 4.2],
         'first_language' => ['type' => 'text', 'x' => 127.7, 'y' => 55.9, 'w' => 62.3, 'h' => 4.2],
+        // Beschriftung der Zeile, wenn die Person weder als Vater noch als Mutter erfasst ist (#723)
+        'father_label' => ['type' => 'cover', 'x' => 14.9, 'y' => 63.0, 'w' => 24.2, 'h' => 4.4, 'size' => 10, 'font' => 'helvetica'],
+        'father_email_label' => ['type' => 'cover', 'x' => 103.7, 'y' => 62.8, 'w' => 24, 'h' => 4.4, 'size' => 10, 'font' => 'helvetica'],
+        'father_mobile_label' => ['type' => 'cover', 'x' => 103.7, 'y' => 73.6, 'w' => 24, 'h' => 4.4, 'size' => 10, 'font' => 'helvetica'],
+        'mother_label' => ['type' => 'cover', 'x' => 14.9, 'y' => 68.2, 'w' => 24.2, 'h' => 4.4, 'size' => 10, 'font' => 'helvetica'],
+        'mother_email_label' => ['type' => 'cover', 'x' => 103.7, 'y' => 68.2, 'w' => 24, 'h' => 4.4, 'size' => 10, 'font' => 'helvetica'],
+        'mother_mobile_label' => ['type' => 'cover', 'x' => 103.7, 'y' => 78.4, 'w' => 23.8, 'h' => 4.4, 'size' => 10, 'font' => 'helvetica'],
         'father' => ['type' => 'text', 'x' => 39.4, 'y' => 62.8, 'w' => 60.2, 'h' => 4.2],
         'father_email' => ['type' => 'text', 'x' => 127.9, 'y' => 62.6, 'w' => 62.1, 'h' => 4.2],
         'mother' => ['type' => 'text', 'x' => 39.4, 'y' => 68.1, 'w' => 60.2, 'h' => 4.2],

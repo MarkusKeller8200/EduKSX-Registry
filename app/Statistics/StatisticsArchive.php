@@ -73,13 +73,48 @@ final class StatisticsArchive
             if ($rows === []) {
                 return false;
             }
+            $published = self::published($locked);
             foreach ($rows as $row) {
-                TransitionStatistic::query()->create(['transition_round_id' => $locked->id] + $row);
+                $key = $row['metric'].'.'.($row['value_key'] ?? '');
+                TransitionStatistic::query()->create(['transition_round_id' => $locked->id, 'published_as' => $published[$key] ?? null] + $row);
             }
             SecurityLog::record('statistics.archived', Organization::id(), ['round_id' => $locked->id, 'rows' => count($rows)]);
 
             return true;
         });
+    }
+
+    /**
+     * Wie die laufende Statistik die Totale je Abteilung und Stufe jetzt zeigt (Auflage 2163): Sie rechnet je Schulgemeinde und verbirgt
+     * darum manches Total, das hier für sich allein unbedenklich wäre.
+     *
+     * @return array<string, 'shown'|'small'|'secondary'>
+     */
+    private static function published(TransitionRound $round): array
+    {
+        $tables = array_column(RoundStatistics::for($round, true)['tables'], null, 'key');
+        $cells = [];
+        foreach ($tables['division']['totals'] ?? [] as $division => $value) {
+            $cells["division.$division"] = $value;
+        }
+        foreach (SchoolModel::fromRound($round)->subjects as $i => $subject) {
+            foreach ($tables['levels']['rows'][$i]['cells'] ?? [] as $level => $value) {
+                $cells["level.{$subject->value}.$level"] = $value;
+            }
+        }
+
+        return array_map(fn (int|array $value): string => is_array($value) ? $value['suppressed'] : 'shown', $cells);
+    }
+
+    /** Was die laufende Statistik zeigte oder verbarg, bleibt so; eine kleine Zahl bleibt immer verborgen. */
+    private static function addPublished(SuppressionModel $model, string $id, int $count, ?string $as): void
+    {
+        $value = SmallCounts::value($count);
+        match (true) {
+            $as === null || is_array($value) => $model->add($id, $count),
+            $as === 'shown' => $model->addFixed($id, $count, $count),
+            default => $model->addFixed($id, $count, ['suppressed' => 'secondary']),
+        };
     }
 
     /**
@@ -254,7 +289,7 @@ final class StatisticsArchive
         $levels = [];
         foreach ($sensitive ? $rows->whereIn('metric', ['division', 'level']) : [] as $row) {
             $key = (string) $row->value_key;
-            $model->add("{$row->metric}.$key", $row->students_count);
+            self::addPublished($model, "{$row->metric}.$key", $row->students_count, $row->published_as);
             if ($row->metric === 'division') {
                 $divisions[] = $key;
             } else {

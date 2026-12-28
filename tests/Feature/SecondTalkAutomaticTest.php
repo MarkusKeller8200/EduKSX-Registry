@@ -114,7 +114,7 @@ final class SecondTalkAutomaticTest extends TestCase
         Queue::assertPushed(SendSecondTalkRequestNotice::class, $pushed);
 
         // Nachricht freiwillig ergänzen und wieder leeren
-        $url = '/uebertritt/kinder/'.$this->student->id.'/zweitgespraech-anfrage';
+        $url = '/uebertritt/kinder/'.$this->student->id.'/gespraech/anfrage';
         $this->post($url, ['lock_version' => 1, 'message' => 'Am besten am Mittwoch.'])->assertSessionHasNoErrors();
         $this->assertSame('Am besten am Mittwoch.', $request->fresh()?->message);
         $this->post($url, ['lock_version' => 2, 'message' => ' '])->assertSessionHasNoErrors();
@@ -215,7 +215,7 @@ final class SecondTalkAutomaticTest extends TestCase
         $this->signIn('school_head');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertDontSee(self::HEAD_EMAIL)
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.primary_heads', [['name' => 'Nora Muster', 'reachable' => true]]));
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-planung/mitteilung')->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung/mitteilung')->assertSessionHasNoErrors();
         $this->assertSame('Mitteilung an 2 Lehrperson(en) und 1 Schulleitung(en) Primar versendet.', session('status'));
 
         Mail::assertSent(SecondTalkNoticeMail::class, 3);
@@ -301,7 +301,7 @@ final class SecondTalkAutomaticTest extends TestCase
         $this->signIn('school_head');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.primary_heads', []));
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-planung/mitteilung')->assertSessionHasNoErrors();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung/mitteilung')->assertSessionHasNoErrors();
         $this->assertSame('Mitteilung an 2 Lehrperson(en) versendet.', session('status'));
     }
 

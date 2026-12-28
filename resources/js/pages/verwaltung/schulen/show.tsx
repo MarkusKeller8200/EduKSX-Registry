@@ -40,7 +40,7 @@ import {
     useMunicipalitySheet,
     type Municipality,
 } from '@/components/municipality-details';
-import { MunicipalityImageSheet } from '@/components/municipality-image';
+import { OwnPictureSheet } from '@/components/own-picture-sheet';
 import {
     fullName,
     useHeadSheet,
@@ -623,9 +623,19 @@ export default function SchoolShow({
             {classSheet.sheet}
             {teacherSheet.sheet}
             {headSheet.sheet}
-            <MunicipalityImageSheet
+            <OwnPictureSheet
                 base={base}
                 imageUrl={imageUrl}
+                texts={{
+                    title: 'Bild der Schulgemeinde',
+                    description:
+                        'Steht im Kopf dieser Seite. Ohne eigenes Bild erscheint die gezeichnete Schullandschaft.',
+                    format: 'am besten im Querformat mit dem Schulhaus rechts',
+                    reset: 'Standardbild verwenden',
+                    fallback:
+                        'Danach erscheint die gezeichnete Schullandschaft.',
+                }}
+                previewClass="aspect-[5/2] object-[85%_50%]"
                 open={imageOpen}
                 onClose={() => setImageOpen(false)}
             />

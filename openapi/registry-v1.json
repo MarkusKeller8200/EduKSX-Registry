@@ -1117,7 +1117,7 @@
                 "x-registry-read-log": "placement_decisions (pdf)",
                 "x-registry-implementation": {
                     "status": "planned",
-                    "web_route": "GET /verwaltung/kinder/{student}/zuteilungsentscheid-{stage}.pdf"
+                    "web_route": "GET /verwaltung/kinder/{student}/entscheid-{decision}.pdf"
                 },
                 "parameters": [
                     {
@@ -2308,7 +2308,7 @@
                 ],
                 "x-registry-implementation": {
                     "status": "planned",
-                    "web_route": "PUT /verwaltung/kinder/{student}/ze2-planung"
+                    "web_route": "PUT /verwaltung/kinder/{student}/gespraech/planung"
                 },
                 "parameters": [
                     {
@@ -2373,7 +2373,7 @@
                 ],
                 "x-registry-implementation": {
                     "status": "planned",
-                    "web_route": "POST /verwaltung/kinder/{student}/ze2-planung/mitteilung"
+                    "web_route": "POST /verwaltung/kinder/{student}/gespraech/planung/mitteilung"
                 },
                 "parameters": [
                     {

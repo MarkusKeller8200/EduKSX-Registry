@@ -25,7 +25,7 @@ use App\Retention\Categories\WishesCategory;
  * Fristenkatalog des Lösch-Jobs (#22): Kategorie, Bezeichnung, Tabellen, Frist, Status und Auflage. Dieselben
  * Bezeichnungen stehen in DATENSCHUTZ § 2 «Frist je Datenkategorie»; die Tabellen nennen in App\Data\Purposes den
  * Befehl registry:loeschfristen (Test RetentionTest). Status: «beschlossen» (mit Entscheid), «vorschlag»
- * (Vorschlag – Bestätigung Markus vor Echtbetrieb, vorläufig angewendet) oder «zu_pruefen» (nur zählen).
+ * (vorläufig angewendet, Entscheid offen) oder «zu_pruefen» (nur zählen).
  */
 final class RetentionCatalog
 {
@@ -58,29 +58,29 @@ final class RetentionCatalog
                 'label' => 'Planung Zweitgespräch, Termine, geplantes Standortgespräch, Prüfstand, Quittungen, Hinweise je Termin, verantwortliche Personen, vorgesehene Klassenlehrpersonen und Varianten der Klasseneinteilung',
                 'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations', 'secondary_classes', 'class_assignment_variants', 'class_assignment_variant_places'],
                 'retention' => 'Stichtag + 30 Tage',
-                'status' => 'vorschlag',
-                'source' => 'Auflagen 247, 268, 1570, 1577, 1923, 2056',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, Auflagen 247, 268, 1570, 1577, 1923, 2056',
             ],
             'wishes' => [
                 'label' => 'Zuteilungswünsche',
                 'tables' => ['placement_wishes'],
                 'retention' => 'Stichtag + 30 Tage; Namen ohne Zuordnung 30 Tage nach der Frist «Einteilungsgesuche bis»',
-                'status' => 'vorschlag',
-                'source' => 'Auflagen 268, 644, 1998',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, Auflagen 268, 644, 1998',
             ],
             'second_talk_requests' => [
                 'label' => 'Anfragen zum Zweitgespräch',
                 'tables' => ['second_talk_requests'],
                 'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage',
-                'status' => 'vorschlag',
-                'source' => 'A6, Auflage 721',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, A6, Auflage 721',
             ],
             'email' => [
                 'label' => 'Versandprotokoll',
                 'tables' => ['email_dispatches'],
                 'retention' => 'Stichtag + 30 Tage; PDF an die Eltern und Einladung zur Anhörung 30 Tage nach Versand',
-                'status' => 'vorschlag',
-                'source' => 'A5, Auflagen 89, 143, 187, 628, 649',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, A5, Auflagen 89, 143, 187, 628, 649',
             ],
             'signature_proof' => [
                 'label' => 'Nachweis der digitalen Unterschrift',
@@ -93,15 +93,15 @@ final class RetentionCatalog
                 'label' => 'Zugangslinks der Klassenlehrpersonen mit Einmalcodes und Kalenderabo',
                 'tables' => ['access_links', 'one_time_codes', 'teacher_calendar_subscriptions'],
                 'retention' => '30 Tage nach Ablauf bzw. Widerruf',
-                'status' => 'vorschlag',
-                'source' => 'Story 22-9, Auflagen 962, 963',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, Story 22-9, Auflagen 962, 963',
             ],
             'teachers' => [
                 'label' => 'Klassenlehrpersonen der Primarschule',
                 'tables' => ['transition_teachers', 'transition_class_teachers'],
                 'retention' => 'Stichtag + 3 Monate',
-                'status' => 'vorschlag',
-                'source' => 'A7, Story 22-9, Auflagen 146, 962, 964',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, A7, Story 22-9, Auflagen 146, 962, 964',
             ],
             'school_heads' => [
                 'label' => 'Schulleitungen der Primarschule',
@@ -121,8 +121,8 @@ final class RetentionCatalog
                 'label' => 'Import-Läufe mit Spaltennamen der Datei',
                 'tables' => ['import_runs'],
                 'retention' => 'Stichtag + 30 Tage',
-                'status' => 'vorschlag',
-                'source' => 'Auflagen 136, 965',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, Auflagen 136, 965',
             ],
             'primary_accounts' => [
                 'label' => 'Konten der Primar-Verwaltung löschen',
@@ -148,7 +148,7 @@ final class RetentionCatalog
             'staff_lock' => [
                 'label' => 'Ungenutzte Konten der Verwaltung Sek sperren',
                 'tables' => ['users'],
-                'retention' => '12 Monate ohne Anmeldung, ohne Verknüpfung mit EduKSX-Ident und ohne Zuweisung; Konten ohne eigenes Passwort auch verknüpft',
+                'retention' => '12 Monate ohne Anmeldung und ohne wirksame Zuweisung, auch mit EduKSX-Ident verknüpft',
                 'status' => 'beschlossen',
                 'source' => 'Auflagen 1314, 1448, #432',
             ],
@@ -156,8 +156,8 @@ final class RetentionCatalog
                 'label' => 'Nutzlast nicht ausgeführter Aufträge der Warteschlange',
                 'tables' => [],
                 'retention' => '30 Tage nach Fälligkeit, nie laufende Aufträge',
-                'status' => 'vorschlag',
-                'source' => 'Auflagen 172, 966',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, Auflagen 172, 966',
             ],
             'career' => [
                 'label' => 'Schullaufbahn ausgetretener Personen (Löschvorschlag, nur zählen)',
@@ -177,8 +177,8 @@ final class RetentionCatalog
                 'label' => 'Historie gelöschter Datensätze',
                 'tables' => [],
                 'retention' => '30 Tage nach der Löschung',
-                'status' => 'vorschlag',
-                'source' => 'U58, Auflagen 128, 917',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 28.12.2026, U58, Auflagen 128, 917',
             ],
         ];
     }

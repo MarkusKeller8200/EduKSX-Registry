@@ -8,7 +8,6 @@ use App\Access\AccountErasure;
 use App\Access\AccountLog;
 use App\Access\AccountRank;
 use App\Access\AccountRights;
-use App\Access\AssignmentApproval;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
@@ -439,16 +438,18 @@ class UserController extends Controller
             'unlock_problem' => AccountAdministration::unlockProblem($actor, $user),
             'can_reset' => $resettable && $rank <= AccountRank::PROTECTED,
             'on_server' => $resettable && $rank > AccountRank::PROTECTED,
-            'second_person' => $rank === AccountRank::PROTECTED,
+            'second_person' => $two = $rank <= AccountRank::PROTECTED && RegistryAccounts::resetNeedsTwo($user),
+            // nicht geschützt, aber die Adresse wurde geändert (#606)
+            'address_changed' => $two && $rank < AccountRank::PROTECTED,
             // Passwort vor kurzem gesetzt: Das Postfach wäre sonst der einzige Faktor
-            'code_required' => $rank === AccountRank::PROTECTED || $user->password_set_by_other_at?->gt(now()->subDays(AccountManagement::MAIL_DAYS)) === true,
+            'code_required' => $two || $user->password_set_by_other_at?->gt(now()->subDays(AccountManagement::MAIL_DAYS)) === true,
             'contact_missing' => blank(config('eduksx.account_management.contact')),
             'waiting' => $waiting,
             'request' => $mayReset && $reset !== null ? [
                 'requester_name' => User::query()->whereKey($reset->requested_by_id)->value('name') ?? '–',
                 'expires_at' => $reset->expires_at->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i'),
                 'is_own' => $reset->requested_by_id === $actor->id,
-                'block_reason' => $reset->requested_by_id === $actor->id ? null : AssignmentApproval::managerBlockReason($actor, (string) $reset->requested_by_id),
+                'block_reason' => $reset->requested_by_id === $actor->id ? null : AccountAdministration::confirmResetProblem($actor, $user, $reset),
             ] : null,
             'code' => $code,
         ];

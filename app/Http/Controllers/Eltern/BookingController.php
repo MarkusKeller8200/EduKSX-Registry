@@ -61,11 +61,15 @@ class BookingController extends Controller
     public function store(Request $request, ConversationAppointments $appointments): RedirectResponse
     {
         $student = ParentSession::student($request);
-        $id = $request->validate(['slot' => ['required', 'uuid']])['slot'];
+        // `shown`: die angezeigte Zeit, damit niemand zu einer anderen eingetragen wird (#688)
+        $data = $request->validate([
+            'slot' => ['required', 'uuid'],
+            'shown' => ['required', 'string', 'max:30'],
+        ], ['shown.*' => ConversationAppointments::MOVED]);
         /** @var ConversationSlot|null $slot */
-        $slot = ConversationSlot::query()->whereKey($id)->where('transition_class_id', $student->transition_class_id)->first();
+        $slot = ConversationSlot::query()->whereKey($data['slot'])->where('transition_class_id', $student->transition_class_id)->first();
         abort_if($slot === null, 404);
-        $appointments->book($student, $slot);
+        $appointments->book($student, $slot, $data['shown']);
         // eine Buchung hebt einen Verzicht auf (#294)
         ConversationWaivers::withdraw($student, ParentSession::access($request));
         ConversationSlots::notifyParents($student->refresh(), SendParentMail::BOOKED);

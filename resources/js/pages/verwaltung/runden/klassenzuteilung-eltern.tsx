@@ -20,7 +20,9 @@ import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { SaveButton } from '@/components/save-button';
 import { TextLink } from '@/components/text-link';
+import { useStoredValues } from '@/hooks/use-stored-values';
 import AdminLayout from '@/layouts/admin-layout';
+import { keepTyping } from '@/lib/after-save';
 import { kinder, kindern } from '@/lib/kinder';
 import { ensureStepUp } from '@/lib/step-up';
 import { formatDate } from '@/types/shared';
@@ -183,7 +185,6 @@ export default function ClassAnnouncement({
                         }
                     >
                         <DateForm
-                            key={date ?? ''}
                             action={base}
                             date={date}
                             lastDay={lastDay}
@@ -261,9 +262,17 @@ function DateForm({
     /** Eltern sehen die Klasse gerade: vor dem Ändern nachfragen */
     shown: boolean;
 }) {
-    const form = useForm({ date: date ?? '' });
+    const stored = { date: date ?? '' };
+    const form = useForm(stored);
+    useStoredValues(form, stored);
     const [asking, setAsking] = useState(false);
-    const save = () => form.put(action, { preserveScroll: true });
+    const save = () =>
+        form.put(action, {
+            preserveScroll: true,
+            onSuccess: keepTyping(form, (props) => ({
+                date: (props.date as string | null) ?? '',
+            })),
+        });
 
     return (
         <form

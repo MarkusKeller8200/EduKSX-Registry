@@ -70,7 +70,8 @@ final class TeacherCalendar
     }
 
     /**
-     * Nur die belegten Zeiten, für das Kalenderabo (#677, Auflage 1811). Erste und zweite Gespräche ohne Unterschied, nach
+     * Nur die belegten Zeiten ab heute, für das Kalenderabo (#677, #708, Auflage 1811): Vergangene Gespräche gibt Registry nicht mehr an
+     * den Kalenderdienst weiter. Erste und zweite Gespräche ohne Unterschied, nach
      * Beginn geordnet. Kein Leseprotokoll: Der Abruf verrät kein zweites Gespräch.
      *
      * @return list<array{key: string, start: Carbon, minutes: int}>
@@ -78,13 +79,14 @@ final class TeacherCalendar
     public static function times(TransitionClass $class): array
     {
         $times = [];
+        $today = Carbon::today('Europe/Zurich');
         foreach ($class->students()->entering()->with(['conversationAppointment.booking.slot', 'secondTalkPlan', 'placementDecisions'])->get() as $student) {
             $first = $student->conversationAppointment;
-            if ($first !== null) {
+            if ($first !== null && $first->scheduled_at->gte($today)) {
                 $times[] = ['key' => $first->id, 'start' => $first->scheduled_at, 'minutes' => $first->minutes()];
             }
             $second = $student->secondTalkPlan;
-            if ($second?->scheduled_at !== null && SecondTalkPlanning::applies($student)) {
+            if ($second?->scheduled_at?->gte($today) === true && SecondTalkPlanning::applies($student)) {
                 $times[] = ['key' => $second->id, 'start' => $second->scheduled_at, 'minutes' => ConversationAppointment::DEFAULT_MINUTES];
             }
         }

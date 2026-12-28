@@ -361,6 +361,12 @@ final class ConversationSlots
             })->all());
     }
 
+    /** Zeit eines Fensters, wie die Eltern sie sehen und mit der Buchung bestätigen (#688): «2027-01-18 14:00 20» */
+    public static function shownAs(ConversationSlot $slot): string
+    {
+        return $slot->starts_at->copy()->setTimezone('Europe/Zurich')->format('Y-m-d H:i').' '.$slot->duration_minutes;
+    }
+
     /**
      * Anzahl freier Fenster der Klasse für die Eltern (Seite «Eltern» der KLP, Einladung). Mit $organizationId ausserhalb
      * einer Anfrage (Mail-Job): ausdrücklich diese Schule statt der aktuellen.
@@ -399,7 +405,9 @@ final class ConversationSlots
     }
 
     /**
-     * Bestätigung der Buchung bzw. Absage an die bestätigten Personen des Kindes (Mail `parent_booking`); Anzahl.
+     * Bestätigung der Buchung bzw. Absage an die bestätigten Personen des Kindes (Mail `parent_booking`); Anzahl. Die
+     * Buchung gilt als Terminbestätigung (#723): «Bestätigung an alle» sendet sie nicht noch einmal. Mit der Absage
+     * verfällt sie.
      */
     public static function notifyParents(TransitionStudent $student, string $variant): int
     {
@@ -410,6 +418,7 @@ final class ConversationSlots
             if ($access === null || ! ParentInvitations::mailable($access, $guardian)) {
                 continue;
             }
+            AppointmentConfirmations::mark($access, $variant === SendParentMail::BOOKED ? $student->conversationAppointment : null);
             $dispatch = ParentAccessService::dispatchRecord($student, (string) $guardian->email, SendParentMail::BOOKING);
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::BOOKING, '', $variant)->afterCommit();
             $count++;

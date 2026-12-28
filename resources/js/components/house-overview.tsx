@@ -25,6 +25,8 @@ import { kinder } from '@/lib/kinder';
 export type HouseActions = {
     rename: (house: House) => void;
     color: (house: House) => void;
+    /** eigenes Bild wählen, ersetzen oder entfernen (#720) */
+    picture: (house: House) => void;
     /** ohne Klassen löschen, mit Klassen archivieren */
     remove: (house: House) => void;
     restore: (house: House) => void;
@@ -57,6 +59,9 @@ export function HouseMenu({
                           ),
                           menuItem('color', 'Farbe ändern …', null, () =>
                               actions.color(house),
+                          ),
+                          menuItem('picture', 'Bild …', null, () =>
+                              actions.picture(house),
                           ),
                           menuItem(
                               'remove',
@@ -109,11 +114,19 @@ export function HouseCard({
             aria-labelledby={id}
             className="flex flex-col rounded-xl border border-border bg-card text-card-foreground shadow-card"
         >
-            <HousePicture
-                color={house.color}
-                variant={variant}
-                className="h-36 w-full rounded-t-xl"
-            />
+            {house.image_url !== null ? (
+                <img
+                    src={house.image_url}
+                    alt={`Schulhaus ${house.name.replace(/^Schulhaus\s+/, '')}`}
+                    className="h-36 w-full rounded-t-xl object-cover"
+                />
+            ) : (
+                <HousePicture
+                    color={house.color}
+                    variant={variant}
+                    className="h-36 w-full rounded-t-xl"
+                />
+            )}
             <div className="flex flex-1 flex-col px-4 pb-4 sm:px-6 sm:pb-6">
                 <div className="flex items-center gap-4 py-4">
                     <School

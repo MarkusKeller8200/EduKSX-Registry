@@ -76,6 +76,8 @@ export type SignatureReminderPreview = {
 
 export type AllocationPage = {
     round: { id: string; name: string; status: string; status_label: string };
+    /** Einschulung, deren Übertrittsdaten gelöscht werden (#669); dann ist `round` null */
+    archived: string | null;
     rounds: { id: string; school_year: string }[];
     tasks: AllocationTask[];
     /** Anzahl geplanter Zuteilungsgespräche, ohne Namen und Termine */

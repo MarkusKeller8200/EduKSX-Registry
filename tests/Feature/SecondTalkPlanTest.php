@@ -59,7 +59,7 @@ final class SecondTalkPlanTest extends TestCase
 
     private function planUrl(?TransitionStudent $student = null): string
     {
-        return '/verwaltung/kinder/'.($student ?? $this->student)->id.'/ze2-planung';
+        return '/verwaltung/kinder/'.($student ?? $this->student)->id.'/gespraech/planung';
     }
 
     private function listUrl(): string

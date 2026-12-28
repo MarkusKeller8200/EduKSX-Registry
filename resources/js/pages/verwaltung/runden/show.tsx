@@ -48,6 +48,7 @@ import { ScheduleDetailSheet } from '@/components/schedule-detail-sheet';
 import { ScheduleEntrySheet } from '@/components/schedule-entry-sheet';
 import { ScheduleHints } from '@/components/schedule-hints';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
+import { ParentDatesCard } from '@/components/parent-dates-card';
 import AdminLayout from '@/layouts/admin-layout';
 import { hasChanges } from '@/lib/form-changes';
 import type { ScheduleEntry } from '@/lib/schedule-format';
@@ -247,6 +248,7 @@ export default function RoundShow({
                 onEdit={editable ? (key) => setEntry(opened(key)) : undefined}
                 onEditAll={editable ? editSchedule : undefined}
             />
+            <ParentDatesCard round={round} editable={editable} />
         </div>
     );
     /** Knöpfe im Kopfband, Stil «Klassisch» */

@@ -23,6 +23,7 @@ use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\ExitOutcome;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormReviewQueue;
@@ -592,9 +593,10 @@ class TransitionClassController extends Controller
     }
 
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): wie das Formular nur abgeschlossen, je Stufe nur mit erfasstem Entscheid. */
-    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
+    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $decision, FormPdf $pdf): HttpResponse
     {
-        if ($student->form?->submitted_at === null || $student->not_entering_at !== null || ! $student->placementDecisions()->where('stage', (int) $stage)->exists()) {
+        $stage = DocumentPath::stage($decision);
+        if ($student->form?->submitted_at === null || $student->not_entering_at !== null || ! $student->placementDecisions()->where('stage', $stage)->exists()) {
             abort(404);   // Entwürfe sieht die Sek nicht (Auflage 26)
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
@@ -602,7 +604,7 @@ class TransitionClassController extends Controller
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_personal wie die Personalien im Formular-PDF
         $withOnsite = AccountRights::granted($this->user($request), 'transition_students.read_personal');
 
-        return $pdf->placementDecision($student, (int) $stage, $withOnsite, true);
+        return $pdf->placementDecision($student, $stage, $withOnsite, true);
     }
 
     private function user(Request $request): User

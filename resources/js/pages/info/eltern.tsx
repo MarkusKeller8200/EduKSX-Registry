@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { cn } from '@eduksx/ui';
 import LegalBasis from '@/components/legal-basis';
+import { ParentDatesList } from '@/components/parent-dates-list';
 import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import TransitionFlow from '@/components/transition-flow';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 import { FOCUS_RING } from '@/lib/focus';
+import type { ParentDate } from '@/types/planning-round';
 
 const bullets = 'list-disc space-y-1 pl-6';
 
@@ -210,10 +212,13 @@ export default function InfoEltern({
     school,
     signature,
     signaturePdf,
+    dates,
 }: {
     school: SchoolContact;
     signature: SignatureInfo;
     signaturePdf: string;
+    /** je Einschulung mit freigegebenen Terminen (#724) */
+    dates: { school_year: string; dates: ParentDate[] }[];
 }) {
     return (
         <InfoLayout
@@ -309,6 +314,27 @@ export default function InfoEltern({
                     ))}
                 </ol>
             </InfoSection>
+
+            {dates.length > 0 ? (
+                <InfoSection id="termine" title="Termine">
+                    {dates.map((round) => (
+                        <div
+                            key={round.school_year}
+                            className="flex flex-col gap-2"
+                        >
+                            <h3 className="font-semibold">
+                                Eintritt in die Sekundarschule im{' '}
+                                {round.school_year}
+                            </h3>
+                            <ParentDatesList dates={round.dates} />
+                        </div>
+                    ))}
+                    <p>
+                        Den Termin für das Gespräch zu Ihrem Kind erhalten Sie
+                        von der Klassenlehrperson.
+                    </p>
+                </InfoSection>
+            ) : null}
 
             <InfoSection id="eltern" title="Was müssen Sie als Eltern tun?">
                 <p>Sie können Ihr Kind während des Übertritts unterstützen.</p>

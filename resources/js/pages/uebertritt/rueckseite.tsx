@@ -14,7 +14,9 @@ import DemoHint from '@/components/demo-hint';
 import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
+import { StickyActions } from '@/components/sticky-actions';
+import { afterOwnSave } from '@/lib/after-save';
 
 type Option = { value: string; label: string };
 
@@ -62,7 +64,15 @@ const EMPTY: Measure = {
  * Abklärungsakten» ist eine Kenntnisnahme auf Papier, keine Einwilligung, keine Uploads. Seitentitel ohne Namen.
  */
 export default function TransitionSpecialNeeds(props: Props) {
-    const form = useForm<Values & { measures: Measure[]; complete: boolean }>({
+    const form = useForm<
+        Values & {
+            lock_version: number;
+            measures: Measure[];
+            complete: boolean;
+        }
+    >({
+        // Stand zu diesen Eingaben, folgt nur dem eigenen Speichern (#604)
+        lock_version: props.lock_version,
         ...props.values,
         measures: props.measures,
         complete: props.completed,
@@ -81,11 +91,15 @@ export default function TransitionSpecialNeeds(props: Props) {
         form.transform((data) => ({
             ...data,
             complete,
-            lock_version: props.lock_version,
         }));
         form.put(`/uebertritt/kinder/${props.student.id}/rueckseite`, {
             preserveScroll: true,
-            onSuccess: afterSave(form),
+            onSuccess: afterOwnSave(form),
+            onError: ({ lock_version: conflict }) => {
+                if (conflict !== undefined) {
+                    showSaveConflict();
+                }
+            },
         });
     };
 
@@ -105,22 +119,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                 }
             />
             <DemoHint />
-            {errors.lock_version ? (
-                <Alert
-                    variant="destructive"
-                    title="Inzwischen anderswo gespeichert"
-                >
-                    <p>{errors.lock_version}</p>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="mt-2"
-                        onClick={() => window.location.reload()}
-                    >
-                        Seite neu laden
-                    </Button>
-                </Alert>
-            ) : null}
+            <SaveConflict message={errors.lock_version} />
             {props.completed ? (
                 <Alert variant="success">Die Rückseite ist ausgefüllt.</Alert>
             ) : null}
@@ -367,7 +366,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                 </Field>
             </PageSection>
 
-            <div className="sticky bottom-0 flex flex-wrap gap-2 border-t border-border bg-background py-3">
+            <StickyActions className="flex flex-wrap gap-2 border-t border-border bg-background py-3">
                 <SaveButton
                     changed={form.isDirty || props.completed}
                     onClick={() => save(false)}
@@ -386,7 +385,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                 >
                     PDF Rückseite
                 </a>
-            </div>
+            </StickyActions>
         </TransitionLayout>
     );
 }

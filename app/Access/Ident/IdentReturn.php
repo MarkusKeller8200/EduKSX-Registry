@@ -138,6 +138,19 @@ final class IdentReturn
             && ($user->ident_login_due_on === null || $user->ident_login_due_on->toDateString() < today()->toDateString());
     }
 
+    /**
+     * Ist das offene Konto nach dem letzten Öffnen von Hand schon fällig, nur der tägliche Lauf hat es noch nicht gesperrt? Dann hindert
+     * eine Sperre von Hand niemanden mehr ({@see IdentReopening}, EduKSX-Architektur #426 Punkt 2).
+     */
+    public static function overdue(User $user): bool
+    {
+        if (! $user->isActive() || ! $user->ident_last_reopening || ! IdentRoles::leads() || IdentOutage::active()) {
+            return false;
+        }
+
+        return $user->ident_login_due_on !== null ? $user->ident_login_due_on->toDateString() < today()->toDateString() : self::idleBy($user, CarbonImmutable::today());
+    }
+
     /** Angaben zum Öffnen von Hand oder zur ruhenden Frist, die das Konto noch trägt, auch ohne Zuordnung zu Ident (1472, 1493) */
     public static function hasTraces(User $user): bool
     {

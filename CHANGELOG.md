@@ -16,6 +16,24 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Löschfristen bei eingeschränkter Bearbeitung (#506):** Vorbereitet ist, dass Angaben nicht gelöscht werden, solange ihre Bearbeitung eingeschränkt ist, und
   danach noch 30 Tage bleiben. Ohne Wirkung, weil sich eine Einschränkung in der Registry noch nicht setzen lässt. Neu nennen die Knöpfe zum Löschen der
   Übertrittsdaten die zurückgestellten Kinder als eine Zahl. Eine Migration.
+- **Bild je Schulhaus (#720):** Unter «Schulhäuser und Sek-Klassen» lässt sich je Schulhaus ein eigenes Bild hochladen, ersetzen und entfernen (PNG oder
+  JPEG). Aufnahmeort und weitere Bildangaben entfernt Registry. Ohne Bild bleibt die Zeichnung. **Vor dem Update:** eine Migration.
+- **Administration › System über den Core (#388):** Die Seite zeigt zusätzlich Prüfungen der Einstellungen, die Versionen der Bausteine und welche Werte
+  der Umgebung gesetzt sind, nie die Werte selbst. Der Gesamtzustand berücksichtigt auch EduKSX-Ident und das Rollenmodell. Ein Hinweis auf neue
+  Versionen lässt sich je Instanz mit `EDUKSX_UPDATE_CHECK=true` einschalten.
+- **Import (#387):** Die Fehlerliste entsteht mit dem Baustein des Core, das Importprotokoll wie die übrigen CSV-Exporte. Excel-Listen liest weiter der
+  eigene Leser, weil der Core Datumszellen und die Wahl des Tabellenblatts noch nicht abdeckt.
+- **Zugänge der Primarschulen (#616):** Die Einladung zum nächsten Lieferauftrag legt für die Schulgemeinde ein neues Konto mit derselben Adresse an, statt das
+  ausgesetzte zu öffnen. Rechte, Protokoll und Verweise der früheren Person gehen so nicht auf die nächste über. Führt EduKSX-Ident die Schule, enden
+  bisherige Zugänge, sobald Leitungen darüber eingeladen werden können; sonst warnt Administration › System. Auflage 2164.
+- **Statistik je Schuljahr (#616):** Totale je Abteilung und Stufe bleiben nach der Löschung so gezeigt oder verborgen wie vorher. Auflage 2163.
+  **Vor dem Update:** eine Migration.
+- **Konten ohne Anmeldung (#727):** Nach 12 Monaten sperrt Registry auch Konten, die mit EduKSX-Ident verknüpft sind (nur im neuen Rollenmodell). Eine Sperre
+  der Schule begründet kein weiteres Öffnen, wenn das Konto schon von selbst gesperrt oder fällig war. Auflage 2165.
+- **Zweiter Faktor nach neuer E-Mail-Adresse (#606):** Hat die Benutzerverwaltung die Adresse eines Kontos geändert, setzen den zweiten Faktor nur noch zwei
+  Personen zurück, bis die Person ihn neu eingerichtet hat. Auflage 1643.
+- **Löschfristen beschlossen (#22):** Die bisher vorgeschlagenen Fristen gelten. Neu löscht der tägliche Lauf auch Einmalcodes noch gültiger Links nach 24 Stunden.
+- **Kalenderabo der Klassenlehrpersonen (#708):** Es enthält nur noch Gespräche ab heute. Auflage 1811.
 
 ### Geändert
 
@@ -26,6 +44,37 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   Entwurf.
 - **Unterschriebene Entscheide je Klasse (#732):** Neben der Administration laden auch Schulleitung und Sekretariat die unterschriebenen
   Entscheide einer Klasse in einem Zug.
+
+### Behoben
+
+- **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,
+  meldet Registry das auch beim zweiten Versuch und zeigt die Meldung gleich an. Bisher ging der zweite Versuch durch und überschrieb.
+- **Eingaben während des Speicherns bleiben stehen (#605):** In den Einstellungen, bei E-Mail und Vorlagen, in der Signatur der Gemeinde, bei der
+  Klassenzuteilung und bei den Zweitgesprächen verschwand, was man während des Speicherns weitertippte.
+- **Terminfenster zur angezeigten Zeit buchen (#688):** Verschiebt die Klassenlehrperson ein Fenster, während Eltern die Seite offen haben, wird
+  nichts gebucht. Die Eltern sehen die neuen Zeiten und wählen nochmals.
+- **Weniger Einzelschritte für die Klassenlehrperson (#723):**
+  - «Unterschriften» druckt die Blätter aller Kinder mit offener Unterschrift in einem PDF. Die Rückseite bleibt ein eigenes Blatt je Kind.
+  - Von Eltern selbst gebuchte Termine gelten als bestätigt. Ihre E-Mail enthält neu eine Kalenderdatei.
+  - Die Elterninfo sagt, dass «Alle einladen …» den Zugang der ganzen Klasse auf einmal sendet.
+  - «Daten noch nicht geprüft» steht nicht mehr neben einem erledigten Formular.
+  - Das Papierformular druckt Personen ohne erfasste Rolle nicht mehr unter «Vater» oder «Mutter».
+  - Übernimmt die Schulverwaltung eine neue E-Mail-Adresse von Eltern, erhält die Klassenlehrperson am nächsten Morgen einen Hinweis. Neue
+    E-Mail-Vorlage «Neue E-Mail-Adresse von Eltern». **Vor dem Update:** eine Migration.
+- **Weniger Umwege für die Schulverwaltung (#724):**
+  - Sek-Klassen lassen sich nacheinander anlegen: «Speichern und weitere erfassen» lässt das Fenster offen und behält Abteilung und Kapazität.
+  - Die öffentliche Seite für Eltern nennt Zeit und Ort der Infoveranstaltung und die Termine aus dem Terminplan, sobald die Schulverwaltung sie unter
+    «Vorbereitung und Planung» › «Terminplan» freigibt. **Vor dem Update:** eine Migration.
+  - Nach dem Abschluss der Lieferung sagt die Seite der Schulgemeinde, wie sie ein neu zugezogenes Kind meldet.
+- **Scan neu gedruckter Formulare wieder speichern (#556):** Ein neu gedrucktes Formular erhält einen eigenen Dokumentcode, sein Scan wird abgelegt. Alte
+  Blätter, auf denen die AHV-Nummer stehen kann, bleiben gültig und zählen als Papier. **Vor dem Update:** eine Migration.
+- **Zugang verwalten fragt nach (#651):** Wer eine neue E-Mail-Adresse eingetippt und noch nicht gespeichert hat, wird vor dem Schliessen gefragt.
+- **Ablauf nach der Löschung (#669):** Sind die Angaben der Kinder gelöscht, zeigen Ablauf, Zuteilung, Terminplan und
+  Einschulung keinen Stand mehr aus dem Rest.
+- **Adressen ohne Hinweis auf den Zuteilungsentscheid 2 (#716):** Seiten und Dateien eines Kindes heissen in der Adresse neutral. Gespeicherte Lesezeichen auf
+  einzelne Dateien gelten nicht mehr.
+- **Knöpfe über der Fusszeile (#717, #725):** Die Knöpfe unten am Formular verschwinden nicht mehr unter der Fusszeile, und «Begriffe auf dieser Seite»
+  steht darüber. Auch die Karte des Rundgangs in der Demo wird nicht mehr verdeckt.
 
 ## [0.6.0] – 2026-12-28
 

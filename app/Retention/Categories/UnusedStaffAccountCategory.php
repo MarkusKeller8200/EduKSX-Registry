@@ -16,17 +16,17 @@ use App\Retention\RetentionDates;
 use App\Support\Organization;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\Assignments;
-use EduKSX\Core\Federation\Federation;
+use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Ungenutzte Konten der Verwaltung Sek sperren (#432 O2, Auflage 1314, Entscheid 23.12.2026): 12 Monate ohne Anmeldung, nicht mit
- * EduKSX-Ident verknüpft und ohne wirksame Zuweisung. Solche Konten erreicht der Bestandsabgleich nicht. Konten ohne eigenes
- * Passwort, die erst über Ident entstanden, zählen auch verknüpft (Auflage 1448). Gelöscht werden sie
- * danach wie jedes gesperrte Konto, frühestens 30 Tage später und nur nach Prüfung durch die Schule (#436).
+ * Ungenutzte Konten der Verwaltung Sek sperren (#432 O2, Auflage 1314, Entscheid 23.12.2026): 12 Monate ohne Anmeldung und ohne
+ * wirksame Zuweisung. Das gilt auch für verknüpfte Konten, selbst wenn der Bestandsabgleich sie weiter als aktiv meldet (GR11,
+ * EduKSX-Architektur #426 Punkt 4, #727); Anmeldungen nur für den Halt zählen mit. Gelöscht werden sie danach wie jedes gesperrte
+ * Konto, frühestens 30 Tage später und nur nach Prüfung durch die Schule (#436).
  *
  * Nur im neuen Rollenmodell; im bisherigen hat jedes Konto eine Rolle. Nie: Testpersonen, Notfallkonten und Konten, die noch
  * als geschützt gelten, sowie nach dem letzten Öffnen von Hand bis zum Ende der Frist (#481, 1472). Eine Änderung am Konto, z. B. Entsperren, gibt 30 Tage Zeit für die Anmeldung.
@@ -61,7 +61,7 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
                     if (! $user instanceof User) {
                         return false;
                     }
-                    $viaIdent = $user->isIdentOnly() || $user->ident_hold_only_on !== null;   // das Sperren leert den Vermerk
+                    $viaIdent = $user->isIdentOnly() || $user->ident_hold_only_on !== null || (IdentRoles::leads() && IdentityLinks::isLinked($user->id));   // das Sperren leert den Vermerk
                     $user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::UNUSED]
                         + (IdentRoles::leads() ? ['ident_reopened_count' => $user->ident_reopened_count ?? 0] : []))->save();
                     app(AccountAdministration::class)->endSessions($user);
@@ -92,9 +92,7 @@ final class UnusedStaffAccountCategory implements OrganizationRetentionCategory
             ->where(fn (Builder $q) => $q->where('ident_last_reopening', false)->orWhereNull('ident_login_due_on'))
             ->where('created_at', '<=', $before)
             ->where('updated_at', '<=', $asOf->subDays(self::GRACE_DAYS))
-            ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()))
-            ->where(fn (Builder $q) => $q->whereNotNull('ident_only_at')->orWhereNotNull('ident_hold_only_on')   // nur noch für den Halt, auch verknüpft (#508)
-                ->orWhereNotExists(fn (QueryBuilder $l) => $l->from(Federation::TABLE)->whereRaw('account_id = '.self::ID)));
+            ->where(fn (Builder $q) => $q->whereNull('last_login_on')->orWhere('last_login_on', '<=', $before->toDateString()));
         if (IdentRoles::leads()) {
             return $query;   // lokale Zuweisungen ruhen (MX9)
         }

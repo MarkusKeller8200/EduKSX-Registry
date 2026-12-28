@@ -62,6 +62,7 @@ final class SitemapTest extends TestCase
         '/verwaltung/klassen/{class}/kinder-ohne-klasse', '/verwaltung/klassen/{class}/lehrpersonen', '/verwaltung/klassen/{class}/lehrpersonen/{teacher}/versand',
         // Vorschau der Erinnerung an fehlende Unterschriften (JSON, #758)
         '/verwaltung/einschulungen/{round}/erinnerungen-unterschriften',
+        '/verwaltung/sek-schulhaeuser/{house}/bild',   // Bilddatei, keine Seite (#720)
         '/verwaltung/schulen/{municipality}/bild',   // Bilddatei, keine Seite (#621)
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',

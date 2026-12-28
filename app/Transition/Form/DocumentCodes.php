@@ -124,10 +124,14 @@ final class DocumentCodes
             ->when($document !== null, fn ($q) => $q->where('document', $document))->delete();
     }
 
+    /**
+     * Code für einen neuen Druck. Codes alter Formulare, auf denen die AHV-Nummer stehen kann, zählen nicht: Der neue Druck
+     * erhält einen eigenen ohne Vermerk, das alte Blatt bleibt bis zum Wechsel des Stands gültig (#556, Auflage 2159).
+     */
     private function existing(TransitionStudent $student, string $document, string $state): ?string
     {
         $row = DocumentCodeModel::query()->where('transition_student_id', $student->id)
-            ->where('document', $document)->where('state_hash', $state)->first();
+            ->where('document', $document)->where('state_hash', $state)->where('may_show_social_security_number', false)->first();
 
         return $row?->code;
     }

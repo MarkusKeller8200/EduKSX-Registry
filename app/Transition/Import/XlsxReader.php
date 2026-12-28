@@ -17,6 +17,10 @@ use ZipArchive;
  * Datumszellen als Datum. Die Datei wird nur aus dem PHP-Temp gelesen und nie gespeichert (Datenschutz-Auflage 22):
  * Die geteilten Texte der Arbeitsmappe bleiben im Speicher (keine Zwischendatei), passwortgeschützte Dateien werden
  * nicht entschlüsselt, sondern abgelehnt. Inhalte erscheinen nie in Meldungen (Auflage 23).
+ *
+ * Bewusst nicht der `SpreadsheetReader` des Core (#387, Stand 0.13.0): Er liefert Datumszellen als Zahl (45 123 statt
+ * 2023-07-16), liest immer das erste Blatt (auch ausgeblendet; die Vorlage der Sek beginnt mit einer Anleitung), gibt
+ * keine Zeilennummern für die Fehlerliste zurück und kennt weder die Grenze für das Packverhältnis noch die für Texte.
  */
 final class XlsxReader
 {

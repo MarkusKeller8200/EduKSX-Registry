@@ -20,6 +20,8 @@ use App\Support\HomeRoute;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportFields;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 
 /**
@@ -38,7 +41,7 @@ use Tests\TestCase;
  */
 final class PrimaryOfficeTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RoleModelFixtures;
 
     private TransitionRound $round;
 
@@ -132,7 +135,9 @@ final class PrimaryOfficeTest extends TestCase
         $this->signIn('editor');
         $this->invite($this->municipality, 'schulverwaltung@beispielhausen.example')->assertRedirect()->assertSessionHasNoErrors();
 
-        $user->refresh();
+        // neues Konto statt des bisherigen: nichts geht auf die nächste Person über (#616)
+        $this->assertNull(User::query()->find($user->id));
+        $user = User::query()->where('email', 'schulverwaltung@beispielhausen.example')->sole();
         $this->assertTrue($user->isActive());
         $this->assertNull($user->primary_access_paused_at);
         $this->assertSame('Petra Meier', $user->name);
@@ -141,6 +146,33 @@ final class PrimaryOfficeTest extends TestCase
         $this->assertSame(1, User::query()->where('email', 'schulverwaltung@beispielhausen.example')->count());
         // neue Person: Link zum Setzen des Passworts statt nur Hinweis auf den Auftrag
         Mail::assertSent(AccountInvitationMail::class, fn (AccountInvitationMail $mail): bool => $mail->hasTo('schulverwaltung@beispielhausen.example'));
+    }
+
+    /** #616: Rechte, Protokoll und Verweise der bisherigen Person gehen nicht auf die nächste über. */
+    public function test_naechste_person_uebernimmt_weder_rechte_noch_handlungen(): void
+    {
+        $user = $this->primaryOffice(email: 'schulverwaltung@beispielhausen.example');
+        $this->assign($user, 'primary_office');
+        $earlier = TransitionRound::factory()->create(['school_year_start' => 2026]);
+        $delivery = new MunicipalityDelivery;
+        $delivery->forceFill(['transition_round_id' => $earlier->id, 'sending_municipality_id' => $this->municipality->id, 'due_on' => '2026-03-31',
+            'invited_at' => now(), 'invited_user_id' => $user->id, 'delivered_at' => now(), 'delivered_by_id' => $user->id])->save();
+        SecurityLog::step('delivery.completed', ['type' => 'account', 'id' => $user->id], 'ok', $user->organization_id, [], null, new Actor('user', $user->id));
+
+        PrimaryAccessEnd::pause($user);
+        $assignment = DB::table('access_assignments')->where('subject', $user->id)->sole();
+        $this->assertSame(['revoked', 'system'], [$assignment->state, $assignment->ended_by_id]);
+        $this->assertDatabaseHas('security_events', ['action' => 'access.assignment.revoked', 'target_id' => $assignment->id]);
+
+        $this->signIn('editor');
+        $this->invite($this->municipality, 'schulverwaltung@beispielhausen.example')->assertSessionHasNoErrors();
+        $next = User::query()->where('email', 'schulverwaltung@beispielhausen.example')->sole();
+        $this->assertNotSame($user->id, $next->id);
+        $this->assertDatabaseMissing('access_assignments', ['subject' => $next->id]);
+        $this->assertSame([null, null], [$delivery->refresh()->invited_user_id, $delivery->delivered_by_id]);
+        $this->assertDatabaseMissing('security_events', ['actor_id' => $next->id]);
+        $this->assertDatabaseMissing('security_events', ['actor_id' => $user->id]);
+        $this->assertDatabaseHas('security_events', ['action' => 'primary_staff.replaced']);
     }
 
     public function test_neue_einladung_nimmt_die_ankuendigung_zurueck(): void

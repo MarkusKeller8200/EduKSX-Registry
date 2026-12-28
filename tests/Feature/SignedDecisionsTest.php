@@ -311,7 +311,7 @@ final class SignedDecisionsTest extends TestCase
         $this->assertSame(1, DB::table('security_events')->where('action', 'signed_decisions.exported')->count());
 
         $this->postJson($this->url(), ['nach' => 'sek-klasse', 'auswahl' => SignedDecisions::WITHOUT, 'stand' => str_repeat('a', 64), 'teil' => 1])->assertStatus(422);
-        foreach (['/unterschrift/signiert-formular.pdf', '/unterschrift/signiert-zuteilungsentscheid-2.pdf', '/zuteilungsentscheid-1.pdf'] as $single) {
+        foreach (['/unterschrift/signiert-formular.pdf', '/unterschrift/signiert-b.pdf', '/entscheid-a.pdf'] as $single) {
             $this->get('/verwaltung/kinder/'.$child->id.$single)->assertForbidden();
         }
         foreach (['einteilung.csv', 'cmi-import.csv', 'escola-import.csv'] as $export) {

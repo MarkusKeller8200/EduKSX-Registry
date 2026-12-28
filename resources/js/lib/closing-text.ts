@@ -6,14 +6,16 @@ export function closingDescription({
     running_signatures_count: signatures,
     class_announcement_until: announcement,
 }: {
-    open_students_count: number;
+    open_students_count: number | null;
     running_signatures_count: number;
     class_announcement_until: string | null;
 }): string {
     return [
-        openStudents === 0
-            ? 'Alle Formulare sind abgeschlossen.'
-            : `${openStudents} Kind(er) haben noch kein abgeschlossenes Formular.`,
+        openStudents === null
+            ? null
+            : openStudents === 0
+              ? 'Alle Formulare sind abgeschlossen.'
+              : `${openStudents} Kind(er) haben noch kein abgeschlossenes Formular.`,
         signatures === 0
             ? null
             : signatures === 1

@@ -6,6 +6,7 @@ use App\Access\AccountDisclosure;
 use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Access\PrimaryAccessEnd;
 use App\Access\RegistryAccounts;
 use App\Access\RoleModel;
 use App\Jobs\SendTransitionCode;
@@ -18,6 +19,8 @@ use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionScopeMunicipality;
 use App\Models\User;
+use App\Retention\Categories\PrimaryAccountCategory;
+use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\LeadAccounts;
@@ -26,6 +29,7 @@ use App\Transition\Access\TeacherAccounts;
 use App\Transition\Access\TransitionAccesses;
 use App\Transition\Access\TransitionCodes;
 use App\Transition\Access\TransitionProposals;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Auth\StepUp;
@@ -105,6 +109,62 @@ final class TransitionLeadAccessTest extends TestCase
         $user->forceFill(['sending_municipality_id' => ($municipality ?? $this->municipality)->id])->save();
 
         return $user;
+    }
+
+    /** #616: Führt Ident die Schule, enden die bisherigen Konten, sobald Leitungen über Ident eingeladen werden können; nie ausgesetzt. */
+    public function test_bisherige_konten_enden_auch_wenn_ident_fuehrt(): void
+    {
+        $this->municipality->forceFill(['contact_email' => 'schulverwaltung@gemeinde.example'])->save();
+        $user = $this->local('schulverwaltung@gemeinde.example');
+        config([IdentRoles::SWITCH.'.enabled' => true]);
+        IdentRoles::apply();
+        IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
+        $this->assertTrue(IdentRoles::leads());
+        $this->assertFalse(PrimaryAccessEnd::blockedByIdent());
+        $this->assertSame('ok', PrimaryAccessEnd::check()['status'] ?? null);
+        $day = CarbonImmutable::now(RetentionDates::TIMEZONE);
+        PrimaryAccessEnd::announce($user, null, $day);
+        $this->assertSame(PrimaryAccessEnd::DELETE, $user->refresh()->primary_access_end);
+        $this->assertTrue(PrimaryAccessEnd::stillAnnounced($user));
+
+        config(['registry.ident_transitions.access' => false]);
+        $this->assertTrue(PrimaryAccessEnd::blockedByIdent());
+        $this->assertSame('warning', PrimaryAccessEnd::check()['status'] ?? null);
+    }
+
+    /** #616: Der Lösch-Job lässt laufende Zugänge über Ident und Konten daraus stehen; gesperrte endet er auch ohne Weg über Ident. */
+    public function test_loeschjob_verschont_zugaenge_ueber_ident(): void
+    {
+        config([IdentRoles::SWITCH.'.enabled' => true]);
+        IdentRoles::apply();
+        $names = ['bisher', 'gebunden', 'ident', 'gesperrt'];
+        $users = array_combine($names, array_map(fn (string $name): User => $this->local("$name@gemeinde.example"), $names));
+        IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
+        $old = now()->subMonths(14);
+        DB::table('users')->whereIn('id', array_map(fn (User $user): string => $user->id, $users))->update(['created_at' => $old, 'last_login_on' => $old->toDateString()]);
+        $binding = new TransitionLeadBinding;
+        $binding->forceFill(['transition_scope_municipality_id' => $this->row()->id, 'assignment_id' => (string) Str::uuid(), 'user_id' => $users['gebunden']->id, 'ends_on' => now()->addMonths(5)->toDateString()])->save();
+        DB::table('users')->where('id', $users['ident']->id)->update(['transition_linked_on' => $old->toDateString()]);
+        DB::table('users')->where('id', $users['gesperrt']->id)->update(['disabled_at' => $old]);
+        $left = function (): array {
+            foreach (['primary_notice', 'primary_accounts'] as $key) {
+                $count = (new PrimaryAccountCategory($key))->process(CarbonImmutable::now(RetentionDates::TIMEZONE), true);
+                $this->assertSame(0, $count->failed);
+            }
+
+            return User::query()->where('email', 'like', '%@gemeinde.example')->orderBy('email')->pluck('email')->map(fn (string $email): string => Str::before($email, '@'))->all();
+        };
+
+        config(['registry.ident_transitions.access' => false]);
+        $this->assertStringContainsString(': 2.', PrimaryAccessEnd::check()['text'] ?? '');
+        $this->assertSame(['bisher', 'gebunden', 'gesperrt', 'ident'], $left());
+        $this->travel(31)->days();
+        $this->assertSame(['bisher', 'gebunden', 'ident'], $left());
+
+        config(['registry.ident_transitions.access' => true]);
+        $this->assertSame(['bisher', 'gebunden', 'ident'], $left());
+        $this->travel(31)->days();
+        $this->assertSame(['gebunden', 'ident'], $left());
     }
 
     public function test_einladen_mit_code_ohne_adresse_in_protokoll_und_versand(): void

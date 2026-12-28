@@ -3,6 +3,7 @@
 namespace App\Transition\Import;
 
 /**
+ * Eigener Leser statt `SpreadsheetReader` des Core (#387), weil dieser keine Zeilennummern für die Fehlerliste liefert.
  * Liest eine CSV-Schülerliste mit PHP-Bordmitteln (U1; Excel siehe XlsxReader): Kodierung UTF-8 oder Windows-1252
  * (Excel unter Windows), Trennzeichen Semikolon oder Komma, erste Zeile = Spaltennamen. Die Datei bleibt im PHP-Temp
  * und wird nie gespeichert (Datenschutz-Auflage 22); Inhalte erscheinen nie in Meldungen.

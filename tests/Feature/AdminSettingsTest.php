@@ -15,6 +15,7 @@ use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -311,6 +312,44 @@ final class AdminSettingsTest extends TestCase
 
         array_map('unlink', glob($dir.'/*') ?: []);
         rmdir($dir);
+    }
+
+    /** #388: Zustand, Version und Umgebung aus dem Core; von der Umgebung nur «gesetzt», nie ein Wert (Auflage 2161). */
+    public function test_system_aus_dem_core_ohne_werte_der_umgebung(): void
+    {
+        Http::fake(['api.github.com/*' => Http::response(['tag_name' => 'v99.0.0'])]);
+        putenv('EDUKSX_ACCOUNT_CONTACT=geheime-stelle@schule.example');
+        putenv('EDUKSX_FEDERATION_IDENT_SECRET=fake-secret-388');
+        try {
+            $this->signIn('admin');
+            $response = $this->get('/admin/system')->assertOk();
+        } finally {
+            putenv('EDUKSX_ACCOUNT_CONTACT');
+            putenv('EDUKSX_FEDERATION_IDENT_SECRET');
+        }
+        $props = $response->viewData('page')['props'];
+        $json = json_encode($props['overview'], JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('geheime-stelle', $json);
+        $this->assertStringNotContainsString('fake-secret-388', $json);
+        $set = array_column($props['overview']['environment'], 'set', 'name');
+        $this->assertTrue($set['EDUKSX_ACCOUNT_CONTACT']);
+        $this->assertTrue($set['EDUKSX_FEDERATION_IDENT_SECRET']);
+        $this->assertFalse($set['EDUKSX_ERASURE_KEY']);
+        foreach ($props['overview']['environment'] as $item) {
+            $this->assertSame(['name', 'group', 'meaning', 'set'], array_keys($item));
+        }
+        $this->assertContains('migrations', array_column($props['overview']['checks'], 'name'));
+        // eigene Prüfungen stehen in ihren Abschnitten, nicht doppelt; keine gescheiterte und keine unbekannte Prüfung
+        $this->assertSame([], array_intersect(['EduKSX-Ident', 'Rollen und Rechte', 'Prüfungen'], array_column($props['overview']['checks'], 'area')));
+        $this->assertSame('Anmeldung', $props['ident'][0]['name']);
+        $this->assertSame('Stellung', $props['roleModel'][0]['name']);
+        // Prüfung auf neue Versionen nur als Opt-in
+        $this->assertFalse($props['overview']['update']['enabled']);
+        Http::assertNothingSent();
+
+        config(['eduksx.system.update_check' => true]);
+        $this->get('/admin/system')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('overview.update.newer', true)->where('overview.update.latest', '99.0.0'));
     }
 
     public function test_entwickler_nur_admin_und_nie_in_produktion(): void

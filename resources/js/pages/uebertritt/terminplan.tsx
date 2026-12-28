@@ -327,8 +327,9 @@ export default function TeacherSchedule({
                         owner="Sie gehört zu Ihrem Zugang: Wer sie kennt, sieht den Terminplan und wann Gespräche stattfinden."
                     >
                         Gespräche stehen dort nur als «Übertrittsgespräch» mit
-                        der Uhrzeit, ohne Namen und Ort. Freie Fenster sind
-                        nicht dabei. Teilen Sie den Kalender nicht mit anderen.
+                        der Uhrzeit, ohne Namen und Ort. Vergangene Gespräche
+                        und freie Fenster sind nicht dabei. Teilen Sie den
+                        Kalender nicht mit anderen.
                     </ScheduleSubscription>
                     <TeacherSchedulePrint
                         head={sheet}

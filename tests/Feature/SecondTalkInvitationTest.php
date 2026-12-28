@@ -69,7 +69,7 @@ final class SecondTalkInvitationTest extends TestCase
 
     private function pdfUrl(): string
     {
-        return '/verwaltung/kinder/'.$this->student->id.'/ze2-einladung.pdf';
+        return '/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung.pdf';
     }
 
     public function test_pdf(): void
@@ -104,7 +104,7 @@ final class SecondTalkInvitationTest extends TestCase
         config(['registry.parent_mail.enabled' => false]);
         $this->plan();
         $this->signIn('admin');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-einladung/mail')->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung/mail')->assertNotFound();
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page->where('parent_mail', false));
         Mail::assertNotSent(SecondTalkInvitationMail::class);
     }
@@ -115,7 +115,7 @@ final class SecondTalkInvitationTest extends TestCase
         $this->plan();
         $this->signIn('school_head');
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page->where('parent_mail', true));
-        $mailUrl = '/verwaltung/kinder/'.$this->student->id.'/ze2-einladung/mail';
+        $mailUrl = '/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung/mail';
         // Auswahl nötig, keine Vorauswahl (Auflage 729)
         $this->post($mailUrl, ['guardian_ids' => []])->assertSessionHasErrors('guardian_ids');
         $this->post($mailUrl, ['guardian_ids' => [$this->foreignStudent->id]])->assertSessionHasErrors('recipients');
@@ -144,7 +144,7 @@ final class SecondTalkInvitationTest extends TestCase
         $this->plan();
         $this->round->forceFill(['status' => 'closed'])->save();
         $this->signIn('admin');
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-einladung/mail', ['guardian_ids' => [$this->guardian->id]])
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung/mail', ['guardian_ids' => [$this->guardian->id]])
             ->assertSessionHasErrors('invitation');
         Mail::assertNothingSent();
         // PDF bleibt lesbar
@@ -169,7 +169,7 @@ final class SecondTalkInvitationTest extends TestCase
         (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $birke->id, 'user_id' => $headB->id])->save();
 
         $this->get($this->pdfUrl())->assertNotFound();
-        $this->post('/verwaltung/kinder/'.$this->student->id.'/ze2-einladung/mail', ['guardian_ids' => [$this->guardian->id]])->assertNotFound();
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung/mail', ['guardian_ids' => [$this->guardian->id]])->assertNotFound();
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.can_invite', false)->where('students.0.guardians', []));
         Mail::assertNothingSent();

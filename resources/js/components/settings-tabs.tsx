@@ -29,7 +29,7 @@ export default function SettingsTabs() {
 
     return (
         <nav aria-label="Einstellungen, System, Entwickler und Umgebungsvariablen">
-            <ul className="flex gap-1 border-b border-border text-sm">
+            <ul className="flex flex-wrap gap-1 border-b border-border text-sm">
                 {TABS.filter((tab) => can?.[tab.recht] === true).map((tab) => {
                     const current = path === tab.href;
 

@@ -26,7 +26,8 @@ import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 const SIGNATURE_ID = 'signatur-sek';
 
@@ -110,7 +111,6 @@ export default function MailTemplatesIndex({
             <MailTabs />
             {step_up_fresh ? null : <StepUpAlert url={step_up_url} />}
             <SignatureSection
-                key={signature.value}
                 signature={signature}
                 municipalities={municipalities}
                 editable={step_up_fresh}
@@ -190,7 +190,9 @@ function SignatureSection({
     municipalities: Municipality[];
     editable: boolean;
 }) {
-    const form = useForm({ signature: signature.value });
+    const stored = { signature: signature.value };
+    const form = useForm(stored);
+    useStoredValues(form, stored);
     const unknown = unknownTokens(form.data.signature, signature.placeholders);
     // Vorschau wie beim Versand: leere Zeilen (fehlende Angaben) entfallen
     const preview = renderExample(
@@ -231,7 +233,9 @@ function SignatureSection({
                     event.preventDefault();
                     form.put('/admin/mail/signatur', {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: keepTyping(form, (props) => ({
+                            signature: (props.signature as Signature).value,
+                        })),
                     });
                 }}
                 className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]"

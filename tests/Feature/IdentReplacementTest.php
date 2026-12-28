@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Access\AccountErasure;
+use App\Access\Ident\IdentAccounts;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReplacement;
@@ -443,6 +444,30 @@ final class IdentReplacementTest extends TestCase
             DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => now(), 'lock_reason' => $lock]);
             $locked();
             $this->assertStringContainsString('keine Sperre', (string) $reason('locked_by_school'));
+        }
+
+        // auch nicht, wenn danach Ident sperrte, bevor die Schule sperrt, oder wenn die Frist vorbei war und der Lauf noch fehlte (#727)
+        foreach (['ident', 'ident_first', 'overdue', 'idle', 'running'] as $case) {
+            DB::table('security_events')->where('action', 'account.disabled')->delete();
+            DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'lock_cause' => null, 'ident_locked_at' => null, 'last_login_on' => '2025-01-10',
+                'ident_login_due_on' => match ($case) {
+                    'ident', 'ident_first', 'overdue' => now()->subDay()->toDateString(), 'idle' => null, default => now()->addDay()->toDateString(),
+                }]);
+            if ($case === 'ident') {
+                $this->linkIdent($this->previous, 'fake-sub-0727');
+                IdentReturn::expire();
+                IdentReturn::harden($this->previous->refresh());
+                $this->assertSame([null, true], [$this->previous->lock_reason, $this->previous->ident_locked_at !== null]);
+            }
+            if ($case === 'ident_first') {   // Ident sperrt, bevor der Lauf die abgelaufene Frist bemerkt
+                $this->linkIdent($this->previous, 'fake-sub-0728');
+                IdentAccounts::block($this->previous->id);
+            }
+            $locked();
+            $this->assertNotNull($this->previous->refresh()->lock_cause);
+            DB::table(Federation::TABLE)->where('account_id', $this->previous->id)->delete();
+            DB::table('users')->where('id', $this->previous->id)->update(['ident_login_due_on' => null]);
+            $case === 'running' ? $this->assertNull($reason('locked_by_school')) : $this->assertStringContainsString('keine Sperre', (string) $reason('locked_by_school'));
         }
 
         // nach dem Öffnen nach Prüfung braucht es die Ruhetage nicht mehr

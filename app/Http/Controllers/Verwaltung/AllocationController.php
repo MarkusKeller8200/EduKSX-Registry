@@ -8,6 +8,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Signature\DigitalSignature;
+use App\Statistics\StatisticsArchive;
 use App\Support\Features;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\Assistant\Assistant;
@@ -102,6 +103,11 @@ class AllocationController extends Controller
         }
 
         $round = self::current($request, $rounds);
+        // Übertrittsdaten gelöscht oder in Löschung: Hinweis statt Zahlen aus dem Restbestand (#669, Auflage 2151)
+        $archived = $round !== null && StatisticsArchive::exists($round) ? $round->id : null;
+        if ($archived !== null) {
+            $round = null;
+        }
         $tasks = [];
         if ($round !== null) {
             $tasks = $assistant->cockpit($assistant->snapshot($round, $user), self::STEPS);
@@ -114,6 +120,7 @@ class AllocationController extends Controller
                 'status' => $round->status->value,
                 'status_label' => $round->statusLabel(),
             ],
+            'archived' => $archived,
             'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'tasks' => $tasks,
             // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine

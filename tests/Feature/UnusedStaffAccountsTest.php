@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Mail\AccountNoticeMail;
 use App\Mail\DueAccountsMail;
@@ -47,7 +48,7 @@ final class UnusedStaffAccountsTest extends TestCase
         return (new UnusedStaffAccountCategory)->process(CarbonImmutable::now(), $apply);
     }
 
-    public function test_sperrt_nur_ungenutzte_konten_ohne_verknuepfung_und_zuweisung(): void
+    public function test_sperrt_nur_ungenutzte_konten_ohne_zuweisung(): void
     {
         $this->switchOn();
         $unused = $this->aged($this->account());
@@ -61,13 +62,14 @@ final class UnusedStaffAccountsTest extends TestCase
         $shielded = $this->aged($this->account());
         DB::table('users')->where('id', $shielded->id)->update(['protected_until' => now()->addDay()]);
 
-        $this->assertSame(1, $this->process(false)->deleted);
+        $this->assertSame(2, $this->process(false)->deleted);
         $this->assertTrue($unused->refresh()->isActive());
 
         $count = $this->process();
-        $this->assertSame([1, 0], [$count->deleted, $count->failed]);
+        $this->assertSame([2, 0], [$count->deleted, $count->failed]);
         $this->assertFalse($unused->refresh()->isActive());
-        foreach ([$assigned, $linked, $recent, $persona, $shielded] as $user) {
+        $this->assertFalse($linked->refresh()->isActive());   // die Verknüpfung schützt nicht (#727)
+        foreach ([$assigned, $recent, $persona, $shielded] as $user) {
             $this->assertTrue($user->refresh()->isActive());
         }
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'unused_disabled' && $mail->hasTo($unused->email));
@@ -124,12 +126,19 @@ final class UnusedStaffAccountsTest extends TestCase
         $this->linkIdent($linked, 'fake-sub-0001');
         $this->aged($linked);
         $local = $this->aged($this->account('administration.pupils'));
+        $used = $this->aged($this->account(), 11);
+        $this->linkIdent($used, 'fake-sub-0002');
+        $this->aged($used, 11);
         IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
         $this->assertTrue(IdentRoles::leads());
 
         $this->process();
         $this->assertFalse($local->refresh()->isActive());
-        $this->assertTrue($linked->refresh()->isActive());
+        // auch verknüpft, selbst wenn der Abgleich das Konto weiter als aktiv meldet (GR11, EduKSX-Architektur #426 Punkt 4)
+        $this->assertSame([false, IdentReturn::UNUSED], [$linked->refresh()->isActive(), $linked->lock_reason]);
+        $this->assertTrue($used->refresh()->isActive());
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_unused_disabled' && $mail->hasTo($linked->email));
+        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'unused_disabled' && $mail->hasTo($local->email));
     }
 
     public function test_nie_angemeldet_primar_und_notfallkonto(): void

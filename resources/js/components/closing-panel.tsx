@@ -286,8 +286,8 @@ export function ClosingPanel({
                         ab {formatDate(effects.personal_deleted_on)}: alle
                         Angaben der Kinder mit Zuteilungsentscheiden,
                         Unterschriften und Scans. Unterschriebene Dokumente
-                        vorher je Kind herunterladen und im Schülerdossier
-                        ablegen: Die Dateien (CSV) enthalten sie nicht
+                        vorher herunterladen und im Schülerdossier ablegen: Die
+                        Dateien (CSV) enthalten sie nicht
                     </li>
                 </Effect>
             </div>

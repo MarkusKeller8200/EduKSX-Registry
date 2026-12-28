@@ -212,7 +212,9 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
 - **Alle Übertrittsdaten (Auflage 1628):** 3 Monate nach dem Stichtag (Vorgabe: 1. November) löscht der Job jedes Kind mit Formular,
   Zuteilungsentscheiden und Klasse. Er prüft nicht, ob die Daten in der Schulverwaltung sind. Bis Ende Oktober deshalb Export
   (Übertritt › Abschluss und Datenübernahme) und Ablage der Entscheide im Schülerdossier abschliessen, Überweisungen und Rekurse erfassen (nur sie halten die Löschung
-  auf) und die Vorschau ansehen.
+  auf) und die Vorschau ansehen. Die Entscheide lädt die Administration je Klasse unter Abschluss und Datenübernahme ›
+  Unterschriebene Entscheide als ZIP. Kinder ohne PDF stehen dort zuoberst, mit dem Grund. Der Entscheid der Schulpflege ist nicht dabei.
+  Das ZIP nach der Ablage löschen.
 - **Zugänge der Primarschulen (Auflage 1630):** 30 Tage vor dem Ende (Vorgabe: Anfang Oktober) kündigt der Job per E-Mail an,
   dass der Zugang endet. Am 1. November löscht er die persönlichen Konten und setzt den Zugang der Schulgemeinde aus; das ist das
   Konto mit ihrer Funktions-E-Mail. Die Einladung zum nächsten Lieferauftrag an diese Adresse öffnet ihn wieder, mit neuem Passwort

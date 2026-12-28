@@ -90,7 +90,7 @@ final class SecurityLogRetentionTest extends TestCase
         $short = [
             'login.succeeded', 'login.failed', 'account.email_changed', 'password.reset', 'mfa.reset',
             'primary_staff.created', 'primary_staff.updated', 'primary_staff.expired', 'primary_staff.password_reset',
-            'subject_access.exported', 'transition_students.exported', 'transition_students.escola_file_exported',
+            'subject_access.exported', 'transition_students.exported', 'transition_students.escola_file_exported', 'signed_decisions.exported',
             'placement_decisions.read', 'social_security_numbers.read', 'special_needs.read', 'special_details.read',
             'class_assignments.read', 'career_events.read', 'career_measures.read',
             'student.not_entering', 'retention.run', 'settings.updated', 'system.sessions_ended',

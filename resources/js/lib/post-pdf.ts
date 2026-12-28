@@ -18,6 +18,16 @@ export async function postPdf(
     body: Record<string, unknown>,
     filename: string,
 ): Promise<PdfResult> {
+    return postFile(url, body, 'application/pdf', filename);
+}
+
+/** Wie `postPdf` für andere Dateiarten; ohne `filename` gilt der Name aus der Antwort. */
+export async function postFile(
+    url: string,
+    body: Record<string, unknown>,
+    type: string,
+    filename?: string,
+): Promise<PdfResult> {
     let response: Response;
     try {
         response = await fetch(url, {
@@ -37,9 +47,7 @@ export async function postPdf(
     }
     if (
         !response.ok ||
-        !(response.headers.get('Content-Type') ?? '').includes(
-            'application/pdf',
-        )
+        !(response.headers.get('Content-Type') ?? '').includes(type)
     ) {
         let message: string | null = null;
         try {
@@ -61,7 +69,12 @@ export async function postPdf(
     const href = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = href;
-    link.download = filename;
+    link.download =
+        filename ??
+        /filename="([^"]+)"/.exec(
+            response.headers.get('Content-Disposition') ?? '',
+        )?.[1] ??
+        '';
     document.body.appendChild(link);
     link.click();
     link.remove();

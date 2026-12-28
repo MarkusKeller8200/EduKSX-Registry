@@ -82,6 +82,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Personen, dass vor dem Zustellen zu klären ist, wer den Entscheid erhält.
 - **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,
   meldet Registry das auch beim zweiten Versuch und zeigt die Meldung gleich an. Bisher ging der zweite Versuch durch und überschrieb.
+- **Titelbild «Schulgemeinde» im gleichen Format (#798):** Das gezeichnete Bild hat jetzt dasselbe Seitenverhältnis wie alle anderen Titelbilder.
+  Schulhaus und Kirche sind ganz zu sehen. Eigene Bilder der Schulgemeinden bleiben unverändert.
 - **Eingaben während des Speicherns bleiben stehen (#605):** In den Einstellungen, bei E-Mail und Vorlagen, in der Signatur der Gemeinde, bei der
   Klassenzuteilung und bei den Zweitgesprächen verschwand, was man während des Speicherns weitertippte.
 - **Terminfenster zur angezeigten Zeit buchen (#688):** Verschiebt die Klassenlehrperson ein Fenster, während Eltern die Seite offen haben, wird

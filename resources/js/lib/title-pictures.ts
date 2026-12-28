@@ -143,15 +143,14 @@ export const TITLE_PICTURES = {
         layers: layers('bruecke', winterly('kinder')),
     },
     municipality: {
+        ...LANDSCAPE,
         title: 'Schulgemeinde',
         usedOn: [
             'Schulgemeinden',
             'Schulgemeinde ohne eigenes Bild',
             'Klassenlisten importieren (Primarschulgemeinde)',
         ],
-        size: [1200, 420],
-        sun: [410, 52],
-        treeAt: 96,
+        treeAt: 98,
         layers: layers('schulgemeinde'),
     },
 } satisfies Record<string, TitlePicture>;

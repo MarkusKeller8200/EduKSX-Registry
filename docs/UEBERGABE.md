@@ -26,6 +26,12 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Alle Angaben des Fensters «Erscheinungsbild» als Vorgabe der Schule (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». In Layouts `usePageAlign` statt `useViewAlign` verwenden, sonst fehlt die Vorgabe der Schule. Die CI prüft die Barrierefreiheit je Pull Request im Stil «Campus» (#791), «Klassisch» und «Bühne» wöchentlich (`barrierefreiheit-stile.yml`) | Im Test |
 
+## Nachtrag 2026-12-28: Format des Titelbilds «Schulgemeinde»
+
+| Punkt | Status |
+| --- | --- |
+| Bild «Schulgemeinde» misst neu 1000 × 230 wie alle Titelbilder (#798, AD66), der Test prüft das Format jeder Ebene. `scripts/schulgemeinde-bilder.py` passt die grössere Vorlage ein | Im Test |
+
 ## Nachtrag 2026-12-28: Issues im Test von 0.7.0 abgeschlossen
 
 Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 abhaken und schliessen. Die Punkte wurden dabei nicht einzeln nachgeprüft. «Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.

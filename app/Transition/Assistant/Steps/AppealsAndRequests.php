@@ -6,6 +6,7 @@ use App\Models\PlacementWish;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
+use App\Transition\Deadline;
 use Illuminate\Support\Carbon;
 
 /**
@@ -38,6 +39,10 @@ final class AppealsAndRequests extends BaseStep
     public function state(RoundSnapshot $snapshot): StepState
     {
         $wishes = self::wishes($snapshot);
+        // Frist vorbei und kein Wunsch da: nichts zu prüfen
+        if ($wishes['total'] === 0 && $snapshot->round->placement_requests_due_on !== null && Deadline::passed($snapshot->round->placement_requests_due_on)) {
+            return StepState::Done;
+        }
 
         return self::fromCounts($wishes['total'] - $wishes['open'], $wishes['total']);
     }
@@ -47,7 +52,7 @@ final class AppealsAndRequests extends BaseStep
         $parts = [];
         $counts = $snapshot->sensitiveCounts();
         if ($counts !== null) {
-            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.$counts['appeals'].' Rekurse';
+            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.($counts['appeals'] === 1 ? '1 Rekurs' : $counts['appeals'].' Rekurse');
         }
         if ($snapshot->granted('placement_wishes.write')) {
             $wishes = self::wishes($snapshot);

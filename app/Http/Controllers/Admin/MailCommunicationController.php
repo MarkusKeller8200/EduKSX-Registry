@@ -55,6 +55,8 @@ class MailCommunicationController extends Controller
         'one_time_code' => 'Einmalcode',
         'reminder' => 'Erinnerung',
         'signature_reminder' => 'Erinnerung Unterschriften',
+        'task_reminder' => 'Erinnerung Termine',
+        'query_notice' => 'Rückfrage zum Formular',
         'second_talk_notice' => 'Zweites Gespräch',
         'hearing_invitation' => 'Gesprächstermin Übertritt',
         'decision_pdf_parents' => 'Dokument an Eltern',

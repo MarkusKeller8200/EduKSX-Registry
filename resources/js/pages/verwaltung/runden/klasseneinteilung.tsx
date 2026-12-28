@@ -17,7 +17,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
-import { Gavel, Scale } from '@eduksx/ui/lucide';
+import { Gavel, Scale, TriangleAlert } from '@eduksx/ui/lucide';
 import { useMemo, useRef, useState } from 'react';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import { HouseDot, HouseLabel } from '@/components/house-label';
@@ -66,7 +66,13 @@ type HouseOption = {
     id: string;
     name: string;
     archived: boolean;
-    classes: { id: string; name: string; division: string | null }[];
+    classes: {
+        id: string;
+        name: string;
+        division: string | null;
+        /** Plätze: eigene Kapazität, sonst geplante Klassengrösse; null = nicht festgelegt */
+        seats: number | null;
+    }[];
 };
 
 type Counts = {
@@ -113,7 +119,22 @@ function targetOf(row: Row): string {
     return row.house_id ? `h:${row.house_id}` : '';
 }
 
-function TargetOptions({ houses }: { houses: HouseOption[] }) {
+/** «23 von 22» bzw. «23 Kinder» ohne festgelegte Plätze */
+const occupancy = (count: number, seats: number | null) =>
+    seats === null
+        ? count === 1
+            ? '1 Kind'
+            : `${count} Kinder`
+        : `${count} von ${seats} belegt`;
+
+function TargetOptions({
+    houses,
+    counts,
+}: {
+    houses: HouseOption[];
+    /** Kinder je Klasse */
+    counts: Record<string, number>;
+}) {
     return (
         <>
             {houses.map((h) => (
@@ -126,12 +147,32 @@ function TargetOptions({ houses }: { houses: HouseOption[] }) {
                     {h.classes.map((c) => (
                         <option key={c.id} value={`c:${c.id}`}>
                             {/* Klasse zuerst: Das Auswahlfeld ist schmal */}
-                            {`${c.name} – ${h.name}${c.division ? ` (Abteilung ${c.division})` : ''}`}
+                            {`${c.name} – ${h.name}${c.division ? `, Abteilung ${c.division}` : ''} (${occupancy(counts[c.id] ?? 0, c.seats)})`}
                         </option>
                     ))}
                 </optgroup>
             ))}
         </>
+    );
+}
+
+/** Hinweise zum gewählten Ziel; gespeichert werden darf trotzdem */
+function TargetWarnings({ warnings }: { warnings: string[] }) {
+    return (
+        <div role="status" className="w-full empty:hidden">
+            {warnings.map((text) => (
+                <p
+                    key={text}
+                    className="flex items-start gap-2 text-sm font-semibold"
+                >
+                    <TriangleAlert
+                        className="mt-0.5 size-4 shrink-0 text-value-amber-foreground"
+                        aria-hidden
+                    />
+                    {text}
+                </p>
+            ))}
+        </div>
     );
 }
 
@@ -260,6 +301,16 @@ export default function ClassAssignment({
 
         return map;
     }, [houses]);
+    const classCounts = useMemo(() => {
+        const map: Record<string, number> = {};
+        students.forEach((s) => {
+            if (s.class_id) {
+                map[s.class_id] = (map[s.class_id] ?? 0) + 1;
+            }
+        });
+
+        return map;
+    }, [students]);
     const schools = useMemo(
         () =>
             Array.from(new Set(students.map((s) => s.primary_school))).sort(
@@ -311,6 +362,39 @@ export default function ClassAssignment({
             (id) => places.get(id),
             new Map(ids.map((id) => [id, placeOfTarget(target)])),
         );
+
+    /** Hinweise vor dem Speichern: Klasse zu voll, Abteilung passt nicht */
+    const warningsOf = (rows: Row[], target: string): string[] => {
+        const [kind, id] = target.split(':');
+        const chosen =
+            kind === 'c'
+                ? houses.flatMap((h) => h.classes).find((c) => c.id === id)
+                : undefined;
+        const added = rows.filter((s) => s.class_id !== id);
+        if (!chosen || added.length === 0) {
+            return [];
+        }
+        const total = (classCounts[chosen.id] ?? 0) + added.length;
+        const other = added.filter(
+            (s) =>
+                chosen.division !== null &&
+                s.division !== null &&
+                s.division !== chosen.division,
+        ).length;
+
+        return [
+            ...(chosen.seats !== null && total > chosen.seats
+                ? [
+                      `Klasse ${chosen.name} wird zu voll: ${total} Kinder auf ${chosen.seats} Plätze.`,
+                  ]
+                : []),
+            ...(other > 0
+                ? [
+                      `Klasse ${chosen.name} ist eine Klasse der Abteilung ${chosen.division}: ${kinder(other)} ${other === 1 ? 'gehört' : 'gehören'} zu einer anderen Abteilung.`,
+                  ]
+                : []),
+        ];
+    };
 
     const [filters, setFilters] = useState<Filters>(initialFilters);
     const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -699,7 +783,10 @@ export default function ClassAssignment({
                                 setBulkError(null);
                             }}
                         >
-                            <TargetOptions houses={houses} />
+                            <TargetOptions
+                                houses={houses}
+                                counts={classCounts}
+                            />
                         </NativeSelect>
                     </Field>
                     <Button
@@ -734,6 +821,9 @@ export default function ClassAssignment({
                     >
                         Auswahl aufheben
                     </Button>
+                    <TargetWarnings
+                        warnings={warningsOf(selectedRows, bulkTarget)}
+                    />
                     <AssignmentEffects
                         className="w-full"
                         effects={
@@ -1022,6 +1112,7 @@ export default function ClassAssignment({
                                                     {s.eligible ? (
                                                         <TargetOptions
                                                             houses={houses}
+                                                            counts={classCounts}
                                                         />
                                                     ) : null}
                                                 </NativeSelect>
@@ -1047,6 +1138,16 @@ export default function ClassAssignment({
                                                     Speichern
                                                 </Button>
                                             </div>
+                                            <TargetWarnings
+                                                warnings={
+                                                    target === current
+                                                        ? []
+                                                        : warningsOf(
+                                                              [s],
+                                                              target,
+                                                          )
+                                                }
+                                            />
                                             <AssignmentEffects
                                                 className="mt-2 max-w-md"
                                                 ownerId={s.id}

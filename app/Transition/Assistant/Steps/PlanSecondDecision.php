@@ -33,7 +33,7 @@ final class PlanSecondDecision extends BaseStep
 
     public function office(): string
     {
-        return 'Verwaltung Sek, Sek-Lehrpersonen';
+        return 'Schulleitung Sek, Sek-Lehrpersonen';
     }
 
     public function state(RoundSnapshot $snapshot): StepState
@@ -48,7 +48,7 @@ final class PlanSecondDecision extends BaseStep
         $counts = self::counts($snapshot);
 
         return $counts === null ? null
-            : $counts['cases'].' ZE2-Fälle (Eltern im ZE1 nicht einverstanden), '.$counts['planned'].' Lehrperson zugeteilt, '.$counts['notified'].' mitgeteilt';
+            : $counts['cases'].($counts['cases'] === 1 ? ' ZE2-Fall (Eltern' : ' ZE2-Fälle (Eltern').' im ZE1 nicht einverstanden), '.$counts['planned'].' mit Lehrperson, '.$counts['notified'].' mitgeteilt';
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon
@@ -65,6 +65,12 @@ final class PlanSecondDecision extends BaseStep
         return $snapshot->sensitive() && $snapshot->can('second_talks.write')
             ? ['href' => '/verwaltung/einschulungen/'.$snapshot->round->id.'/ze2', 'label' => 'Zweitgespräche & ZE2']
             : null;
+    }
+
+    /** Stammdaten, die hier zum ersten Mal gebraucht werden; der Hinweis gilt unabhängig davon, ob es Fälle gibt (242). */
+    public function note(RoundSnapshot $snapshot): string
+    {
+        return 'Vorher erfassen: Schulhäuser der Sekundarschule mit Schulleitung, Lehrpersonen für Zweitgespräche und je Schulhaus der Schulgemeinden die Schulleitung.';
     }
 
     /**

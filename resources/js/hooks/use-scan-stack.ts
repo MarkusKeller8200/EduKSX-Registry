@@ -98,6 +98,8 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
         done: number;
         total: number;
     } | null>(null);
+    /** der Server nimmt gerade keine weiteren Blätter an; es geht von selbst weiter */
+    const [waiting, setWaiting] = useState(false);
     const [summary, setSummary] = useState<StackSummary | null>(null);
     const loaded = useRef<ScanPage[]>([]);
     const abort = useRef<AbortController | null>(null);
@@ -339,7 +341,9 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
 
                     return null;
                 }
+                setWaiting(true);
                 await pause(wait, signal);
+                setWaiting(false);
                 continue;
             }
             if (result?.status === 401 || result?.status === 419) {
@@ -418,6 +422,7 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
         reading,
         checking,
         storing,
+        waiting,
         summary,
         problems: [errors.pages, errors.scan, ...readErrors].filter(
             (text): text is string => text !== undefined,

@@ -117,6 +117,12 @@ final class StatisticsArchiveTest extends TestCase
             ->where('statistics.tables.3.key', 'division')
             ->where('statistics.round_totals', fn ($totals): bool => collect($totals)->pluck('value', 'key')->all()['special_needs'] === 6));
         $this->get('/verwaltung/dashboard?einschulung='.$round->id)->assertOk();
+        // Abschlussseite: keine Dateien und keine Kontrolle über gelöschte Angaben
+        $this->get('/verwaltung/abschluss?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('data_deleted', true));
+        $round->refresh()->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $steps = $this->get('/verwaltung/einschulungen/'.$round->id.'/ablauf')->viewData('page')['props']['steps'];
+        $this->assertSame(['done'], array_values(array_unique(array_column($steps, 'state'))));
+        $this->assertContains('Beendet', array_column($steps, 'state_label'));
     }
 
     public function test_ohne_read_sensitive_keine_heiklen_zahlen(): void

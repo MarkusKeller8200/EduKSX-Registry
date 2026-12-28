@@ -306,6 +306,17 @@ final class ParentAccessService
     }
 
     /**
+     * Lässt sich der letzte Einmalcode mit dieser Bestätigung noch einlösen? Nicht nach zu vielen Fehlversuchen, nach Ablauf
+     * oder wenn ein anderes Gerät inzwischen einen neuen angefordert hat.
+     */
+    public static function awaitsOneTimeCode(ParentAccess $access, #[\SensitiveParameter] string $challenge): bool
+    {
+        return ParentAccess::query()->whereKey($access->id)
+            ->where('otp_challenge_hash', ParentOneTimeCode::challengeHash($challenge))
+            ->where('otp_expires_at', '>', now())->exists();
+    }
+
+    /**
      * Einmalcode für Schritt 2 ausstellen (#322, RO21 a/b): nur nach {@see verify()}. Speichert Hash der Bestätigung und
      * Ablauf; den Code selbst erzeugt der Mailauftrag beim Senden (Auflage 4). Ein neuer Einmalcode ersetzt den alten.
      * Gibt die Bestätigung zurück, die nur in die Serversitzung gehört.
@@ -318,10 +329,10 @@ final class ParentAccessService
         $day = 'parent-otp-day:'.$access->id;
         // zuerst zählen, dann prüfen: zwei gleichzeitige Anfragen kommen nicht beide durch
         if (RateLimiter::hit($minute, 60) > 1) {
-            throw ValidationException::withMessages(['code' => 'Wir haben Ihnen eben einen Code per E-Mail gesendet. Bitte sehen Sie in Ihrem Postfach nach oder versuchen Sie es in einer Minute nochmals.']);
+            throw ValidationException::withMessages(['wait' => 'Wir haben Ihnen eben einen Code per E-Mail gesendet. Bitte sehen Sie in Ihrem Postfach nach oder versuchen Sie es in einer Minute nochmals.']);
         }
         if (RateLimiter::hit($day, 86400) > max(1, (int) config('registry.parents.one_time_codes_per_day', 10))) {
-            throw ValidationException::withMessages(['code' => 'Heute wurden schon zu viele Codes gesendet. Bitte versuchen Sie es morgen wieder oder wenden Sie sich an die Klassenlehrperson.']);
+            throw ValidationException::withMessages(['wait' => 'Heute wurden schon zu viele Codes gesendet. Bitte versuchen Sie es morgen wieder oder wenden Sie sich an die Klassenlehrperson.']);
         }
 
         ['challenge' => $challenge, 'hash' => $hash] = ParentOneTimeCode::challenge();
@@ -527,18 +538,20 @@ final class ParentAccessService
     }
 
     /**
-     * Gültigkeit des Links: bis Gesprächstermin + 7 Tage, höchstens 30 Tage, mindestens 1 Tag (F1).
+     * Gültigkeit des Links: bis Gesprächstermin + 7 Tage, mindestens bis zur Frist der Unterschriften laut Terminplan
+     * (Schlusstest: sonst endet der Zugang vor Gespräch und Unterschrift), höchstens 90 Tage, mindestens 1 Tag. Ohne Termin
+     * und ohne Frist 30 Tage (F1).
      */
     public static function linkExpiry(TransitionStudent $student): Carbon
     {
-        $max = now()->addDays((int) config('registry.parents.link_max_days', 30));
-        $appointment = $student->conversationAppointment?->scheduled_at;
-        if ($appointment === null) {
-            return $max;
-        }
-        $until = $appointment->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7));
+        $dates = array_filter([
+            $student->conversationAppointment?->scheduled_at->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7)),
+            $student->round->signatures_due_on?->copy()->endOfDay(),
+            // Vergangenes zählt nicht: sonst gälte ein später gesendeter Link nur einen Tag
+        ], fn (?Carbon $date): bool => $date !== null && $date->isFuture());
+        $until = $dates === [] ? now()->addDays((int) config('registry.parents.link_days_without_date', 30)) : max($dates);
 
-        return Carbon::instance($until->min($max)->max(now()->addDay()));
+        return Carbon::instance($until)->min(now()->addDays((int) config('registry.parents.link_max_days', 90)))->max(now()->addDay());
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\ClassStatus;
 use App\Transition\Manual\ManualEntry;
+use App\Transition\Manual\MunicipalityPeople;
 use App\Transition\NameKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class ClassesController extends Controller
 
     public function __construct(private readonly ManualEntry $entry) {}
 
-    public function index(Request $request, TransitionRound $round): Response
+    public function index(Request $request, TransitionRound $round, MunicipalityPeople $people): Response
     {
         $user = $this->user($request);
         $delivery = ManualEntry::delivery($user, $round);
@@ -87,6 +88,8 @@ class ClassesController extends Controller
                     ->map(fn (TransitionClassTeacher $ct): ?string => $classNames->get($ct->transition_class_id))->filter()->sort()->values()->all(),
                 'deletable' => ! $classesOfTeacher->has($teacher->id) && ! in_array($teacher->id, $invitedTeachers, true),
             ])->values()->all(),
+            // Kontakt für Einladungen zu den Gesprächen, erfasst je Schulhaus (Auflage 1595)
+            'heads' => $people->headRows($delivery->municipality, $round->id),
             'domains' => ManualEntry::allowedDomains($delivery),
         ]);
     }

@@ -218,7 +218,7 @@ export function CompareRow({
                     ? undefined
                     : inFile
                       ? 'Dieses Kind steht mehrmals in der Liste.'
-                      : 'Dieses Kind ist schon erfasst. Ein Import überschreibt bestehende Angaben nie.'
+                      : 'Dieses Kind ist schon erfasst. Der Import ergänzt leere Angaben und überschreibt nie.'
             }
             footer={
                 comparison === null ? null : inFile ? (

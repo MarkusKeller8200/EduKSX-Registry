@@ -8,6 +8,7 @@ type Props = {
     stepUp: boolean;
     className: string;
     schoolName: string;
+    contact: string;
     maskedEmail: string;
     minutes: number;
 };
@@ -17,6 +18,7 @@ export default function TransitionCode({
     stepUp,
     className,
     schoolName,
+    contact,
     maskedEmail,
     minutes,
 }: Props) {
@@ -37,7 +39,10 @@ export default function TransitionCode({
                         Klasse {className}, {schoolName}
                     </Badge>
                 }
-            />
+            >
+                Übertritt in die Sekundarstufe
+                {contact !== '' ? `, ${contact}` : null}.
+            </PageBand>
             {stepUp ? (
                 <Alert variant="info">
                     Die Rückseite «Sonderpädagogische Massnahmen» ist besonders

@@ -53,6 +53,26 @@ export function capacityText(
         : { text: `${free} von ${capacity.seats} Plätzen frei`, over: false };
 }
 
+/** Abteilungen, die nach den gespeicherten Regeln zu wenig Plätze haben, auch wenn der Standort insgesamt genügt */
+export function DivisionShortages({
+    shortages,
+}: {
+    shortages: Record<string, number>;
+}) {
+    const items = Object.entries(shortages);
+
+    return items.length === 0 ? null : (
+        <ul className="mt-1 text-sm font-semibold text-destructive">
+            {items.map(([division, missing]) => (
+                <li key={division} className="flex items-center gap-1.5">
+                    <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                    {`Abteilung ${division}: ${missing === 1 ? '1 Platz' : `${missing} Plätze`} zu wenig`}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 export function CapacityNote({
     capacity,
     count,
@@ -150,6 +170,7 @@ export function HouseCard({
                 <p className="text-sm">
                     <CapacityNote capacity={capacity} count={row.children} />
                 </p>
+                <DivisionShortages shortages={row.house.shortages} />
                 <p className="text-sm text-muted-foreground">
                     {`${classCount(row.classes)} geplant, ${kinder(row.assigned)} bereits eingeteilt`}
                 </p>

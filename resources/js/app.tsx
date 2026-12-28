@@ -7,6 +7,7 @@ import {
 import type { ColorScheme } from '@eduksx/ui';
 import { migrateLegacyViewWidth } from '@/hooks/use-view-width';
 import { mountNewVersionNotice } from '@/new-version';
+import { mountRequestNotice } from '@/request-notice';
 import { mountStepUpDialog } from '@/step-up';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduKSX-Registry';
@@ -71,3 +72,6 @@ mountNewVersionNotice();
 
 // Erneute Bestätigung im Fenster über der Seite, Eingaben bleiben stehen (#584)
 mountStepUpDialog();
+
+// «Zu viele Anfragen» und «Keine Berechtigung» als Fenster, Eingaben bleiben stehen
+mountRequestNotice();

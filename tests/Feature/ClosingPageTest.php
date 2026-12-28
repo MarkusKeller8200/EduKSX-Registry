@@ -6,6 +6,7 @@ use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClass;
 use App\Models\SecondarySchoolHouse;
+use App\Models\SignatureRequest;
 use App\Models\TransitionDataTransfer;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
@@ -86,6 +87,8 @@ final class ClosingPageTest extends TestCase
             'placement' => ['state' => 'open', 'open' => 1],
             'house' => ['state' => 'open', 'open' => 0],
             'class' => ['state' => 'open', 'open' => 0],
+            'signatures' => ['state' => 'open', 'open' => 1],
+            'proceedings' => ['state' => 'done', 'open' => 0],
             'parent_reports' => ['state' => 'done', 'open' => 0],
             'transfer' => ['state' => 'open', 'open' => 0],
         ], $this->checklist());
@@ -107,6 +110,38 @@ final class ClosingPageTest extends TestCase
         (new ParentReportItem)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id,
             'target' => 'student', 'field' => 'street_address', 'new_value' => 'Musterweg 1', 'status' => ParentReportItem::OPEN])->save();
         $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['parent_reports']);
+    }
+
+    public function test_fehlende_unterschriften_stehen_in_der_abschlusskontrolle(): void
+    {
+        $this->place();
+        $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['signatures']);
+
+        // ein Kind ohne Klasse fehlt in der Übersicht je Klasse, zählt hier aber dazu
+        $class = $this->student->transition_class_id;
+        $this->student->forceFill(['transition_class_id' => null])->save();
+        $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['signatures']);
+        $this->student->forceFill(['transition_class_id' => $class])->save();
+
+        $request = new SignatureRequest;
+        $request->forceFill(['transition_student_id' => $this->student->id, 'document_kind' => SignatureRequest::KIND_FORM, 'status' => 'completed',
+            'provider' => 'fake', 'initiated_by_type' => 'user', 'completed_at' => now()])->save();
+        $this->assertSame(['state' => 'done', 'open' => 0], $this->checklist()['signatures']);
+
+        // nicht einzuteilen: keine Unterschrift nötig
+        $this->student->forceFill(['exit_outcome' => 'gymnasium_passed', 'exit_outcome_at' => now()])->save();
+        $this->assertSame(0, $this->checklist()['signatures']['open']);
+    }
+
+    public function test_haengiges_verfahren_und_rekursfrist_stehen_in_der_abschlusskontrolle(): void
+    {
+        $this->place();
+        $board = PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted',
+            'division' => 'B', 'referred_on' => now()->subDays(10), 'decided_on' => now()->subDays(5), 'notified_on' => now()->subDays(2)]);
+        $this->assertSame(['state' => 'open', 'open' => 1], $this->checklist()['proceedings']);
+
+        $board->forceFill(['referred_on' => now()->subDays(100), 'decided_on' => now()->subDays(95), 'notified_on' => now()->subDays(90)])->save();
+        $this->assertSame(['state' => 'done', 'open' => 0], $this->checklist()['proceedings']);
     }
 
     public function test_ausgeschaltete_bereiche_entfallen(): void
@@ -134,8 +169,17 @@ final class ClosingPageTest extends TestCase
             ->where('transfer.downloads.cmi.count', 1)->where('transfer.downloads.escola', null)->where('transfer.downloads.list', null)
             ->where('transfer.state', 'open'));
 
+        // Schritt im Ablauf, wenn die direkte Übertragung ruht: folgt der Bestätigung
+        config(['registry.features.escola_transfer' => false]);
+        $step = function (): array {
+            $steps = $this->get($this->base().'/ablauf')->viewData('page')['props']['steps'];
+
+            return collect($steps)->firstWhere('key', 'escola_import');
+        };
+        $this->assertSame(['running', 'Importdatei heruntergeladen, Übernahme noch nicht bestätigt'], [$step()['state'], $step()['progress']]);
         $this->post($url)->assertSessionHasNoErrors();
         $this->assertSame('done', $this->checklist()['transfer']['state']);
+        $this->assertSame(['done', 'Datenübernahme bestätigt'], [$step()['state'], $step()['progress']]);
         // die Lernendenliste ändert nichts, eine neue Importdatei verlangt eine neue Bestätigung
         $this->travel(1)->minutes();
         $this->get($this->base().'/export/einteilung.csv')->assertOk();

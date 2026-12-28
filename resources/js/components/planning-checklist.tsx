@@ -611,7 +611,7 @@ export function PlanningSheets({
                 </Field>
                 <Field
                     label="Funktion (freiwillig)"
-                    hint="Diese Angaben erscheinen in den Briefen der Einschulung (Übertritt › Korrespondenzvorlagen)."
+                    hint="Erscheint in den Briefen der Einschulung (Übertritt › Korrespondenzvorlagen). Die Vorinformation an die Schulgemeinden braucht die Funktion."
                     error={contact.errors.function}
                 >
                     <Input

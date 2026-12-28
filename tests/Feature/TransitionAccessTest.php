@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Mail\InvitationMail;
 use App\Mail\OneTimeCodeMail;
 use App\Models\AccessLink;
@@ -115,6 +116,20 @@ final class TransitionAccessTest extends TestCase
             ->component('uebertritt/uebersicht')
             ->has('students', 2));
         $this->assertTrue(DB::table('security_events')->where('action', 'login.succeeded')->where('actor_type', 'access_link')->exists());
+    }
+
+    /** Im Netz einer Schule melden sich viele Lehrpersonen über dieselbe Adresse an: Erfolgreiche Codes zählen nicht. */
+    public function test_nur_fehlversuche_zaehlen_gegen_die_grenze_je_netz(): void
+    {
+        $token = $this->inviteTeacher();
+        $this->post('/uebertritt/einladung', ['token' => $token]);
+        for ($i = 0; $i < 9; $i++) {
+            $this->post('/uebertritt/code', ['code' => '999999']);
+        }
+        // zehnter Versuch richtig: zählt nicht, der nächste Fehlversuch ist noch der zehnte
+        $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect('/uebertritt/uebersicht');
+        $this->post('/uebertritt/code', ['code' => '999999'])->assertSessionHasErrors(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Ziffern oder fordern Sie einen neuen Code an.']);
+        $this->post('/uebertritt/code', ['code' => '999999'])->assertSessionHasErrors(['code' => 'Zu viele Versuche. Bitte warten Sie eine Minute.']);
     }
 
     public function test_nur_die_eigene_klasse(): void
@@ -239,6 +254,19 @@ final class TransitionAccessTest extends TestCase
         }
         $this->post('/uebertritt/code/senden')->assertSessionHasErrors('code');
         Mail::assertSent(OneTimeCodeMail::class, 10);
+    }
+
+    /** Seitenwechsel von Inertia ohne Referrer: back() führt zur gezeigten Seite, nicht zur zuletzt ganz geladenen. */
+    public function test_nach_dem_code_bleibt_das_feld_fuer_den_code_offen(): void
+    {
+        $token = $this->inviteTeacher();
+        $this->get('/uebertritt')->assertOk();
+        $inertia = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'];
+        $this->post('/uebertritt/einladung', ['token' => $token], $inertia)->assertRedirect('/uebertritt/code');
+        $version = (string) app(HandleInertiaRequests::class)->version(request());
+        $this->get('/uebertritt/code', [...$inertia, 'X-Inertia-Version' => $version])->assertOk();
+
+        $this->post('/uebertritt/code/senden', [], $inertia)->assertSessionHasNoErrors()->assertRedirect('/uebertritt/code');
     }
 
     public function test_neuer_code_fruehestens_nach_einer_minute(): void

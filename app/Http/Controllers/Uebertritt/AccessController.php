@@ -77,6 +77,7 @@ class AccessController extends Controller
             'stepUp' => $stepUp,
             'className' => $link->transitionClass->name,
             'schoolName' => $link->transitionClass->school->name,
+            'contact' => RegistrySettings::contact(),
             'maskedEmail' => self::mask($link->teacher->email),
             'minutes' => (int) config('registry.access.code_minutes', 10),
         ]);
@@ -130,6 +131,8 @@ class AccessController extends Controller
         if ($result !== OneTimeCodes::OK) {
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Ziffern oder fordern Sie einen neuen Code an.']);
         }
+        // Nur Fehlversuche zählen: Im Netz einer Schule melden sich mehrere Lehrpersonen über dieselbe IP-Adresse an
+        RateLimiter::decrement(self::limitKey($request, 'verify'), 60);
         if ($stepUp) {
             TransitionSession::refreshCode($request);
             if (self::inWindow($request)) {
@@ -197,10 +200,15 @@ class AccessController extends Controller
 
     private function limit(Request $request, string $name, int $perMinute): void
     {
-        $key = 'registry-transition-'.$name.':'.$request->ip();
+        $key = self::limitKey($request, $name);
         if (RateLimiter::tooManyAttempts($key, $perMinute)) {
             throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte warten Sie eine Minute.']);
         }
         RateLimiter::hit($key, 60);
+    }
+
+    private static function limitKey(Request $request, string $name): string
+    {
+        return 'registry-transition-'.$name.':'.$request->ip();
     }
 }

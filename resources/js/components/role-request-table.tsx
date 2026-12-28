@@ -76,6 +76,13 @@ export default function RoleRequestTable({
                                             Bestätigen
                                         </Button>
                                     ) : null}
+                                    {request.approve_blocked ? (
+                                        <p className="max-w-xs text-sm text-muted-foreground">
+                                            {request.approve_blocked} Eine
+                                            andere Person mit diesem Recht kann
+                                            den Antrag bestätigen.
+                                        </p>
+                                    ) : null}
                                     {request.can_reject ? (
                                         <Button
                                             size="sm"

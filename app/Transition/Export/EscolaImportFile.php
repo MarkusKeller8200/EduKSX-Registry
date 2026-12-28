@@ -2,6 +2,7 @@
 
 namespace App\Transition\Export;
 
+use App\Career\TransitionTakeover;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -91,7 +92,7 @@ final class EscolaImportFile
         'Vertreter 2 PLZ' => 'g2_postal_code', 'Vertreter 2 Ort' => 'g2_locality',
         'Allergien allgemein' => 'allergies', 'nimmt selbständig folgende Medikamente' => 'medication',
         'Weitere Bemerkungen (Ernährung)' => 'diet_remarks', 'Ernährungsform' => 'diet', 'Schweinefleisch-Verzicht' => 'no_pork',
-        'Lebensmittel-Allergien' => 'food_allergies', 'Erstelldatum' => 'created_on', 'Eintritt Kindergarten' => 'kindergarten_entry_on',
+        'Lebensmittel-Allergien' => 'food_allergies', 'Erstelldatum' => 'created_on', 'Eintritt' => 'entry_on', 'Eintritt Kindergarten' => 'kindergarten_entry_on',
         'Schulort Vorjahr' => 'primary_school', 'Lehrplanstatus' => 'curriculum_status', 'Integrierte Sonderschulung' => 'isr_text',
         'Bista-Code SA/Schulart' => 'bista_school_type', 'Bildverwendung' => 'image_use',
     ];
@@ -109,7 +110,7 @@ final class EscolaImportFile
         'S_Zuzugsdatum' => 'moved_in_on', 'Vertreter_zusammengefasst' => 'guardians_combined',
         'Notfall_Nummer_1' => 'emergency1_phone', 'Notfall_Person_1' => 'emergency1_person',
         'Notfall_Nummer_2' => 'emergency2_phone', 'Notfall_Person_2' => 'emergency2_person',
-        'Externe Schule' => 'external_school', 'Erstelldatum' => 'created_on', 'ISR' => 'isr', 'Beschwerden' => 'complaints',
+        'Externe Schule' => 'external_school', 'Eintrittsdatum' => 'entry_on', 'Erstelldatum' => 'created_on', 'ISR' => 'isr', 'Beschwerden' => 'complaints',
         'Allergien' => 'allergies', 'Medikamente' => 'medication', 'Bemerkungen' => 'remarks',
     ];
 
@@ -179,6 +180,8 @@ final class EscolaImportFile
     {
         $map = self::columnMap($format);
         $today = now()->format('d.m.Y');
+        // Beginn des Schuljahres wie beim Eintritt in die Schullaufbahn (TransitionTakeover)
+        $entry = TransitionTakeover::schoolYearBegin($round)->format('d.m.Y');
         $entries = [];
         foreach (self::students($round) as $student) {
             // Eintritt an eine andere Schule (#324, Auflage 1233) wie «nicht eintretend»
@@ -186,7 +189,7 @@ final class EscolaImportFile
             if ($placement === null) {
                 continue;
             }
-            $values = self::values($student, $placement->division->value, $today);
+            $values = self::values($student, $placement->division->value, $today, $entry);
             $entries[] = [
                 'student' => $student,
                 'sort' => [
@@ -244,7 +247,7 @@ final class EscolaImportFile
      *
      * @return array<string, string>
      */
-    private static function values(TransitionStudent $student, string $division, string $today): array
+    private static function values(TransitionStudent $student, string $division, string $today, string $entry): array
     {
         $details = $student->details;
         $personal = $details->personal ?? [];
@@ -306,6 +309,7 @@ final class EscolaImportFile
             'kindergarten_entry_on' => self::date($s('kindergarten_entry_on')),
             'bista_school_type' => $s('bista_school_type'),
             'created_on' => $today,
+            'entry_on' => $entry,
             // besondere Angaben (K5)
             'isr' => self::yesNo($details?->isr),
             'isr_text' => $k5('isr_text') !== '' ? $k5('isr_text') : self::yesNo($details?->isr),

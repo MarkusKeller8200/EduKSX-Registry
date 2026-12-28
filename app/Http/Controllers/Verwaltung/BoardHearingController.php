@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -34,13 +36,22 @@ class BoardHearingController extends Controller
                     : 'Nur Adressen der Schule. Erlaubt: '.implode(', ', $allowed).'.');
             }
         };
+        // die Schulleitung ist jene der Primarschule des Kindes oder der Sek
+        $headDomain = function (string $attribute, mixed $value, Closure $fail) use ($student): void {
+            if ((string) $value !== '' && ! PrimarySchoolHeads::allowsHearing($student, (string) $value)) {
+                $allowed = array_values(array_unique([...PrimarySchoolHeads::domains($student), ...SecondTalkPlanning::allowedDomains()]));
+                $fail($allowed === []
+                    ? 'Für die Schulleitung ist noch keine Domain freigegeben. Bitte die Administration informieren.'
+                    : 'Nur Adressen der Schulen. Erlaubt: '.implode(', ', $allowed).'.');
+            }
+        };
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'date' => ['required', 'date_format:Y-m-d'],
             'time' => ['required', 'date_format:H:i'],
             'place' => ['nullable', 'string', 'max:200'],
             'school_head_name' => ['required', 'string', 'max:200'],
-            'school_head_email' => ['required', 'string', 'email', 'max:254', $domain],
+            'school_head_email' => ['required', 'string', 'email', 'max:254', $headDomain],
             'secondary_teacher_name' => ['nullable', 'required_with:secondary_teacher_email', 'string', 'max:200'],
             'secondary_teacher_email' => ['nullable', 'required_with:secondary_teacher_name', 'string', 'email', 'max:254', $domain],
         ], [
@@ -88,6 +99,23 @@ class BoardHearingController extends Controller
         $hearings->delete($student, (int) $data['lock_version']);
 
         return back()->with('status', 'Anhörungstermin gelöscht.');
+    }
+
+    /** Brief «Einladung zur Anhörung» an die Eltern als PDF: Die Eltern erhalten keine E-Mail (Auflage 639), nie gespeichert. */
+    public function letter(TransitionStudent $student, BoardHearings $hearings): Response
+    {
+        try {
+            $content = $hearings->letter($student);
+        } catch (ValidationException $e) {
+            // «zurück» wäre bei erneutem Öffnen der Brief selbst
+            throw $e->redirectTo('/verwaltung/einschulungen/'.$student->transition_round_id.'/schulpflege');
+        }
+
+        return response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="einladung-anhoerung.pdf"',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     public function invite(TransitionStudent $student, BoardHearings $hearings): RedirectResponse

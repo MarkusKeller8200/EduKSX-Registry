@@ -118,17 +118,17 @@ export function ClassClosing({
                             )}
                         </Check>
                         <Check
-                            state={klass.paper_missing === 0 ? 'done' : 'open'}
-                            title="Papierformulare rechtzeitig ausdrucken"
+                            state={klass.unsigned === 0 ? 'done' : 'open'}
+                            title="Unterschriften liegen vor"
                         >
-                            {klass.paper_missing === 0 ? (
-                                'Kein unterschriebenes Blatt fehlt.'
+                            {klass.unsigned === 0 ? (
+                                'Alle Formulare sind digital, vor Ort oder auf Papier unterschrieben.'
                             ) : (
                                 <>
-                                    Bei {kindern(klass.paper_missing)} liegt das
-                                    unterschriebene Blatt noch nicht vor.
-                                    Drucken Sie es vor dem Abschluss beim Kind
-                                    unter «Abschluss».{' '}
+                                    Bei {kindern(klass.unsigned)} fehlt noch
+                                    eine Unterschrift. Fehlt sie auf Papier,
+                                    drucken Sie das Formular vor dem Abschluss
+                                    beim Kind unter «Abschluss».{' '}
                                     <TextLink
                                         href="/uebertritt/unterschriften"
                                         className="min-h-0"
@@ -148,10 +148,7 @@ export function ClassClosing({
                             Nach dem Abschluss ergänzt sie nur noch die
                             Schulverwaltung.
                         </Check>
-                        <Check
-                            state="info"
-                            title="Papierformulare rechtzeitig ausdrucken"
-                        >
+                        <Check state="info" title="Unterschriften liegen vor">
                             Drucken Sie Formulare, die auf Papier unterschrieben
                             werden, vor dem Abschluss.
                         </Check>

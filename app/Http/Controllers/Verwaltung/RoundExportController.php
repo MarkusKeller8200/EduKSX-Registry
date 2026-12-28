@@ -6,9 +6,11 @@ use App\Access\AccountRights;
 use App\Access\PrimaryAccessEnd;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
+use App\Statistics\StatisticsArchive;
 use App\Transition\Closing\ClosingChecklist;
 use App\Transition\Closing\DataTransfers;
 use App\Transition\CurrentRound;
@@ -69,6 +71,9 @@ class RoundExportController extends Controller
                 ? ClosingChecklist::points($round, $export, $transfer['state'], $user)
                 : null,
             'closing' => $round !== null ? $this->closing($round) : null,
+            // Angaben der Kinder nach der Frist gelöscht: Dateien und Kontrolle haben keinen Inhalt mehr
+            'data_deleted' => $round !== null && StatisticsArchive::exists($round)
+                && ! TransitionStudent::query()->where('transition_round_id', $round->id)->exists(),
         ]);
     }
 

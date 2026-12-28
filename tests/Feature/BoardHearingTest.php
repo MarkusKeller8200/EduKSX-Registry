@@ -7,6 +7,8 @@ use App\Jobs\SendBoardHearingInvitation;
 use App\Mail\BoardHearingInvitationMail;
 use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchoolHead;
 use App\Models\TransitionClass;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
@@ -213,6 +215,48 @@ final class BoardHearingTest extends TestCase
             ->where('cases.0.hearing.time', '17:15')
             ->where('cases.0.hearing.notified_at', null)
             ->where('cases.0.hearing_defaults', null));
+    }
+
+    public function test_schulleitung_der_primarschule_ist_einladbar(): void
+    {
+        $this->signIn('admin');
+        $this->referred();
+        $municipality = SendingMunicipality::query()->findOrFail($this->student->sending_municipality_id);
+        $municipality->forceFill(['domain' => 'primar.example'])->save();
+        SendingSchoolHead::query()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->student->transitionClass?->sending_school_id,
+            'given_name' => 'Beliebig', 'family_name' => 'Muster', 'email' => 'schulleitung@primar.example']);
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('cases.0.hearing_defaults.school_head_name', 'Beliebig Muster')
+            ->where('cases.0.hearing_defaults.school_head_email', 'schulleitung@primar.example'));
+        $this->put($this->url(), $this->data(0, ['school_head_email' => 'schulleitung@primar.example']))->assertSessionHasNoErrors();
+        // die Lehrperson der Sek nur mit einer Adresse der Sek, fremde Schulgemeinden nie
+        $this->put($this->url(), $this->data(1, ['secondary_teacher_email' => 'person@primar.example']))->assertSessionHasErrors('secondary_teacher_email');
+        $this->put($this->url(), $this->data(1, ['school_head_email' => 'person@andere-gemeinde.example']))->assertSessionHasErrors('school_head_email');
+        $this->post($this->url().'/einladung')->assertSessionHas('status', 'Einladung an 2 Person(en) versendet.');
+        Mail::assertSent(BoardHearingInvitationMail::class, fn (BoardHearingInvitationMail $mail): bool => $mail->hasTo('schulleitung@primar.example'));
+    }
+
+    public function test_einladungsbrief_an_die_eltern(): void
+    {
+        $this->referred();
+        $url = $this->url(suffix: '/einladung.pdf');
+        $this->signIn('admin');
+        // ohne Termin kein Brief
+        $this->get($url)->assertSessionHasErrors('hearing');
+        $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
+
+        $response = $this->get($url)->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('%PDF', (string) $response->getContent());
+        $event = DB::table('security_events')->where('action', 'board_hearing.letter')->sole();
+        $this->assertStringNotContainsString(self::PLACE, (string) $event->details);
+
+        // wie der Termin selbst nur mit den Rechten der Schulpflege (Auflage 639)
+        foreach (['reader', 'editor', 'secretariat'] as $role) {
+            $this->signIn($role);
+            $this->get($url)->assertForbidden();
+        }
     }
 
     public function test_nur_ueberwiesen_und_nicht_entschieden(): void
@@ -504,6 +548,7 @@ final class BoardHearingTest extends TestCase
         // Terminbestätigung (#292) baut auf dem CHECK des Elternzugangs auf: zuerst zurück
         // Erinnerung Unterschriften (#326) baut auf der Terminbestätigung auf: zuerst zurück
         // Einmalcode des Elternzugangs (#322) baut auf der Erinnerung auf: zuerst zurück
+        (require base_path('database/migrations/2026_12_27_016000_add_task_reminder_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_21_010200_add_one_time_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_20_010600_add_signature_reminder_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_18_020400_add_parent_appointment_to_email_dispatches.php'))->down();

@@ -103,7 +103,7 @@ final class ParentReportInbox
     /** @return Builder<ParentReportItem> */
     private static function items(TransitionRound $round): Builder
     {
-        return ParentReportItem::query()->where('transition_round_id', $round->id)->with(['student.transitionClass', 'guardian']);
+        return ParentReportItem::query()->where('transition_round_id', $round->id)->with(['student.transitionClass.school', 'guardian']);
     }
 
     /**
@@ -123,10 +123,12 @@ final class ParentReportInbox
     private static function subject(ParentReportItem $item): array
     {
         $guardian = $item->target === ParentReports::GUARDIAN ? $item->guardian : null;
+        $class = $item->student->transitionClass;
 
         return [
             'student' => trim($item->student->given_name.' '.$item->student->family_name),
-            'class_name' => $item->student->transitionClass->name ?? '–',
+            // gleiche Klassennamen gibt es in mehreren Schulhäusern
+            'class_name' => $class === null ? '–' : $class->name.', '.$class->school->name,
             'label' => self::label($item),
             'person' => $guardian !== null ? trim(($guardian->first_name ?? '').' '.$guardian->last_name) : null,
         ];

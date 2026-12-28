@@ -136,7 +136,7 @@ class ClassAssignmentController extends Controller
             'waiting_proceedings' => $waiting,
             // Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat (Auflage 1233)
             'not_placed' => ClassAssignmentOverview::notPlaced($round),
-            'houses' => $this->houseOptions($houses),
+            'houses' => $this->houseOptions($houses, $round),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
             'show_wishes' => true,
             'filters' => $this->filters($request),
@@ -302,10 +302,12 @@ class ClassAssignmentController extends Controller
     }
 
     /**
+     * Auswahl der Schulhäuser und Klassen mit Plätzen je Klasse (Schlusstest); die Belegung zählt die Seite selbst.
+     *
      * @param  iterable<SecondarySchoolHouse>  $houses
      * @return list<array<string, mixed>>
      */
-    private function houseOptions(iterable $houses): array
+    private function houseOptions(iterable $houses, TransitionRound $round): array
     {
         $options = [];
         foreach ($houses as $house) {
@@ -314,7 +316,7 @@ class ClassAssignmentController extends Controller
                 'name' => $house->name,
                 'archived' => $house->archived_at !== null,
                 'classes' => array_values($house->classes->map(fn (SecondaryClass $c): array => [
-                    'id' => $c->id, 'name' => $c->name, 'division' => $c->division,
+                    'id' => $c->id, 'name' => $c->name, 'division' => $c->division, 'seats' => $c->seats($round->planned_class_sizes),
                 ])->all()),
             ];
         }

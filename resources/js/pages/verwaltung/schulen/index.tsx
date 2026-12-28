@@ -119,6 +119,15 @@ export default function PrimaryOffices({
         Object.entries(values).reduce(
             (out, [key, value]) => out.replaceAll(`{${key}}`, value),
             text
+                .replaceAll(
+                    // kein «Primarschulgemeinde Primarschulgemeinde …»
+                    /^(Primarschul|Schul)/u.test(m.name)
+                        ? 'Primarschulgemeinde {gemeinde}'
+                        : '{gemeinde}',
+                    /^(Primarschul|Schul)/u.test(m.name)
+                        ? '{gemeinde}'
+                        : m.name,
+                )
                 .replaceAll('{gemeinde}', m.name)
                 .replaceAll('{einschulung}', round?.name ?? ''),
         );
@@ -153,7 +162,7 @@ export default function PrimaryOffices({
             return 'Die Schulgemeinde ist archiviert.';
         }
         if (round === null) {
-            return 'Zuerst die Einschulung eröffnen.';
+            return 'Einladen geht, sobald eine Einschulung offen ist.';
         }
         if (shownRound !== null && shownRound.id !== round.id) {
             return `Einladen geht nur für ${round.name}.`;
@@ -348,8 +357,9 @@ export default function PrimaryOffices({
             />
             {round === null && canInvite ? (
                 <Alert variant="info">
-                    Zum Einladen zuerst die Einschulung eröffnen, vorher haben
-                    die Schulgemeinden keinen Zugang.
+                    Zurzeit ist keine Einschulung offen. Einladen geht, sobald
+                    das nächste Schuljahr eröffnet ist; vorher haben die
+                    Schulgemeinden keinen Zugang.
                 </Alert>
             ) : open > 0 ? (
                 <Alert variant="warning">

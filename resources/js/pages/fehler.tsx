@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { Button, buttonClasses, cn } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
+import { requestProblem } from '@/lib/request-problem';
 import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
@@ -18,7 +19,35 @@ const link = cn('underline underline-offset-4', FOCUS_RING);
  * Adresse bewusst nicht an (kann Codes oder Token enthalten). @eduksx/ui hat noch keine Fehlerseite
  * (EduKSX-UI KATALOG-LUECKEN, Katalog 20).
  */
-export default function Fehler() {
+export default function Fehler({
+    status,
+    retry_after,
+}: {
+    status: number;
+    retry_after?: number | null;
+}) {
+    const problem = requestProblem(status, retry_after ?? null);
+
+    return problem ? (
+        <InfoLayout title={problem.title} lead={problem.text}>
+            <p className="flex flex-wrap gap-3">
+                <Button type="button" onClick={() => window.history.back()}>
+                    Zurück
+                </Button>
+                <Link
+                    href={START}
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    Zur Startseite
+                </Link>
+            </p>
+        </InfoLayout>
+    ) : (
+        <NotFound />
+    );
+}
+
+function NotFound() {
     const [seconds, setSeconds] = useState(REDIRECT_SECONDS);
     const [stopped, setStopped] = useState(false);
 

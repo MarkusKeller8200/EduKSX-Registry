@@ -187,9 +187,11 @@ final class BoardCases
             /** @var PlacementDecision|null $second */
             $second = $student->placementDecisions->firstWhere('stage', 2);
             $plan = $student->secondTalkPlan;
+            // aus dem ZE2, sonst die erfasste Schulleitung des Primarschulhauses (Schlusstest)
+            $head = ($second->school_head_email ?? '') === '' ? PrimarySchoolHeads::reachable($student)->first() : null;
             $defaults = [
-                'school_head_name' => (string) ($second->school_head_name ?? ''),
-                'school_head_email' => (string) ($second->school_head_email ?? ''),
+                'school_head_name' => $head !== null && ($second->school_head_name ?? '') === '' ? $head->given_name.' '.$head->family_name : (string) ($second->school_head_name ?? ''),
+                'school_head_email' => $head !== null && in_array($second->school_head_name ?? '', ['', $head->given_name.' '.$head->family_name], true) ? $head->email : (string) ($second->school_head_email ?? ''),
                 'secondary_teacher_name' => (string) ($second->secondary_teacher_name ?? $plan->secondary_teacher_name ?? ''),
                 'secondary_teacher_email' => (string) ($second->secondary_teacher_email ?? $plan->secondary_teacher_email ?? ''),
             ];

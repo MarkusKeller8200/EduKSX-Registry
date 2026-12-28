@@ -93,9 +93,29 @@ export function SecondTalkAppointment({
                 Schulleitung. Laden Sie danach die Eltern ein und tragen Sie
                 hier den vereinbarten Termin ein. Die Lehrperson der
                 Sekundarschule und, sofern erfasst, die Schulleitung Ihres
-                Schulhauses erhalten eine Mitteilung ohne Link. Die Eltern
-                informieren Sie selbst.
+                Schulhauses erhalten eine Mitteilung ohne Link. Die Eltern laden
+                Sie selbst ein, zum Beispiel mit dem Einladungsbrief.
             </p>
+            {talk.date ? (
+                <p className="text-sm">
+                    <a
+                        href={`/uebertritt/kinder/${studentId}/zweites-gespraech/einladung.pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-4"
+                    >
+                        Einladungsbrief an die Eltern öffnen (PDF, neues
+                        Fenster)
+                    </a>
+                    . Eltern mit anderer Adresse als das Kind stehen nicht
+                    darauf; laden Sie diese einzeln ein.
+                </p>
+            ) : (
+                <p className="text-sm text-muted-foreground">
+                    Den Einladungsbrief als PDF gibt es, sobald der Termin
+                    gespeichert ist.
+                </p>
+            )}
             {errors.second_talk || errors.lock_version ? (
                 <Alert variant="destructive" announce>
                     {errors.second_talk ?? errors.lock_version}

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Transition\ClassStatus;
 use App\Transition\ImportStatus;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -91,17 +92,18 @@ final class RoundSnapshot
         return $this->remember('municipality_reviews', fn (): array => $this->reviews->overview($this->round));
     }
 
-    /** @return array{total: int, submitted: int, invited: int} Klassen; invited = mit mindestens einem aktiven Link */
+    /** @return array{total: int, submitted: int, invited: int} Klassen; invited = mit mindestens einem aktiven Link oder abgeschlossen */
     public function classes(): array
     {
         return $this->remember('classes', function (): array {
             $row = TransitionClass::query()->where('transition_round_id', $this->round->id)
                 ->selectRaw('count(*) as total, sum(case when status = ? then 1 else 0 end) as submitted', [ClassStatus::Submitted->value])
                 ->toBase()->first();
-            $invited = AccessLink::query()
-                ->whereIn('transition_class_id', TransitionClass::query()->where('transition_round_id', $this->round->id)->select('id'))
-                ->whereNull('revoked_at')->where('expires_at', '>', now())
-                ->distinct()->count('transition_class_id');
+            // Nach dem Abschluss der Klasse braucht es keinen gültigen Link mehr (Schlusstest)
+            $invited = TransitionClass::query()->where('transition_round_id', $this->round->id)
+                ->where(fn (Builder $query) => $query->where('status', ClassStatus::Submitted->value)
+                    ->orWhereIn('id', AccessLink::query()->whereNull('revoked_at')->where('expires_at', '>', now())->select('transition_class_id')))
+                ->count();
 
             return ['total' => (int) ($row->total ?? 0), 'submitted' => (int) ($row->submitted ?? 0), 'invited' => $invited];
         });

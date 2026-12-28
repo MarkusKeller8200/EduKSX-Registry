@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Support\Features;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\PrimarySchoolHeads;
@@ -73,6 +74,9 @@ class SecondTalkController extends Controller
             'houses' => $manage ? SecondarySchoolHouse::query()->active()->orderBy('sort_order')->orderBy('name')->get()
                 ->map(fn (SecondarySchoolHouse $h): array => ['id' => $h->id, 'name' => $h->name])->values()->all() : [],
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
+            // Hinweis auf fehlende Stammdaten: Verweis nur für Konten, die sie auch erfassen dürfen
+            'can_houses' => Features::classAssignment() && AccountRights::granted($user, 'class_assignments.write', 'placement_decisions.read_sensitive'),
+            'can_schools' => AccountRights::granted($user, 'organizations.write'),
         ] + ($cases ? $this->cases($request, $user, $round) : [
             'students' => null, 'requests' => null, 'pending' => 0, 'teachers' => [], 'parent_mail' => false, 'reviews' => null, 'selection' => null,
         ]));

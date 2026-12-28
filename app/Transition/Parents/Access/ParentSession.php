@@ -35,8 +35,12 @@ final class ParentSession
     /** Link aus dem URL-Fragment merken (nur der Hash, ungeprüft). */
     public static function pending(Request $request, string $token): void
     {
-        $request->session()->put(self::PENDING, ParentAccessToken::hash($token));
-        $request->session()->forget(self::CHALLENGE);
+        $hash = ParentAccessToken::hash($token);
+        // derselbe Link nochmals geöffnet: Der eben gesendete Einmalcode bleibt einlösbar
+        if (self::pendingHash($request) !== $hash) {
+            $request->session()->forget(self::CHALLENGE);
+        }
+        $request->session()->put(self::PENDING, $hash);
     }
 
     public static function pendingHash(Request $request): ?string

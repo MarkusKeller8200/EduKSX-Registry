@@ -313,7 +313,7 @@ final class ClassAssignmentTest extends TestCase
         // ohne Zuteilung lesen: nur Zahlen ohne «Zuteilung offen», kein Link (K5, Auflage 527)
         $this->signIn('reader');
         $step = $this->step();
-        $this->assertSame(['Schulhäuser und Klassen einteilen', 'running', '0 Kinder mit Klasse, 0 nur mit Schulhaus', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
+        $this->assertSame(['Schulhäuser und Klassen einteilen', 'open', '0 Kinder mit Klasse, 0 nur mit Schulhaus', null], [$step['label'], $step['state'], $step['progress'], $step['link']]);
 
         $this->signIn('school_head');
         $step = $this->step();
@@ -326,6 +326,17 @@ final class ClassAssignmentTest extends TestCase
         $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => $this->round->fresh()?->lock_version])->assertSessionHasNoErrors();
         $this->assertSame('done', $this->step()['state']);
         $this->assertSame('6 von 6 Kindern eingeteilt', $this->step()['progress']);
+
+        // Ein Entscheid der Schulpflege ändert die Abteilung nach dem Abschluss: Schritt wieder in Bearbeitung
+        $board = PlacementDecision::factory()->create(['transition_student_id' => $this->kids['Anna']->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'B']);
+        $board->forceFill(['decided_on' => '2027-05-01'])->save();
+        $this->assertSame('running', $this->step()['state']);
+        $this->assertSame('6 von 6 Kindern eingeteilt, 1 Kind wegen geänderter Abteilung neu einteilen', $this->step()['progress']);
+        // ohne Zuteilung lesen bleibt der Schritt abgeschlossen (Auflage 527)
+        $this->signIn('reader');
+        $this->assertSame(['done', '6 Kinder mit Klasse, 0 nur mit Schulhaus'], [$this->step()['state'], $this->step()['progress']]);
+        $this->signIn('school_head');
+        $board->forceDelete();
 
         // nach dem Abschluss kommt ein Kind mit massgebender Zuteilung dazu (F8)
         $this->placedStudent('Nachzuegler', 'Nina', 'A');

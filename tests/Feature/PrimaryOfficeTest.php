@@ -18,6 +18,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\HomeRoute;
 use App\Testing\TestMode;
+use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportFields;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
@@ -487,6 +488,36 @@ final class PrimaryOfficeTest extends TestCase
         $this->put('/verwaltung/lieferungen/'.$delivery->id.'/frist', ['due_on' => now()->addDays(30)->toDateString()])->assertSessionHasNoErrors();
         $this->assertSame(now()->addDays(30)->toDateString(), $delivery->refresh()->due_on->toDateString());
         $this->put('/verwaltung/lieferungen/'.$delivery->id.'/frist', ['due_on' => now()->subDay()->toDateString()])->assertSessionHasErrors('due_on');
+    }
+
+    public function test_erinnerung_kommt_vor_der_frist_von_selbst(): void
+    {
+        $user = $this->primaryOffice();
+        $user->forceFill(['last_login_on' => today()])->save();
+        $delivery = $this->deliveryFor($user);
+        $delivery->forceFill(['due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now()->subDays(5)])->save();
+        $round = $delivery->round;
+        $round->forceFill(['reminder_days_before' => 5])->save();
+        $deliveries = app(MunicipalityDeliveries::class);
+
+        $this->assertSame(0, $deliveries->remindDue($round));
+        $this->travel(6)->days();
+        $this->assertSame(1, $deliveries->remindDue($round));
+        Mail::assertSent(DeliveryInvitationMail::class, fn (DeliveryInvitationMail $mail): bool => $mail->hasTo($user->email) && $mail->reminder);
+        // höchstens einmal je Frist
+        $this->travel(1)->days();
+        $this->assertSame(0, $deliveries->remindDue($round));
+
+        // nie angemeldet, geliefert oder Frist vorbei: keine Mail
+        $delivery->refresh()->forceFill(['last_reminded_at' => null])->save();
+        $user->forceFill(['last_login_on' => null])->save();
+        $this->assertSame(0, $deliveries->remindDue($round));
+        $user->forceFill(['last_login_on' => today()])->save();
+        $delivery->forceFill(['delivered_at' => now()])->save();
+        $this->assertSame(0, $deliveries->remindDue($round));
+        $delivery->forceFill(['delivered_at' => null])->save();
+        $this->travel(10)->days();
+        $this->assertSame(0, $deliveries->remindDue($round));
     }
 
     public function test_archivieren_der_gemeinde_sperrt_ihre_konten(): void

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Slots\ConversationSlots;
@@ -23,7 +24,7 @@ use Inertia\Response;
 class OverviewController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['child', 'person', 'other_person', 'appointment', 'provisional', 'sections', 'session'];
+    public const PROPS = ['child', 'person', 'other_person', 'appointment', 'provisional', 'sections', 'dates', 'session'];
 
     public function show(Request $request): Response
     {
@@ -63,7 +64,28 @@ class OverviewController extends Controller
                     'editable' => ParentPreinformation::editable($student),
                 ],
             ],
+            'dates' => self::dates($student->round),
             'session' => ParentSession::remaining($request),
         ]);
+    }
+
+    /**
+     * Termine des Terminplans, die Eltern betreffen: gleich für alle Kinder der Einschulung, keine Angaben zum Kind.
+     *
+     * @return list<array{label: string, from: string, to: string|null, note: string|null}>
+     */
+    private static function dates(TransitionRound $round): array
+    {
+        $dates = [
+            ['Infoveranstaltung', $round->info_event_on, null, null],
+            ['Einteilungsgesuche bis', $round->placement_requests_due_on, null, 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.'],
+            ['Übertrittsgespräche', $round->transfer_talks_from_on, $round->transfer_talks_to_on, null],
+            ['Unterschrift der Eltern bis', $round->signatures_due_on, null, null],
+        ];
+
+        return array_values(array_map(
+            fn (array $d): array => ['label' => $d[0], 'from' => $d[1]->toDateString(), 'to' => $d[2]?->toDateString(), 'note' => $d[3]],
+            array_filter($dates, fn (array $d): bool => $d[1] !== null),
+        ));
     }
 }

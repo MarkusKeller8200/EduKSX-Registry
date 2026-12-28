@@ -222,7 +222,9 @@ final class NotEnteringTest extends TestCase
             $this->signIn($role);
             $this->post($this->url(), ['confirm' => true])->assertForbidden();
             $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('not_entering.can_mark', false)->where('not_entering.preview', null));
+                ->where('not_entering.can_mark', false)->where('not_entering.preview', null)
+                // Hinweis, wer es kann, nur für Rollen, die Kinder bearbeiten
+                ->where('not_entering.ask_others', in_array($role, ['editor', 'secretariat'], true)));
         }
         $this->assertNull($this->fresh()->not_entering_at);
 

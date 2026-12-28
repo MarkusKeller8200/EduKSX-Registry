@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
+use App\Support\HomeRoute;
 use App\Transition\Bista;
 use App\Transition\Form\ReviewState;
 use App\Transition\Import\ImportFields;
@@ -87,6 +88,22 @@ final class PrimaryDeliveryTest extends TestCase
     private function url(string $path = ''): string
     {
         return '/primar/einschulungen/'.$this->round->id.$path;
+    }
+
+    public function test_angemeldete_personen_landen_von_der_anmeldeseite_auf_ihrer_startseite(): void
+    {
+        $this->get('/anmelden')->assertRedirect('/anmelden/ziel');
+        $this->assertSame(route('primar.index'), HomeRoute::for($this->office));
+        $this->get('/anmelden/ziel')->assertRedirect(route('primar.index'));
+    }
+
+    public function test_ohne_zweiten_faktor_endet_die_weiterleitung_auf_dem_anmeldeformular(): void
+    {
+        session()->forget(TwoFactor::SESSION_CONFIRMED);
+        $this->get('/anmelden')->assertRedirect('/anmelden/ziel');
+        $this->get('/anmelden/ziel')->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->get('/anmelden')->assertOk();
     }
 
     public function test_liste_zeigt_nur_kinder_der_eigenen_gemeinde_ohne_werte(): void
@@ -223,7 +240,9 @@ final class PrimaryDeliveryTest extends TestCase
         // nicht eintretende Kinder zählen nicht (Entscheid 2); ISR «nein» zählt als gefüllt (Entscheid 1)
         $this->complete($entering);
         $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('delivery.bista_incomplete', 0)->where('delivery.can_complete', true));
+            ->where('delivery.bista_incomplete', 0)->where('delivery.can_complete', true)
+            // Schulleitung fehlt: Hinweis, aber keine Sperre
+            ->where('delivery.schools_without_head', ['Schulhaus Lindenhof']));
         $this->post($this->url('/abschliessen'))->assertRedirect('/primar')->assertSessionHasNoErrors();
 
         $this->delivery->refresh();

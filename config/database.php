@@ -38,10 +38,12 @@ return [
             'database' => env('DB_DATABASE', storage_path('app/database/registry.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
+            // Speichern mehrere gleichzeitig, wartet SQLite kurz statt mit «database is locked» abzubrechen; IMMEDIATE sperrt
+            // gleich zu Beginn, weil ein späteres Hochstufen der Sperre trotz Wartezeit sofort scheitert
+            'busy_timeout' => 5000,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

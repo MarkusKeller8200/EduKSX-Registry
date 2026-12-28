@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Alert, AlertDialog, Badge } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
@@ -81,7 +81,32 @@ type Props = {
     houses: { id: string; name: string }[];
     divisions: string[];
     allowed_domains: string[];
+    /** darf die Schulhäuser der Sek bzw. die Schulen der Gemeinden bearbeiten */
+    can_houses: boolean;
+    can_schools: boolean;
 };
+
+/** Fehlende Stammdaten: was fehlt, wozu es nötig ist und wo es erfasst wird */
+function MissingMasterData({
+    href,
+    link,
+    children,
+}: {
+    href: string | null;
+    link: string;
+    children: ReactNode;
+}) {
+    return (
+        <Alert variant="warning">
+            {children}{' '}
+            {href ? (
+                <Link href={href} className="underline underline-offset-4">
+                    {link}
+                </Link>
+            ) : null}
+        </Alert>
+    );
+}
 
 /**
  * Zweitgespräche & ZE2 (#702): Anfragen, Gesprächsplanung, Mitteilungen, Formularprüfung und Lehrpersonen auf einer Seite.
@@ -126,6 +151,9 @@ export default function SecondTalks(props: Props) {
         errors.second_talk_request ??
         errors.plan ??
         errors.lock_version;
+    const withoutHead = (students ?? []).filter(
+        (row) => !row.cancelled && row.primary_heads.length === 0,
+    ).length;
     const tabs: PageTab[] = [];
     if (students) {
         const requests = props.requests ?? [];
@@ -245,6 +273,33 @@ export default function SecondTalks(props: Props) {
                 <Alert variant="destructive" announce>
                     {error}
                 </Alert>
+            ) : null}
+            {editable && listed && props.houses.length === 0 ? (
+                <MissingMasterData
+                    href={
+                        props.can_houses
+                            ? `/verwaltung/einschulungen/${round.id}/sek-klassen`
+                            : null
+                    }
+                    link="Schulhäuser und Sek-Klassen öffnen"
+                >
+                    Es sind noch keine Schulhäuser der Sekundarschule erfasst.
+                    Erst damit lassen sich die Lehrpersonen einem Schulhaus und
+                    die Anfragen einer Schulleitung zuordnen.
+                </MissingMasterData>
+            ) : null}
+            {editable && withoutHead > 0 ? (
+                <MissingMasterData
+                    href={props.can_schools ? '/verwaltung/schulen' : null}
+                    link="Schulen öffnen"
+                >
+                    {withoutHead === 1
+                        ? 'Bei einem Kind fehlt die Schulleitung der Primarschule.'
+                        : `Bei ${withoutHead} Kindern fehlt die Schulleitung der Primarschule.`}{' '}
+                    Sie erhält darum keine Mitteilung zum Zweitgespräch. Die
+                    Schulleitung wird beim Schulhaus der Schulgemeinde erfasst,
+                    durch Sie oder durch die Schulverwaltung der Primarschule.
+                </MissingMasterData>
             ) : null}
             {students && !classic ? (
                 <TalkFigures

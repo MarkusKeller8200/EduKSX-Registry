@@ -17,6 +17,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Support\RegistrySettings;
+use App\Transition\Deadline;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
@@ -121,6 +122,44 @@ final class MunicipalityDeliveries
         if ($delivery->last_reminded_at !== null && $delivery->last_reminded_at->isToday()) {
             $this->deny('delivery', 'Heute wurde schon erinnert.');
         }
+        $this->sendReminder($delivery, $user, new Actor('user', $actor->id));
+    }
+
+    /**
+     * Automatische Erinnerung (Schlusstest): so viele Tage vor der Frist wie bei den Klassenlehrpersonen, wenn die Liste noch
+     * fehlt; höchstens einmal je Fenster, auch nach einer Erinnerung von Hand. Gibt die Anzahl zurück.
+     */
+    public function remindDue(TransitionRound $round, ?Carbon $now = null): int
+    {
+        $now ??= now();
+        if (! $round->isAccessible() || $round->reminder_days_before === null) {
+            return 0;
+        }
+        $sent = 0;
+        $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->whereNull('delivered_at')->whereNull('completed_at')->whereNull('ended_at')
+            ->with(['municipality', 'invitedUser'])->get();
+        foreach ($deliveries as $delivery) {
+            $delivery->setRelation('round', $round);
+            $user = $delivery->invitedUser;
+            $start = $delivery->due_on->copy()->subDays($round->reminder_days_before)->startOfDay();
+            if ($now->lessThan($start) || Deadline::passed($delivery->due_on, $now) || ($delivery->last_reminded_at !== null && $delivery->last_reminded_at->greaterThanOrEqualTo($start))
+                // eben erst eingeladen: keine zweite Mail am selben Tag
+                || $delivery->invited_at->isSameDay($now)
+                || ! $user instanceof User || ! $user->isActive() || $user->sending_municipality_id !== $delivery->sending_municipality_id
+                // nie angemeldet: Ein neuer Passwort-Link geht nur von Hand mit frischem zweitem Faktor (#590)
+                || $user->isUnconfirmed() || $user->last_login_on === null) {
+                continue;
+            }
+            $this->sendReminder($delivery, $user, Actor::system());
+            $sent++;
+        }
+
+        return $sent;
+    }
+
+    private function sendReminder(MunicipalityDelivery $delivery, User $user, Actor $actor): void
+    {
+        $round = $delivery->round;
         DB::transaction(function () use ($actor, $delivery, $round, $user): void {
             $delivery->forceFill(['last_reminded_at' => now()])->save();
             $this->denyUnconfirmed($user);
@@ -130,7 +169,7 @@ final class MunicipalityDeliveries
                 : new DeliveryInvitationMail($user->name, $delivery->municipality->name, $round->name, $delivery->due_on->format('d.m.Y'), route('primar.index'), reminder: true));
             AccountLog::record('delivery.reminded', $round->organization_id, [
                 'delivery_id' => $delivery->id, 'user_id' => $user->id, 'password_link' => $user->last_login_on === null,
-            ], actor: new Actor('user', $actor->id));
+            ], actor: $actor);
         });
     }
 
@@ -172,13 +211,18 @@ final class MunicipalityDeliveries
         return true;
     }
 
-    /** Vorgabe der Frist: drei Wochen vor der Abgabefrist der Formulare, frühestens in zwei Wochen. */
+    /** Vorgabe der Frist: «Datenlieferung Primar bis» im Terminplan; sonst drei Wochen vor der Abgabefrist der Formulare, frühestens in zwei Wochen. */
     public static function defaultDue(TransitionRound $round): Carbon
     {
         $min = now()->addDays(14)->startOfDay();
         $due = $round->submission_due_on->copy()->subDays(21)->startOfDay();
 
         $due = $due->greaterThan($min) ? $due : $min;
+        // Der Terminplan geht vor, solange sein Termin nicht vorbei ist (Schlusstest)
+        $planned = $round->data_delivery_due_on?->copy()->startOfDay();
+        if ($planned !== null && ! $planned->isBefore(today())) {
+            $due = $planned;
+        }
         // nach dem Wiederöffnen höchstens bis zum selbsttätigen Schliessen (UT8, Auflage 1523)
         $last = Carbon::parse($round->lastAccessOn()->toDateString());
 

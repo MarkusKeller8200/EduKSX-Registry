@@ -429,7 +429,8 @@ class TransitionClassController extends Controller
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)
             'due_on' => $deadline->toDateString(),
-            'deadline_passed' => Deadline::passed($deadline),
+            // abgeschlossene Formulare sind nicht mehr fällig
+            'deadline_passed' => $student->form?->submitted_at === null && Deadline::passed($deadline),
             'round_id' => $student->transition_round_id,
             'class_id' => $student->transition_class_id,
             // «nicht eintretend» (#67, U31): Stand, und für Berechtigte die Zahlen für den Dialog bzw. was noch offen ist
@@ -502,7 +503,7 @@ class TransitionClassController extends Controller
      * Abschnitt «Kind tritt nicht in die Sekundarschule ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
      * der Zeitpunkt, wenn das Kind schon markiert ist.
      *
-     * @return array{at: string|null, can_mark: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
+     * @return array{at: string|null, can_mark: bool, ask_others: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
      */
     private function notEnteringProps(User $user, TransitionStudent $student, NotEnteringService $service): array
     {
@@ -514,6 +515,9 @@ class TransitionClassController extends Controller
         return [
             'at' => $student->not_entering_at?->toIso8601String(),
             'can_mark' => $canMark && ! $marked && $student->career_transferred_at === null,
+            // ohne das Recht nur der Hinweis, wer es kann
+            'ask_others' => ! $canMark && ! $marked && $student->career_transferred_at === null
+                && AccountRights::granted($user, 'transition_rounds.write'),
             'preview' => $canMark && ! $marked ? $service->preview($student, $withSpecialNeeds) : null,
             // noch in Escola liegende Dateien: Aufgabe für die Administration (Liste «Escola-Entfernung offen»)
             'escola_open' => $marked ? EscolaTransfer::query()->where('transition_student_id', $student->id)->removable()

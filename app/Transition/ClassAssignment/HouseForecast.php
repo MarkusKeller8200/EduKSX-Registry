@@ -8,6 +8,7 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
 use App\Transition\SchoolModel;
@@ -90,6 +91,57 @@ final class HouseForecast
             } else {
                 $division = $class->division ?? self::MIXED;
                 $result[$house]['by_size'][$division] = ($result[$house]['by_size'][$division] ?? 0) + 1;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Fehlende Plätze je Sek-Schulhaus und Abteilung nach den gespeicherten Regeln (Schlusstest): Ein Standort kann insgesamt
+     * genügend Plätze haben und in einer Abteilung doch zu wenig. Nur Anzahlen je Sek-Schulhaus, nie je Primarschulhaus
+     * (Auflage 1950). Mit gemischten Klassen oder fehlender Klassengrösse keine Aussage.
+     *
+     * @return array<string, array<string, int>> Sek-Schulhaus → Abteilung → fehlende Plätze
+     */
+    public static function shortages(TransitionRound $round): array
+    {
+        $seats = [];
+        $unclear = [];
+        foreach (SecondaryClass::query()->where('transition_round_id', $round->id)->get() as $class) {
+            $house = $class->secondary_school_house_id;
+            $count = $class->seats($round->planned_class_sizes);
+            if ($class->division === null || $count === null) {
+                $unclear[$house] = true;
+            } else {
+                $seats[$house][$class->division] = ($seats[$house][$class->division] ?? 0) + $count;
+            }
+        }
+        $seats = array_diff_key($seats, $unclear);
+        if ($seats === []) {
+            return [];
+        }
+        $suggest = SecondaryHouseRules::suggester($round);
+        $children = [];
+        foreach (ClassAssignmentOverview::students($round) as $student) {
+            $division = EffectivePlacement::of($student)?->division->value;
+            $house = $student->classAssignment !== null ? $student->classAssignment->secondary_school_house_id
+                : $suggest($student->transitionClass?->sending_school_id);
+            if ($division !== null && $house !== null) {
+                $children[$house][$division] = ($children[$house][$division] ?? 0) + 1;
+            }
+        }
+        $result = [];
+        foreach ($seats as $house => $byDivision) {
+            $missing = [];
+            foreach ($children[$house] ?? [] as $division => $count) {
+                if ($count > ($byDivision[$division] ?? 0)) {
+                    $missing[$division] = $count - ($byDivision[$division] ?? 0);
+                }
+            }
+            if ($missing !== []) {
+                ksort($missing);
+                $result[$house] = $missing;
             }
         }
 

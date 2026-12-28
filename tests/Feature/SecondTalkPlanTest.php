@@ -6,6 +6,8 @@ use App\Jobs\SendSecondTalkNotice;
 use App\Mail\SecondTalkNoticeMail;
 use App\Models\PlacementDecision;
 use App\Models\SecondTalkPlan;
+use App\Models\SendingMunicipality;
+use App\Models\SendingSchoolHead;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
@@ -462,12 +464,17 @@ final class SecondTalkPlanTest extends TestCase
     {
         $this->firstDecision($this->student, 'disagreed', false);
         $this->signIn('admin');
+        SendingMunicipality::query()->findOrFail($this->student->sending_municipality_id)->forceFill(['domain' => 'primar.example', 'teacher_email_domains' => 'example.org'])->save();
+        SendingSchoolHead::query()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id,
+            'given_name' => 'Beliebig', 'family_name' => 'Muster', 'email' => 'schulleitung@example.org']);
         $this->put($this->planUrl(), $this->planData())->assertSessionHasNoErrors();
 
         $this->signInTeacher();
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ze2.secondary_teacher_name', 'Erfundene Sek-Lehrperson')
             ->where('ze2.secondary_teacher_email', self::SEK_EMAIL)
+            // ebenso die erfasste Schulleitung des Schulhauses (Schlusstest)
+            ->where('ze2.school_head_name', 'Beliebig Muster')->where('ze2.school_head_email', 'schulleitung@example.org')
             // vorausgefüllt, noch nicht gespeichert: «Entwurf speichern» bleibt aktiv (#598)
             ->where('ze2_prefilled', true)
             ->where('second_talk.place', 'Schulhaus Beispiel, Zimmer 12')
@@ -484,7 +491,7 @@ final class SecondTalkPlanTest extends TestCase
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ze2.secondary_teacher_name', 'Eigene Eingabe KLP')
             ->where('ze2.secondary_teacher_email', 'eigene.eingabe@example.org')
-            ->where('ze2_prefilled', false));
+            ->where('ze2_prefilled', true));
         $this->assertSame('Eigene Eingabe KLP', PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 2)->value('secondary_teacher_name'));
 
         // Kind einer anderen Klasse: kein Zugriff (Auflage 264)

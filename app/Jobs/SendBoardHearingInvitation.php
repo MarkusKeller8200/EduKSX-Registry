@@ -65,7 +65,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
 
             return;
         }
-        $email = $this->address($hearing);
+        $email = $this->address($hearing, $student);
         if ($email === null) {
             $this->skip('recipient');
 
@@ -73,7 +73,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
         }
         $scheduled = $hearing->scheduled_at->copy();
         $scheduled->locale('de');
-        $participants = [$hearing->school_head_name.' (Schulleitung Sekundarschule)'];
+        $participants = [$hearing->school_head_name.' ('.(SecondTalkPlanning::allowsSecondaryEmail($hearing->school_head_email) ? 'Schulleitung Sekundarschule' : 'Schulleitung Primarschule').')'];
         if ($hearing->secondary_teacher_name !== null) {
             $participants[] = $hearing->secondary_teacher_name.' (Lehrperson Sekundarschule)';
         }
@@ -95,7 +95,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
     {
         $hearing = $this->hearing();
         $student = $hearing !== null ? $this->student($hearing) : null;
-        $email = $hearing !== null ? $this->address($hearing) : null;
+        $email = $hearing !== null && $student !== null ? $this->address($hearing, $student) : null;
         if ($student === null || $email === null) {
             return;
         }
@@ -136,11 +136,11 @@ final class SendBoardHearingInvitation implements ShouldQueue
         ])->save();
     }
 
-    private function address(BoardHearing $hearing): ?string
+    private function address(BoardHearing $hearing, TransitionStudent $student): ?string
     {
         $email = BoardHearings::addresses($hearing)[$this->recipient] ?? null;
 
-        return $email !== null && SecondTalkPlanning::allowsSecondaryEmail($email) ? $email : null;
+        return $email !== null && BoardHearings::allows($this->recipient, $student, $email) ? $email : null;
     }
 
     private function skip(string $reason): void

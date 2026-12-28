@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
 use App\Mail\InvitationMail;
+use App\Mail\QueryNoticeMail;
 use App\Models\AccessLink;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
@@ -25,6 +26,7 @@ use App\Transition\Form\FormReviewService;
 use App\Transition\Form\ReviewCause;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
+use App\Transition\Reminders;
 use App\Transition\ReopenReason;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -134,7 +136,7 @@ final class TransitionAssistantTest extends TestCase
             ->has('steps', 12)
             ->where('steps.0.number', 1)->where('steps.0.total', 12)->where('steps.0.office', 'Verwaltung Sek')
             ->where('steps.1.state', 'open')->where('steps.1.link', null)
-            ->where('steps.10.state', 'running')->where('steps.10.label', 'Schulhäuser und Klassen einteilen')->where('steps.10.link', null)
+            ->where('steps.10.state', 'open')->where('steps.10.label', 'Schulhäuser und Klassen einteilen')->where('steps.10.link', null)
             // Escola nur mit escola_transfers.write verlinkt
             ->where('steps.11.link', null));
         $content = (string) $response->getContent();
@@ -158,6 +160,32 @@ final class TransitionAssistantTest extends TestCase
         $step = $this->step('open_school_year');
         $this->assertSame('done', $step['state']);
         $this->assertStringContainsString('5 von 5 Terminen', $step['progress']);
+    }
+
+    public function test_fristen_kommen_aus_dem_terminplan(): void
+    {
+        // Schlusstest: Schritte mit Termin im Terminplan standen auf «Frist: keine» oder nannten einen fremden Termin
+        $this->round->forceFill([
+            'data_delivery_due_on' => '2027-01-27', 'preliminary_talk_due_on' => '2027-02-12', 'transfer_talks_to_on' => '2027-03-24',
+            'placement_from_on' => '2027-04-26', 'placement_to_on' => '2027-05-07',
+        ])->save();
+        $this->assertSame('2027-01-27', $this->step('upload_lists')['deadline']);
+        $this->assertSame('2027-03-24', $this->step('parent_conversations')['deadline']);
+        $this->assertSame('2027-04-26', $this->step('review_forms')['deadline']);
+        $this->assertSame('2027-05-07', $this->step('school_assignment')['deadline']);
+        // ohne Übertrittsgespräche im Terminplan gilt wie bisher das Gespräch zur voraussichtlichen Zuteilung
+        $this->round->forceFill(['transfer_talks_to_on' => null])->save();
+        $this->assertSame('2027-02-12', $this->step('parent_conversations')['deadline']);
+    }
+
+    public function test_ohne_wuensche_ist_die_pruefung_nach_der_frist_erledigt(): void
+    {
+        $this->round->forceFill(['placement_requests_due_on' => today()->addDays(3)])->save();
+        $this->assertSame('open', $this->step('appeals_and_requests')['state']);
+        $this->round->forceFill(['placement_requests_due_on' => today()->subDay()])->save();
+        $step = $this->step('appeals_and_requests');
+        $this->assertSame('done', $step['state']);
+        $this->assertFalse($step['overdue']);
     }
 
     public function test_ablauf_nur_angemeldet(): void
@@ -247,8 +275,22 @@ final class TransitionAssistantTest extends TestCase
         $this->assertNull($this->step('appeals_and_requests', 'editor')['progress']);
         // Sekretariat: nur Wünsche, nichts zu Schulpflege und Rekurs (Auflage 266)
         $this->assertSame('0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'secretariat')['progress']);
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 0 Lehrperson zugeteilt, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
-        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurse; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+        $this->assertSame('1 ZE2-Fall (Eltern im ZE1 nicht einverstanden), 0 mit Lehrperson, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
+        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurs; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+    }
+
+    public function test_klassenabschluss_wartet_auf_den_zweiten_entscheid(): void
+    {
+        $this->round->forceFill(['submission_due_on' => now()->subDays(5)->toDateString(), 'second_submission_due_on' => now()->addDays(10)->toDateString()])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'parent_consent' => ParentConsent::Disagreed->value]);
+        // Alle übrigen Kinder treten nicht ein; dieses geht ins Zweitgespräch
+        TransitionStudent::query()->where('transition_round_id', $this->round->id)->whereKeyNot($this->student->id)->update(['not_entering_at' => now()]);
+
+        $step = $this->step('submit_classes', 'admin');
+        $this->assertSame([now()->addDays(10)->toDateString(), false], [$step['deadline'], $step['overdue']]);
+        // ohne Zuteilung lesen verrät die Frist nichts über die Eltern (Auflage 14)
+        $step = $this->step('submit_classes', 'reader');
+        $this->assertSame([now()->subDays(5)->toDateString(), true], [$step['deadline'], $step['overdue']]);
     }
 
     public function test_schritte_9_und_10_mit_planung_und_wuenschen(): void
@@ -258,7 +300,7 @@ final class TransitionAssistantTest extends TestCase
 
         $ze2 = $this->step('plan_second_decision', 'admin');
         $this->assertSame('open', $ze2['state']);
-        $this->assertSame('1 ZE2-Fälle (Eltern im ZE1 nicht einverstanden), 1 Lehrperson zugeteilt, 0 mitgeteilt', $ze2['progress']);
+        $this->assertSame('1 ZE2-Fall (Eltern im ZE1 nicht einverstanden), 1 mit Lehrperson, 0 mitgeteilt', $ze2['progress']);
         $this->assertSame('/verwaltung/einschulungen/'.$this->round->id.'/ze2', $ze2['link']['href']);
 
         // mitgeteilt und seither unverändert (ohne Ereignisse: Stand bleibt gleich)
@@ -321,6 +363,7 @@ final class TransitionAssistantTest extends TestCase
         // gleiche Lehrperson auch in einer Klasse von Birkental
         TransitionClassTeacher::factory()->create(['transition_class_id' => $this->otherClass->id, 'transition_teacher_id' => $this->teacher->id]);
         $otherSchool = SendingSchool::factory()->create(['sending_municipality_id' => $this->ahorn->id, 'name' => 'Schulhaus Sonnenberg 13']);
+        // gleiche Klassenbezeichnung in zwei Schulhäusern ist üblich und keine Doppelte
         TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $otherSchool->id, 'name' => '6a']);
 
         // dieselbe Lehrperson auch in einer zweiten Klasse von Ahornfeld
@@ -338,7 +381,7 @@ final class TransitionAssistantTest extends TestCase
             ->where('municipalities.0.name', 'Primarschule Ahornfeld')
             ->where('municipalities.0.classes_without_teacher', fn ($list) => collect($list)->pluck('name')->sort()->values()->all() === ['6a', '6c'])
             ->where('municipalities.0.address_issues', fn ($list) => collect($list)->pluck('issue', 'email')->all() === ['keine-adresse' => 'Adresse ungültig', 'jemand@freemail.example' => 'Domain nicht freigegeben'])
-            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klara Lehrperson (klp.6a@schule.example)', 'Klasse 6a'])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klara Lehrperson (klp.6a@schule.example)'])
             ->where('municipalities.0.duplicates', fn ($list) => collect($list)->firstWhere('subject', 'Klara Lehrperson (klp.6a@schule.example)')['hint'] === 'Gleiche Adresse auch in: Primarschule Birkental')
             ->where('municipalities.0.review.valid', false));
 
@@ -352,7 +395,7 @@ final class TransitionAssistantTest extends TestCase
             ->where('municipalities.0.address_issues', fn ($list) => collect($list)->map(fn ($i) => [$i['classes'], $i['issue'], $i['email'], $i['name']])->sortBy(0)->values()->all() === [
                 ['6d', 'Adresse ungültig', null, null], ['6e', 'Domain nicht freigegeben', null, null],
             ])
-            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Klasse 6a', 'Lehrperson der Klassen 6a, 6f'])
+            ->where('municipalities.0.duplicates', fn ($list) => collect($list)->pluck('subject')->sort()->values()->all() === ['Lehrperson der Klassen 6a, 6f'])
             // ohne invitations.write keine Vorschau des Sammelversands
             ->where('bulk', null)
             ->where('can_review', false));
@@ -667,6 +710,22 @@ final class TransitionAssistantTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_nach_dem_abschluss_bleibt_nur_die_uebergabe_offen(): void
+    {
+        $current = function (): array {
+            $steps = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->viewData('page')['props']['steps'];
+
+            return array_values(array_filter($steps, fn (array $s): bool => $s['current']));
+        };
+        $this->signIn('admin');
+        $this->assertCount(1, $current());
+        $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        // solange Daten der Kinder da sind, mahnt die Übergabe an die Schulverwaltung; alles andere ist beendet
+        $this->assertSame(['escola_import'], array_column($current(), 'key'));
+        TransitionStudent::query()->where('transition_round_id', $this->round->id)->delete();
+        $this->assertSame([], $current());
+    }
+
     public function test_quittung_gesperrt_nach_abschluss_der_einschulung(): void
     {
         $this->round->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
@@ -853,6 +912,10 @@ final class TransitionAssistantTest extends TestCase
         // keine Mail (Auflage 240); Protokoll ohne Grund (Auflage 243)
         Mail::assertNothingSent();
         Mail::assertNothingQueued();
+        // am nächsten Morgen ein Hinweis ohne Kind, Klasse und Grund, einmal je Stand
+        $reminders = app(Reminders::class);
+        $sentBefore = $reminders->sendQueriesDue($this->round);
+        $this->assertSame(0, $sentBefore, 'ohne gültigen Link keine Mail');
         foreach (['form.reopened', 'form.query_opened'] as $action) {
             $event = DB::table('security_events')->where('action', $action)->first();
             $this->assertNotNull($event, $action);
@@ -867,6 +930,27 @@ final class TransitionAssistantTest extends TestCase
         $this->get('/uebertritt/uebersicht')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.checklist.query', true)
                 ->where('students.0.checklist.submitted', false));
+    }
+
+    public function test_rueckfrage_meldet_am_morgen_ohne_angaben_zum_kind(): void
+    {
+        $this->inviteTeacher();
+        $this->submitted($this->student);
+        $reminders = app(Reminders::class);
+        $this->assertSame(0, $reminders->sendQueriesDue($this->round));
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/pruefung', ['result' => 'query', 'reason' => 'supplement', 'version' => $this->version($this->student)])->assertSessionHasNoErrors();
+        $this->travel(1)->days();
+        $this->assertSame(1, $reminders->sendQueriesDue($this->round));
+        Mail::assertSent(QueryNoticeMail::class, function (QueryNoticeMail $mail): bool {
+            foreach (['Bärtschi', 'Zoë', '6a', 'Angaben ergänzen'] as $text) {
+                $this->assertStringNotContainsString($text, $mail->envelope()->subject.$mail->render());
+            }
+
+            return $mail->hasTo($this->teacher->email);
+        });
+        $this->travel(1)->days();
+        $this->assertSame(0, $reminders->sendQueriesDue($this->round));
     }
 
     public function test_rueckfrage_nur_fuer_die_eigene_klasse_sichtbar(): void

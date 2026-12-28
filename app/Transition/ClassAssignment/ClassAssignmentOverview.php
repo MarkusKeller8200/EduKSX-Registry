@@ -113,6 +113,22 @@ final class ClassAssignmentOverview
     }
 
     /**
+     * Eingeteilte Kinder, deren Abteilung sich seit der Einteilung geändert hat (Entscheid der Schulpflege, Rekurs, K2.9): Sie sitzen
+     * in einer Klasse der früheren Abteilung. Nur mit placement_decisions.read_sensitive verwenden.
+     *
+     * @param  Collection<int, TransitionStudent>  $students
+     */
+    public static function divisionChanged(Collection $students): int
+    {
+        return $students->filter(function (TransitionStudent $student): bool {
+            $before = $student->classAssignment?->division_at_assignment;
+            $now = $before !== null ? EffectivePlacement::of($student)?->division->value : null;
+
+            return $before !== null && $now !== null && $before !== $now;
+        })->count();
+    }
+
+    /**
      * Schulhäuser mit Klassen der Einschulung für Auswahl und Übersicht: aktive Schulhäuser und archivierte mit Klassen
      * in dieser Einschulung.
      *

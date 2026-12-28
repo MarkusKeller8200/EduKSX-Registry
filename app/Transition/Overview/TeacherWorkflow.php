@@ -70,7 +70,7 @@ final class TeacherWorkflow
         $tasks = [
             // Das Datum je Kind bleibt auf dessen Seite (Auflage 197), darum hier ohne Zahl
             self::task('preliminary_talk', 'Voraussichtliche Zuteilung besprechen', self::KIND_DEADLINE, $day($entries['preliminary_talk_due_on'] ?? null), null),
-            self::task('recommendation', 'Übertrittsempfehlung abgeben', self::KIND_DEADLINE, $day($entries['assessment_due_on'] ?? null), $of($decisions['recommended'], $students)),
+            self::task('recommendation', 'Übertrittsempfehlung im Formular eintragen', self::KIND_DEADLINE, $day($entries['assessment_due_on'] ?? null), $of($decisions['recommended'], $students)),
             self::task('conversation', 'Übertrittsgespräche führen', isset($entries['transfer_talks_from_on']) ? self::KIND_RANGE : self::KIND_DEADLINE,
                 $day($entries['transfer_talks_from_on'] ?? $entries['transfer_talks_to_on'] ?? null), $of($own['checklist']['conversation'], $students)),
             self::task('first_decision', 'Zuteilungsentscheid 1 abschliessen', self::KIND_DEADLINE, $day($entries['submission_due_on'] ?? null), $of($decisions['first'], $students)),

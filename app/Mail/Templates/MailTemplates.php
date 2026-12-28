@@ -177,6 +177,17 @@ final class MailTemplates
     }
 
     /**
+     * «der Primarschulgemeinde {gemeinde}»: Beginnt der Name selbst mit «Primarschulgemeinde», «Primarschule» oder
+     * «Schulgemeinde», entfällt das Wort davor.
+     *
+     * @param  array<string, string>  $values
+     */
+    public static function withoutDoubleKind(string $source, array $values): string
+    {
+        return preg_match('/^(Primarschul|Schul)/u', $values['gemeinde'] ?? '') === 1 ? str_replace('Primarschulgemeinde {gemeinde}', '{gemeinde}', $source) : $source;
+    }
+
+    /**
      * Platzhalter in einem Durchgang ersetzen; auch für Dokumentvorlagen (#585).
      *
      * @param  array<string, string>  $values
@@ -204,7 +215,7 @@ final class MailTemplates
         $texts = self::texts($key, $variant);
         $all = self::commonValues($signature) + $values;
 
-        $source = self::compose($texts['body'], $template['required']);
+        $source = self::withoutDoubleKind(self::compose($texts['body'], $template['required']), $all);
 
         return [
             'subject' => self::renderSubject($texts['subject'], $all),

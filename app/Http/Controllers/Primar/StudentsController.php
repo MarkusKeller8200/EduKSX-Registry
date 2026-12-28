@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
 use App\Models\ParentAccess;
 use App\Models\SendingSchool;
+use App\Models\SendingSchoolHead;
 use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
@@ -93,6 +94,10 @@ class StudentsController extends Controller
                 'bista_incomplete' => $missing,
                 'can_complete' => $delivery->delivered_at !== null && ! $delivery->isClosed() && $missing === 0,
                 'editable' => ManualEntry::editable($delivery),
+                // Schulhäuser mit Klassen ohne Schulleitung: nur ein Hinweis, der Abschluss bleibt möglich
+                'schools_without_head' => $classes->map(fn (TransitionClass $class): SendingSchool => $class->school)->unique('id')
+                    ->whereNotIn('id', SendingSchoolHead::query()->where('transition_round_id', $round->id)->pluck('sending_school_id')->all())
+                    ->pluck('name')->values()->all(),
             ],
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,

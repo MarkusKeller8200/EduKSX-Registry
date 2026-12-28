@@ -18,7 +18,7 @@ import type { PaperResult } from '@/types/document-intake';
 import { formatDate } from '@/types/shared';
 
 const INTRO =
-    'QR-Code unten auf dem Blatt mit dem Scanner lesen oder den Dokumentcode eintippen.';
+    'QR-Code am Rand des Blatts mit dem Scanner lesen oder den Dokumentcode eintippen.';
 
 /** Register «Papier zuordnen»: links der Code, rechts das Ergebnis; danach gleich das nächste Blatt */
 export function PaperIntake({

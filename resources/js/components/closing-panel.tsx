@@ -41,6 +41,8 @@ const LABELS: Record<ChecklistPoint['key'], string> = {
     placement: 'Abteilungszuteilungen abgeschlossen',
     house: 'Schulhauszuteilungen abgeschlossen',
     class: 'Klasseneinteilungen abgeschlossen',
+    signatures: 'Unterschriften der Eltern vorhanden',
+    proceedings: 'Verfahren der Schulpflege und Rekurse beendet',
     parent_reports: 'Elternrückmeldungen bearbeitet',
     transfer: 'Datenübernahme bestätigt',
 };
@@ -95,7 +97,9 @@ function detail(
             : 'Die Klasseneinteilung läuft nicht über die Registry.';
     }
     if (point.state === 'hidden') {
-        return 'Den Stand sieht, wer Rückmeldungen der Eltern bearbeiten darf.';
+        return point.key === 'proceedings'
+            ? 'Den Stand sieht, wer Zuteilungsentscheide lesen darf.'
+            : 'Den Stand sieht, wer Rückmeldungen der Eltern bearbeiten darf.';
     }
     switch (point.key) {
         case 'placement':
@@ -118,6 +122,16 @@ function detail(
                   : point.state === 'open'
                     ? 'Alle Kinder haben eine Klasse. Die Einteilung ist noch nicht abgeschlossen.'
                     : 'Die Klasseneinteilung ist abgeschlossen.';
+        case 'signatures':
+            return point.open > 0
+                ? `Bei ${point.open === 1 ? '1 Kind' : `${point.open} Kindern`} fehlt eine Unterschrift auf dem Formular (digital, vor Ort oder auf Papier).`
+                : point.state === 'open'
+                  ? 'Es gibt noch keine Kinder, die eingeteilt werden.'
+                  : 'Auf allen Formularen liegen die Unterschriften vor (ohne Rückseite).';
+        case 'proceedings':
+            return point.open === 0
+                ? 'Kein Verfahren hängig, keine Rekursfrist läuft.'
+                : `${kinder(point.open)} mit hängigem Verfahren oder laufender Rekursfrist. Entscheide lassen sich auch nach dem Abschluss erfassen.`;
         case 'parent_reports':
             return point.open === 0
                 ? 'Keine offenen Rückmeldungen der Eltern.'
@@ -149,6 +163,16 @@ function target(
             return {
                 href: `${base}/klasseneinteilung`,
                 label: 'Zur Klasseneinteilung',
+            };
+        case 'signatures':
+            return {
+                href: `/verwaltung/zuteilung?einschulung=${roundId}`,
+                label: 'Zur Übersicht der Unterschriften',
+            };
+        case 'proceedings':
+            return {
+                href: `${base}/schulpflege`,
+                label: 'Zu Schulpflege und Rekursen',
             };
         case 'parent_reports':
             return {
@@ -261,7 +285,9 @@ export function ClosingPanel({
                     <li>
                         ab {formatDate(effects.personal_deleted_on)}: alle
                         Angaben der Kinder mit Zuteilungsentscheiden,
-                        Unterschriften und Scans
+                        Unterschriften und Scans. Unterschriebene Dokumente
+                        vorher je Kind herunterladen und im Schülerdossier
+                        ablegen: Die Dateien (CSV) enthalten sie nicht
                     </li>
                 </Effect>
             </div>

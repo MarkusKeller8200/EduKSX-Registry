@@ -57,6 +57,9 @@ $perSchool('registry:loeschfristen', true)->dailyAt('03:35')->name('registry-ret
 Schedule::command('queue:prune-failed --hours='.(24 * max(1, (int) config('registry.retention.failed_jobs_days', 30))))
     ->dailyAt('04:13')->name('registry-failed-jobs-prune')->withoutOverlapping()->onOneServer();
 
+// Sicherungen vor einem Update (nur SQLite, storage/app/backups) höchstens 30 Tage; einmal je Instanz
+Schedule::command('registry:sicherungen-aufraeumen')->dailyAt('04:17')->name('registry-update-backups-prune')->withoutOverlapping();
+
 // Digitale Unterschrift (#16, U23): Abgleich als Absicherung zum Webhook; signierte PDFs nach Frist löschen (Auflage 154)
 $perSchool('registry:signaturen-abgleichen')->everyFifteenMinutes()->name('registry-signatures-sync')->withoutOverlapping();
 $perSchool('registry:signierte-dokumente-aufraeumen')->dailyAt('03:41')->name('registry-signed-documents-prune')->withoutOverlapping();

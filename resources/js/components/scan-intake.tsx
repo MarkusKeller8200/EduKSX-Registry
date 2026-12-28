@@ -561,7 +561,7 @@ function ProcessDialog({
 }) {
     const [checked, setChecked] = useState(false);
     const [tried, setTried] = useState(false);
-    const { selected, storing } = stack;
+    const { selected, storing, waiting } = stack;
     const papers = selected.filter((row) => !row.entry?.stores_scan).length;
     const close = () => {
         setChecked(false);
@@ -604,7 +604,11 @@ function ProcessDialog({
                         label="Blätter verarbeiten"
                         value={storing.done}
                         max={storing.total}
-                        hint={`Blatt ${storing.done + 1} von ${storing.total}`}
+                        hint={
+                            waiting
+                                ? `Blatt ${storing.done + 1} von ${storing.total}. Kurze Pause, weil viele Blätter in kurzer Zeit kamen; es geht von selbst weiter.`
+                                : `Blatt ${storing.done + 1} von ${storing.total}`
+                        }
                     />
                     <Button
                         variant="outline"

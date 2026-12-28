@@ -132,7 +132,7 @@ class StepUpWindowTest extends TestCase
 
         $this->assertSame([
             'admin.mail.signatur.update', 'admin.mail.vorlage.update', 'primar.gemeinde.signature', 'verwaltung.kinder.appeal', 'verwaltung.kinder.board',
-            'verwaltung.kinder.hearing', 'verwaltung.kinder.hearing.destroy', 'verwaltung.kinder.hearing.held', 'verwaltung.kinder.hearing.invite',
+            'verwaltung.kinder.hearing', 'verwaltung.kinder.hearing.destroy', 'verwaltung.kinder.hearing.held', 'verwaltung.kinder.hearing.invite', 'verwaltung.kinder.hearing.letter',
             'verwaltung.parent_accesses.deny', 'verwaltung.parent_accesses.revoke', 'verwaltung.parent_accesses.unlock',
         ], $extended);
         $this->assertSame([10, 60], [TwoFactor::minutes(), TwoFactor::minutes(extended: true)]);

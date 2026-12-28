@@ -46,7 +46,8 @@ final class ParentConversations extends BaseStep
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
-        return $snapshot->round->preliminary_talk_due_on;
+        // Übertrittsgespräche laut Terminplan; das Gespräch zur voraussichtlichen Zuteilung ist ein anderes, früheres
+        return $snapshot->round->transfer_talks_to_on ?? $snapshot->round->preliminary_talk_due_on;
     }
 
     public function link(RoundSnapshot $snapshot): ?array

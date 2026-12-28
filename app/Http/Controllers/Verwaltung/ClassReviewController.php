@@ -85,7 +85,6 @@ class ClassReviewController extends Controller
                     ->map(fn (TransitionClass $c): string => $c->name)->unique()->sort()->implode(', ');
                 // Domains der Gemeinde (#320)
                 $allowed = TeacherEmailDomains::ofMunicipality($m);
-                $classNames = $list->countBy(fn (TransitionClass $c): string => mb_strtolower($c->name));
                 $review = $overview[$m->id];
                 $person = ClassAccesses::name(...);
                 $blocked = $review['unassigned'] > 0 || ReviewBlockers::message($list) !== null;
@@ -163,11 +162,6 @@ class ClassReviewController extends Controller
                                     'hint' => 'Gleiche Adresse auch in: '.$others,
                                 ];
                             })->values()->all(),
-                        ...$classNames->filter(fn (int $n): bool => $n > 1)->map(fn (int $n, int|string $name): array => [
-                            'key' => 'class-'.$name,
-                            'subject' => 'Klasse '.$name,
-                            'hint' => 'Klassenbezeichnung kommt '.$n.'-mal vor (verschiedene Schulhäuser).',
-                        ])->values()->all(),
                     ],
                 ];
             })->values()->all(),

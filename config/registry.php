@@ -69,7 +69,8 @@ return [
     | Einmalcode per E-Mail. Werte nach Datenschutzprüfung; kürzer ist erlaubt.
     */
     'access' => [
-        'link_max_days' => 90,
+        // Schlusstest: bis «Zugänge gültig bis» laut Terminplan (Versand anfangs Februar, Ende Mitte Juni)
+        'link_max_days' => 150,
         'code_minutes' => 10,
         'code_attempts' => 5,
         'codes_per_day' => 10,
@@ -276,7 +277,8 @@ return [
     | Adressen /eltern… und /uebertritt/eltern… 404, kein Menüpunkt, keine Props. Getrennt von parent_mail (Z6).
     |
     | - confirm_hours: Gültigkeit des Bestätigungslinks (Double-Opt-in, E1a)
-    | - link_days_after_appointment / link_max_days: Link bis Gesprächstermin + 7 Tage, höchstens 30 Tage (F1/O1)
+    | - link_days_after_appointment / link_max_days: Link bis Gesprächstermin + 7 Tage, mindestens bis zur Frist der
+    |   Unterschriften, höchstens 90 Tage; ohne beides 30 Tage (F1/O1, Schlusstest)
     | - idle_minutes / absolute_minutes: Sitzung 15 Minuten Leerlauf, 1 Stunde absolut (F1/O1)
     | - lock_after_failures: Sperre nach 10 Fehlversuchen (Entsperren nur durch die Verwaltung, O7)
     | - mails_per_day: Bestätigungs- und Zugangsmails je Person höchstens 1 je Minute und 5 je Tag
@@ -287,7 +289,8 @@ return [
         'enabled' => $switch(env('REGISTRY_PARENT_ACCESS', false), false),
         'confirm_hours' => 72,
         'link_days_after_appointment' => 7,
-        'link_max_days' => 30,
+        'link_days_without_date' => 30,
+        'link_max_days' => 90,
         'idle_minutes' => 15,
         'absolute_minutes' => 60,
         'lock_after_failures' => 10,
@@ -372,6 +375,8 @@ return [
         // Rekursfrist nach Eröffnung der Stufe 3 bzw. nach dem Rekursentscheid (Weiterzug), Auflage 915
         'appeal_period_days' => 30,
         'failed_jobs_days' => 30,
+        // Sicherungen vor einem Update (SQLite, docker/entrypoint.sh): höchstens so alt (Vereinbarung mit den Primarschulen)
+        'backup_days' => 30,
         // #257 (Story 22-9, A7): Zugangslinks nach Ablauf bzw. Widerruf, Klassenlehrpersonen und Import-Läufe nach dem
         // Stichtag, Nutzlast nicht ausgeführter Aufträge der Warteschlange nach Fälligkeit (Auflagen 960–966)
         'access_link_days_after_end' => 30,

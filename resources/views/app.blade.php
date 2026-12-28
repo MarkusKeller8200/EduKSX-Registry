@@ -54,5 +54,7 @@
         <x-inertia::app />
         {{-- Erneute Bestätigung über der Seite (#584), eigener React-Baum (resources/js/step-up.tsx) --}}
         <div id="bestaetigung"></div>
+        {{-- Antwort auf ein Formular: zu viele Anfragen oder keine Berechtigung (request-notice.tsx) --}}
+        <div id="meldung-anfrage"></div>
     </body>
 </html>

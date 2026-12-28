@@ -28,6 +28,7 @@ import { HouseFlow } from '@/components/house-flow';
 import { HouseLabel } from '@/components/house-label';
 import {
     CapacityNote,
+    DivisionShortages,
     ClassSizesDialog,
     ColorDialog,
     HouseCard,
@@ -357,6 +358,9 @@ export default function SchoolHouseRules({
                                             <CapacityNote
                                                 capacity={row.capacity}
                                                 count={row.children}
+                                            />
+                                            <DivisionShortages
+                                                shortages={row.house.shortages}
                                             />
                                         </TableCell>
                                         <TableCell>

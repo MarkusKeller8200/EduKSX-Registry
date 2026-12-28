@@ -7,6 +7,7 @@ use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -149,6 +150,35 @@ final class BoardHearings
     }
 
     /**
+     * Brief «Einladung zur Anhörung» an die Eltern: nur Termin und Ort, ohne Gegenstand und ohne Beteiligte.
+     *
+     * @throws ValidationException kein Termin oder nicht mehr zulässig
+     */
+    public function letter(TransitionStudent $student): string
+    {
+        $hearing = BoardHearing::query()->where('transition_student_id', $student->id)->first();
+        if ($hearing === null) {
+            throw ValidationException::withMessages(['hearing' => self::MISSING]);
+        }
+        $student->loadMissing(['round', 'placementDecisions']);
+        if (! self::applies($student)) {
+            throw ValidationException::withMessages(['hearing' => self::NOT_ELIGIBLE]);
+        }
+        $content = ParentLetter::pdf(
+            $student,
+            'Einladung zur Anhörung',
+            'Wir laden Sie zur Anhörung zum Übertritt von '.trim($student->given_name.' '.$student->family_name).' in die Sekundarschule ein.',
+            ['Termin' => SecondTalkInvitation::scheduledLabel($hearing->scheduled_at), 'Ort' => $hearing->place ?? 'wird noch mitgeteilt'],
+            'Ist der Termin nicht möglich, melden Sie sich bitte bei uns.',
+        );
+        // der Brief verrät das Verfahren: Leseprotokoll wie beim Zuteilungsentscheid
+        ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
+        $this->log('board_hearing.letter', $hearing->id, $student);
+
+        return $content;
+    }
+
+    /**
      * Einladung an Schulleitung und Lehrperson Sek in die Warteschlange stellen (Auflage 638).
      *
      * @return array{recipients: int, skipped: int} Anzahl Aufträge und übersprungene Adressen (Domain nicht erlaubt)
@@ -171,7 +201,7 @@ final class BoardHearings
                 $recipients = [];
                 $skipped = 0;
                 foreach (self::addresses($hearing) as $role => $email) {
-                    if (SecondTalkPlanning::allowsSecondaryEmail($email)) {
+                    if (self::allows($role, $fresh, $email)) {
                         $recipients[] = $role;
                     } else {
                         $skipped++;
@@ -205,6 +235,13 @@ final class BoardHearings
         ]);
 
         return ['recipients' => $result['recipients'], 'skipped' => $result['skipped']];
+    }
+
+    /** Erlaubte Adresse: Schulleitung der Primarschule des Kindes oder der Sek, Lehrperson nur der Sek (Auflage 638) */
+    public static function allows(string $role, TransitionStudent $student, string $email): bool
+    {
+        return $role === SendBoardHearingInvitation::SCHOOL_HEAD
+            ? PrimarySchoolHeads::allowsHearing($student, $email) : SecondTalkPlanning::allowsSecondaryEmail($email);
     }
 
     /**

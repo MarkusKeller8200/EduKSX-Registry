@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert, Badge } from '@eduksx/ui';
+import { Alert, Badge, formatDateTime } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { ArrowLeft, TableProperties } from '@eduksx/ui/lucide';
 import { ClosingPanel } from '@/components/closing-panel';
@@ -19,6 +19,7 @@ import type {
     Transfer,
 } from '@/types/closing';
 import type { SharedProps } from '@/types/shared';
+import { formatDate } from '@/types/shared';
 
 const TITLE = 'Abschluss und Datenübernahme';
 
@@ -36,6 +37,7 @@ export default function Closing({
     fields,
     checklist,
     closing,
+    data_deleted: dataDeleted,
 }: {
     rounds: { id: string; name: string; school_year: string }[];
     round: ClosingRound | null;
@@ -46,6 +48,8 @@ export default function Closing({
     fields: Record<FileKind, FileField[]> | null;
     checklist: ChecklistPoint[] | null;
     closing: ClosingEffects | null;
+    /** Angaben der Kinder nach der Frist gelöscht, nur die Statistik bleibt */
+    data_deleted: boolean;
 }) {
     const { auth, features, errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -95,6 +99,26 @@ export default function Closing({
                     <TextLink href="/verwaltung/einschulungen">
                         Zu Vorbereitung und Planung
                     </TextLink>
+                </Alert>
+            ) : dataDeleted ? (
+                <Alert variant="info" title="Daten der Kinder gelöscht">
+                    <p>
+                        {round.closed_at
+                            ? `Die Einschulung ist seit dem ${formatDate(round.closed_at)} abgeschlossen. `
+                            : null}
+                        Die Angaben der Kinder sind nach Ablauf der Frist
+                        gelöscht, darum gibt es keine Dateien mehr.
+                        {transfer?.confirmed_at
+                            ? ` Die Datenübernahme wurde am ${formatDateTime(transfer.confirmed_at)} bestätigt.`
+                            : null}
+                    </p>
+                    <p>
+                        <TextLink
+                            href={`/verwaltung/statistik?einschulung=${round.id}`}
+                        >
+                            Statistik ansehen
+                        </TextLink>
+                    </p>
                 </Alert>
             ) : counts === null || transfer === null ? null : fields !==
               null ? (

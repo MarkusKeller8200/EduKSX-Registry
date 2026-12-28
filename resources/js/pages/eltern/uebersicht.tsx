@@ -17,6 +17,12 @@ type Props = {
         booking: { online: boolean; free_slots: number; waived: boolean };
         response: { given: boolean; editable: boolean };
     };
+    dates: {
+        label: string;
+        from: string;
+        to: string | null;
+        note: string | null;
+    }[];
     session: ParentSessionTime;
 };
 
@@ -71,6 +77,7 @@ export default function ParentOverview({
     appointment,
     provisional,
     sections,
+    dates,
     session,
 }: Props) {
     const step = nextStep(sections, appointment);
@@ -218,6 +225,34 @@ export default function ParentOverview({
                     </Link>
                 </p>
             </PageSection>
+            {dates.length > 0 ? (
+                <PageSection
+                    number={provisional ? 5 : 4}
+                    title="Wichtige Daten"
+                    columns={1}
+                    description={<p>Termine des Übertritts für alle Eltern.</p>}
+                >
+                    <ul className="flex flex-col gap-3">
+                        {dates.map((date) => (
+                            <li key={date.label}>
+                                <p>
+                                    <span className="font-medium">
+                                        {date.label}:
+                                    </span>{' '}
+                                    {date.to !== null && date.to !== date.from
+                                        ? `${formatDate(date.from)} bis ${formatDate(date.to)}`
+                                        : formatDate(date.from)}
+                                </p>
+                                {date.note ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        {date.note}
+                                    </p>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ul>
+                </PageSection>
+            ) : null}
         </ParentLayout>
     );
 }

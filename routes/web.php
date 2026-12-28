@@ -38,6 +38,7 @@ use App\Http\Controllers\Primar\DeliveryImportController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\MunicipalityController as PrimaryMunicipalityController;
 use App\Http\Controllers\Primar\OverviewController as PrimaryOverviewController;
+use App\Http\Controllers\Primar\SchoolHeadsController as PrimarySchoolHeadsController;
 use App\Http\Controllers\Primar\StudentsController as PrimaryStudentsController;
 use App\Http\Controllers\SchoolLogoController;
 use App\Http\Controllers\TemplateController;
@@ -265,7 +266,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::get('/anmelden/ziel', fn (Request $request) => redirect(HomeRoute::for($request->user())))->name('login.target');
     // Bestätigung mit dem zweiten Faktor ohne Administration (#111, Auflage 252): z. B. editor beim Einladen
     Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
-    Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+    Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1,step-up')->name('step-up.verify');
     // Bestätigung im Fenster über der Seite (#584): Stand abfragen (204 frisch, sonst 423), mit EduKSX-Ident in neuem Tab
     Route::get('/bestaetigen/stand', fn () => response()->noContent())->middleware('two-factor.fresh')->name('step-up.status');
     Route::get('/bestaetigen/neuer-tab', [StepUpController::class, 'tab'])->name('step-up.tab');
@@ -341,6 +342,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::delete('/klassen/{class}/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'detachTeacher'])->whereUuid(['class', 'teacher'])->name('klassen.lehrpersonen.destroy');
             Route::put('/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'updateTeacher'])->whereUuid('teacher')->name('lehrpersonen.update');
             Route::delete('/lehrpersonen/{teacher}', [PrimaryClassesController::class, 'destroyTeacher'])->whereUuid('teacher')->name('lehrpersonen.destroy');
+            Route::post('/schulleitungen', [PrimarySchoolHeadsController::class, 'store'])->name('schulleitungen.store');
+            Route::put('/schulleitungen/{head}', [PrimarySchoolHeadsController::class, 'update'])->whereUuid('head')->name('schulleitungen.update');
+            Route::delete('/schulleitungen/{head}', [PrimarySchoolHeadsController::class, 'destroy'])->whereUuid('head')->name('schulleitungen.destroy');
             Route::post('/kinder', [PrimaryStudentsController::class, 'store'])->name('kinder.store');
             Route::put('/kinder/{student}', [PrimaryStudentsController::class, 'update'])->whereUuid('student')->name('kinder.update');
             Route::delete('/kinder/{student}', [PrimaryStudentsController::class, 'destroy'])->whereUuid('student')->name('kinder.destroy');
@@ -659,6 +663,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/kinder/{student}/anhoerung', [BoardHearingController::class, 'update'])->whereUuid('student')->name('kinder.hearing');
             Route::put('/kinder/{student}/anhoerung/durchgefuehrt', [BoardHearingController::class, 'held'])->whereUuid('student')->name('kinder.hearing.held');
             Route::delete('/kinder/{student}/anhoerung', [BoardHearingController::class, 'destroy'])->whereUuid('student')->name('kinder.hearing.destroy');
+            // Einladungsbrief an die Eltern als PDF, nie gespeichert (Auflage 724)
+            Route::get('/kinder/{student}/anhoerung/einladung.pdf', [BoardHearingController::class, 'letter'])->whereUuid('student')->middleware('throttle:30,1')->name('kinder.hearing.letter');
             Route::post('/kinder/{student}/anhoerung/einladung', [BoardHearingController::class, 'invite'])->whereUuid('student')->middleware('throttle:20,1')->name('kinder.hearing.invite');
         });
         // «nicht eintretend» (#67, U31): löscht K2–K4 endgültig; eigenes Recht, frischer zweiter Faktor, Bestätigung
@@ -849,7 +855,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
 
         // Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85)
         Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
-        Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1')->name('step-up.verify');
+        Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1,step-up')->name('step-up.verify');
 
         // Benutzer (#43, KONZEPT-ADMIN AD6–AD9): Regeln in App\Access\AccountAdministration und RoleRequests
         Route::middleware('can:users.manage')->prefix('benutzer')->name('benutzer.')->group(function (): void {
@@ -1041,6 +1047,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         });
         // Termin des Zweitgesprächs durch die KLP (#215, U51): nur Datum, Zeit, Ort; Mitteilung an die Sek-LP gedrosselt
         Route::put('/kinder/{student}/zweites-gespraech', [SecondTalkAppointmentController::class, 'update'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk');
+        // Einladungsbrief an die Eltern als PDF, nie gespeichert (Auflage 724)
+        Route::get('/kinder/{student}/zweites-gespraech/einladung.pdf', [SecondTalkAppointmentController::class, 'invitation'])->middleware('throttle:30,1')->name('uebertritt.student.second-talk.invitation');
         // Anfrage für ein Zweitgespräch mit Nachricht (#229)
         Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');

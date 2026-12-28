@@ -271,6 +271,7 @@ const STEPS: Step[] = [
         title: 'Abschluss',
         roles: ['sek-sv'],
         tasks: [
+            'Unterschriebene Entscheide je Klasse laden und im Schülerdossier ablegen',
             'Datenübernahme bestätigen und Einschulung abschliessen',
             'Daten in die Schullaufbahn übernehmen',
             'Nicht mehr benötigte Daten nach Löschvorschlag löschen',

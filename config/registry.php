@@ -354,6 +354,14 @@ return [
     ],
 
     /*
+    | Unterschriebene Entscheide je Klasse als ZIP (#732): grösste Summe der Kopien je Datei in MB. Grössere Klassen kommen in
+    | mehreren Teilen, damit Kopien und ZIP in memory_limit 256M passen. Ein Scan ist höchstens 21 MB gross.
+    */
+    'signed_decisions' => [
+        'max_mb' => 25,
+    ],
+
+    /*
     | Löschfristen der Übertrittsdaten (#22, Befehl registry:loeschfristen, täglich je Schule). Stichtag aller Fristen ist
     | der Beginn des Sek-Schuljahrs der Einschulung (school_year_start und Stichtag aus App\Support\SchoolYear::cutoff,
     | Vorgabe 1. August), nie closed_at: Wiederöffnen verschiebt keine Frist (Auflagen 144, 901, 914). Die Dauern sind

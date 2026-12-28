@@ -37,7 +37,6 @@ export default function MailRoutesPage({
                     <StepUpAlert url={mail.step_up_url} />
                 )}
                 <MailRoutes
-                    key={JSON.stringify([mail.routes, mail.route_options])}
                     routes={mail.routes}
                     options={mail.route_options}
                     url={mail.routes_url}

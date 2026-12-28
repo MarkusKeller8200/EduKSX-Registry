@@ -357,6 +357,10 @@ final class RegistryDataClasses
                 'first_regrading_on' => self::I,
                 // Klassenzuteilung im Elternzugang (#739): nur Termin
                 'class_announcement_on' => self::I,
+                // Termine auf der öffentlichen Seite für Eltern (#724, U106)
+                // Freitext, die Historie hält nur «changed» fest (Auflage 2157)
+                'info_event_place' => self::P,
+                'parent_dates_published_at' => self::I,
                 // Hinweise je Termin (#573): Freitext, die Historie hält nur «changed» fest
                 'schedule_notes' => self::P,
                 // Bestätigte Überschneidungen (#666): Termin und Prüfwert, ohne Person
@@ -431,6 +435,7 @@ final class RegistryDataClasses
                 'school_name' => self::I,
                 'class_name' => self::I,
                 'students_count' => self::I,
+                'published_as' => self::I,
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             'sending_school_heads' => $standard + [
@@ -1145,6 +1150,15 @@ final class RegistryDataClasses
             // Bild einer Primarschulgemeinde (#621): keine erkennbaren Personen; content wie beim Logo
             'sending_municipality_images' => $standard + [
                 'sending_municipality_id' => self::I,
+                'mime' => self::I,
+                'width' => self::I,
+                'height' => self::I,
+                'sha256' => self::I,
+                'content' => self::S,
+            ],
+            // Bild eines Schulhauses der Sekundarschule (#720): keine erkennbaren Personen; content wie beim Logo
+            'secondary_school_house_images' => $standard + [
+                'secondary_school_house_id' => self::I,
                 'mime' => self::I,
                 'width' => self::I,
                 'height' => self::I,

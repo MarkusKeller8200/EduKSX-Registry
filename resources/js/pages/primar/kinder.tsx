@@ -267,6 +267,13 @@ export default function PrimaryStudents({
                     erneut hochladen, ist die Lieferung wieder offen und muss
                     neu abgeschlossen werden. Früher erfasste Angaben sehen Sie
                     dann nicht mehr.
+                    <br />
+                    Zieht ein Kind neu zu, gibt es zwei Wege: Melden Sie das
+                    Kind der Sekundarschule telefonisch, nicht per E-Mail, oder
+                    laden Sie die ergänzte Liste hoch:{' '}
+                    <Link href={`${base}/liste`} className="underline">
+                        Klassenliste erneut importieren
+                    </Link>
                 </Alert>
             ) : delivery.bista_incomplete > 0 ? (
                 <Alert variant="warning">

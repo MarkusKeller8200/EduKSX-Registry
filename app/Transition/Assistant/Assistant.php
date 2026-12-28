@@ -4,6 +4,7 @@ namespace App\Transition\Assistant;
 
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Statistics\StatisticsArchive;
 use App\Transition\Assistant\Steps\EscolaImport;
 use App\Transition\Deadline;
 
@@ -93,6 +94,10 @@ final class Assistant
      */
     private function evaluate(RoundSnapshot $snapshot): array
     {
+        // Nach der Löschung rechneten die Schritte nur noch mit den zurückgestellten Kindern und verrieten sie so (#669, Auflage 2151)
+        if (StatisticsArchive::exists($snapshot->round)) {
+            return [];
+        }
         $visible = array_values(array_filter($this->registry->steps(), fn (AssistantStep $s): bool => $s->visible($snapshot)));
         $total = count($visible);
         $currentFound = false;

@@ -19,6 +19,7 @@ use RuntimeException;
  * @phpstan-type Signature array{label: string, x: float|int, y: float|int, width: float|int, height: float|int}
  * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}}
  * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot}
+ * @phpstan-type Page array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>}
  * @phpstan-type Mark array{x: float, y: float, width: float, height: float, image: string|null, text: string|null}
  *
  * Dokumentcode (#199, Z5): Mit einem Code setzt render() auf jede Seite «Dokumentcode (für die Verwaltung):

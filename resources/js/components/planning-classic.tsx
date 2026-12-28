@@ -167,7 +167,10 @@ export function PlanningClassic({
                                 ? 'keine automatische'
                                 : `${round.reminder_days_before} Tage vor der Frist`,
                         ],
-                        ['Formulare offen', String(round.open_students_count)],
+                        [
+                            'Formulare offen',
+                            String(round.open_students_count ?? '–'),
+                        ],
                     ]}
                 />
                 {onEditRound ? (

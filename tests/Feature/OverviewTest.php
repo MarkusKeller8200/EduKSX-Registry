@@ -458,6 +458,15 @@ final class OverviewTest extends TestCase
         // nach der Löschung rechnete der Ablauf nur noch mit zurückgestellten Kindern
         $this->get('/verwaltung/dashboard')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tasks', null)->where('progress', []));
+        // Ablauf (#669) und Zuteilung: Hinweis statt Zahlen aus dem Restbestand
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('archived', true)->where('steps', [])->where('offices', []));
+        $this->get('/verwaltung/zuteilung')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('round', null)->where('archived', $this->round->id)->where('tasks', [])->where('signatures', null)->where('planned_talks', null));
+        $this->get('/verwaltung/einschulungen/'.$this->round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('next_step', null)->where('round.schedule_steps', [])->where('round.open_students_count', null));
+        $this->get('/verwaltung/terminplan?einschulung='.$this->round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('steps', []));
+        $this->get('/verwaltung/einschulungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('rounds.0.students_count', null));
 
         $closed = TransitionRound::factory()->create(['school_year_start' => (int) now()->year + 3]);
         $closed->forceFill(['status' => 'closed', 'closed_at' => now()])->save();

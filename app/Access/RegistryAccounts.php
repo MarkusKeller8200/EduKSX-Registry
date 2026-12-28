@@ -120,6 +120,21 @@ final class RegistryAccounts implements ManagedAccounts
         return $user->isUnconfirmed() ? now() : $user->email_changed_at;
     }
 
+    /**
+     * Setzen nur zwei Personen den zweiten Faktor zurück? Bei einem geschützten Konto (ZF10) und, wenn die Kontoverwaltung die Adresse
+     * geändert hat, bis die Person den Faktor danach neu eingerichtet hat (#606, Auflage 1643): Der Faktor ist dann das Einzige, was noch
+     * vor dem Wechsel entstand. Fiele auch er durch dieselbe Person, hätte sie das ganze Konto.
+     */
+    public static function resetNeedsTwo(User $user): bool
+    {
+        return AccountRank::of($user) >= AccountRank::PROTECTED || self::factorPredatesAddress($user);
+    }
+
+    public static function factorPredatesAddress(User $user): bool
+    {
+        return $user->email_changed_at !== null && ($user->two_factor_confirmed_at === null || $user->two_factor_confirmed_at->lte($user->email_changed_at));
+    }
+
     /** Bezeichnung des Grunds für Personen, die sperren dürfen, und für die Auskunft */
     public static function causeLabel(User $user): ?string
     {
@@ -174,7 +189,7 @@ final class RegistryAccounts implements ManagedAccounts
             locked: ! $user->isActive(),
             lockReason: $user->lock_cause ?? ($user->ident_locked_at !== null ? 'ident' : $user->lock_reason),
             secondFactor: $user->hasTwoFactor(),
-            privileged: AccountRank::of($user) >= AccountRank::PROTECTED,
+            privileged: self::resetNeedsTwo($user),
             emergency: $user->isEmergency(),
             unlockable: self::unlockable($user),
         );

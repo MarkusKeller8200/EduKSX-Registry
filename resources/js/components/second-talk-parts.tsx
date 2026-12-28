@@ -191,7 +191,7 @@ export function usePlanForm(row: TalkCase, teachers: TalkTeacher[]) {
             setManual(startsManual);
         },
         save: (onSuccess: () => void, onError?: () => void) =>
-            form.put(`/verwaltung/kinder/${row.id}/ze2-planung`, {
+            form.put(`/verwaltung/kinder/${row.id}/gespraech/planung`, {
                 onSuccess,
                 onError,
                 preserveScroll: true,
@@ -408,7 +408,7 @@ export function InviteDialog({
         }
         setBusy(true);
         router.post(
-            `/verwaltung/kinder/${row.id}/ze2-einladung/mail`,
+            `/verwaltung/kinder/${row.id}/gespraech/einladung/mail`,
             { guardian_ids: selected },
             {
                 preserveScroll: true,

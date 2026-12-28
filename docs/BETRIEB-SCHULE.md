@@ -132,7 +132,7 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
 - **verschlüsselt**, mit einem Schlüssel, der nicht auf dem Server liegt (z. B. öffentlicher Schlüssel von `age`);
   unverschlüsselt entsteht nur die kurzlebige Kopie im Volume, die das Skript in jedem Fall wieder löscht (Auflage 343);
 - **Rotationsfrist** festlegen und dokumentieren (Auflagen 90, 188, 200; gelöschte Daten verschwinden erst mit der
-  Rotation). Vorschlag – Bestätigung Markus vor Echtbetrieb: höchstens 30 Tage (A10, Auflage 912);
+  Rotation). Höchstens 30 Tage (Entscheid 26.12.2026, A10, Auflage 912);
 - **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten;
 - **nach jeder Wiederherstellung sofort die Löschfristen anwenden** (Auflage 920), bevor jemand mit der Instanz
   arbeitet, damit Daten mit abgelaufener Frist nicht zurückkommen (siehe § 6a). Personen der Schullaufbahn löscht der
@@ -224,8 +224,8 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   Brief. Den Schalter erst nach der Ergänzung der Datenschutz-Folgenabschätzung einschalten, die Einschulung erst nach den 14 Tagen abschliessen.
 - **Zugänge der Primarschulen (Auflage 1630):** 30 Tage vor dem Ende (Vorgabe: Anfang Oktober) kündigt der Job per E-Mail an,
   dass der Zugang endet. Am 1. November löscht er die persönlichen Konten und setzt den Zugang der Schulgemeinde aus; das ist das
-  Konto mit ihrer Funktions-E-Mail. Die Einladung zum nächsten Lieferauftrag an diese Adresse öffnet ihn wieder, mit neuem Passwort
-  und neuem zweitem Faktor. Nach 12 Monaten ohne Einladung wird er gelöscht. Soll ein Zugang über das Schuljahr hinaus
+  Konto mit ihrer Funktions-E-Mail. Die Einladung zum nächsten Lieferauftrag an diese Adresse ersetzt ihn durch ein neues Konto;
+  nichts geht auf die nächste Person über. Nach 12 Monaten ohne Einladung wird er gelöscht. Soll ein Zugang über das Schuljahr hinaus
   bestehen, die Schulgemeinde deshalb an die Funktions-E-Mail einladen. Persönliche Konten für das nächste Schuljahr neu einladen.
 - **Statistik (Auflage 1629):** Am 31. Oktober, bevor die ersten Angaben gelöscht werden, hält der Job die Zahlen des Schuljahrs
   fest. Sie stehen danach unter Überblick › Statistik und ändern sich nicht mehr. Resultate der Gymiprüfung und Zuteilungen bis dahin

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\PasswordLinks;
 use App\Access\PrimaryStaff;
+use App\Access\RegistryAccounts;
 use App\Access\SubjectAccessRole;
 use App\Auth\TwoFactor;
 use App\Mail\AccountConfirmationMail;
@@ -261,7 +262,7 @@ final class DirectAccountTest extends TestCase
 
     public function test_neue_adresse_und_neuer_zweiter_faktor_nicht_durch_eine_person(): void
     {
-        $this->signIn('admin');
+        $first = $this->signIn('admin');
         $without = User::factory()->role('editor')->create();
         $without->forceFill(['last_login_on' => today()])->save();
         $this->put('/admin/benutzer/'.$without->id, ['name' => $without->name, 'email' => 'fremd@example.org'])->assertSessionHasErrors('email');
@@ -275,9 +276,27 @@ final class DirectAccountTest extends TestCase
         $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
         $this->assertTrue($user->refresh()->hasTwoFactor());
 
-        $user->forceFill(['email_changed_at' => now()->subDays(8), 'role' => 'reader', 'role_changed_at' => null])->save();
-        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen', ['with_code' => true])->assertSessionHasNoErrors();
+        // später nur zu zweit, solange der Faktor von vor der Änderung stammt (#606)
+        $user->forceFill(['email_changed_at' => now()->subDays(8), 'two_factor_confirmed_at' => now()->subDays(30), 'role' => 'reader', 'role_changed_at' => null, 'password_set_by_other_at' => null])->save();
+        $this->get('/admin/benutzer/'.$user->id)->assertInertia(fn (AssertableInertia $p) => $p->where('access.can_reset', true)->where('access.second_person', true)->where('access.address_changed', true)->where('access.code_required', true));
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen', ['with_code' => true])->assertSessionHasNoErrors()->assertSessionMissing('factorCode');
+        $this->assertTrue($user->refresh()->hasTwoFactor());
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-bestaetigen')->assertSessionHasErrors('account');   // nie dieselbe Person
+        $this->assertTrue($user->refresh()->hasTwoFactor());
+        $this->flushSession();
+        $second = $this->signIn('admin');
+        // wer die Adresse geändert hat, bestätigt auch den Antrag einer anderen Person nicht
+        DB::table('security_events')->where('action', 'account.email_changed')->update(['actor_id' => $second->id]);
+        $this->get('/admin/benutzer/'.$user->id)->assertInertia(fn (AssertableInertia $p) => $p->where('access.request.block_reason', fn (?string $r): bool => str_contains((string) $r, 'E-Mail-Adresse')));
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-bestaetigen')->assertSessionHasErrors('account');
+        DB::table('security_events')->where('action', 'account.email_changed')->update(['actor_id' => $first->id]);
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-bestaetigen')->assertSessionHasNoErrors()->assertSessionHas('factorCode');
         $this->assertFalse($user->refresh()->hasTwoFactor());
+        $this->assertTrue(RegistryAccounts::resetNeedsTwo($user));   // verfällt der Link, braucht es wieder zwei
+
+        // danach neu eingerichtet: wieder wie jedes Konto
+        $user->forceFill(['two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now()])->save();
+        $this->assertFalse(RegistryAccounts::resetNeedsTwo($user->refresh()));
     }
 
     public function test_mitteilungen_nur_an_bestaetigte_adressen(): void

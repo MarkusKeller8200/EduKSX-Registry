@@ -368,7 +368,7 @@ return [
     | Löschfristen der Übertrittsdaten (#22, Befehl registry:loeschfristen, täglich je Schule). Stichtag aller Fristen ist
     | der Beginn des Sek-Schuljahrs der Einschulung (school_year_start und Stichtag aus App\Support\SchoolYear::cutoff,
     | Vorgabe 1. August), nie closed_at: Wiederöffnen verschiebt keine Frist (Auflagen 144, 901, 914). Die Dauern sind
-    | «Vorschlag – Bestätigung Markus vor Echtbetrieb» (A1–A10, KONZEPT-UEBERTRITT U56–U59) und bewusst ohne env: ändern
+    | beschlossen am 26. und 28.12.2026 (A1–A10, KONZEPT-UEBERTRITT U56–U59) und bewusst ohne env: ändern
     | nur per PR mit Nachführung von DATENSCHUTZ § 2 (Auflage 906).
     |
     | categories.<key>.active: false = nur zählen (Vorschau, Nachweis), nichts löschen. Entschieden am 26.12.2026:
@@ -399,7 +399,7 @@ return [
         'teachers_months_after_cutoff' => 3,
         'import_run_days_after_cutoff' => 30,
         // Zugänge der Primarschulen (Entscheid 26.12.2026, 1630): Ende nach dem Stichtag, Ankündigung so viele Tage davor,
-        // ausgesetzter Zugang der Schulgemeinde so viele Monate wieder nutzbar, unbenutzte Konten nach der letzten Anmeldung
+        // ausgesetzter Zugang der Schulgemeinde nach so vielen Monaten gelöscht, unbenutzte Konten nach der letzten Anmeldung
         'primary_end_months_after_cutoff' => 3,
         'primary_notice_days' => 30,
         'primary_paused_months' => 12,

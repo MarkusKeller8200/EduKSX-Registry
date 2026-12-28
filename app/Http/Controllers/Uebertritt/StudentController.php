@@ -20,6 +20,7 @@ use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ProcessFields;
@@ -107,6 +108,8 @@ class StudentController extends Controller
                 'query_contact' => ReviewState::of($form) === ReviewState::Query ? RegistrySettings::contact() : null,
             ],
             'lock_version' => TransitionFormService::version($student),
+            // Stand des eigenen Speicherns (#604): die Seite führt ihn nach, auch wenn seither jemand anderes gespeichert hat
+            'saved_version' => $request->session()->get('saved_version:'.$student->id),
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
             'school_model' => $model->props(),
             // Formular der Sekundarschule (#124, M6): ohne Formular kein Gymnasium/Privatschule, keine Bemerkungen und
@@ -270,12 +273,12 @@ class StudentController extends Controller
         }
         $data['personal'] = $personal;
         try {
-            $this->forms->save($student, $data, (int) $data['lock_version']);
+            $version = $this->forms->save($student, $data, (int) $data['lock_version']);
         } catch (FormConflict $conflict) {
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
         }
 
-        return back()->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.'.$this->talkRequestHint($student));
+        return back()->with('saved_version:'.$student->id, $version)->with('status', 'Entwurf gespeichert um '.now()->format('H:i:s').'.'.$this->talkRequestHint($student));
     }
 
     /** Anfrage für das Zweitgespräch dem ZE1 nachführen und die Klassenlehrperson darauf hinweisen (#703, Auflage 1915) */
@@ -365,15 +368,16 @@ class StudentController extends Controller
      * VSA-Formular Zuteilungsentscheid 1 oder 2 (#65): ZE1 jederzeit (ohne Entscheid nur mit Kind und Klasse), ZE2 nur
      * mit erfasstem Entscheid wie in der Verwaltung (Auflage 212).
      */
-    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $stage, FormPdf $pdf): HttpResponse
+    public function placementDecisionPdf(Request $request, TransitionStudent $student, string $decision, FormPdf $pdf): HttpResponse
     {
+        $stage = DocumentPath::stage($decision);
         $this->authorizeStudent($request, $student);
-        if ($stage === '2' && ! $student->placementDecisions()->where('stage', 2)->exists()) {
+        if ($stage === 2 && ! $student->placementDecisions()->where('stage', 2)->exists()) {
             abort(404);
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->placementDecision($student, (int) $stage, ! Deadline::passed(Deadline::forStudent($student)));
+        return $pdf->placementDecision($student, $stage, ! Deadline::passed(Deadline::forStudent($student)));
     }
 
     /**

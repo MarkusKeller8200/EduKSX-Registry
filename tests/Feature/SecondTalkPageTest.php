@@ -181,14 +181,14 @@ final class SecondTalkPageTest extends TestCase
             ->where('listed_teachers.0.house_id', $house->id));
         $plan = ['lock_version' => 0, 'secondary_teacher_name' => 'Von Hand', 'secondary_teacher_email' => 'PERSON@example.org'];
         // auch von Hand eingetragen
-        $this->put('/verwaltung/kinder/'.$this->student->id.'/ze2-planung', $plan)->assertSessionHasErrors(['secondary_teacher_email' => SecondTalkPlanning::FIRST_CLASS]);
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung', $plan)->assertSessionHasErrors(['secondary_teacher_email' => SecondTalkPlanning::FIRST_CLASS]);
         $this->assertSame(0, SecondTalkPlan::query()->count());
 
         // bestehende Zuteilung: Termin bleibt änderbar
         $teacher->forceFill(['takes_first_class' => false])->save();
-        $this->put('/verwaltung/kinder/'.$this->student->id.'/ze2-planung', $plan)->assertSessionHasNoErrors();
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung', $plan)->assertSessionHasNoErrors();
         $teacher->refresh()->forceFill(['takes_first_class' => true])->save();
-        $this->put('/verwaltung/kinder/'.$this->student->id.'/ze2-planung', ['lock_version' => SecondTalkPlan::query()->sole()->lock_version, 'date' => now()->addWeek()->toDateString(), 'time' => '16:00'] + $plan)
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/gespraech/planung', ['lock_version' => SecondTalkPlan::query()->sole()->lock_version, 'date' => now()->addWeek()->toDateString(), 'time' => '16:00'] + $plan)
             ->assertSessionHasNoErrors();
         $this->assertNotNull(SecondTalkPlan::query()->sole()->scheduled_at);
     }

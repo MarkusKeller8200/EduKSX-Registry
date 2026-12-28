@@ -39,7 +39,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ManualEntry
 {
-    public const COMPLETED = 'Die Lieferung ist abgeschlossen. Änderungen sind nicht mehr möglich; mit einer neu hochgeladenen Liste ist sie wieder offen.';
+    public const COMPLETED = 'Die Lieferung ist abgeschlossen. Änderungen sind nicht mehr möglich; mit einer neu hochgeladenen Liste ist sie wieder offen. Ein einzelnes Kind, das neu zuzieht, können Sie auch der Sekundarschule melden: telefonisch, nicht per E-Mail.';
 
     public const EXPIRED = 'Die Frist dieser Lieferung ist abgelaufen, sie ist geschlossen. Für Änderungen braucht es eine neue Frist der Sekundarschule.';
 

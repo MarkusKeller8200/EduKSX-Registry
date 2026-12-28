@@ -22,7 +22,6 @@ use App\Transition\Parents\Access\ParentOneTimeCode;
 use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
-use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Process\TalkDateMails;
@@ -136,7 +135,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         $validUntil = $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '';
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
-            self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours()),
+            self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
+                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false)),
             self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
                 // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
                 ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
@@ -144,8 +144,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 ClassParentInfos::texts($access->student->transition_class_id),
                 ClassParentInfos::provisionalReleasedFor($access->student)),
             self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
-                AppointmentIcs::build($access->student->conversationAppointment->scheduled_at, AppointmentConfirmations::minutes($access->student), $access->student->conversationAppointment->place,
-                    AppointmentConfirmations::uid($access), AppointmentConfirmations::sequence($access))),
+                (string) AppointmentConfirmations::ics($access)),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes()),
             self::CLASS_ANNOUNCEMENT => new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
             self::TALK_DATE => new ParentTalkDateMail($access->guardian->first_name, TalkDateMails::label($this->variant)),

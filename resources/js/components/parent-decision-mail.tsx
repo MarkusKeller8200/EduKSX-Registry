@@ -1,3 +1,4 @@
+import { DOCUMENT_PATH } from '@/lib/document-path';
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Checkbox } from '@eduksx/ui';
 import { useState } from 'react';
@@ -82,7 +83,7 @@ function DocumentBlock({
     doc: ParentMailDocument;
     recipients: ParentMailProps['recipients'];
 }) {
-    const url = `/uebertritt/kinder/${studentId}/eltern-mail/${doc.document}`;
+    const url = `/uebertritt/kinder/${studentId}/eltern-mail/${DOCUMENT_PATH[doc.document]}`;
     const headingId = `parent-mail-${doc.document}`;
     const [selected, setSelected] = useState<string[]>(
         recipients.map((r) => r.id),

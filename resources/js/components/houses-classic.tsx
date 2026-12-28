@@ -41,6 +41,13 @@ export function HousesClassic({
                 }
                 description={
                     <>
+                        {house.image_url !== null && !house.archived ? (
+                            <img
+                                src={house.image_url}
+                                alt={`Schulhaus ${house.name.replace(/^Schulhaus\s+/, '')}`}
+                                className="mb-2 h-28 w-64 max-w-full rounded-lg border border-border object-cover"
+                            />
+                        ) : null}
                         <p>
                             <span className="font-medium text-foreground">
                                 Schulleitung:{' '}
@@ -65,7 +72,7 @@ export function HousesClassic({
                                       ]
                                     : [
                                           {
-                                              label: 'Klasse hinzufügen …',
+                                              label: 'Neue Klasse …',
                                               blocked: null,
                                               run: () =>
                                                   actions.addClass(house),
@@ -84,6 +91,11 @@ export function HousesClassic({
                                               label: 'Farbe ändern …',
                                               blocked: null,
                                               run: () => actions.color(house),
+                                          },
+                                          {
+                                              label: 'Bild …',
+                                              blocked: null,
+                                              run: () => actions.picture(house),
                                           },
                                           {
                                               label: house.in_use

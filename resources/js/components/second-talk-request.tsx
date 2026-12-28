@@ -2,7 +2,8 @@ import { useForm } from '@inertiajs/react';
 import { Alert, Badge, Field, Textarea } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 export type SecondTalkRequestProps = {
     /** 0 = noch keine Anfrage */
@@ -15,6 +16,12 @@ export type SecondTalkRequestProps = {
     /** zuständig: Schulleitung des Sek-Schulhauses (Name) oder Verwaltung Sek */
     responsible: string;
 };
+
+/** Werte des Formulars aus dem gespeicherten Stand */
+const storedValues = (request: SecondTalkRequestProps) => ({
+    lock_version: request.lock_version,
+    message: request.message,
+});
 
 const MAX = 1000;
 
@@ -38,10 +45,9 @@ export function SecondTalkRequest({
     studentId: string;
     request: SecondTalkRequestProps;
 }) {
-    const form = useForm({
-        lock_version: request.lock_version,
-        message: request.message,
-    });
+    const stored = storedValues(request);
+    const form = useForm(stored);
+    useStoredValues(form, stored);
     const errors = form.errors as Record<string, string | undefined>;
     const changeable =
         request.editable &&
@@ -92,10 +98,14 @@ export function SecondTalkRequest({
                             loading={form.processing}
                             onClick={() =>
                                 form.post(
-                                    `/uebertritt/kinder/${studentId}/zweitgespraech-anfrage`,
+                                    `/uebertritt/kinder/${studentId}/gespraech/anfrage`,
                                     {
                                         preserveScroll: true,
-                                        onSuccess: afterSave(form),
+                                        onSuccess: keepTyping(form, (props) =>
+                                            storedValues(
+                                                props.second_talk_request as SecondTalkRequestProps,
+                                            ),
+                                        ),
                                     },
                                 )
                             }

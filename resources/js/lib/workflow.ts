@@ -22,6 +22,8 @@ export type Step = Task & { progress: string | null; note: string | null };
 export type WorkflowPage = {
     round: { id: string; name: string; status: string; status_label: string };
     rounds: { id: string; school_year: string }[];
+    /** Übertrittsdaten gelöscht, Statistik festgehalten: keine Schritte mehr (#669) */
+    archived: boolean;
     steps: Step[];
     offices: string[];
 };

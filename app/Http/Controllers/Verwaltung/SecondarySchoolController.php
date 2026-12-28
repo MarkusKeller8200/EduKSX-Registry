@@ -7,6 +7,7 @@ use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
+use App\Models\SecondarySchoolHouseImage;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Organization;
@@ -66,6 +67,7 @@ class SecondarySchoolController extends Controller
         $housesWithChildren = SecondaryClassAssignment::query()->distinct()->toBase()->pluck('secondary_school_house_id')->flip();
 
         $houses = SecondarySchoolHouse::query()->ordered()->get();
+        $images = SecondarySchoolHouseImage::urls();
         // Schulleitung je Schulhaus (#221): nur Konten mit Rolle Schulleitung, gesperrte bzw. ohne Rolle markiert
         $candidates = SecondarySchoolHouseHeads::candidates();
         $heads = SecondarySchoolHouseHead::query()->with('user')->get()->groupBy('secondary_school_house_id');
@@ -79,6 +81,8 @@ class SecondarySchoolController extends Controller
                 'archived' => $house->archived_at !== null,
                 'source' => self::source($house),
                 'color' => $house->color ?? SecondarySchoolHouse::COLORS[0],
+                // eigenes Bild (#720); null = Zeichnung in der Standortfarbe
+                'image_url' => $images[$house->id] ?? null,
                 'lock_version' => $house->lock_version,
                 'assigned' => $byHouse[$house->id] ?? 0,
                 // Klassen oder eingeteilte Kinder in allen Einschulungen: nur archivieren (gleich wie destroyHouse)

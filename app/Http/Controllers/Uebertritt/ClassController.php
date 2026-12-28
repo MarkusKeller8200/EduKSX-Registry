@@ -11,6 +11,7 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\ClassStatus;
 use App\Transition\Deadline;
+use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\TeacherCockpit;
@@ -18,6 +19,7 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -118,7 +120,26 @@ class ClassController extends Controller
             'has_students' => $cockpit->students->isNotEmpty(),
             'signatures' => $cockpit->signatures(),
             'unsigned' => $cockpit->unsigned(),
+            // Blätter der ganzen Klasse in einem PDF (#723)
+            'sheets' => $cockpit->toPrint()->count(),
+            // ohne Zugang zur Rückseite kein Hinweis darauf (#510, Auflage 1540)
+            'special_needs_page' => $class->round->special_needs_page && TransitionSession::access($request)->protectedData(),
         ]);
+    }
+
+    /** Blätter zum Unterschreiben der ganzen Klasse in einem PDF (#723, Auflage 2153); die Rückseite nur je Kind. */
+    public function signatureSheets(Request $request, TransitionFormService $forms, FormPdf $pdf): HttpResponse
+    {
+        $class = TransitionSession::access($request)->transitionClass();
+        $ids = array_values((new TeacherCockpit($class, $forms, TransitionSession::access($request)->protectedData()))->toPrint()->pluck('id')->all());
+        abort_if($ids === [], 404);
+        // frisch laden: Die Übersicht kennt die Erziehungsberechtigten nicht, das Blatt und sein Dokumentcode brauchen sie
+        $students = $class->students()->whereKey($ids)
+            ->with(['guardians', 'placementDecisions', 'form', 'round', 'municipality', 'transitionClass.school', 'transitionClass.teachers', 'onsiteSignatures'])
+            ->orderBy('family_name')->orderBy('given_name')->get();
+        ReadLog::placementDecisions('pdf', $ids, $class->transition_round_id);
+
+        return $pdf->signatureSheets($students, fn (TransitionStudent $s): bool => ! Deadline::passed(Deadline::forStudent($s)));
     }
 
     /** Stände inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67). */

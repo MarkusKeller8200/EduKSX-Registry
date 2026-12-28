@@ -2,7 +2,8 @@ import { useForm } from '@inertiajs/react';
 import { Alert, Field, Input } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
-import { afterSave } from '@/lib/after-save';
+import { useStoredValues } from '@/hooks/use-stored-values';
+import { keepTyping } from '@/lib/after-save';
 
 export type SecondTalkProps = {
     /** Stand der Planung für «Termin speichern» (#215) */
@@ -22,6 +23,14 @@ export type SecondTalkProps = {
     secondary_teacher_availability?: string | null;
 };
 
+/** Werte des Formulars aus dem gespeicherten Stand */
+const storedValues = (talk: SecondTalkProps) => ({
+    lock_version: talk.lock_version,
+    date: talk.date ?? '',
+    time: talk.time ?? '',
+    place: talk.place ?? '',
+});
+
 /**
  * Zweites Gespräch auf der Seite des Kindes (#215, U51): Die Sekundarschule teilt die Lehrperson zu, die
  * Klassenlehrperson legt nach dem Vorgespräch Termin und Ort fest. Speichern informiert die Lehrperson der
@@ -34,12 +43,9 @@ export function SecondTalkAppointment({
     studentId: string;
     talk: SecondTalkProps;
 }) {
-    const form = useForm({
-        lock_version: talk.lock_version,
-        date: talk.date ?? '',
-        time: talk.time ?? '',
-        place: talk.place ?? '',
-    });
+    const stored = storedValues(talk);
+    const form = useForm(stored);
+    useStoredValues(form, stored);
     const errors = form.errors as Record<string, string | undefined>;
     const when = talk.date
         ? `${formatDate(talk.date)}${talk.time ? `, ${talk.time} Uhr` : ''}`
@@ -99,7 +105,7 @@ export function SecondTalkAppointment({
             {talk.date ? (
                 <p className="text-sm">
                     <a
-                        href={`/uebertritt/kinder/${studentId}/zweites-gespraech/einladung.pdf`}
+                        href={`/uebertritt/kinder/${studentId}/gespraech/termin/einladung.pdf`}
                         target="_blank"
                         rel="noreferrer"
                         className="underline underline-offset-4"
@@ -127,10 +133,14 @@ export function SecondTalkAppointment({
                     onSubmit={(e) => {
                         e.preventDefault();
                         form.put(
-                            `/uebertritt/kinder/${studentId}/zweites-gespraech`,
+                            `/uebertritt/kinder/${studentId}/gespraech/termin`,
                             {
                                 preserveScroll: true,
-                                onSuccess: afterSave(form),
+                                onSuccess: keepTyping(form, (props) =>
+                                    storedValues(
+                                        props.second_talk as SecondTalkProps,
+                                    ),
+                                ),
                             },
                         );
                     }}

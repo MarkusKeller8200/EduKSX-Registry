@@ -77,7 +77,7 @@ use LogicException;
  * @property Carbon|null $ident_login_due_on letzter Tag für die Anmeldung mit passender Funktion, nachdem der Bestandsabgleich das Konto geöffnet hat (#432, 1469)
  * @property Carbon|null $primary_access_ends_on angekündigtes Ende eines Zugangs der Schulverwaltung Primar (1630)
  * @property 'pause'|'delete'|null $primary_access_end was am angekündigten Tag geschieht
- * @property Carbon|null $primary_access_paused_at Zugang der Schulgemeinde ausgesetzt; die nächste Einladung öffnet ihn wieder
+ * @property Carbon|null $primary_access_paused_at Zugang der Schulgemeinde ausgesetzt; die nächste Einladung ersetzt das Konto (#616)
  * @property Carbon|null $ident_hold_only_on seither nur Anmeldungen mit einer Funktion für den Halt (#508)
  * @property int|null $ident_reopened_count Öffnungen von Hand in Folge, seit der Bestandsabgleich das Konto geöffnet hat; leer = seither angemeldet oder nie geöffnet (#481, 1472)
  * @property bool $ident_last_reopening das eine Öffnen trotz 12 Monaten ohne Anmeldung ist gebraucht (#481, 1472)

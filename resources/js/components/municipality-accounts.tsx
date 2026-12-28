@@ -44,7 +44,7 @@ const STATUS: Record<Account['status'], string> = {
     invited: 'Eingeladen · Noch nicht angemeldet',
     unconfirmed: 'E-Mail noch nicht bestätigt',
     disabled: 'Gesperrt',
-    paused: 'Ausgesetzt, öffnet mit der nächsten Einladung',
+    paused: 'Ausgesetzt, neues Konto mit der nächsten Einladung',
     pending: 'Wartet auf Bestätigung',
 };
 

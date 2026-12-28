@@ -4,7 +4,6 @@ namespace App\Retention\Categories;
 
 use App\Access\AccountDeletion;
 use App\Access\AccountRights;
-use App\Access\Ident\IdentRoles;
 use App\Access\PrimaryAccessEnd;
 use App\Models\TransitionRound;
 use App\Models\User;
@@ -31,7 +30,7 @@ use Throwable;
  *   (Anmeldung, neue Einladung), fällt auch die Ankündigung weg.
  *
  * Nie: Testpersonen und geschützte Konten (Auflage 85), Konten mit einer Einladung für einen neueren Übertritt. Führt
- * EduKSX-Ident die Schule, endet hier kein laufender Zugang: Neue Konten der Primarschulen wären nicht möglich (#433). Nachweis je Konto ohne
+ * EduKSX-Ident die Schule, endet ein laufender Zugang erst, wenn sich Leitungen über Ident einladen lassen (#433, #616). Nachweis je Konto ohne
  * Name, dazu die Zahlen in retention.deleted.
  */
 final class PrimaryAccountCategory implements OrganizationRetentionCategory
@@ -101,6 +100,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
         // ausdrücklich nur die eigene Schule, nicht nur über den globalen Scope
         $query = AccountRights::primaryOffices()->where('organization_id', Organization::id())
             ->where('is_test_persona', false)
+            ->whereNull('transition_linked_on')   // aus einem Zugang über Ident entstanden: LeadAccounts::prune()
             ->where(fn (Builder $q) => $q->whereNull('protected_until')->orWhere('protected_until', '<=', $asOf));
         // «< morgen» statt «<= heute»: SQLite speichert das Datum mit Uhrzeit
         $ended = fn (Builder $q) => $q->whereNull('primary_access_paused_at')->where('primary_access_ends_on', '<', $asOf->addDay()->toDateString());
@@ -136,7 +136,7 @@ final class PrimaryAccountCategory implements OrganizationRetentionCategory
     /** Soll der laufende Zugang enden? Gilt für die Ankündigung und nochmals am angekündigten Tag. */
     private function due(User $user, CarbonImmutable $asOf, ?TransitionRound $round): bool
     {
-        if (IdentRoles::leads() || PrimaryAccessEnd::invitedForNewer($user, $asOf)) {
+        if (($user->isActive() && PrimaryAccessEnd::blockedByIdent()) || PrimaryAccessEnd::invitedForNewer($user, $asOf)) {
             return false;
         }
 

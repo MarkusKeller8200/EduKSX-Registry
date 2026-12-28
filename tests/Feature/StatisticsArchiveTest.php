@@ -120,9 +120,8 @@ final class StatisticsArchiveTest extends TestCase
         // Abschlussseite: keine Dateien und keine Kontrolle über gelöschte Angaben
         $this->get('/verwaltung/abschluss?einschulung='.$round->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('data_deleted', true));
         $round->refresh()->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
-        $steps = $this->get('/verwaltung/einschulungen/'.$round->id.'/ablauf')->viewData('page')['props']['steps'];
-        $this->assertSame(['done'], array_values(array_unique(array_column($steps, 'state'))));
-        $this->assertContains('Beendet', array_column($steps, 'state_label'));
+        $props = $this->get('/verwaltung/einschulungen/'.$round->id.'/ablauf')->viewData('page')['props'];
+        $this->assertSame([true, []], [$props['archived'], $props['steps']]);
     }
 
     public function test_ohne_read_sensitive_keine_heiklen_zahlen(): void
@@ -202,5 +201,35 @@ final class StatisticsArchiveTest extends TestCase
         StatisticsArchive::freeze($round);
         $this->assertSame($live, $table(StatisticsArchive::for($round, true)));
         $this->assertSame([['suppressed' => 'small'], 10, 20], $live[0]);
+    }
+
+    /** #616, Auflage 2163: Ein Total, das die laufende Statistik je Schulgemeinde verbirgt, zeigt auch die festgehaltene nicht. */
+    public function test_laufende_und_festgehaltene_ergeben_zusammen_keine_kleinen_zahlen(): void
+    {
+        $this->at('2027-09-05 10:00:00');
+        $round = TransitionRound::factory()->create(['school_year_start' => 2027]);
+        foreach (['Adorf' => ['A' => 10, 'B' => 2], 'Bdorf' => ['A' => 11, 'B' => 4, 'C' => 8]] as $name => $divisions) {
+            $school = SendingSchool::factory()->create(['sending_municipality_id' => SendingMunicipality::factory()->create(['name' => $name])->id]);
+            $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id]);
+            foreach ($divisions as $division => $count) {
+                foreach (TransitionStudent::factory()->count($count)->create(['transition_class_id' => $class->id]) as $student) {
+                    TransitionForm::factory()->create(['transition_student_id' => $student->id, 'submitted_at' => now()]);
+                    PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 1, 'status' => 'submitted', 'division' => $division, 'parent_consent' => 'agreed']);
+                }
+            }
+        }
+        $totals = array_column(RoundStatistics::for($round, true)['tables'], 'totals', 'key')['division'];
+        $hidden = ['suppressed' => 'secondary'];
+        $this->assertSame([21, $hidden, $hidden], [$totals['A'], $totals['B'], $totals['C']], 'laufend: kleine Zahlen bei B, zwei Totale verborgen');
+        StatisticsArchive::freeze($round);
+
+        $archive = array_column(StatisticsArchive::for($round, true)['tables'], null, 'key')['division']['rows'][0]['cells'];
+        foreach (['A', 'B', 'C'] as $division) {
+            $this->assertSame($totals[$division], $archive[$division], $division);
+        }
+        // früher festgehalten, ohne Vermerk: Regel wie bisher
+        TransitionStatistic::query()->update(['published_as' => null]);
+        $archive = array_column(StatisticsArchive::for($round, true)['tables'], null, 'key')['division']['rows'][0]['cells'];
+        $this->assertSame([21, 6, 8], [$archive['A'], $archive['B'], $archive['C']]);
     }
 }

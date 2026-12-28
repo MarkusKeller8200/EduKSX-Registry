@@ -122,7 +122,7 @@ final class ImportGroupsTest extends TestCase
         $this->map($run);
         foreach (['vorschau', 'fehler.csv'] as $page) {
             $response = $this->get('/verwaltung/importe/'.$run->id.'/'.$page)->assertOk();
-            $this->assertStringNotContainsString('MERK-ALLERGIE', $page === 'vorschau' ? (string) $response->getContent() : $response->streamedContent());
+            $this->assertStringNotContainsString('MERK-ALLERGIE', $page === 'vorschau' ? (string) $response->getContent() : $response->getContent());
         }
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();
         $this->assertSame('MERK-ALLERGIE', TransitionStudentDetail::query()->sole()->special['allergies'] ?? null);

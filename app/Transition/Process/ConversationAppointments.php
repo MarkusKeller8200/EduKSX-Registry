@@ -9,6 +9,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Deadline;
+use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -44,6 +45,9 @@ final class ConversationAppointments
     public const SLOT_GONE = 'Dieses Terminfenster gibt es nicht mehr oder es ist vorbei. Bitte wählen Sie ein anderes.';
 
     public const SLOT_TAKEN = 'Dieses Terminfenster ist inzwischen vergeben. Bitte wählen Sie ein anderes.';
+
+    /** Fenster seit der Anzeige verschoben (#688) */
+    public const MOVED = 'Dieses Zeitfenster hat inzwischen geändert. Es wurde nichts gebucht. Bitte wählen Sie aus den aktuellen Zeiten.';
 
     public const APPOINTMENT_TAKEN = 'Inzwischen ist für Ihr Kind ein Termin eingetragen. Bitte laden Sie die Seite neu.';
 
@@ -190,14 +194,14 @@ final class ConversationAppointments
      *
      * @throws ValidationException vergeben, nicht freigegeben, zu kurzfristig, Termin durch die KLP festgelegt
      */
-    public function book(TransitionStudent $student, ConversationSlot $slot): ConversationAppointment
+    public function book(TransitionStudent $student, ConversationSlot $slot, ?string $shown = null): ConversationAppointment
     {
         if ($slot->transition_class_id !== $student->transition_class_id) {
             abort(404);
         }
         self::assertWritable($student);
         try {
-            $appointment = DB::transaction(function () use ($student, $slot): ConversationAppointment {
+            $appointment = DB::transaction(function () use ($student, $slot, $shown): ConversationAppointment {
                 RoundLock::assertAccessible($student->transition_round_id, 'slot');
                 /** @var ConversationSlot|null $fresh */
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->first();
@@ -206,6 +210,10 @@ final class ConversationAppointments
                 }
                 if (ConversationSlotBooking::query()->where('conversation_slot_id', $fresh->id)->exists()) {
                     throw ValidationException::withMessages(['slot' => self::TAKEN]);
+                }
+                // seit der Anzeige verschoben oder in der Dauer geändert (#688): nicht zu einer anderen Zeit eintragen
+                if ($shown !== null && $shown !== ConversationSlots::shownAs($fresh)) {
+                    throw ValidationException::withMessages(['slot' => self::MOVED]);
                 }
                 $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
                 $existing = $appointment !== null

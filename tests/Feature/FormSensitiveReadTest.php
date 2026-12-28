@@ -79,7 +79,7 @@ final class FormSensitiveReadTest extends TestCase
     {
         $this->signIn('secretariat');
         $this->get($this->url('/formular.pdf'))->assertOk();
-        foreach (['/zuteilungsentscheid-1.pdf', '/zuteilungsentscheid-2.pdf', '/unterschrift/signiert-formular.pdf', '/unterschrift/signiert-zuteilungsentscheid-2.pdf'] as $path) {
+        foreach (['/entscheid-a.pdf', '/entscheid-b.pdf', '/unterschrift/signiert-formular.pdf', '/unterschrift/signiert-b.pdf'] as $path) {
             $this->get($this->url($path))->assertForbidden();
         }
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/schulpflege')->assertForbidden();

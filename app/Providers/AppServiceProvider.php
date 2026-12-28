@@ -18,6 +18,7 @@ use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
 use App\Escola\FakeEscolaClient;
+use App\Http\Controllers\Admin\SystemController;
 use App\Http\Middleware\CameraPermission;
 use App\Http\Middleware\ParentContentSecurityPolicy;
 use App\Models\User;
@@ -154,6 +155,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        SystemController::registerChecks();
         // Strenge CSP der Elternseiten (Auflage 734): nach eduksx/core SecurityHeaders anhängen
         Event::listen(RequestHandled::class, fn (RequestHandled $event) => ParentContentSecurityPolicy::apply($event->request, $event->response));
         Event::listen(RequestHandled::class, fn (RequestHandled $event) => CameraPermission::apply($event->request, $event->response));

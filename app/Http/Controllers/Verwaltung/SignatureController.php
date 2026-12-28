@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
@@ -33,7 +34,7 @@ class SignatureController extends Controller
     /** Pfadteil → Dokumentart */
     public const KINDS = [
         'formular' => SignatureRequest::KIND_FORM,
-        'zuteilungsentscheid-2' => SignatureRequest::KIND_SECOND_DECISION,
+        DocumentPath::SECOND => SignatureRequest::KIND_SECOND_DECISION,
         'rueckseite' => SignatureRequest::KIND_SPECIAL_NEEDS,
     ];
 

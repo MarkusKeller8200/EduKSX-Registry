@@ -162,6 +162,8 @@ final class DemoData
             'school_year_start' => $year,
             'status' => RoundStatus::Open->value,
             'info_event_on' => $this->date(-60),
+            'info_event_place' => '19.00 Uhr, Aula Schulhaus Musterhausen',
+            'parent_dates_published_at' => now(),
             'submission_due_on' => $this->date(21),
             'second_talk_report_due_on' => $this->date(28),
             'second_talks_from_on' => $this->date(35),

@@ -26,6 +26,7 @@ import {
 import { ClassSizesDialog, ColorDialog } from '@/components/house-rule-parts';
 import { HousesClassic } from '@/components/houses-classic';
 import { PageTabs } from '@/components/page-tabs';
+import { OwnPictureSheet } from '@/components/own-picture-sheet';
 import { PictureHero } from '@/components/picture-hero';
 import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
@@ -110,6 +111,7 @@ export default function SecondaryClasses({
     const [copying, setCopying] = useState(false);
     const [sizing, setSizing] = useState(false);
     const classSheet = useOpened<{ house: House; sekClass: SekClass | null }>();
+    const picture = useOpened<House>();
     const [panel, setPanel] = useState<'open' | 'focus' | 'closed'>('open');
 
     // Ungespeicherte Auswahl der Schulleitung: vor dem Wechsel fragen
@@ -183,6 +185,7 @@ export default function SecondaryClasses({
     const actions: HouseActions = {
         rename: setHouseDialog,
         color: setColorOf,
+        picture: (house) => picture.show(house),
         remove: setRemoving,
         restore: (house) =>
             router.post(
@@ -452,6 +455,25 @@ export default function SecondaryClasses({
                     divisions={sizeDivisions}
                     sizes={sizes}
                     onClose={() => setSizing(false)}
+                />
+            ) : null}
+            {picture.value ? (
+                <OwnPictureSheet
+                    key={`bild-${picture.key}`}
+                    base={`/verwaltung/sek-schulhaeuser/${picture.value.id}`}
+                    imageUrl={picture.value.image_url}
+                    texts={{
+                        title: `Bild: ${picture.value.name}`,
+                        description:
+                            'Steht in der Übersicht der Schulhäuser. Ohne eigenes Bild erscheint eine Zeichnung in der Standortfarbe.',
+                        format: 'am besten im Querformat',
+                        reset: 'Zeichnung verwenden',
+                        fallback:
+                            'Danach erscheint die Zeichnung in der Standortfarbe.',
+                    }}
+                    previewClass={classic ? 'aspect-[16/7]' : 'aspect-[4/1]'}
+                    open={picture.open}
+                    onClose={picture.close}
                 />
             ) : null}
             {classSheet.value ? (

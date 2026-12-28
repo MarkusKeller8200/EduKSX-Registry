@@ -17,7 +17,7 @@ export function hasChanges(data: object, stored: object): boolean {
     );
 }
 
-function same(a: unknown, b: unknown): boolean {
+export function same(a: unknown, b: unknown): boolean {
     if (isObject(a) || isObject(b)) {
         return !hasChanges(isObject(a) ? a : {}, isObject(b) ? b : {});
     }
@@ -25,7 +25,7 @@ function same(a: unknown, b: unknown): boolean {
     return text(a) === text(b);
 }
 
-function isObject(value: unknown): value is object {
+export function isObject(value: unknown): value is object {
     return typeof value === 'object' && value !== null;
 }
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Eltern\BookingController;
+use App\Mail\ParentAppointmentMail;
 use App\Mail\ParentBookingMail;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
@@ -134,7 +135,7 @@ final class ConversationSlotsTest extends TestCase
         $start = now()->addDays(5)->setTime(14, 0);
         $slot = $this->slot($start->toDateTimeString());
         $this->signInParent();
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertRedirect('/eltern/termin')->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertRedirect('/eltern/termin')->assertSessionHasNoErrors();
         $appointment = ConversationAppointment::query()->where('transition_student_id', $this->student->id)->sole();
         $this->assertTrue($appointment->scheduled_at->equalTo($slot->starts_at));
         $this->assertSame('Schulzimmer 12', $appointment->place);
@@ -160,7 +161,52 @@ final class ConversationSlotsTest extends TestCase
         $this->get('/uebertritt/terminfenster')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('slots.items.0.booked_by', 'Zoë Bärtschi'));
         $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.booked_online', true));
+            ->where('students.0.booked_online', true)
+            // die Buchung ist per E-Mail bestätigt (#723): nicht mehr offen
+            ->where('students.0.confirmation', 'sent'));
+        $ics = $mail->attachments()[0]->attachWith(fn () => '', fn ($data): string => $data());
+        $this->assertStringContainsString('DTSTART:'.$start->copy()->setTimezone('UTC')->format('Ymd\THis\Z'), $ics);
+        $this->assertStringNotContainsString('LOCATION', $ics);
+        $this->post('/uebertritt/gespraeche-bestaetigen')->assertRedirect()->assertSessionHasNoErrors();
+        Mail::assertNotSent(ParentAppointmentMail::class);
+
+        // Lehrperson verschiebt: wieder zu bestätigen
+        $appointment->refresh()->forceFill(['place' => 'Aula'])->save();
+        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.confirmation', 'changed'));
+    }
+
+    public function test_absage_hebt_die_bestaetigung_auf(): void
+    {
+        $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
+        $this->signInParent();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
+        $this->delete('/eltern/termin')->assertSessionHasNoErrors();
+        $this->assertSame([], Mail::sent(ParentBookingMail::class)->last()->attachments());
+        // derselbe Termin, von der Lehrperson neu eingetragen, ist nicht bestätigt
+        ConversationAppointment::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => $slot->starts_at, 'place' => $slot->place]);
+        $this->flushSession();
+        $this->signInTeacher();
+        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.confirmation', 'open'));
+    }
+
+    public function test_seit_der_anzeige_verschobenes_fenster_wird_nicht_gebucht(): void
+    {
+        $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
+        $shown = ConversationSlots::shownAs($slot);
+        $this->signInParent();
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slots.0', fn ($s) => $shown === $s['date'].' '.$s['time'].' '.$s['duration']));
+
+        // die Lehrperson verschiebt das Fenster, während die Seite offen ist (#688)
+        $slot->forceFill(['starts_at' => $slot->starts_at->copy()->addHour()])->save();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => $shown])->assertSessionHasErrors(['slot' => ConversationAppointments::MOVED]);
+        // ohne angezeigte Zeit (Seite noch in alter Fassung) ebenfalls nichts buchen
+        $this->post('/eltern/termin', ['slot' => $slot->id])->assertSessionHasErrors('shown');
+        $this->assertSame(0, ConversationSlotBooking::query()->count());
+        $this->assertSame(0, ConversationAppointment::query()->where('transition_student_id', $this->student->id)->count());
+
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
+        $this->assertSame(1, ConversationSlotBooking::query()->count());
     }
 
     public function test_doppelbuchung_zweite_scheitert(): void
@@ -168,10 +214,10 @@ final class ConversationSlotsTest extends TestCase
         $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
         ['token' => $leaToken, 'code' => $leaCode] = $this->prepareAccess($this->leaMother);
         $this->signInParent();
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
 
         $this->loginParent($leaToken, $leaCode);
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertSessionHasErrors(['slot' => 'Dieses Zeitfenster ist inzwischen vergeben. Bitte wählen Sie ein anderes.']);
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasErrors(['slot' => 'Dieses Zeitfenster ist inzwischen vergeben. Bitte wählen Sie ein anderes.']);
         $this->assertSame(0, ConversationAppointment::query()->where('transition_student_id', $this->lea->id)->count());
         $this->assertSame(1, ConversationSlotBooking::query()->count());
 
@@ -187,9 +233,9 @@ final class ConversationSlotsTest extends TestCase
         $first = $this->slot(now()->addDays(3)->setTime(14, 0)->toDateTimeString());
         $second = $this->slot(now()->addDays(4)->setTime(14, 0)->toDateTimeString());
         $this->signInParent();
-        $this->post('/eltern/termin', ['slot' => $first->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $first->id, 'shown' => ConversationSlots::shownAs($first)])->assertSessionHasNoErrors();
         // umbuchen: altes Fenster wird frei
-        $this->post('/eltern/termin', ['slot' => $second->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $second->id, 'shown' => ConversationSlots::shownAs($second)])->assertSessionHasNoErrors();
         $this->assertTrue(ConversationAppointment::query()->sole()->scheduled_at->equalTo($second->starts_at));
         $this->assertSame([$second->id], ConversationSlotBooking::query()->pluck('conversation_slot_id')->all());
         // absagen
@@ -198,7 +244,7 @@ final class ConversationSlotsTest extends TestCase
         $this->assertSame(0, ConversationSlotBooking::query()->count());
         Mail::assertSent(ParentBookingMail::class, fn (ParentBookingMail $m): bool => $m->cancelled);
 
-        $this->post('/eltern/termin', ['slot' => $second->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $second->id, 'shown' => ConversationSlots::shownAs($second)])->assertSessionHasNoErrors();
         // 47 Stunden vorher: nicht mehr online änderbar, keine Fenster zur Wahl
         $this->travelTo($second->starts_at->copy()->subHours(47));
         // Sitzung neu (die Zeitreise beendet die alte)
@@ -208,7 +254,7 @@ final class ConversationSlotsTest extends TestCase
             ->where('booking.changeable', false)
             ->has('slots', 0));
         $this->delete('/eltern/termin')->assertSessionHasErrors('slot');
-        $this->post('/eltern/termin', ['slot' => $first->id])->assertSessionHasErrors('slot');
+        $this->post('/eltern/termin', ['slot' => $first->id, 'shown' => ConversationSlots::shownAs($first)])->assertSessionHasErrors('slot');
         $this->assertSame(1, ConversationAppointment::query()->count());
     }
 
@@ -217,13 +263,13 @@ final class ConversationSlotsTest extends TestCase
         $foreign = $this->slot(now()->addDays(5)->toDateTimeString(), $this->foreignStudent->transitionClass);
         $own = $this->slot(now()->addDays(6)->toDateTimeString());
         $this->signInParent();
-        $this->post('/eltern/termin', ['slot' => $foreign->id])->assertNotFound();
+        $this->post('/eltern/termin', ['slot' => $foreign->id, 'shown' => ConversationSlots::shownAs($foreign)])->assertNotFound();
         $this->post('/eltern/termin', ['slot' => 'kein-fenster'])->assertSessionHasErrors('slot');
 
         // Termin durch die KLP festgelegt: keine Wahl, keine Buchung
         ConversationAppointment::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => now()->addDays(8)]);
         $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $page) => $page->where('booking.online', false)->has('slots', 0));
-        $this->post('/eltern/termin', ['slot' => $own->id])->assertSessionHasErrors('slot');
+        $this->post('/eltern/termin', ['slot' => $own->id, 'shown' => ConversationSlots::shownAs($own)])->assertSessionHasErrors('slot');
         $this->delete('/eltern/termin')->assertSessionHasErrors('slot');
     }
 
@@ -234,7 +280,7 @@ final class ConversationSlotsTest extends TestCase
         app(ConversationAppointments::class)->planInSlot($this->student, $slot, 'Schulzimmer 12', 0);
         $this->signInParent();
         $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $page) => $page->where('booking.online', false)->has('slots', 0));
-        $this->post('/eltern/termin', ['slot' => $other->id])->assertSessionHasErrors('slot');
+        $this->post('/eltern/termin', ['slot' => $other->id, 'shown' => ConversationSlots::shownAs($other)])->assertSessionHasErrors('slot');
         $this->delete('/eltern/termin')->assertSessionHasErrors('slot');
         $this->assertSame($slot->id, ConversationSlotBooking::query()->sole()->conversation_slot_id);
     }
@@ -243,7 +289,7 @@ final class ConversationSlotsTest extends TestCase
     {
         $slot = $this->slot(now()->addDays(5)->setTime(14, 0)->toDateTimeString());
         $this->signInParent();
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
 
         $this->flushSession();
         $this->signInTeacher();
@@ -257,7 +303,7 @@ final class ConversationSlotsTest extends TestCase
         $this->signInParentAgain();
         $this->assertSame(1, ConversationAppointment::query()->count());
         ConversationAppointment::query()->delete();
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertSessionHasNoErrors();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
         $this->flushSession();
         $this->signInTeacher();
         $appointment = ConversationAppointment::query()->sole();
@@ -277,7 +323,7 @@ final class ConversationSlotsTest extends TestCase
         $this->get('/uebertritt/terminfenster')->assertNotFound();
         $this->get('/uebertritt/gespraeche')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('slots', 0));
         $this->get('/eltern/termin')->assertNotFound();
-        $this->post('/eltern/termin', ['slot' => $slot->id])->assertNotFound();
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertNotFound();
         $this->delete('/eltern/termin')->assertNotFound();
     }
 

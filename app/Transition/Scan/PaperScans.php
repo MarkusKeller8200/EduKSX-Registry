@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
 use App\Transition\SchoolModel;
 use Closure;
 use EduKSX\Core\Security\SecurityLog;
@@ -155,7 +156,7 @@ final class PaperScans
                 'delete_after' => $row->delete_after->toDateString(),
                 'url' => $row->mayShowSocialSecurityNumber() && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
                     ? null
-                    : '/verwaltung/kinder/'.$student->id.'/scan/'.$row->document.'.pdf',
+                    : '/verwaltung/kinder/'.$student->id.'/scan/'.DocumentPath::of($row->document).'.pdf',
             ];
         }
 
@@ -169,9 +170,11 @@ final class PaperScans
             && PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)->where('document', DocumentCodes::FORM)->first()?->mayShowSocialSecurityNumber() === true;
     }
 
-    /** Liegt für Kind und Dokument ein Scan vor? */
+    /** Liegt für Kind und Dokument ein Scan vor, der bleibt? Alte Formulare mit Vermerk löscht der tägliche Lauf (Auflagen 1530, 2159). */
     public static function exists(string $studentId, string $document): bool
     {
-        return PaperScan::query()->where('transition_student_id', $studentId)->where('document', $document)->exists();
+        $scan = PaperScan::query()->withoutContent()->where('transition_student_id', $studentId)->where('document', $document)->first();
+
+        return $scan !== null && ! $scan->mayShowSocialSecurityNumber();
     }
 }

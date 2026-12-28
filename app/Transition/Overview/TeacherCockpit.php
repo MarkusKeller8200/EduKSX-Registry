@@ -105,6 +105,16 @@ final class TeacherCockpit
     }
 
     /**
+     * Kinder, deren Blätter jetzt zu unterschreiben sind (#723): Formular abgeschlossen, Unterschrift fehlt.
+     *
+     * @return Collection<int, TransitionStudent>
+     */
+    public function toPrint(): Collection
+    {
+        return $this->placed()->filter(fn (TransitionStudent $s): bool => $s->form?->submitted_at !== null && ! TeacherChecklist::signed($s))->values();
+    }
+
+    /**
      * @param  TeacherNumbers  $numbers
      * @param  SignatureCounts  $signatures
      * @return list<CockpitTask>
@@ -115,7 +125,7 @@ final class TeacherCockpit
         $total = $numbers['students'];
 
         return [
-            self::task('list', 'Klassenliste prüfen', '#filter=daten', $numbers['steps']['data'], $total, null),
+            self::task('list', 'Klassenliste prüfen', '#filter=daten', $numbers['data_done'], $total, null),
             self::task('talks', 'Übertrittsgespräche führen', '#filter=gespraech', $numbers['checklist']['conversation'], $total, $round->transfer_talks_to_on),
             self::task('decision', 'Zuteilungsentscheid 1 übermitteln', '#filter=abschluss', $numbers['decisions']['first'], $total, Deadline::forClass($this->class)),
             // nur, wenn es Kinder mit Uneinigkeit gibt; nur die Summe (Auflage 1830)

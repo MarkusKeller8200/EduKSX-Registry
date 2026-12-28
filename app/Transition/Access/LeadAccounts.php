@@ -188,7 +188,7 @@ final class LeadAccounts
         foreach ($old as $user) {
             $same = mb_strtolower($user->email) === $invitation->email;
             // immer ab heute: Mit der Sperre beginnt die Frist bis zum Löschen. War der Zugang ausgesetzt, bleibt er es bei einer anderen Adresse:
-            // Verwechselt öffnet ihn nur die nächste Einladung, wie zuvor
+            // Verwechselt ersetzt ihn nur die nächste Einladung, wie zuvor
             $user->forceFill(['disabled_at' => now(), 'lock_reason' => IdentReturn::REPLACED] + ($same ? ['primary_access_paused_at' => null] : []))->save();
             app(AccountAdministration::class)->endSessions($user);
             AccountLog::log('account.disabled', $user->organization_id, $by, ['user_id' => $user->id, 'via' => 'transition', 'lock_reason' => IdentReturn::REPLACED]);

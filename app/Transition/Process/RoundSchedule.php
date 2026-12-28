@@ -119,10 +119,17 @@ final class RoundSchedule
         return array_intersect_key($round->schedule_notes ?? [], array_flip(self::noteKeys()));
     }
 
-    /** Hinweise einer Einschulung löschen (Auflage 1570): Lösch-Job und «Übertrittsdaten löschen». */
+    /** Freitext im Terminplan: Hinweise je Termin sowie Zeit und Ort der Infoveranstaltung (Auflagen 1570, 2157). */
+    public static function hasNotes(TransitionRound $round): bool
+    {
+        return $round->schedule_notes !== null || $round->info_event_place !== null;
+    }
+
+    /** Freitext im Terminplan löschen (Auflagen 1570, 2157): Lösch-Job und «Übertrittsdaten löschen». */
     public static function clearNotes(TransitionRound $round): void
     {
         $round->schedule_notes = null;
+        $round->info_event_place = null;
         $round->save();
     }
 

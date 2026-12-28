@@ -134,7 +134,7 @@ function CaseActions({
             ) : null}
             {invite ? (
                 <a
-                    href={`/verwaltung/kinder/${row.id}/ze2-einladung.pdf`}
+                    href={`/verwaltung/kinder/${row.id}/gespraech/einladung.pdf`}
                     target="_blank"
                     rel="noreferrer noopener"
                     aria-label={`Einladung als PDF für die Eltern von ${row.name}`}

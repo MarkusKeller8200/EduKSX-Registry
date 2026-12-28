@@ -18,6 +18,7 @@ import { ClassicTable } from '@/components/classic-table';
 import { INTAKE_STATE, IntakeBadge } from '@/components/intake-badge';
 import { PageSection } from '@/components/page-layout';
 import { ScanReviewDialog } from '@/components/scan-review-dialog';
+import { StickyActions } from '@/components/sticky-actions';
 import { isException } from '@/hooks/use-scan-stack';
 import type { ScanStack, StackRow } from '@/hooks/use-scan-stack';
 import { FOCUS_RING } from '@/lib/focus';
@@ -377,7 +378,7 @@ function StackList({
                     />
                 ))}
             </ClassicTable>
-            <div className="sticky bottom-14 z-(--layer-raised) flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
+            <StickyActions className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card">
                 <p>
                     {selected.length === 0
                         ? 'Kein Blatt zum Verarbeiten ausgewählt.'
@@ -400,7 +401,7 @@ function StackList({
                     ) : null}
                 </p>
                 {process}
-            </div>
+            </StickyActions>
             <AlertDialog
                 open={clearing}
                 onOpenChange={setClearing}

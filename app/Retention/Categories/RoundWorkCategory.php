@@ -53,14 +53,14 @@ final class RoundWorkCategory extends StudentCategory
         $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
         $held = RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $this->due($round));
         if (! $apply) {
-            $count->deleted += $reviews->count() + ($round->schedule_notes === null ? 0 : 1) + (PlanningChecklist::hasPersons($round) ? 1 : 0)
+            $count->deleted += $reviews->count() + (RoundSchedule::hasNotes($round) ? 1 : 0) + (PlanningChecklist::hasPersons($round) ? 1 : 0)
                 + (ClassTeachers::of($round)->names() === [] ? 0 : 1)
                 + ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->whereNotIn('id', ClassAssignmentVariants::withPlacesOf($round, $held))->count();
 
             return $count;
         }
         try {
-            if ($round->schedule_notes !== null) {
+            if (RoundSchedule::hasNotes($round)) {
                 RoundSchedule::clearNotes($round);
                 $count->deleted++;
             }

@@ -438,6 +438,45 @@ final class PaperScanTest extends TestCase
         }
     }
 
+    /** #556, Auflage 2159: Der neue Druck erhält einen eigenen Code ohne Vermerk, das alte Blatt bleibt gültig. */
+    public function test_neu_gedrucktes_formular_erhaelt_einen_code_ohne_vermerk(): void
+    {
+        $student = $this->prepared();
+        app(FormPdf::class)->formBytes($student);
+        DocumentCodeModel::query()->where('document', 'formular')->update(['may_show_social_security_number' => true]);
+        $codes = fn (bool $old): string => DocumentCodeModel::query()->where('document', 'formular')->where('may_show_social_security_number', $old)->sole()->code;
+        app(FormPdf::class)->formBytes($student);
+        app(FormPdf::class)->formBytes($student);
+        $this->assertSame(2, DocumentCodeModel::query()->where('document', 'formular')->count());
+        $this->assertNotSame($codes(true), $codes(false));
+
+        // altes Blatt: Papier zählt, kein Scan; neues Blatt danach: Scan wird abgelegt und bleibt
+        $this->signIn('admin');
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $codes(true)]]])->assertSessionHasNoErrors();
+        $this->store(0, $this->batch(0) + ['confirm' => true])->assertOk();
+        $this->assertSame(0, PaperScan::query()->count());
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $codes(false)]]])->assertSessionHasNoErrors();
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('stack.entries.0.status', 'scan_missing')->where('stack.entries.0.stores_scan', true));
+        $this->store(0, $this->batch(0) + ['confirm' => true, 'pages' => [self::upload(1)]])->assertOk();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertFalse(PaperScan::query()->sole()->mayShowSocialSecurityNumber());
+
+        // liegt noch ein alter Scan mit Vermerk, fehlt der des neuen Blatts trotzdem
+        PaperScan::query()->update(['may_show_social_security_number' => true]);
+        $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $codes(false)]]])->assertSessionHasNoErrors();
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('stack.entries.0.status', 'scan_missing'));
+
+        // andere Angaben: beide Codes sind veraltet
+        $student->forceFill(['given_name' => 'Anders'])->save();
+        foreach ([true, false] as $old) {
+            $this->post(self::URL, ['pages' => [['page' => 1, 'code' => $codes($old)]]])->assertSessionHasNoErrors();
+            $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('stack.entries.0.status', 'stale'));
+        }
+
+        $this->expectException(\RuntimeException::class);
+        (require database_path('migrations/2026_12_28_100200_allow_new_code_for_old_forms.php'))->down();
+    }
+
     /** #520, Auflage 1530: Der tägliche Lauf löscht alte Formular-Scans, «Papier liegt vor» und andere Scans bleiben. */
     public function test_taeglicher_lauf_loescht_alte_formulare(): void
     {
@@ -473,6 +512,8 @@ final class PaperScanTest extends TestCase
             $scan->setPdf('%PDF-1.4 erfunden');
             $scan->save();
         }
+        // spätere Migration mit der Spalte in der Eindeutigkeit zuerst zurück (#556)
+        (require database_path('migrations/2026_12_28_100200_allow_new_code_for_old_forms.php'))->down();
         /** @var Migration $migration */
         $migration = require database_path('migrations/2026_12_24_000700_add_may_show_social_security_number_to_paper_scans.php');
         $migration->down();

@@ -7,6 +7,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Signature\OnsiteSignatures;
+use App\Signature\SignatureWorkflow;
 use App\Support\RegistrySettings;
 use App\Transition\Level;
 use App\Transition\LevelSubject;
@@ -14,6 +15,7 @@ use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Process\ConversationMode;
 use App\Transition\RelationshipType;
+use App\Transition\SchoolModel;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -39,6 +41,8 @@ use InvalidArgumentException;
  * eigene Dokumente (placementDecisionBytes, ZE2 nur bei Nichteinigung, Entscheid 08.12.2026 14:32); deren Felder stehen
  * in den Layouts ze1/ze2 (placementDecisionSignatures).
  * Nicht final: ein Test prüft mit einer Unterklasse, dass der Signaturversand ohne AHV-Nummer erzeugt (Auflage 148).
+ *
+ * @phpstan-import-type Page from OverlayPdf
  */
 class FormPdf
 {
@@ -83,9 +87,65 @@ class FormPdf
      */
     public function formBytes(TransitionStudent $student, bool $withPersonal = true, bool $withOnsite = true, bool $withProtected = true, bool $withOrigin = true): string
     {
+        return $this->overlay->renderPages([$this->formPage($student, $withPersonal, $withOnsite, $withProtected, $withOrigin)]);
+    }
+
+    /** @return Page */
+    private function formPage(TransitionStudent $student, bool $withPersonal, bool $withOnsite, bool $withProtected, bool $withOrigin): array
+    {
         $code = $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
 
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_FORM), $this->formValues($student, $withPersonal, $withProtected, $withOrigin), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite));
+        return [OverlayPdf::layout(self::LAYOUT_FORM), $this->labelled($student, $this->formValues($student, $withPersonal, $withProtected, $withOrigin)), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite)];
+    }
+
+    /**
+     * Beschriftung der beiden Zeilen für Erziehungsberechtigte nach der erfassten Rolle (#723): Wer nicht Vater ist, steht
+     * nicht unter «Vater». Erst beim Drucken, nicht in formValues(): Der Dokumentcode bereits verteilter Blätter bleibt gleich.
+     *
+     * @param  array<string, string|bool|null>  $values
+     * @return array<string, string|bool|null>
+     */
+    public function labelled(TransitionStudent $student, array $values): array
+    {
+        foreach ($this->parents($student) as $slot => $guardian) {
+            $type = $guardian->relationship_type;
+            if ($type->value === $slot || ! isset($values[$slot])) {
+                continue;
+            }
+            $values[$slot] = trim($guardian->first_name.' '.$guardian->last_name);
+            [$values[$slot.'_label'], $suffix] = $type === RelationshipType::Guardian ? ['Erz.-ber. Person:', ''] : [$type->label().':', ' '.$type->label()];
+            $values[$slot.'_email_label'] = 'Email'.$suffix.':';
+            $values[$slot.'_mobile_label'] = 'Mobile'.$suffix.':';
+        }
+
+        return $values;
+    }
+
+    /**
+     * Blätter zum Unterschreiben mehrerer Kinder in einem PDF (#723): je Kind das Formular der Sekundarschule bzw. ohne
+     * eigenes Formular die Zuteilungsentscheide, dieselben Blätter mit denselben Codes wie einzeln gedruckt. Nie die
+     * Rückseite (K4): sie braucht einen frischen Code und wird je Kind gedruckt (Auflage 2153).
+     *
+     * @param  iterable<TransitionStudent>  $students
+     * @param  callable(TransitionStudent): bool  $withOnsite
+     */
+    public function signatureSheets(iterable $students, callable $withOnsite): Response
+    {
+        $pages = [];
+        foreach ($students as $student) {
+            $onsite = $withOnsite($student);
+            if (SchoolModel::schoolFormFor($student)) {
+                $pages[] = $this->formPage($student, true, $onsite, true, TransitionFormService::originOpen($student));
+
+                continue;
+            }
+            $pages[] = $this->placementDecisionPage($student, 1, $onsite);
+            if (SignatureWorkflow::separateSecondDecision($student) && $this->decision($student, 2) !== null) {
+                $pages[] = $this->placementDecisionPage($student, 2, $onsite);
+            }
+        }
+
+        return self::download($this->overlay->renderPages($pages), self::fileName('uebertritt-unterschriften-klasse'));
     }
 
     /**
@@ -347,12 +407,17 @@ class FormPdf
     /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */
     public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true, #[\SensitiveParameter] ?string $password = null): string
     {
-        $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
+        return $this->overlay->renderPages([$this->placementDecisionPage($student, $stage, $withOnsite)], $password);
+    }
 
+    /** @return Page */
+    private function placementDecisionPage(TransitionStudent $student, int $stage, bool $withOnsite): array
+    {
+        $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
         $values = $this->placementDecisionValues($student, $stage);
         $document = $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION;
 
-        return $this->overlay->render(OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values), $this->marks($student, $document, $withOnsite), $password);
+        return [OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values), $this->marks($student, $document, $withOnsite)];
     }
 
     /** @return array<string, string|bool|null> */

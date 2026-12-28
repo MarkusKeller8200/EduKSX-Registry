@@ -158,6 +158,22 @@ final class TransitionFormTest extends TestCase
         $this->post($url.'/abschliessen', $this->current())->assertRedirect($url);
     }
 
+    public function test_speichern_nennt_den_eigenen_stand(): void
+    {
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$this->student->id;
+
+        // die Seite rechnet nie selbst (#604): ein Speichern kann den Stand um mehr als eins erhöhen
+        $this->put($url, $this->payload(['division' => 'B']))->assertSessionHasNoErrors()->assertSessionHas('saved_version:'.$this->student->id, $this->version());
+        $own = $this->version();
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->increment('lock_version');
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('saved_version', $own)->where('lock_version', $own + 1));
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('saved_version', null));
+
+        $this->put($url.'/rueckseite', ['complete' => true] + $this->current())->assertSessionHasNoErrors()->assertSessionHas('saved_version:'.$this->student->id, $this->version());
+        $this->get($url.'/rueckseite')->assertInertia(fn (AssertableInertia $page) => $page->where('saved_version', $this->version()));
+    }
+
     public function test_ohne_formular_gilt_stand_null(): void
     {
         $this->signInTeacher();

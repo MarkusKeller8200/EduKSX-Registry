@@ -65,6 +65,9 @@ const ICONS: Record<Reach, LucideIcon> = {
 const NO_CODE_NOTE =
     'Ohne bestätigte E-Mail-Adresse gibt es keinen Online-Zugang; der Brief enthält dann keinen Code.';
 
+const INVITE_ALL_NOTE =
+    '«Alle einladen …» unter «Einladungen» sendet den Link der ganzen Klasse auf einmal.';
+
 export const personen = (count: number): string =>
     count === 1 ? '1 Person' : `${count} Personen`;
 
@@ -339,7 +342,7 @@ function Classic({ view, ...props }: ViewProps) {
                         </li>
                         <li>
                             Zugang (Link) per E-Mail senden ({steps.link} von{' '}
-                            {steps.total} erledigt).
+                            {steps.total} erledigt). {INVITE_ALL_NOTE}
                         </li>
                     </ol>
                     <SectionNote>
@@ -455,13 +458,18 @@ function Steps({ guardians }: Pick<View, 'guardians'>) {
     const items = [
         { label: 'E-Mail bestätigen lassen', icon: Mail, done: steps.confirm },
         { label: 'Codebrief übergeben', icon: FileText, done: steps.letter },
-        { label: 'Link senden', icon: LinkIcon, done: steps.link },
+        {
+            label: 'Link senden',
+            icon: LinkIcon,
+            done: steps.link,
+            note: INVITE_ALL_NOTE,
+        },
     ];
 
     return (
         <Card className="p-4 sm:p-5">
             <ol className="grid gap-4 md:grid-cols-3">
-                {items.map(({ label, icon: Icon, done }, index) => {
+                {items.map(({ label, icon: Icon, done, note }, index) => {
                     const complete = steps.total > 0 && done === steps.total;
 
                     return (
@@ -486,6 +494,9 @@ function Steps({ guardians }: Pick<View, 'guardians'>) {
                                 <span className="text-sm text-muted-foreground">
                                     {done} von {steps.total} erledigt
                                 </span>
+                                {note ? (
+                                    <span className="text-sm">{note}</span>
+                                ) : null}
                             </span>
                         </li>
                     );

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccountAdministration;
 use App\Access\AccountDeletion;
 use App\Access\AccountDisclosure;
 use App\Access\PrimaryStaff;
@@ -404,6 +405,32 @@ final class RestrictionHoldTest extends TestCase
         $fresh = $user->fresh();
         $this->assertNotNull($fresh?->primary_access_paused_at, 'ausgesetzt, nicht gelöscht');
         $this->assertNotSame('Beliebig Muster', $fresh->name);
+    }
+
+    /** Neue Einladung (#616): Das ersetzte Konto wartet ohne Adresse, bis der tägliche Lauf es löschen darf. */
+    public function test_ersetztes_konto_der_schulgemeinde_wartet_auf_das_ende_der_einschraenkung(): void
+    {
+        $this->core();
+        $this->at('2027-11-01 03:00:00');
+        $municipality = SendingMunicipality::factory()->create(['contact_email' => 'verwaltung@musterhausen.example']);
+        $user = User::factory()->create(['role' => User::PRIMARY_OFFICE, 'sending_municipality_id' => $municipality->id, 'email' => 'verwaltung@musterhausen.example',
+            'created_at' => '2025-10-01 10:00:00', 'disabled_at' => '2027-10-01 03:00:00', 'primary_access_paused_at' => '2027-10-01 03:00:00']);
+        $id = $this->restrict('users', $user->id);
+        $accounts = app(AccountAdministration::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        [$new, $created, $replaced] = $accounts->primaryOffice($admin, $municipality, 'Neu Muster', 'verwaltung@musterhausen.example');
+        $this->assertTrue($created);
+        $this->assertSame($user->id, $replaced?->id);
+        $accounts->eraseReplaced($admin, $replaced);
+        $fresh = $user->fresh();
+        $this->assertNotNull($fresh?->primary_access_paused_at);
+        $this->assertNotSame($new->email, $fresh->email);
+
+        $this->lift($id);
+        $this->at('2028-10-02 03:00:00');
+        $this->retention();
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertDatabaseHas('users', ['id' => $new->id]);
     }
 
     public function test_unbestaetigtes_konto_wird_nach_der_frist_wenigstens_gesperrt(): void

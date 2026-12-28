@@ -16,10 +16,25 @@ import SettingsTabs from '@/components/settings-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
-type Health = {
-    status: string;
+type Overview = {
     version: string;
-    checks: { name: string; status: string }[];
+    core_version: string | null;
+    php: string;
+    stage: string;
+    checks: {
+        area: string;
+        name: string;
+        status: 'ok' | 'warning' | 'error';
+        hint: string;
+    }[];
+    /** nur ob gesetzt, nie der Wert (Auflage 2161) */
+    environment: {
+        name: string;
+        group: string;
+        meaning: string;
+        set: boolean;
+    }[];
+    update: { enabled: boolean; latest: string | null; newer: boolean };
 };
 
 type Queue = {
@@ -66,11 +81,35 @@ const CHECK_LABELS: Record<string, string> = {
     storage: 'Speicher',
 };
 
-const STATUS_LABELS: Record<string, string> = {
-    ok: 'in Ordnung',
-    degraded: 'eingeschränkt',
-    fail: 'gestört',
+const STAGE_LABELS: Record<string, string> = {
+    dev: 'Entwicklung',
+    test: 'Test',
+    prod: 'Produktion',
 };
+
+/** Gesamtzustand aus allen Prüfungen, auch zu EduKSX-Ident und zum Rollenmodell. */
+function overallLabel(checks: { status: string }[]): string {
+    if (checks.some((check) => check.status === 'error')) {
+        return 'gestört';
+    }
+
+    return checks.some((check) => check.status === 'warning')
+        ? 'mit Hinweisen'
+        : 'in Ordnung';
+}
+
+function updateText(update: Overview['update']): string {
+    if (!update.enabled) {
+        return 'Prüfung ausgeschaltet';
+    }
+    if (update.latest === null) {
+        return 'zurzeit nicht abrufbar';
+    }
+
+    return update.newer
+        ? `Version ${update.latest} ist verfügbar`
+        : 'keine, die Registry ist aktuell';
+}
 
 function formatSize(bytes: number): string {
     if (bytes >= 1024 * 1024 * 1024) {
@@ -105,11 +144,11 @@ function formatTime(value: string | null): string {
 function CheckList({ checks }: { checks: StatusCheck[] }) {
     return (
         <>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+            <dl className="grid gap-x-6 gap-y-1 wrap-anywhere sm:grid-cols-[auto_1fr]">
                 {checks
                     .filter((check) => check.status === 'ok')
                     .map((check) => (
-                        <div key={check.text} className="contents">
+                        <div key={check.name} className="contents">
                             <dt className="text-muted-foreground">
                                 {check.name}
                             </dt>
@@ -121,7 +160,7 @@ function CheckList({ checks }: { checks: StatusCheck[] }) {
                 .filter((check) => check.status !== 'ok')
                 .map((check) => (
                     <Alert
-                        key={check.text}
+                        key={`${check.name}-${check.text}`}
                         variant={
                             check.status === 'error' ? 'destructive' : 'warning'
                         }
@@ -141,11 +180,11 @@ const NOT_DELETED: Record<string, string> = {
 };
 
 /**
- * Administration › System (#63, KONZEPT-ADMIN AD11, AD13): Zustand, Warteschlange, Sicherungen nur als Liste (kein
+ * Administration › System (#63, KONZEPT-ADMIN AD11, AD13, #388): Zustand, Warteschlange, Sicherungen nur als Liste (kein
  * Download, kein Wiederherstellen). Das Mail-Protokoll steht seit #315 unter Mail - Kommunikation.
  */
 export default function SystemPage({
-    health,
+    overview,
     queue,
     backups,
     ident,
@@ -154,7 +193,7 @@ export default function SystemPage({
     retentionVisible,
     canWrite,
 }: {
-    health: Health;
+    overview: Overview;
     queue: Queue;
     backups: Backups;
     /** Anbindung an EduKSX-Ident (#430): Zustand ohne Werte */
@@ -167,39 +206,43 @@ export default function SystemPage({
     retentionVisible: boolean;
     canWrite: boolean;
 }) {
+    const status = overallLabel([...overview.checks, ...ident, ...roleModel]);
+
     return (
         <AdministrationLayout>
             <Head title="Administration – System" />
             <PageBand
                 title="System"
-                badges={
-                    <Badge variant="outline">
-                        {STATUS_LABELS[health.status] ?? health.status}
-                    </Badge>
-                }
+                badges={<Badge variant="outline">{status}</Badge>}
             />
             <SettingsTabs />
 
             <PageSection id="zustand" number={1} title="Zustand" columns={1}>
                 <p>
-                    Gesamt:{' '}
-                    <strong>
-                        {STATUS_LABELS[health.status] ?? health.status}
-                    </strong>{' '}
-                    – Version {health.version}
+                    Gesamt: <strong>{status}</strong>
                 </p>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                    {health.checks.map((check) => (
-                        <div key={check.name} className="contents">
-                            <dt className="text-muted-foreground">
-                                {CHECK_LABELS[check.name] ?? check.name}
-                            </dt>
-                            <dd>
-                                {STATUS_LABELS[check.status] ?? check.status}
-                            </dd>
-                        </div>
-                    ))}
+                    <dt className="text-muted-foreground">Version</dt>
+                    <dd>{overview.version}</dd>
+                    <dt className="text-muted-foreground">Neue Version</dt>
+                    <dd>{updateText(overview.update)}</dd>
+                    <dt className="text-muted-foreground">Umgebung</dt>
+                    <dd>{STAGE_LABELS[overview.stage] ?? overview.stage}</dd>
+                    <dt className="text-muted-foreground">Bausteine</dt>
+                    <dd>
+                        Core {overview.core_version ?? 'unbekannt'}, PHP{' '}
+                        {overview.php}
+                    </dd>
                 </dl>
+                <CheckList
+                    checks={overview.checks.map((check) => ({
+                        name: `${check.area}: ${CHECK_LABELS[check.name] ?? check.name}`,
+                        status: check.status,
+                        text:
+                            check.hint ||
+                            (check.status === 'ok' ? 'in Ordnung' : 'gestört'),
+                    }))}
+                />
             </PageSection>
 
             <PageSection
@@ -309,10 +352,46 @@ export default function SystemPage({
                 <CheckList checks={roleModel} />
             </PageSection>
 
+            <PageSection
+                id="umgebung"
+                number={6}
+                title="Umgebung des Servers"
+                description="Welche Werte der Betrieb gesetzt hat. Die Werte selbst erscheinen hier nie."
+                panel={false}
+            >
+                <TablePanel>
+                    <Table scrollLabel="Umgebung des Servers">
+                        <TableCaption>Werte der Umgebung</TableCaption>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Bereich</TableHead>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Bedeutung</TableHead>
+                                <TableHead>Stand</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {overview.environment.map((item) => (
+                                <TableRow key={item.name}>
+                                    <TableCell>{item.group}</TableCell>
+                                    <TableCell>
+                                        <code>{item.name}</code>
+                                    </TableCell>
+                                    <TableCell>{item.meaning}</TableCell>
+                                    <TableCell>
+                                        {item.set ? 'gesetzt' : 'nicht gesetzt'}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </TablePanel>
+            </PageSection>
+
             {retentionVisible ? (
                 <PageSection
                     id="loeschfristen"
-                    number={6}
+                    number={7}
                     title="Löschfristen – Vorschau"
                     description="Was der tägliche Lösch-Job jetzt bzw. in den nächsten Tagen löscht und was zurückgestellt bleibt. Nur Anzahlen, keine Namen; hier wird nichts gelöscht."
                     panel={false}

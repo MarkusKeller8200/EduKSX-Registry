@@ -75,4 +75,7 @@ export type SignaturesPage = {
         paper_hint: string;
     };
     unsigned: { id: string; name: string; submitted: boolean }[];
+    /** Kinder mit abgeschlossenem Formular ohne Unterschrift: so viele kommen in das PDF der Klasse (#723) */
+    sheets: number;
+    special_needs_page: boolean;
 };

@@ -9,6 +9,9 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Features;
 use App\Transition\Assistant\Assistant;
+use App\Transition\Assistant\StepState;
+use App\Transition\Assistant\TaskStatus;
+use App\Transition\Deadline;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Reminders;
@@ -21,7 +24,7 @@ use Inertia\Response;
 
 /**
  * Bereich «Zuteilung» der Verwaltung Sek (#192, Paket Z1 aus #189; Entscheid D1: die KLP führt ZE1/ZE2, die Sek
- * überwacht). Übersicht mit dem Stand der Zuteilungsschritte der laufenden Einschulung und feste Menüadressen, die auf
+ * überwacht). Cockpit mit den Aufgaben der Zuteilung in der laufenden Einschulung (#758) und feste Menüadressen, die auf
  * die bestehenden Seiten der Einschulung weiterleiten. Speichert nichts ausser der gewählten Einschulung in der
  * Sitzung. Recht transition_rounds.read; die Zielseiten prüfen ihr eigenes Recht, das Menü zeigt einen Eintrag nur mit
  * diesem Recht (Auflage 600). Stand nur als Zahlen aus dem Assistenten (Auflage 242: ZE2/Schulpflege nur mit
@@ -94,19 +97,9 @@ class AllocationController extends Controller
         }
 
         $round = self::current($request, $rounds);
-        $steps = [];
+        $tasks = [];
         if ($round !== null) {
-            $steps = array_values(array_filter(
-                $assistant->steps($assistant->snapshot($round, $user)),
-                fn (array $step): bool => in_array($step['key'], self::STEPS, true),
-            ));
-            // «aktuell» = erster offene oder laufende Zuteilungsschritt (der Ablauf kann einen anderen Schritt meinen)
-            $currentFound = false;
-            foreach ($steps as $i => $step) {
-                $actionable = in_array($step['state'], ['open', 'running'], true);
-                $steps[$i]['current'] = ! $currentFound && $actionable;
-                $currentFound = $currentFound || $actionable;
-            }
+            $tasks = $assistant->cockpit($assistant->snapshot($round, $user), self::STEPS);
         }
 
         return Inertia::render('verwaltung/zuteilung/index', [
@@ -116,8 +109,8 @@ class AllocationController extends Controller
                 'status' => $round->status->value,
                 'status_label' => $round->statusLabel(),
             ],
-            'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'name' => $r->name])->values()->all(),
-            'steps' => $steps,
+            'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
+            'tasks' => $tasks,
             // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine
             'planned_talks' => $round === null ? null : ConversationAppointments::plannedCount($round),
             // fehlende Unterschriften der Eltern je Klasse (#326, U69): nur Zahlen, keine Namen
@@ -127,24 +120,46 @@ class AllocationController extends Controller
     }
 
     /**
-     * Fehlende Unterschriften je Klasse (#326): Frist, Klasse, Schulhaus, Gemeinde, Zahlen.
+     * Unterschriften der Eltern je Klasse (#326, #758): nur Zahlen (Auflage 1240). `blocked` = warum keine Erinnerung möglich ist.
      *
-     * @return array{due_on: string|null, classes: list<array{id: string, name: string, school: string, students: int, missing: int, total: int}>, missing: int}
+     * @return array{due_on: string|null, blocked: string|null, missing: int, classes: list<array{id: string, name: string, school: string, students: int, signed: int, missing: int, total: int, status: string|null, status_label: string|null}>}
      */
     private function signatureProps(TransitionRound $round, Reminders $reminders): array
     {
         $counts = $reminders->missingSignatures($round);
-        $classes = TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->withCount('students')->orderBy('name')->get();
+        $due = $round->signatures_due_on;
+        $overdue = $due !== null && Deadline::passed($due);
+        $dueSoon = $due !== null && Deadline::soon($due);
         $rows = [];
-        foreach ($classes as $class) {
-            $rows[] = ['id' => $class->id, 'name' => $class->name, 'school' => $class->school->name, 'students' => (int) $class->getAttribute('students_count')] + $counts[$class->id];
+        foreach (TransitionClass::query()->whereIn('id', array_keys($counts))->with('school')->withCount('students')->get() as $class) {
+            ['missing' => $missing, 'total' => $total] = $counts[$class->id];
+            $signed = $total - $missing;
+            $state = match (true) {
+                $missing === 0 => StepState::Done,
+                $signed > 0 => StepState::Running,
+                default => StepState::Open,
+            };
+            // ohne Kinder, die eine Unterschrift brauchen, gibt es keinen Stand
+            $status = $total === 0 ? null : TaskStatus::of($state, $overdue, $dueSoon, false);
+            $rows[] = [
+                'id' => $class->id,
+                'name' => $class->name,
+                'school' => $class->school->name,
+                'students' => (int) $class->getAttribute('students_count'),
+                'signed' => $signed,
+                'missing' => $missing,
+                'total' => $total,
+                'status' => $status?->value,
+                'status_label' => $status?->label(),
+            ];
         }
         usort($rows, fn (array $a, array $b): int => [$a['school'], $a['name']] <=> [$b['school'], $b['name']]);
 
         return [
-            'due_on' => $round->signatures_due_on?->toDateString(),
-            'classes' => $rows,
+            'due_on' => $due?->toDateString(),
+            'blocked' => $reminders->signaturesBlocked($round),
             'missing' => array_sum(array_column($rows, 'missing')),
+            'classes' => $rows,
         ];
     }
 

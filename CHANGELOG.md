@@ -8,6 +8,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 
 ### Neu
 
+- **Zuteilung als Cockpit (#758):** «Zuteilung › Übersicht» beginnt mit der aktuellen Aufgabe: Zuständigkeit, Fortschritt, Frist und Knopf zur
+  Funktion. Die weiteren Aufgaben stehen darunter als kompakte Übersicht, nach Frist oder Ablauf sortiert und nach Zuständigkeit filterbar, mit
+  Fortschrittsbalken und aufklappbaren Einzelheiten. Ein einheitlicher Stand zeigt, was aussteht, läuft, Handlung braucht (mit Grund), überfällig
+  oder abgeschlossen ist. Die Unterschriften der Eltern stehen je Klasse mit Fortschritt. «Ausstehende Unterschriften erinnern» zeigt vor dem
+  Versand, welche Klassenlehrpersonen die E-Mail erhalten, wer ausgelassen wird und warum, und den Text. Drei Schritte heissen auch im Ablauf
+  kürzer: «ZE1 übermitteln», «ZE2 planen» und «Kinder einteilen».
 - **Korrekturen aus dem Schlusstest über alle Rollen (#721):** Ein ganzes Übertrittsjahr wurde aus Sicht von zehn Rollen durchgespielt.
   - Schulverwaltung Sek: Der Ablauf zeigt die Fristen aus dem Terminplan und beendet nach dem Abschluss alle Schritte ausser der Übergabe an die
     Schulverwaltung. Die Klasseneinteilung zeigt Belegung und fehlende Plätze vor dem Speichern. Die Abschlusskontrolle nennt hängige Verfahren

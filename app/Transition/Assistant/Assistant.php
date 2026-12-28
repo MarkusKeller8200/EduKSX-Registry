@@ -48,6 +48,47 @@ final class Assistant
     }
 
     /**
+     * Cockpit eines Bereichs (#758, «Zuteilung»): die genannten Schritte mit einheitlichem Stand {@see TaskStatus}, Grund bei
+     * Handlungsbedarf, Fortschritt zum Rechnen und allen Seiten. «aktuell» = erster offene oder laufende Schritt des Bereichs; der
+     * Ablauf kann einen anderen meinen.
+     *
+     * @param  list<string>  $keys
+     * @return list<array{number: int, key: string, label: string, office: string, status: string, status_label: string, reason: string|null, measure: array{done: int, total: int, text: string}|null, progress: string|null, deadline: string|null, links: list<array{href: string, label: string}>, note: string|null, current: bool}>
+     */
+    public function cockpit(RoundSnapshot $snapshot, array $keys): array
+    {
+        $currentFound = false;
+        $tasks = [];
+        foreach ($this->evaluate($snapshot) as ['step' => $step, 'base' => $base]) {
+            if (! in_array($base['key'], $keys, true)) {
+                continue;
+            }
+            $actionable = in_array($base['state'], [StepState::Open->value, StepState::Running->value], true);
+            $attention = $actionable ? $step->attention($snapshot) : null;
+            $status = TaskStatus::of(StepState::from($base['state']), $base['overdue'], $base['due_soon'], $attention !== null);
+            $current = ! $currentFound && $actionable;
+            $currentFound = $currentFound || $current;
+            $tasks[] = [
+                'number' => $base['number'],
+                'key' => $base['key'],
+                'label' => $base['label'],
+                'office' => $base['office'],
+                'status' => $status->value,
+                'status_label' => $status->label(),
+                'reason' => implode(', ', array_filter([$base['due_soon'] ? 'Frist nähert sich' : null, $attention])) ?: null,
+                'measure' => $step->measure($snapshot),
+                'progress' => $step->progress($snapshot),
+                'deadline' => $base['deadline'],
+                'links' => $step->links($snapshot),
+                'note' => $step->note($snapshot),
+                'current' => $current,
+            ];
+        }
+
+        return $tasks;
+    }
+
+    /**
      * @return list<array{step: AssistantStep, ended: bool, base: array{number: int, total: int, key: string, label: string, office: string, state: string, state_label: string, overdue: bool, due_soon: bool, deadline: string|null, link: array{href: string, label: string}|null, current: bool}}>
      */
     private function evaluate(RoundSnapshot $snapshot): array

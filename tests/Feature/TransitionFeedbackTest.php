@@ -21,6 +21,7 @@ use App\Transition\Reminders;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -164,11 +165,52 @@ final class TransitionFeedbackTest extends TestCase
     {
         $this->inviteTeacher();
         $this->round->forceFill(['signatures_due_on' => now()->addDays(20)->toDateString()])->save();
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen-unterschriften';
         $this->signIn('reader');
-        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen-unterschriften')->assertForbidden();
+        $this->getJson($url)->assertForbidden();
+        $this->post($url, ['expected' => str_repeat('a', 64)])->assertForbidden();
+
         $this->signIn('editor');
-        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen-unterschriften')->assertSessionHasNoErrors();
+        $this->post($url)->assertSessionHasErrors('expected');
+        // Vorschau (#758): Empfängerin, Anzahl und Text, ohne Namen von Kindern (Auflage 2000)
+        $response = $this->getJson($url)->assertOk()
+            ->assertJsonPath('recipients.0.email', 'klp.6a@example.org')->assertJsonPath('recipients.0.missing', 2)->assertJsonCount(1, 'recipients')
+            // die andere Klasse hat keinen Zugang
+            ->assertJsonCount(1, 'excluded')->assertJsonPath('excluded.0.reason', 'no_link');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('(Anzahl Kinder: 2)', $response->json('mail.body'));
+        foreach (['Bärtschi', 'Zoë', 'Testerin'] as $name) {
+            $this->assertStringNotContainsString($name, (string) json_encode($response->json(), JSON_UNESCAPED_UNICODE));
+        }
+        $key = $response->json('key');
+
+        // seit der Vorschau geändert: nichts geht hinaus (Auflage 2001)
+        $this->student->forceFill(['exit_outcome' => 'sport_school', 'exit_outcome_at' => now()])->save();
+        $this->post($url, ['expected' => $key])->assertSessionHasErrors('reminder');
+        Mail::assertNotSent(SignatureReminderMail::class);
+
+        $this->post($url, ['expected' => $this->getJson($url)->json('key')])->assertSessionHasNoErrors();
         Mail::assertSent(SignatureReminderMail::class, 1);
+        // Doppelklick mit derselben Vorschau und Vorschau danach
+        $this->post($url, ['expected' => $key])->assertSessionHasErrors('reminder');
+        Mail::assertSent(SignatureReminderMail::class, 1);
+        $this->getJson($url)->assertJsonCount(0, 'recipients')->assertJsonPath('mail', null)
+            ->assertJsonFragment(['reason' => 'reminded']);
+    }
+
+    public function test_vorschau_nennt_klasse_ohne_zugang_und_gesperrten_versand(): void
+    {
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen-unterschriften';
+        $this->round->forceFill(['signatures_due_on' => now()->addDays(20)->toDateString()])->save();
+        $this->signIn('editor');
+        $this->getJson($url)->assertJsonCount(0, 'recipients')->assertJsonPath('excluded.0.reason', 'no_link')->assertJsonPath('excluded.0.name', null);
+
+        $this->round->forceFill(['signatures_due_on' => now()->subDay()->toDateString()])->save();
+        $this->post($url, ['expected' => $this->getJson($url)->json('key')])->assertSessionHasErrors('reminder');
+        $this->get('/verwaltung/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('signatures.blocked', fn (string $text): bool => str_contains($text, 'vorbei'))
+            ->has('signatures.classes', 2)->where('signatures.missing', 3)
+            ->where('signatures.classes', fn (Collection $classes): bool => $classes->every(fn (array $c): bool => $c['signed'] === 0 && $c['missing'] === $c['total'] && $c['status'] === 'overdue')));
     }
 
     // ── #327 beide Erziehungsberechtigten, «keine Zustellung» ──────────────────────────────────────────────────

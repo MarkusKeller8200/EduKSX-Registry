@@ -28,7 +28,7 @@ final class PlanSecondDecision extends BaseStep
 
     public function label(): string
     {
-        return 'ZE2 mit Sek-Lehrpersonen planen';
+        return 'ZE2 planen';
     }
 
     public function office(): string
@@ -49,6 +49,29 @@ final class PlanSecondDecision extends BaseStep
 
         return $counts === null ? null
             : $counts['cases'].($counts['cases'] === 1 ? ' ZE2-Fall (Eltern' : ' ZE2-Fälle (Eltern').' im ZE1 nicht einverstanden), '.$counts['planned'].' mit Lehrperson, '.$counts['notified'].' mitgeteilt';
+    }
+
+    public function measure(RoundSnapshot $snapshot): ?array
+    {
+        $counts = self::counts($snapshot);
+
+        return $counts === null ? null : [
+            'done' => $counts['notified'],
+            'total' => $counts['cases'],
+            'text' => $counts['cases'] === 0 ? '0 Fälle' : $counts['notified'].' von '.$counts['cases'].($counts['cases'] === 1 ? ' Fall' : ' Fällen').' mitgeteilt',
+        ];
+    }
+
+    public function attention(RoundSnapshot $snapshot): ?string
+    {
+        $counts = self::counts($snapshot);
+        $missing = $counts === null ? 0 : $counts['cases'] - $counts['planned'];
+
+        return match (true) {
+            $missing <= 0 => null,
+            $missing === 1 => '1 Fall ohne Lehrperson der Sek',
+            default => $missing.' Fälle ohne Lehrperson der Sek',
+        };
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon

@@ -44,6 +44,13 @@ final class ParentConversations extends BaseStep
         return $students['started'].' von '.$students['total'].' Formularen begonnen';
     }
 
+    public function measure(RoundSnapshot $snapshot): array
+    {
+        $students = $snapshot->students();
+
+        return ['done' => $students['started'], 'total' => $students['total'], 'text' => $this->progress($snapshot)];
+    }
+
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
         // Übertrittsgespräche laut Terminplan; das Gespräch zur voraussichtlichen Zuteilung ist ein anderes, früheres

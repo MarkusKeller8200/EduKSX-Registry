@@ -30,6 +30,7 @@ use App\Transition\TransitionScopes;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 /**
  * Einschulungen der Verwaltung Sek (Story B1, Bildschirme V1 und V2): anlegen, bearbeiten (nur die Planung, #572).
@@ -288,20 +290,27 @@ class TransitionRoundController extends Controller
             : 'Keine Erinnerung versendet: keine offenen Formulare, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
     }
 
-    /** Sofort an fehlende Unterschriften der Eltern erinnern (#326, U69): nur bis «Unterschriften der Eltern bis». */
-    public function remindSignatures(TransitionRound $round, Reminders $reminders): RedirectResponse
+    /** Sofort an fehlende Unterschriften der Eltern erinnern (#326, U69): nur bis «Unterschriften der Eltern bis», nur nach der Vorschau (#758). */
+    public function remindSignatures(Request $request, TransitionRound $round, Reminders $reminders): RedirectResponse
     {
-        if (! $round->isAccessible()) {
-            throw ValidationException::withMessages(['reminder' => 'Erinnerungen gehen nur bei offener Einschulung.']);
+        $data = $request->validate(['expected' => ['required', 'string', 'size:64']], ['expected.*' => 'Bitte zuerst die Vorschau öffnen.']);
+        try {
+            $sent = $reminders->sendSignaturesExpected($round, (string) $data['expected']);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['reminder' => $e->getMessage()]);
         }
-        if ($round->signatures_due_on === null) {
-            throw ValidationException::withMessages(['reminder' => 'Bitte zuerst im Terminplan «Unterschriften der Eltern bis» setzen.']);
-        }
-        $sent = $reminders->sendSignaturesNow($round);
 
-        return back()->with('status', $sent > 0
-            ? 'Erinnerung an fehlende Unterschriften an '.$sent.' Lehrperson(en) versendet.'
-            : 'Keine Erinnerung versendet: keine fehlenden Unterschriften, kein gültiger Link, Frist abgelaufen oder heute schon erinnert.');
+        return back()->with('status', match ($sent) {
+            0 => 'Keine Erinnerung versendet.',
+            1 => 'Erinnerung an fehlende Unterschriften an 1 Lehrperson versendet.',
+            default => 'Erinnerung an fehlende Unterschriften an '.$sent.' Lehrpersonen versendet.',
+        });
+    }
+
+    /** Vorschau dazu (#758, Auflage 2000): Empfängerinnen und Empfänger, Ausgelassene mit Grund, Text der E-Mail; erst beim Öffnen geladen. */
+    public function signatureReminderPreview(TransitionRound $round, Reminders $reminders): JsonResponse
+    {
+        return response()->json($reminders->signaturePreview($round))->header('Cache-Control', 'no-store, private');
     }
 
     /**

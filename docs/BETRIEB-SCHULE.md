@@ -150,7 +150,7 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
   Schule. Den Abzug löschen, sobald alle Einschulungen bestätigt sind, spätestens nach 30 Tagen (Dauer ZU PRÜFEN), und das Datum festhalten;
 - **die Schulverwaltung prüft je Einschulung**, bevor sie «Stand bestätigen» wählt (Auflage 1536), und trägt nach, was fehlt: widerrufene Links und
   geänderte Adressen der Klassenlehrpersonen (neue Links erst nach dem Bestätigen senden), widerrufene Elternzugänge und Vermerke «kein
-  Elternzugang» (Seite Elternzugänge), Vermerke «keine Zustellung» und «nicht eintretend» bei den Kindern, gesperrte Konten der
+  Elternzugang» (Seite Elternzugänge), Vermerke «Kontaktangaben schützen», «keine Zustellung» und «nicht eintretend» bei den Kindern, gesperrte Konten der
   Primar-Verwaltungen. Eine Freigabe an eine Gemeinde endet nur mit dem Abschluss oder der Sperre des Kontos. War die Einschulung schon
   abgeschlossen, schliesst sie erneut ab. Einladungen, deren Mail in der Sicherung noch wartete, sind verworfen: nach dem Bestätigen mit «Neu
   senden» ersetzen. Die IDs in der Liste des Betriebs ordnet er über den Abzug Klasse und Person zu, auf geschütztem Weg. Digitale Unterschriften, die beim Dienst laufen, laufen weiter und
@@ -399,6 +399,9 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Eltern den Code vom Brief nochmals eingeben (höchstens 1 je Minute und 10 je Tag). Den Code nie am Telefon erfragen.
   Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person Link und Brief: Zugang widerrufen,
   neuen Brief drucken und neuen Link senden.
+- **Kontaktangaben schützen (#841):** Auf der Seite des Kindes setzen, wenn eine erziehungsberechtigte Person Anschrift und Kontakte des Kindes
+  oder die andere Person nicht sehen darf, auch wenn die Adressen in den Listen (noch) gleich sind. Der Elternzugang zeigt sie danach niemandem.
+  Keinen Grund notieren. «Keine Zustellung» und «kein Elternzugang» wirken gleich. Nach dem Zurückspielen einer Sicherung prüfen.
 - **Anmeldung ohne Brief (#745):** Der Schalter «Anmeldung im Elternzugang ohne Brief erlauben» (Administration › Einstellungen) ist aus und
   bleibt es, bis alle Punkte der Auflage 2184 erledigt sind (Datenschutz-Folgenabschätzung samt Vorabkontrolle, Rechtsgrundlage, Sorgerecht,
   Protokolle, Wortlaut, Vertrag mit dem Mailanbieter). Danach stellt die Klassenlehrperson einzelne Personen um, die

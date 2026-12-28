@@ -172,7 +172,7 @@ final class DetailFields
             'birth' => ['required', 'date_format:Y-m-d', 'before:today', 'after:'.now()->subYears(25)->toDateString()],
             'past' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after:1900-01-01'],
             'email' => ['required', 'email', 'max:'.$max],
-            'tel' => ['required', 'string', 'max:'.$max, 'regex:/^\+?(?:[ ().\/-]*\d){9,}[ ().\/-]*$/'],
+            'tel' => ['required', 'string', 'max:'.$max, 'regex:/^(?:\+|00|0(?=(?:[ ().\/-]*\d){9})|(?=[1-9(]))(?:[ ().\/-]*\d){9,}[ ().\/-]*$/'],
             'gender' => ['required', Rule::in(['female', 'male'])],
             'relationship' => ['required', Rule::enum(RelationshipType::class)],
             'ahv' => ['required', 'string', 'max:'.$max, function (string $attribute, mixed $value, callable $fail): void {

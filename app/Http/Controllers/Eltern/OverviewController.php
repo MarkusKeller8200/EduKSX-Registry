@@ -10,9 +10,11 @@ use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
+use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Parents\Wishes\ParentWishes;
@@ -41,6 +43,7 @@ class OverviewController extends Controller
         $wishes = ! $limited && RegistrySettings::parentWishes();
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $access->transition_guardian_id)->exists();
+        $rights = new DetailRights($access);
         $appointment = $student->conversationAppointment;
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
 
@@ -64,7 +67,9 @@ class OverviewController extends Controller
             'sections' => [
                 'details' => [
                     'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-                    'open_reports' => ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->count(),
+                    // nur Meldungen zu Angaben, die die Person noch sieht (#841, Auflage 2214)
+                    'open_reports' => ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->get(['id', 'target', 'field'])
+                        ->filter(fn (ParentReportItem $i): bool => $i->target === ParentReports::SECOND_GUARDIAN || $rights->allows($i->target, $i->field))->count(),
                 ],
                 'booking' => [
                     'online' => ConversationSlots::bookingOf($student) !== null,

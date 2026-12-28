@@ -29,6 +29,11 @@ export function acceptLabel(message: ParentMessage): string {
     return message.kind === 'note' ? 'Erledigt' : 'Übernehmen';
 }
 
+/** Folge einer neu gleichen Anschrift, im Hinweis und in der Nachfrage (Auflage 2216). */
+export function revealText(message: ParentMessage): string {
+    return `Mit den gemeldeten Angaben wohnen Personen bei ${message.student} neu an der gleichen Anschrift. Im Elternzugang sehen sie dann Anschrift, Telefon, Notfallkontakte, Schulhaus und Klasse des Kindes oder Name und E-Mail-Adresse der anderen Person. Bitte prüfen, ob sie wirklich dort wohnen.`;
+}
+
 /** Hinweise zum Fall, vor dem Entscheid zu lesen. */
 export function hintsOf(message: ParentMessage): string[] {
     if (message.blocked !== null) {
@@ -54,11 +59,9 @@ export function hintsOf(message: ParentMessage): string[] {
         );
     }
     if (message.kind === 'address') {
-        hints.push(
-            message.person === null
-                ? 'Erziehungsberechtigte an der gleichen Anschrift sehen im Elternzugang Anschrift, Telefon und Notfallkontakte des Kindes.'
-                : `Ist die Anschrift danach gleich wie jene des Kindes, sieht ${message.person} im Elternzugang Anschrift, Telefon und Notfallkontakte des Kindes. Bitte prüfen, ob die Person dort wohnt.`,
-        );
+        if (message.reveals) {
+            hints.push(revealText(message));
+        }
         hints.push(
             message.related.length > 0
                 ? `Zur Adresse von ${message.person ?? message.student} ist auch gemeldet: ${message.related.join(', ')}. Bitte zusammen prüfen.`

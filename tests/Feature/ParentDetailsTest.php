@@ -9,7 +9,10 @@ use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
+use App\Transition\Form\FormsV8;
+use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\RoundLock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -302,6 +305,184 @@ final class ParentDetailsTest extends TestCase
         $this->put($url.'/kontaktschutz', ['protected' => false])->assertSessionHasNoErrors();
         $this->assertNull($this->student->refresh()->contact_protected_at);
         $this->assertSame(2, DB::table('security_events')->where('action', 'student.contact_protected')->count());
+    }
+
+    /** @return array<string, array{string, bool}> */
+    public static function phoneNumbers(): array
+    {
+        return [
+            'national' => ['079 000 00 03', true],
+            'international' => ['+41 79 000 00 03', true],
+            'mit Klammern und Strichen' => ['(079) 000-00-03', true],
+            'zu kurz' => ['079 000', false],
+            'eine Ziffer zu wenig' => ['079 000 00 0', false],
+            'aus dem Ausland' => ['0049 7741 0000', true],
+            'nur Text' => ['nicht bekannt', false],
+            'Text nach der Nummer' => ['079 000 00 03 abends', false],
+            'doppeltes Plus' => ['++41 79 000 00 03', false],
+            'zu lang' => ['079 000 00 03'.str_repeat(' 0', 20), false],
+        ];
+    }
+
+    #[DataProvider('phoneNumbers')]
+    public function test_telefonnummern_von_kind_notfallkontakt_und_person_gleich_geprueft(string $number, bool $valid): void
+    {
+        $this->signInParent();
+        foreach (['student' => ['phone', 'mobile_phone', 'emergency1_phone', 'emergency2_phone'], 'guardian' => ['mobile_phone', 'phone', 'work_phone']] as $target => $fields) {
+            $response = $this->report($target, array_fill_keys($fields, $number));
+            $valid ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors(array_map(fn (string $f): string => 'values.'.$f, $fields));
+        }
+        $this->assertSame($valid ? 7 : 0, ParentReportItem::query()->count());
+    }
+
+    public function test_freigabe_widerrufen_verbirgt_name_und_mail_wieder(): void
+    {
+        $this->signInParent();
+        $this->put('/eltern/angaben/freigabe', ['share' => true])->assertSessionHasNoErrors();
+        $this->flushSession();
+        $this->signInParent($this->father);
+        $this->assertSame('Erika Elternteil', $this->details()['other_person']['name']);
+
+        $this->flushSession();
+        $this->signInParentAgain();
+        $this->put('/eltern/angaben/freigabe', ['share' => false])->assertSessionHasNoErrors();
+        // ein zweites Mal ändert nichts und ergibt keinen weiteren Eintrag
+        $this->put('/eltern/angaben/freigabe', ['share' => false])->assertSessionHasNoErrors();
+        $this->put('/eltern/angaben/freigabe', ['share' => 'vielleicht'])->assertSessionHasErrors('share');
+        $this->assertFalse($this->details()['sharing']);
+        $this->assertNull($this->access($this->mother)->contact_shared_at);
+        $this->assertSame(2, DB::table('security_events')->where('action', 'parent_access.contact_shared')->count());
+
+        $this->flushSession();
+        $this->signInParentAgain($this->father);
+        $props = $this->details();
+        $this->assertSame(['recorded' => true, 'name' => null, 'email' => null], $props['other_person']);
+        $this->assertStringNotContainsString('erika.elternteil', self::text($props));
+    }
+
+    public function test_bereich_nach_ablehnung_erneut_bestaetigen(): void
+    {
+        $this->signInParent();
+        $this->report('student', ['call_name' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->report('student', ['mobile_phone' => '079 000 00 03'])->assertSessionHasNoErrors();
+        $this->travel(1)->minutes();
+        app(ParentReports::class)->reject(ParentReportItem::query()->where('field', 'call_name')->sole(), null);
+        $props = $this->details();
+        $this->assertSame(['check', 'submitted'], [self::states($props)['child'], self::states($props)['contact']]);
+        $row = self::row($props, 'Rufname');
+        $this->assertSame(['Zoeli', false, null], [$row['value'], $row['pending'], $row['reported']]);
+        $this->assertSame([['Rufname', 'rejected']], array_map(fn (array $d): array => [$d['label'], $d['status']], $props['decided']));
+        $this->assertStringNotContainsString('"Zoe"', self::text($props), 'der abgelehnte Wert ist gelöscht');
+
+        $this->travel(1)->minutes();
+        $this->post('/eltern/angaben/bestaetigen', ['area' => 'child'])->assertSessionHasNoErrors();
+        $this->assertSame('confirmed', self::states($this->details())['child']);
+
+        // nochmals gemeldet und abgelehnt: wieder zu prüfen
+        $this->travel(1)->minutes();
+        $this->report('student', ['call_name' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->assertSame('submitted', self::states($this->details())['child']);
+        $this->travel(1)->minutes();
+        app(ParentReports::class)->reject(ParentReportItem::query()->where('field', 'call_name')->where('status', ParentReportItem::OPEN)->sole(), null);
+        $this->assertSame('check', self::states($this->details())['child']);
+    }
+
+    public function test_kontaktschutz_nicht_bei_abgeschlossener_einschulung_und_nicht_nur_mit_leserecht(): void
+    {
+        $url = '/verwaltung/kinder/'.$this->student->id.'/kontaktschutz';
+        $this->signIn('reader');
+        $this->put($url, ['protected' => true])->assertForbidden();
+        $this->secretariat();
+        $this->put($url, [])->assertSessionHasErrors('protected');
+        $this->round->forceFill(['status' => 'closed'])->save();
+        $this->put($url, ['protected' => true])->assertSessionHasErrors(['protected' => RoundLock::MESSAGE]);
+        $this->assertNull($this->student->refresh()->contact_protected_at);
+
+        // ein gesetzter Schutz lässt sich nach dem Abschluss auch nicht aufheben
+        $this->student->forceFill(['contact_protected_at' => now()])->save();
+        $this->put($url, ['protected' => false])->assertSessionHasErrors('protected');
+        $this->assertNotNull($this->student->refresh()->contact_protected_at);
+        $this->assertSame(0, DB::table('security_events')->where('action', 'student.contact_protected')->count());
+    }
+
+    public function test_posteingang_ohne_ahv_recht_sperrt_nur_die_ahv_nummer(): void
+    {
+        $this->student->forceFill(['social_security_number' => null])->save();
+        $this->signInParent();
+        $this->report('student', ['social_security_number' => '756.9217.0769.85', 'nationality_code' => 'Portugal', 'call_name' => 'Zoe'])->assertSessionHasNoErrors();
+        $this->flushSession();
+        $admin = $this->signIn('admin');
+        $this->assertFalse(AccountRights::has($admin, 'transition_students.write_ahv_sensitive'), 'Voraussetzung dieses Tests');
+        $reads = DB::table('security_events')->where('action', 'social_security_numbers.read')->count();
+
+        $props = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertOk()->viewData('page')['props'];
+        $messages = collect($props['messages'])->keyBy(fn (array $m): string => $m['changes'][0]['field']);
+        $this->assertCount(3, $messages);
+        $number = $messages['social_security_number'];
+        $this->assertSame(ParentReports::NO_RIGHT, $number['blocked']);
+        $this->assertSame([null, 'gemeldet'], [$number['changes'][0]['current'], $number['changes'][0]['reported']]);
+        $this->assertSame([null, null], [$messages['nationality_code']['blocked'], $messages['call_name']['blocked']]);
+        $this->assertStringNotContainsString('9217', self::text($props));
+        $this->assertSame($reads, DB::table('security_events')->where('action', 'social_security_numbers.read')->count(), 'nichts gelesen, nichts protokolliert');
+
+        // «Alle übernehmen» scheitert ganz, einzeln geht der Rest
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/elternmeldungen/uebernehmen', ['items' => ParentReportItem::query()->pluck('id')->all()])->assertSessionHasErrors('report');
+        $this->assertSame(3, ParentReportItem::query()->where('status', ParentReportItem::OPEN)->count());
+        $this->assertSame('IT', $this->student->refresh()->nationality_code);
+        $this->post($messages['nationality_code']['url'].'/uebernehmen')->assertSessionHasNoErrors();
+        $this->assertSame('PT', $this->student->refresh()->nationality_code);
+        $this->assertNull($this->student->social_security_number);
+    }
+
+    public function test_freigabe_gilt_nur_fuer_dieselbe_person_und_adresse(): void
+    {
+        $this->signInParent($this->father);
+        $access = $this->access($this->father);
+        foreach ([['last_name' => 'Neuperson'], ['email' => 'neu.person@eltern.example']] as $change) {
+            $access->forceFill(['contact_shared_at' => now()])->save();
+            $this->father->refresh()->forceFill($change)->save();
+            $this->assertNull($access->refresh()->contact_shared_at);
+        }
+        // andere Angaben ändern nichts
+        $access->forceFill(['contact_shared_at' => now()])->save();
+        $this->father->refresh()->forceFill(['mobile_phone' => '079 000 00 12'])->save();
+        $this->assertNotNull($access->refresh()->contact_shared_at);
+        app(ParentAccessService::class)->revoke($access);
+        $this->assertNull($access->refresh()->contact_shared_at);
+    }
+
+    public function test_posteingang_fragt_nach_wenn_eine_adresse_neu_gleich_wird(): void
+    {
+        $this->signInParent($this->father);
+        $this->report('guardian', ['street_address' => 'Musterweg 1', 'postal_code' => '8888', 'locality' => 'Musterhausen'])->assertSessionHasNoErrors();
+        $this->flushSession();
+        $this->secretariat();
+        $messages = fn (): array => array_column($this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternmeldungen')->assertOk()->viewData('page')['props']['messages'], 'reveals');
+        $this->assertSame([true, true, true], $messages());
+        // andere Strasse, gleiche PLZ: nichts neu gleich
+        ParentReportItem::query()->where('field', 'street_address')->sole()->forceFill(['new_value' => 'Anderweg 10'])->save();
+        $this->assertSame([false, false, false], $messages());
+    }
+
+    public function test_auskunft_warnt_bei_schutz_und_blatt_laesst_schulort_weg(): void
+    {
+        $this->student->forceFill(['contact_protected_at' => now()])->save();
+        $this->signIn('admin');
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/auskunft')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('student.contact_protected', true));
+        $values = ['family_name' => 'x', 'school' => 'x', 'class' => 'x', 'municipality' => 'x', 'street_address' => 'x'];
+        $method = new \ReflectionMethod(FormsV8::class, 'forGuardian');
+        $this->assertSame(['family_name'], array_keys($method->invoke(null, $this->student->refresh(), $values, 1)));
+        $this->student->forceFill(['contact_protected_at' => null])->save();
+        $this->assertCount(5, $method->invoke(null, $this->student->refresh(), $values, 1));
+    }
+
+    public function test_migration_zurueck_nicht_mit_feldern_des_anderen_ziels(): void
+    {
+        $migration = require database_path('migrations/2026_12_28_101000_extend_parent_details.php');
+        $this->signInParent();
+        $this->report('guardian', ['street_address' => 'Neuweg 2'])->assertSessionHasNoErrors();
+        $this->expectException(\RuntimeException::class);
+        $migration->down();
     }
 
     public function test_migration_hin_und_zurueck(): void

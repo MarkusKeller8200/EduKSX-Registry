@@ -19,6 +19,8 @@ export type ParentMessage = {
     blocked: string | null;
     /** weitere offene Meldungen zur Adresse desselben Kindes */
     related: string[];
+    /** danach gleiche Anschrift wie das Kind oder die andere Person: Der Elternzugang zeigt mehr */
+    reveals: boolean;
     changes: {
         field: string;
         label: string;

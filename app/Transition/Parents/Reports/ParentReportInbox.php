@@ -7,9 +7,12 @@ use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Details\DetailFields;
+use App\Transition\Parents\Details\DetailRights;
 use App\Transition\ReadLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -20,7 +23,7 @@ use Illuminate\Support\Collection;
  * zusammen eine Meldung. Offene mit bisherigem und gemeldetem Wert, entschiedene ohne Wert (geleert, Auflage 741) und
  * ohne Namen der entscheidenden Person.
  *
- * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
+ * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, reveals: bool, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
  * @phpstan-type Decided array{id: string, student: string, class_name: string, label: string, person: string|null, decision: string, decided_at: string|null, waiting: bool}
  */
 final class ParentReportInbox
@@ -70,6 +73,8 @@ final class ParentReportInbox
                 'blocked' => $second && $first->transition_guardian_id === null && $student->guardians->count() >= TransitionGuardian::MAX
                     ? 'Für dieses Kind sind inzwischen zwei erziehungsberechtigte Personen erfasst. Übernehmen ist nicht mehr möglich.' : (isset($locked[$first->id]) ? ParentReports::NO_RIGHT : null),
                 'related' => array_values($related),
+                // nach dem Übernehmen gilt eine Adresse neu als gleich: vorher nachfragen (#841, Auflage 2216)
+                'reveals' => self::isAddress($first) && self::newSameHome($first, $student),
                 'changes' => array_values($group->sortBy(fn (ParentReportItem $i): int => (int) array_search($i->field, array_keys(ParentReports::fields($i->target)), true))
                     ->map(fn (ParentReportItem $i): array => [
                         'field' => $i->field,
@@ -157,6 +162,37 @@ final class ParentReportInbox
     private static function isAddress(ParentReportItem $item): bool
     {
         return $item->target !== ParentReports::SECOND_GUARDIAN && in_array($item->field, self::ADDRESS, true);
+    }
+
+    /**
+     * Wird die Adresse dieser Person oder des Kindes mit den offenen Meldungen neu gleich wie eine andere beim selben Kind?
+     * Dann zeigt der Elternzugang mehr ({@see DetailRights}). Gerechnet mit allen offenen Meldungen zur Adresse, damit
+     * auch die erste von mehreren nachfragt.
+     */
+    private static function newSameHome(ParentReportItem $item, TransitionStudent $student): bool
+    {
+        $before = ['' => ['street_address' => $student->street_address, 'postal_code' => $student->postal_code]];
+        foreach ($student->guardians as $guardian) {
+            $details = (array) $guardian->details;
+            $before[$guardian->id] = ['street_address' => $details['street_address'] ?? null, 'postal_code' => $details['postal_code'] ?? null];
+        }
+        $after = $before;
+        foreach (ParentReportItem::query()->where('transition_student_id', $student->id)->where('status', ParentReportItem::OPEN)
+            ->where('target', '<>', ParentReports::SECOND_GUARDIAN)->whereIn('field', ['street_address', 'postal_code'])->orderBy('created_at')->get() as $open) {
+            if (isset($after[(string) $open->transition_guardian_id])) {
+                $after[(string) $open->transition_guardian_id][$open->field] = $open->new_value;
+            }
+        }
+        $key = fn (array $address): string => ChildAddress::key($address['street_address'], $address['postal_code']);
+        $own = (string) $item->transition_guardian_id;
+        foreach (array_keys($before) as $id) {
+            if ((string) $id !== $own && $key($after[$own]) !== '' && $key($after[$own]) === $key($after[$id])
+                && ($key($before[$own]) === '' || $key($before[$own]) !== $key($before[$id]))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Zusammengehörende Adresse: jene des Kindes oder jene einer Person. */

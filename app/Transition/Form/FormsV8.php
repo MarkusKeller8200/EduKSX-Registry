@@ -196,6 +196,10 @@ final class FormsV8
         if ($guardian === null || ContactProtection::applies($student) || ! ChildAddress::visibleTo($guardian, $student)) {
             $hidden = [...$hidden, ...ChildAddress::FIELDS, 'address_type', 'country', 'moved_in_on'];
         }
+        // Schulhaus und Schulort verraten den Wohnort; bei abweichender Adresse ohne Schutz: ZU PRÜFEN (Auflage 2192)
+        if (ContactProtection::applies($student)) {
+            $hidden = [...$hidden, 'municipality', 'school', 'class', 'external_school', 'entry_on', 'kindergarten_entry_on', 'previous_school_location'];
+        }
         $other = 'guardian_'.($position === 1 ? 2 : 1).'_';
 
         return array_filter(Arr::except($values, $hidden), fn (string $key): bool => ! str_starts_with($key, $other), ARRAY_FILTER_USE_KEY);

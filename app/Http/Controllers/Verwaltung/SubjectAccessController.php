@@ -13,6 +13,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\MemoryZip;
 use App\Support\Organization;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
@@ -70,6 +71,8 @@ class SubjectAccessController extends Controller
                 'class' => $student->className(),
                 'class_id' => $student->transition_class_id,
                 'not_entering' => $student->not_entering_at !== null,
+                // nur für die bearbeitende Person, nie in der Datei (#841, Auflage 2214)
+                'contact_protected' => ContactProtection::applies($student),
             ],
             'guardians' => $guardians,
             'omitted' => SubjectAccessReport::omittedFor($user, $student),

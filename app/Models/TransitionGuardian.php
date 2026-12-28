@@ -54,6 +54,12 @@ class TransitionGuardian extends Model
     protected static function booted(): void
     {
         static::saving(DeliveryFields::track(...));
+        // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
+        static::updated(function (self $guardian): void {
+            if ($guardian->wasChanged(['last_name', 'first_name', 'email'])) {
+                ParentAccess::query()->where('transition_guardian_id', $guardian->id)->whereNotNull('contact_shared_at')->update(['contact_shared_at' => null]);
+            }
+        });
     }
 
     /** @return array<string, string> */

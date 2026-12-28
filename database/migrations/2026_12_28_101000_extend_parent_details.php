@@ -41,7 +41,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (DB::table('parent_report_items')->whereIn('field', self::ADDED)->exists()) {
+        if (DB::table('parent_report_items')->where(fn ($q) => $q->whereIn('field', self::ADDED)
+            // bisher nur beim anderen Ziel erlaubt: Der alte Code schriebe sie in Spalten, die es dort nicht gibt
+            ->orWhere(fn ($q) => $q->where('target', 'student')->whereIn('field', ['email', 'mobile_phone']))
+            ->orWhere(fn ($q) => $q->where('target', 'guardian')->whereIn('field', ['born_on', 'street_address', 'postal_code', 'locality', 'phone'])))->exists()) {
             throw new RuntimeException('Es gibt Meldungen der Eltern zu Feldern der Vorlage V8; zuerst entscheiden und löschen.');
         }
         if (DB::table('transition_students')->whereNotNull('contact_protected_at')->exists()) {

@@ -127,14 +127,20 @@ export function DetailAreaContent({
     area,
     choices,
     onConfirmed,
+    onEditing,
     children,
 }: {
     area: DetailArea;
     choices: DetailChoices;
     onConfirmed: () => void;
+    onEditing: (editing: boolean) => void;
     children?: ReactNode;
 }) {
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditingState] = useState(false);
+    const setEditing = (on: boolean) => {
+        setEditingState(on);
+        onEditing(on);
+    };
     const [confirming, setConfirming] = useState(false);
     const correct = useRef<HTMLDivElement>(null);
     const [closed, setClosed] = useState(false);

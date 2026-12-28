@@ -88,6 +88,11 @@ export default function ParentDetails(props: Props) {
         areas.find((area) => area.status === 'check')?.key ?? 'finish',
     ]);
     const [second, setSecond] = useState(false);
+    // Fehler im Korrekturformular stehen dort beim Knopf
+    const [editing, setEditing] = useState<string | null>(null);
+    const failed = second
+        ? null
+        : (errors.second ?? (editing === null ? errors.report : null));
     const confirm = useForm({});
     const toggle = (key: string) =>
         setOpen((keys) =>
@@ -124,9 +129,9 @@ export default function ParentDetails(props: Props) {
                     ? ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.'
                     : null}
             </p>
-            <FocusMessage trigger={second ? null : errors.second}>
+            <FocusMessage trigger={failed}>
                 <Alert variant="destructive" announce>
-                    {errors.second}
+                    {failed}
                 </Alert>
             </FocusMessage>
             <div className="flex flex-col gap-4">
@@ -143,6 +148,7 @@ export default function ParentDetails(props: Props) {
                             area={area}
                             choices={{ relationships, suggestions }}
                             onConfirmed={() => next(area.key)}
+                            onEditing={(on) => setEditing(on ? area.key : null)}
                         >
                             {area.key === 'guardians' && otherPerson ? (
                                 <OtherGuardian
@@ -184,6 +190,7 @@ export default function ParentDetails(props: Props) {
                 >
                     <p>
                         {done} von {checkable.length} Bereichen sind geprüft.
+                        Bitte bestätigen Sie zum Schluss alles.
                         {confirmedOn
                             ? ` Zuletzt haben Sie am ${formatDate(confirmedOn)} alles bestätigt.`
                             : null}

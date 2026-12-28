@@ -557,6 +557,42 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
     info.push(
         { path: '/hilfe', label: 'Hilfe', reach: 'menu' },
         { path: '/rechtliches', label: 'Rechtliches', reach: 'menu' },
+        {
+            path: '/versionen',
+            label: 'Versionen',
+            reach: 'link',
+            via: 'Fusszeile',
+        },
+        {
+            path: '/datenschutz',
+            label: 'Datenschutz',
+            reach: 'link',
+            via: 'Fusszeile',
+        },
+        {
+            path: '/impressum',
+            label: 'Impressum',
+            reach: 'link',
+            via: 'Fusszeile',
+        },
+        {
+            path: '/api/docs',
+            label: 'API-Beschreibung',
+            reach: 'link',
+            via: 'Fusszeile',
+        },
+        {
+            path: '/entwickler',
+            label: 'Entwicklerhinweise',
+            reach: 'link',
+            via: 'Fusszeile',
+        },
+        {
+            path: '/ki-hinweise',
+            label: 'KI-Hinweise',
+            reach: 'link',
+            via: 'Fusszeile',
+        },
         // Eigene Rollen und Rechte (#530): im Personenmenü
         { path: '/konto/rechte', label: 'Rollen und Rechte', reach: 'menu' },
     );

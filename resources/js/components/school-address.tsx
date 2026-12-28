@@ -4,7 +4,7 @@ import { FOCUS_RING } from '@/lib/focus';
 const link = cn('underline underline-offset-2', FOCUS_RING);
 
 /**
- * Kontakt und Anschrift der Sekundarschule (#314): ein Baustein für Hilfe, Rechtliches (Impressum), Info-Seiten und
+ * Kontakt und Anschrift der Sekundarschule (#314): ein Baustein für Hilfe, Impressum, Datenschutz, Info-Seiten und
  * Leitfaden. Die Angaben kommen aus Administration › Einstellungen › «Kontakt und Anschrift Sekundarschule»
  * (`RegistrySettings::schoolContact()`), nie aus dem Code. Nur Funktionsangaben der Schule, keine Personen.
  */

@@ -109,6 +109,7 @@ hell/dunkel. Auftrag 2026-12-05.
 | AD83 | Zweiter Faktor über den Core (#532, ersetzt AD7 für den zweiten Faktor) | Rang des Kontos nach KONZEPT-ANMELDUNG ZF8: Rang 1 setzt eine Person zurück, Rang 2 (geschützt, auch `editor`) zwei Personen der Benutzerverwaltung mit Code, Rang 3 (Administration) nur der Server. Die Person richtet den neuen Faktor über einen Link ein, der 60 Minuten gilt | Im Test (Auflagen 2110–2112, 2116, 2117) |
 | AD84 | Sperren mit Grund (#532) | Vier feste Gründe, nie in der Mitteilung. Nach «Sicherheitsvorfall» entsperrt ein geschütztes Konto eine andere Person. Sperren aus EduKSX-Ident hebt nur eine Anmeldung über Ident auf | Im Test (Auflagen 2113, 2115) |
 | AD85 | System über den Core (#388, ergänzt AD12, AD13) | Prüfungen, Version und Umgebung aus `SystemOverview`; eigene Prüfungen zu EduKSX-Ident und zum Rollenmodell sind dort angemeldet. Von der Umgebung nur «gesetzt» oder «nicht gesetzt», Werte weiter nur auf «Umgebungsvariablen» (eigene Seite, weil sie alle Variablen zeigt und mehr verbirgt als der Core). Hinweis auf neue Versionen nur als Opt-in je Instanz (Entscheid 18.12.2026) | Im Test (Auflagen 2161, 2162) |
+| AD86 | Pflichtseiten eines Moduls (#397, EduKSX-Architektur MV8) | «Versionen» zeigt den Block «In Kürze» je Version aus `CHANGELOG.md`. «Impressum» und «Datenschutz» lesen Name, Anschrift und Kontakt aus den Einstellungen. `/api/docs` ist eine eigene Übersicht aus der OpenAPI-Datei: Scalar und Postman (API-Standard D4) folgen mit der ersten freigeschalteten Operation, bis dahin gibt es nichts aufzurufen. Datenlizenz: keine Daten freigegeben, sichtbar in der Fusszeile und unter «Rechtliches» (Entscheid Projektverantwortliche:r 28.12.2026, Kachel) | Im Test (Auflage 2166) |
 
 ## 4. Umsetzung
 
@@ -319,4 +320,5 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-28: AD80 Digitale Unterschrift statt Papier (#731); Datenschutz-Auflage 1985.
 - 2026-12-27: AD66 Titelbilder mit Jahreszeit (#654, #655); keine Datenschutz-Auflage.
 - 2026-12-28: AD83, AD84 Zweiter Faktor und Sperren über den Core (#532); Datenschutz-Auflagen 2110–2117.
+- 2026-12-28: AD86 Pflichtseiten eines Moduls (#397); Datenschutz-Auflage 2166.
 - 2026-12-28: AD85 System über den Core (#388); Datenschutz-Auflagen 2161, 2162.

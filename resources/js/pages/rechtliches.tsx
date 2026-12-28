@@ -1,13 +1,10 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
-import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 import type { SharedProps } from '@/types/shared';
 
 type Props = {
-    /** Schule, die diese Instanz betreibt: Kontakt und Anschrift aus den Einstellungen (#314), keine Person */
-    school: SchoolContact;
     /** Lizenztext und Liste der Fremdkomponenten im Repository */
     licenseUrl: string;
     thirdPartyUrl: string;
@@ -16,52 +13,17 @@ type Props = {
 const link = cn('underline underline-offset-4', FOCUS_RING);
 
 /**
- * Rechtliches (#98, Pflichtlink der Fusszeile, GUIDELINE §4.1): Impressum, Nutzungsbedingungen und Lizenz. Entwickler
- * im Klartext «Markus Keller» (EduKSX-UI docs/KONZEPT-MARKE.md §3.3). Öffentlich, ohne Personendaten der Nutzenden.
+ * Rechtliches (#98, Pflichtlink der Fusszeile, GUIDELINE §4.1): Nutzungsbedingungen, Daten und Lizenz (Impressum und
+ * Datenschutz sind eigene Seiten, #397). Entwickler im Klartext «Markus Keller» (EduKSX-UI docs/KONZEPT-MARKE.md §3.3). Öffentlich, ohne Personendaten der Nutzenden.
  */
-export default function Rechtliches({
-    school,
-    licenseUrl,
-    thirdPartyUrl,
-}: Props) {
+export default function Rechtliches({ licenseUrl, thirdPartyUrl }: Props) {
     const { footer } = usePage<SharedProps>().props;
 
     return (
         <InfoLayout
             title="Rechtliches"
-            lead="Impressum, Nutzungsbedingungen und Lizenz der EduKSX-Registry."
+            lead="Nutzungsbedingungen und Lizenzen der EduKSX-Registry."
         >
-            <InfoSection id="impressum" title="Impressum">
-                <dl className="flex flex-col gap-3">
-                    <div>
-                        <dt className="font-medium">
-                            Betrieb und Verantwortung für die Inhalte
-                        </dt>
-                        <dd>
-                            <SchoolAddress school={school} />
-                        </dd>
-                    </div>
-                    <div>
-                        <dt className="font-medium">Entwicklung</dt>
-                        <dd>
-                            Markus Keller,{' '}
-                            <a
-                                href="https://markussx.ch/eduksx"
-                                className={link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                markussx.ch/eduksx
-                                <span className="sr-only">
-                                    {' '}
-                                    (öffnet in neuem Tab)
-                                </span>
-                            </a>
-                        </dd>
-                    </div>
-                </dl>
-            </InfoSection>
-
             <InfoSection id="nutzungsbedingungen" title="Nutzungsbedingungen">
                 <ul className="list-disc space-y-2 pl-6">
                     <li>
@@ -95,20 +57,23 @@ export default function Rechtliches({
                 </ul>
             </InfoSection>
 
-            <InfoSection id="datenschutz" title="Datenschutz">
+            <InfoSection id="daten" title="Daten nicht freigegeben">
                 <p>
-                    Verantwortlich für die Bearbeitung von Personendaten ist die
-                    Schule, die diese Instanz betreibt (siehe Impressum). Fragen
-                    zum Datenschutz und Gesuche um Auskunft richten Sie an diese
-                    Adresse.
+                    Die Registry enthält Personendaten von Kindern, Eltern und
+                    Lehrpersonen. Darum gibt es keine Lizenz, mit der Sie diese
+                    Daten weiterverwenden dürfen.
                 </p>
-                {footer.privacyHref ? (
-                    <p>
-                        <a href={footer.privacyHref} className={link}>
-                            Angaben zum Datenschutz
-                        </a>
-                    </p>
-                ) : null}
+                <p>
+                    Wie die Schule mit den Daten umgeht, steht unter{' '}
+                    <Link href="/datenschutz" className={link}>
+                        Datenschutz
+                    </Link>
+                    . Wer die Registry betreibt, steht im{' '}
+                    <Link href="/impressum" className={link}>
+                        Impressum
+                    </Link>
+                    .
+                </p>
             </InfoSection>
 
             <InfoSection id="lizenz" title="Lizenz">

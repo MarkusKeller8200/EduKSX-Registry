@@ -63,7 +63,13 @@ const NARROW = [
 const INFO = [
     'start',
     'hilfe',
+    'versionen',
+    'datenschutz',
     'rechtliches',
+    'impressum',
+    'api-docs',
+    'entwickler',
+    'ki-hinweise',
     'fehler',
     'info/',
     'demo/start',

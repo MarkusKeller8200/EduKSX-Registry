@@ -22,7 +22,7 @@ final class UseDemoSandbox
     /** Seiten ohne Spielwiese (öffentlich, ohne Daten der Spielwiese). */
     private const PUBLIC_PATHS = [
         '/', 'demo', 'demo/interesse', 'demo/interesse/*', 'demo/beispieldateien/*', 'info', 'info/*', 'hilfe',
-        'rechtliches', 'openapi/*', 'up',
+        'versionen', 'datenschutz', 'rechtliches', 'impressum', 'api/docs', 'entwickler', 'ki-hinweise', 'openapi/*', 'up',
     ];
 
     /** Hinweis, wenn die Spielwiese nicht mehr besteht. */

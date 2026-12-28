@@ -3,6 +3,16 @@ import { buttonClasses, cn } from '@eduksx/ui';
 import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import { FOCUS_RING } from '@/lib/focus';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
+import IMG_ABLAUF from '../../images/hilfe/ablauf.webp';
+import IMG_DATEN_PRUEFEN from '../../images/hilfe/daten-pruefen.webp';
+import IMG_EINSTELLUNGEN from '../../images/hilfe/einstellungen.webp';
+import IMG_EINTEILEN from '../../images/hilfe/einteilen.webp';
+import IMG_ELTERN_TERMIN from '../../images/hilfe/eltern-termin.webp';
+import IMG_ELTERN_UEBERSICHT from '../../images/hilfe/eltern-uebersicht.webp';
+import IMG_FORMULAR from '../../images/hilfe/formular.webp';
+import IMG_KLASSE from '../../images/hilfe/klasse.webp';
+import IMG_KLASSENLISTE from '../../images/hilfe/klassenliste.webp';
+import IMG_ZUGAENGE from '../../images/hilfe/zugaenge.webp';
 
 type Props = {
     /** Kontakt und Anschrift aus den Einstellungen (#314), nur Funktionsangaben */
@@ -16,18 +26,52 @@ type Props = {
 const link = cn('underline underline-offset-4', FOCUS_RING);
 const list = 'list-decimal space-y-2 pl-6';
 
+/** Bildschirmfoto mit erfundenen Daten (#397, W5); `narrow` für Bilder vom Handy */
+function Shot({
+    src,
+    alt,
+    caption,
+    narrow = false,
+}: {
+    src: string;
+    alt: string;
+    caption: string;
+    narrow?: boolean;
+}) {
+    return (
+        <figure className={cn('flex flex-col gap-2', narrow && 'max-w-xs')}>
+            <img
+                src={src}
+                alt={alt}
+                width={narrow ? 640 : 1280}
+                height={narrow ? 1017 : 723}
+                loading="lazy"
+                className="h-auto w-full rounded-md border border-border"
+            />
+            <figcaption className="text-sm text-muted-foreground">
+                {caption}
+            </figcaption>
+        </figure>
+    );
+}
+
 /**
- * Hilfe (#97, Pflichtlink der Fusszeile, GUIDELINE §4.1): Kurzanleitung für Klassenlehrpersonen der Primarschule und
- * die Verwaltung der Sekundarschule. Öffentlich, ohne Personendaten, ohne Zahlen oder Termine einer Einschulung.
+ * Hilfe (#97, Pflichtlink der Fusszeile, GUIDELINE §4.1): Anleitung je Rolle in Einfacher Sprache mit
+ * Bildschirmfotos und Links (#397). Öffentlich, ohne Personendaten, ohne Zahlen oder Termine einer Einschulung.
  */
 export default function Hilfe({ school, loginUrl, demoContact }: Props) {
     return (
         <InfoLayout
             title="Hilfe"
-            lead="Kurzanleitung zur Registry für Klassenlehrpersonen der Primarschule und die Verwaltung der Sekundarschule."
+            lead="So arbeiten Sie mit der Registry. Wählen Sie Ihre Rolle. Alle Bilder zeigen erfundene Daten."
         >
             <nav aria-label="Inhalt dieser Seite" className="max-w-prose">
                 <ul className="flex flex-col gap-2">
+                    <li>
+                        <a href="#eltern" className={link}>
+                            Eltern
+                        </a>
+                    </li>
                     <li>
                         <a href="#klassenlehrpersonen" className={link}>
                             Klassenlehrpersonen der Primarschule
@@ -44,6 +88,16 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         </a>
                     </li>
                     <li>
+                        <a href="#schulleitung" className={link}>
+                            Schulleitung der Sekundarschule
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#administration" className={link}>
+                            Administration
+                        </a>
+                    </li>
+                    <li>
                         <a href="#probleme" className={link}>
                             Wenn etwas nicht klappt
                         </a>
@@ -55,6 +109,47 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                     </li>
                 </ul>
             </nav>
+
+            <InfoSection id="eltern" title="Eltern">
+                <p>
+                    Sie brauchen kein Konto. Nutzt Ihre Schule den Elternzugang,
+                    erhalten Sie von der Klassenlehrperson einen Brief oder eine
+                    E-Mail.
+                </p>
+                <ol className={list}>
+                    <li>Öffnen Sie den Link aus der E-Mail.</li>
+                    <li>
+                        Geben Sie den Code vom Brief ein. Danach erhalten Sie
+                        einen zweiten Code per E-Mail.
+                    </li>
+                    <li>
+                        Prüfen Sie die Angaben zu Ihrem Kind. Ist etwas falsch,
+                        melden Sie es gleich dort.
+                    </li>
+                    <li>Wählen Sie einen Termin für das Gespräch.</li>
+                </ol>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <Shot
+                        narrow
+                        src={IMG_ELTERN_UEBERSICHT}
+                        alt="Elternzugang auf dem Handy: Übersicht mit dem Hinweis «Nächster Schritt: Bitte prüfen Sie die Angaben zu Ihrem Kind und zu Ihnen»"
+                        caption="Die Übersicht zeigt, was als Nächstes kommt."
+                    />
+                    <Shot
+                        narrow
+                        src={IMG_ELTERN_TERMIN}
+                        alt="Elternzugang auf dem Handy: Seite «Gesprächstermin» mit dem Hinweis «Bitte wählen Sie unten einen Termin»"
+                        caption="Die freien Termine stehen weiter unten auf der Seite."
+                    />
+                </div>
+                <p>
+                    Mehr zum Ablauf lesen Sie unter{' '}
+                    <Link href="/info/eltern" className={link}>
+                        Informationen für Eltern
+                    </Link>
+                    .
+                </p>
+            </InfoSection>
 
             <InfoSection
                 id="klassenlehrpersonen"
@@ -102,6 +197,23 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         Hinweise und wählen «Klasse abschliessen».
                     </li>
                 </ol>
+                <Shot
+                    src={IMG_KLASSE}
+                    alt="Startseite der Klassenlehrperson mit Checkliste zu Gesprächen, Formularen, Unterschriften und Abschlüssen und der Liste der Kinder"
+                    caption="Die Startseite Ihrer Klasse zeigt, was noch offen ist."
+                />
+                <Shot
+                    src={IMG_FORMULAR}
+                    alt="Übertrittsformular eines Kindes im Schritt «Zuteilungsentscheid 1» mit der Liste der offenen Angaben"
+                    caption="Das Formular nennt oben, was für den Abschluss noch fehlt."
+                />
+                <p>
+                    Mehr zum Ablauf lesen Sie unter{' '}
+                    <Link href="/info/lehrpersonen" className={link}>
+                        Informationen für Lehrpersonen
+                    </Link>
+                    .
+                </p>
                 <p>
                     Nach Ablauf der Frist übernimmt die Verwaltung den Versand
                     zur Unterschrift.
@@ -143,6 +255,23 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         Liste geliefert ist.
                     </li>
                 </ol>
+                <Shot
+                    src={IMG_KLASSENLISTE}
+                    alt="Seite «Klassenlisten importieren», Schritt 1: Datei ablegen oder auswählen"
+                    caption="Schritt 1: Sie wählen die Datei. Die Datei selbst wird nicht gespeichert."
+                />
+                <Shot
+                    src={IMG_DATEN_PRUEFEN}
+                    alt="Seite «Klassenlisten importieren», Schritt 3: Tabelle der Kinder mit dem Stand «Bereit»"
+                    caption="Schritt 3: Sie prüfen jede Zeile, bevor etwas gespeichert wird."
+                />
+                <p>
+                    Mehr zum Ablauf lesen Sie unter{' '}
+                    <Link href="/info/primarschulverwaltung" className={link}>
+                        Informationen für Primarschulverwaltungen
+                    </Link>
+                    .
+                </p>
             </InfoSection>
 
             <InfoSection id="verwaltung" title="Verwaltung der Sekundarschule">
@@ -166,7 +295,7 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         <strong className="font-medium">
                             Einschulung anlegen
                         </strong>{' '}
-                        unter «Verwaltung» mit Schuljahr und Fristen.
+                        unter «Alle Schuljahre» mit Schuljahr und Fristen.
                     </li>
                     <li>
                         <strong className="font-medium">
@@ -197,12 +326,82 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         Administration, wenn alle Klassen fertig sind.
                     </li>
                 </ol>
+                <Shot
+                    src={IMG_ABLAUF}
+                    alt="Seite «Ablauf» mit den nächsten Fristen und ihrem Stand"
+                    caption="Der Ablauf zeigt alle Schritte mit Frist und Stand."
+                />
+                <Shot
+                    src={IMG_ZUGAENGE}
+                    alt="Seite «Klassen und LP-Zugänge» mit Klassen, Klassenlehrpersonen und Knöpfen je Klasse"
+                    caption="Hier laden Sie Klassenlehrpersonen ein und ändern Fristen."
+                />
                 <p>
-                    Unter «Schullaufbahn» führen Sie Eintritt, Promotion,
-                    Wechsel und Austritt der Lernenden. Die Administration
-                    verwaltet Benutzer, Rollen und Primarschulgemeinden;
-                    besonders geschützte Rollen vergibt sie nur nach dem
-                    Vier-Augen-Prinzip.
+                    Direkt zu den Seiten, nach der Anmeldung:{' '}
+                    <Link href="/verwaltung/einschulungen" className={link}>
+                        Einschulungen
+                    </Link>{' '}
+                    und{' '}
+                    <Link href="/verwaltung/schulen" className={link}>
+                        Schulgemeinden
+                    </Link>
+                    .
+                </p>
+            </InfoSection>
+
+            <InfoSection
+                id="schulleitung"
+                title="Schulleitung der Sekundarschule"
+            >
+                <ol className={list}>
+                    <li>
+                        Planen Sie zweite Gespräche, wenn sich Eltern und
+                        Klassenlehrperson nicht einig sind.
+                    </li>
+                    <li>
+                        Bereiten Sie die Anhörung vor der Schulpflege vor und
+                        erfassen Sie den Entscheid.
+                    </li>
+                    <li>
+                        Teilen Sie die Kinder in Schulhäuser und Klassen ein.
+                        Die Registry macht auf Wunsch einen Vorschlag. Sie
+                        entscheiden.
+                    </li>
+                </ol>
+                <Shot
+                    src={IMG_EINTEILEN}
+                    alt="Seite «Schulhaus- und Klasseneinteilung» mit Filtern nach Abteilung, Schulhaus und Klasse"
+                    caption="Bei der Einteilung filtern Sie die Kinder und sehen offene Wünsche."
+                />
+            </InfoSection>
+
+            <InfoSection id="administration" title="Administration">
+                <ol className={list}>
+                    <li>
+                        Erfassen Sie unter «Einstellungen» die Angaben der
+                        Schule. Sie erscheinen in Briefen, E-Mails und im{' '}
+                        <Link href="/impressum" className={link}>
+                            Impressum
+                        </Link>
+                        .
+                    </li>
+                    <li>
+                        Legen Sie unter «Benutzer» Konten an. Rollen mit
+                        besonderen Rechten bestätigt immer eine zweite Person.
+                    </li>
+                    <li>Prüfen Sie unter «System», ob alles richtig läuft.</li>
+                </ol>
+                <Shot
+                    src={IMG_EINSTELLUNGEN}
+                    alt="Seite «Einstellungen» der Administration mit den Terminen für den Übertritt"
+                    caption="In den Einstellungen stehen die Vorgaben für neue Einschulungen."
+                />
+                <p>
+                    Direkt zu den{' '}
+                    <Link href="/admin/einstellungen" className={link}>
+                        Einstellungen
+                    </Link>
+                    , nach der Anmeldung.
                 </p>
             </InfoSection>
 

@@ -385,7 +385,13 @@ return [
             '/info/schritte',
             '/info/primarschulverwaltung',
             '/hilfe',
+            '/versionen',
+            '/datenschutz',
             '/rechtliches',
+            '/impressum',
+            // ohne /api/docs: Der Core lässt Pfade unter api/ nie in die Sitemap
+            '/entwickler',
+            '/ki-hinweise',
         ],
         'asset_paths' => ['/build/'],
         'setting' => RegistrySettings::SEARCH_INDEX,

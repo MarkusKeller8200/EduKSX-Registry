@@ -42,6 +42,8 @@
 >
 > 2026-12-28: Konten: neues Konto statt Wiederöffnen für Schulgemeinden (#616), Sperre nach 12 Monaten auch verknüpft (#727), zweiter Faktor nach neuer Adresse nur zu zweit (#606), Kalenderabo nur ab heute (#708), Löschfristen beschlossen (#22), Auflagen 2163–2165. Eine Migration, Manifest unverändert. Status: Im Test.
 >
+> 2026-12-28: Pflichtseiten eines Moduls (#397, AD86, Auflage 2166): Versionen, Datenschutz, Impressum, API, Entwickler, KI-Hinweise, Hilfe nach Rollen mit Bildern. Keine Migration. Datenlizenz: keine Daten freigegeben (Entscheid 28.12.2026). Offen: rechtliche Prüfung der Datenschutzhinweise (#45). Status: Im Test.
+>
 > 2026-12-28: Eigenes Bild je Schulhaus der Sekundarschule (#720, U107, Auflage 2160). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Fehler für 0.7.0: Konflikt beim zweiten Speichern, Eingaben während des Speicherns, verschobene Terminfenster, Leisten über der Fusszeile, Tests im Browser-Code (#604, #605, #688, #689, #717, #725, Auflage 2150). Keine Migration, Manifest unverändert. Status: Im Test.

@@ -20,7 +20,7 @@ import { infoTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Rahmen der öffentlichen Infoseiten «Hilfe» und «Rechtliches» (#97, #98): Kopfzeile wie die Startseite, Fliesstext
+ * Rahmen der öffentlichen Infoseiten «Hilfe», «Rechtliches» und der Pflichtseiten (#97, #98, #397): Kopfzeile wie die Startseite, Fliesstext
  * in Lesebreite (GUIDELINE §4), Fusszeile. Ohne Anmeldung lesbar und ohne Personendaten. Über dem Titel der Pfad
  * Start › Info › Seite (#302), damit man ohne Zurück-Knopf des Browsers zurückfindet.
  */

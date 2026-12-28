@@ -172,10 +172,10 @@ final class Purposes
             ],
             // Schulleitungen der Primar je Einschulung (#596, Auflage 1595)
             'sending_school_heads' => [
-                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang); Name bei den Teilnehmenden des Zweitgesprächs (#702) und knappe Mitteilung über Termin, Ort und Lehrperson Sek (#703)',
-                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN)',
+                'purpose' => 'Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Übertrittsgesprächen (freiwillig, kein Zugang); Name bei den Teilnehmenden des Zweitgesprächs (#702) und knappe Mitteilung über Termin, Ort und Lehrperson Sek (#703); Einladung zur Anhörung (#735) und digitale Unterschrift des Zuteilungsentscheids 2',
+                'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate wie die Klassenlehrpersonen, spätestens mit der Einschulung; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen; Entscheid Projektverantwortliche:r 28.12.2026)',
-                'proposal' => true,
+                'proposal' => false,
             ],
             'transition_teachers' => [
                 'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B)',
@@ -360,7 +360,7 @@ final class Purposes
             ],
             // Anhörung vor der Schulpflege (#203, Paket Z8, Entscheid U45, Auflage 637); Rechtsgrundlage wie die Stufe 3 (U29)
             'board_hearings' => [
-                'purpose' => 'Termin der Anhörung der Eltern vor der Schulpflege der Sekundarstufe (Datum, Zeit, Ort) und Einladung ohne Link an Schulleitung und Lehrperson der Sekundarschule (#203, U45)',
+                'purpose' => 'Termin der Anhörung der Eltern vor der Schulpflege der Sekundarstufe (Datum, Zeit, Ort) und Einladung ohne Link an die Schulleitung der Primarschule und die Lehrperson der Sekundarschule (#203, #735, U45)',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Stufe 3, U29; ZU PRÜFEN, Auflage 637)',
                 'retention' => 'sobald der Entscheid der Schulpflege erfasst ist (Auflage 637), sonst mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -428,7 +428,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'placement_wishes' => [
-                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709), alle Arten im automatischen Vorschlag (#742); erfasst durch die Verwaltung Sek, die Klassenlehrperson im Gespräch (U46) und die Eltern im Elternzugang, mit Grund aus fester Liste (#746, U102)',
+                'purpose' => 'Zuteilungswünsche der Eltern (Schulhaus, mit / nicht mit Kind, bei Lehrperson) als Hinweis für die Klasseneinteilung (#115, #204, #31), offene Schulhauswünsche auch als Anzahl in der Verteilungsprognose (#709), alle Arten im automatischen Vorschlag (#742); erfasst durch die Verwaltung Sek, die Klassenlehrperson im Gespräch (U46) und die Eltern im Elternzugang, mit Grund aus fester Liste (#746, U102); von Gesuchen direkt an die Sekundarschule (Elternzugang, E-Mail) sieht die Klassenlehrperson nur, dass eines eingegangen ist, und das jüngste Datum, damit sie im Gespräch nicht doppelt fragt (Auflage 2032)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260; «nicht mit Kind» Erforderlichkeit ZU PRÜFEN, Auflage 640)',
                 'retention' => 'Stichtag + 30 Tage (nach der Klasseneinteilung), zurückgestellt bei Rekurs-Sperre des Kindes oder des genannten Kindes (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); mit dem Kind und mit dem genannten Kind; sofort bei «nicht eintretend» des Kindes oder des genannten Kindes (U31, Auflage 644); sofort, wenn die Eltern ihr Gesuch zurückziehen; nicht zugeordnete Namen spätestens 30 Tage nach der Frist «Einteilungsgesuche bis» (Auflage 1998)',
                 'proposal' => true,

@@ -59,7 +59,7 @@ export default function Letters({
     letters: Letter[];
     gaps: LetterGap[];
     /** Entscheid der Schulpflege (#740): nur der Stand der Vorlage, der Brief entsteht beim Kind */
-    board_letter: { open: number };
+    board_letter: { open: number; council_missing: boolean };
     /** Klassenzuteilung (#739): ebenso; null = die Klasseneinteilung läuft nicht über die Registry */
     class_letter: { open: number } | null;
     /** darf eigene Vorlagen anlegen (#640) */
@@ -298,6 +298,9 @@ export default function Letters({
                     >
                         Der Brief «Entscheid der Schulpflege» entsteht beim
                         Kind, unter «Schulpflege und Rekurse».
+                        {boardLetter.council_missing
+                            ? ' Er trägt den Vermerk «ENTWURF», bis der zuständige Bezirksrat unter Administration › Einstellungen erfasst ist.'
+                            : null}
                     </ChildLetterNote>
                     {classLetter !== null ? (
                         <ChildLetterNote

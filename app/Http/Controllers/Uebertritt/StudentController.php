@@ -200,7 +200,7 @@ class StudentController extends Controller
             ] + self::teacherContact($plan, $student),
             // Anfrage Zweitgespräch (#229): nur bei «nicht einverstanden» bzw. bestehender Anfrage, eigenes Kind
             'second_talk_request' => $this->secondTalkRequestProps($student, $deadline),
-            // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur selbst erfasste, Auswahl nur eigene Klasse (641)
+            // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur selbst erfasste, Auswahl nur eigene Klasse (641); direkte Gesuche nur als Hinweis (2032)
             'wishes' => WishController::props($student),
             'remarks' => $model->schoolForm ? [
                 'remarks' => $form->remarks ?? '',

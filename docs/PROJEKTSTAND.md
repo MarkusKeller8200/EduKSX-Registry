@@ -9,6 +9,9 @@
 
 > 2026-12-28: Vorgaben des Erscheinungsbilds in der Administration (#785, AD87), ab Werk «Campus» und «EduKSX - Blau». Keine Migration. Status: Im Test.
 
+> 2026-12-28: Textvorschläge nach der rechtlichen Prüfung übernommen (#730, #748, #780): Vorinformation und Terminplan ohne offene Stellen, Hinweis an die Schulleitungen, Brief «Entscheid der
+> Schulpflege» mit Bezirksrat aus den Einstellungen, Feld zum Rekurs, zwei Unterschriften und Kopien. Keine Migration, Manifest unverändert. Status: Im Test.
+
 > 2026-12-28: Löschfristen bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149): Löschen wartet bis zum Ende der Einschränkung und 30 Tage danach. Ohne
 > Wirkung, bis sich eine Einschränkung setzen lässt (Plan `docs/plan/PLAN-506-*.md`, Abschnitt 3). Eine Migration, Manifest unverändert. Status: Im Test.
 

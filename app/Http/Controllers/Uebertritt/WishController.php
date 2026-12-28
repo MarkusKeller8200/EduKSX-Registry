@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Uebertritt;
 use App\Http\Controllers\Controller;
 use App\Models\PlacementWish;
 use App\Models\TransitionStudent;
+use App\Transition\Deadline;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishKind;
 use Closure;
@@ -22,7 +23,8 @@ use Illuminate\Validation\ValidationException;
  * - Auswahl «mit / nicht mit Kind» nur aus der eigenen Klasse, keine Liste der ganzen Einschulung (Auflage 641);
  *   Schulhaus aus den Sek-Schulhäusern, Lehrperson als Name (höchstens 100 Zeichen)
  * - sie sieht nur die selbst (über den Zugang der Klasse) erfassten Wünsche, auch «nicht mit Kind» (Auflage 642);
- *   Wünsche der Verwaltung Sek und Ergebnisse sieht sie nicht
+ *   Wünsche der Verwaltung Sek und Ergebnisse sieht sie nicht; von Gesuchen, die die Eltern direkt an die Sek richten
+ *   (#746), nur dass eines eingegangen ist und das jüngste Datum, nie Art, Inhalt oder Anzahl (Auflage 2032)
  * - kein Ändern (löschen und neu erfassen), kein Freitext, keine Begründung (Auflage 640)
  * - nur solange das Formular offen ist (nicht abgeschlossen, Frist nicht abgelaufen)
  */
@@ -88,7 +90,7 @@ class WishController extends Controller
     /**
      * Props für den Schritt «Gespräch»: eigene Wünsche und die Auswahl (Kinder nur der eigenen Klasse).
      *
-     * @return array{items: list<array<string, mixed>>, kinds: list<array{value: string, label: string}>, houses: list<array{value: string, label: string}>, students: list<array{value: string, label: string}>, hint: string}
+     * @return array{items: list<array<string, mixed>>, kinds: list<array{value: string, label: string}>, houses: list<array{value: string, label: string}>, students: list<array{value: string, label: string}>, hint: string, direct: array{received_on: string|null}|null}
      */
     public static function props(TransitionStudent $student): array
     {
@@ -107,7 +109,26 @@ class WishController extends Controller
             'houses' => PlacementWishes::houseOptions(),
             'students' => PlacementWishes::studentOptions($query->orderBy('family_name')->orderBy('given_name')->get()),
             'hint' => PlacementWishes::HINT,
+            'direct' => self::direct($student),
         ];
+    }
+
+    /**
+     * Gesuch direkt an die Sekundarschule (#746): nur dass es eines gibt, mit jüngstem Datum, und nur solange das Formular
+     * offen ist; danach entfällt der Zweck (nicht doppelt fragen).
+     *
+     * @return array{received_on: string|null}|null
+     */
+    private static function direct(TransitionStudent $student): ?array
+    {
+        if ($student->form?->submitted_at !== null || Deadline::passed(Deadline::forStudent($student))) {
+            return null;
+        }
+        $wish = PlacementWish::query()->where('transition_student_id', $student->id)
+            ->whereIn('source', [PlacementWish::SOURCE_PARENT, PlacementWish::SOURCE_EMAIL])
+            ->orderByRaw('received_on is null')->orderByDesc('received_on')->first(['id', 'received_on']);
+
+        return $wish === null ? null : ['received_on' => $wish->received_on?->toDateString()];
     }
 
     /** @return Closure(Builder<TransitionStudent>): void nur Kinder der eigenen Klasse (Auflage 641) */

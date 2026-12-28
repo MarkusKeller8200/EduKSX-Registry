@@ -194,7 +194,7 @@ type Props = Omit<FormData, 'remarks'> & {
     second_talk: SecondTalkProps | null;
     /** Anfrage Zweitgespräch (#229) */
     second_talk_request: SecondTalkRequestProps | null;
-    /** Zuteilungswünsche der Eltern (#204): nur selbst erfasste, Auswahl nur aus der eigenen Klasse */
+    /** Zuteilungswünsche der Eltern (#204): nur selbst erfasste und der Hinweis auf ein direktes Gesuch, Auswahl nur aus der eigenen Klasse */
     wishes: ParentWishes;
     /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
     lock_version: number;

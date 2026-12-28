@@ -1,3 +1,4 @@
+import { DOCUMENT_PATH } from '@/lib/document-path';
 import { Link } from '@inertiajs/react';
 import { NativeSelect, TableCell, TableRow, cn } from '@eduksx/ui';
 import { MessageCircle } from '@eduksx/ui/lucide';
@@ -119,7 +120,7 @@ const childUrl = (student: CockpitStudent, step: string): string =>
 /** Schritt im Formular, in dem der Punkt erledigt wird. Der Abschluss zeigt auch, was im Formular noch fehlt. */
 const stepOf = (key: ChecklistKey, student: CockpitStudent): string => {
     if (key === 'conversation') {
-        return 'ze1';
+        return DOCUMENT_PATH.ze1;
     }
 
     return key === 'form' && student.data_checked === false

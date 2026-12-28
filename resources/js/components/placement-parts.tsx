@@ -1,3 +1,4 @@
+import { DOCUMENT_PATH } from '@/lib/document-path';
 import { NativeSelect, cn } from '@eduksx/ui';
 import {
     Check,
@@ -290,7 +291,7 @@ export function TalkLink({ student }: { student: PlacementStudent }) {
 
     return (
         <TextLink
-            href={`/uebertritt/kinder/${student.id}#schritt=${second ? 'ze2' : 'ze1'}`}
+            href={`/uebertritt/kinder/${student.id}#schritt=${second ? DOCUMENT_PATH.ze2 : DOCUMENT_PATH.ze1}`}
         >
             Zum Gespräch
             <span className="sr-only">, {student.name}</span>

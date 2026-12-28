@@ -103,8 +103,10 @@ class AllocationController extends Controller
         }
 
         $round = self::current($request, $rounds);
-        if ($round !== null && StatisticsArchive::exists($round)) {
-            $round = null;   // Übertrittsdaten gelöscht: nur noch zurückgestellte Kinder (#669, Auflage 2151)
+        // Übertrittsdaten gelöscht oder in Löschung: Hinweis statt Zahlen aus dem Restbestand (#669, Auflage 2151)
+        $archived = $round !== null && StatisticsArchive::exists($round) ? $round->id : null;
+        if ($archived !== null) {
+            $round = null;
         }
         $tasks = [];
         if ($round !== null) {
@@ -118,6 +120,7 @@ class AllocationController extends Controller
                 'status' => $round->status->value,
                 'status_label' => $round->statusLabel(),
             ],
+            'archived' => $archived,
             'rounds' => $rounds->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'tasks' => $tasks,
             // Gespräche planen (#198): nur die Zahl geplanter Zuteilungsgespräche, keine Namen, keine Termine

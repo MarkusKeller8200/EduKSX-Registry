@@ -21,7 +21,7 @@ import {
     Send,
     ShieldCheck,
 } from '@eduksx/ui/lucide';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SaveButton } from '@/components/save-button';
 import { StateBadge, type StateTone } from '@/components/state-badge';
@@ -245,7 +245,12 @@ export function ClassAccessSheet({
 
     // eine getippte Adresse geht nur nach einer Rückfrage verloren (#651)
     const close = () => (address.isDirty ? setDiscarding(true) : onClose());
-    const finished = () => (address.isDirty ? setTab('adresse') : onClose());
+    // Stand beim Eintreffen der Antwort, nicht beim Klick: auch während des Sendens Getipptes bleibt
+    const typed = useRef(false);
+    useEffect(() => {
+        typed.current = address.isDirty;
+    });
+    const finished = () => (typed.current ? setTab('adresse') : onClose());
 
     const send = () =>
         invite.post(`/verwaltung/klassen/${klass.id}/einladungen`, {

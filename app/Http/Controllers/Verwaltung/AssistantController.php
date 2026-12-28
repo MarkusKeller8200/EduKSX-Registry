@@ -23,9 +23,7 @@ class AssistantController extends Controller
         if (! $user instanceof User) {
             abort(401);
         }
-        // Nach der Löschung zählte der Ablauf nur noch die zurückgestellten Kinder und verriete sie so (#669, Auflage 2151)
-        $archived = StatisticsArchive::exists($round);
-        $steps = $archived ? [] : $assistant->steps($assistant->snapshot($round, $user));
+        $steps = $assistant->steps($assistant->snapshot($round, $user));
 
         return Inertia::render('verwaltung/runden/ablauf', [
             'round' => [
@@ -36,7 +34,8 @@ class AssistantController extends Controller
             ],
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
-            'archived' => $archived,
+            // Übertrittsdaten gelöscht oder in Löschung: Hinweis statt Schritte (#669, Auflage 2151)
+            'archived' => StatisticsArchive::exists($round),
             'steps' => $steps,
             'offices' => array_values(array_unique(array_column($steps, 'office'))),
         ]);

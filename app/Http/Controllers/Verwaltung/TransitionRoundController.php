@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
+use App\Models\TransitionStatistic;
 use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Signature\SignatureWorkflow;
+use App\Statistics\StatisticsArchive;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
@@ -50,13 +52,15 @@ class TransitionRoundController extends Controller
 {
     public function index(): Response
     {
+        // festgehaltene Zahlen: der Restbestand sind Kinder mit laufendem Rekurs (#669, Auflage 2151)
+        $archived = TransitionStatistic::query()->distinct()->pluck('transition_round_id')->all();
         $rounds = TransitionRound::query()
             ->withCount(['classes', 'students'])
             ->orderByDesc('school_year_start')
             ->get()
             ->map(fn (TransitionRound $round): array => $this->roundProps($round) + [
                 'classes_count' => (int) $round->getAttribute('classes_count'),
-                'students_count' => (int) $round->getAttribute('students_count'),
+                'students_count' => in_array($round->id, $archived, true) ? null : (int) $round->getAttribute('students_count'),
             ])
             ->values()
             ->all();
@@ -96,7 +100,7 @@ class TransitionRoundController extends Controller
             'round' => $this->roundProps($round) + [
                 'lock_version' => $round->lock_version,
                 // für die Bestätigung beim Abschliessen (H2): Kinder ohne abgeschlossenes Formular, nur die Zahl
-                'open_students_count' => $round->openStudentsCount(),
+                'open_students_count' => StatisticsArchive::exists($round) ? null : $round->openStudentsCount(),
                 'class_announcement_until' => ClassAnnouncement::endsOn($round),
                 'running_signatures_count' => SignatureWorkflow::runningCount($round),
                 'closed_at' => $round->closed_at?->toIso8601String(),

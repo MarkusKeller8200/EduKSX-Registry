@@ -1079,7 +1079,7 @@ beurteilte Z6 als «bedenklich»; deshalb gebaut, aber **abgeschaltet**.
   `setProtection` (TCPDF 7 / tc-lib-pdf-encrypt, Modus 4 = AES-256 Revision 6, Metadaten verschlüsselt, Ändern und
   Zusammenstellen gesperrt). Geprüft mit Poppler (`pdftotext -upw`) und pypdf: ohne Passwort nicht lesbar.
 - **Passwort:** 12 Zeichen Crockford (ohne I, L, O, U; 60 Bit), `random_int`, je Versand neu. Nur in der JSON-Antwort
-  von `POST /uebertritt/kinder/{id}/eltern-mail/{ze1|ze2}/senden` (`Cache-Control: no-store`); die Oberfläche zeigt
+  von `POST /uebertritt/kinder/{id}/eltern-mail/{a|b}/senden` (`Cache-Control: no-store`); die Oberfläche zeigt
   es einmal in Vierergruppen («ohne Leerzeichen eingeben»). Nicht gespeichert, auch nicht als Hash (es gibt nichts zu
   prüfen), nicht in Sitzung, Flash, Historie oder Protokoll. Verloren: erneut senden (neues Passwort).
 - **Mail** (`DecisionPdfParentsMail`): sofort gesendet (nicht `ShouldQueue`, damit weder PDF noch Passwort in der
@@ -1119,7 +1119,7 @@ Echtbetrieb (#45): 671 (Auflagen 260/269 erweitern), 688, 690, 691.
   ('office' | 'teacher') ist `second_talk_plans.scheduled_by_teacher` (boolean, Vorgabe `false`) umgesetzt,
   gleichwertig; ändert die Verwaltung Termin oder Ort, wird es wieder `false`. Neu `secondary_notified_at`: wann die
   Sek-LP zuletzt tatsächlich eine Mitteilung erhielt; nur dann heisst der Text «geändert». Speichern der KLP
-  (`SecondTalkPlanning::scheduleByTeacher`, Route `PUT /uebertritt/kinder/{student}/zweites-gespraech`) stellt die
+  (`SecondTalkPlanning::scheduleByTeacher`, Route `PUT /uebertritt/kinder/{student}/gespraech/termin`) stellt die
   Mitteilung an die Sek-LP um 3 Minuten verzögert in die Warteschlange (`TEACHER_NOTICE_DELAY_MINUTES`); der Auftrag
   sendet nur den letzten Stand. «Mitgeteilt» (`notified_at`) wird nur gesetzt, wenn eine Mitteilung in die
   Warteschlange ging (Adresse der Sek-LP aus erlaubter Domain). Datum ab heute. Sicherheitsprotokoll

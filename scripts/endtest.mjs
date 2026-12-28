@@ -221,7 +221,7 @@ async function completeForm(label, href) {
  * und zeigt die Meldung. Danach speichert das erste ohne Konflikt mit sich selbst weiter.
  */
 async function checkSaveConflict(label, href) {
-    const url = `${BASE}${href}#schritt=ze1`;
+    const url = `${BASE}${href}#schritt=a`;
     await page.goto(url, { waitUntil: 'networkidle' });
     const other = await context.newPage();
     await other.goto(url, { waitUntil: 'networkidle' });

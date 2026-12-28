@@ -3,7 +3,7 @@ name: barrierefreiheit-stile
 # Barrierefreiheit der Hauptseiten in den Stilen «Campus» und «Bühne» (#557). Den Stil «Klassisch» prüft der Job
 # «barrierefreiheit» in ci.yml bei jedem Pull Request; die beiden anderen laufen, damit Pull Requests kurz bleiben, nur:
 # - jeden Montag früh auf main;
-# - bei Pull Requests, die package.json ändern (Update von @eduksx/ui);
+# - bei Pull Requests, die package.json oder package-lock.json ändern (Update von @eduksx/ui);
 # - wenn sich das Prüfskript oder dieser Ablauf ändert;
 # - von Hand: Run workflow.
 # Demo-Modus mit erfundenen Zufallsdaten, nichts verlässt den Runner.
@@ -13,6 +13,7 @@ on:
   pull_request:
     paths:
       - package.json
+      - package-lock.json
       - scripts/barrierefreiheit.mjs
       - .github/workflows/barrierefreiheit-stile.yml
   workflow_dispatch:

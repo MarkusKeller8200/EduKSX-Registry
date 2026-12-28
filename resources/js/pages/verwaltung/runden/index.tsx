@@ -27,7 +27,8 @@ type Round = {
     status_label: string;
     access_ended: boolean;
     classes_count: number;
-    students_count: number;
+    /** null, sobald die Übertrittsdaten gelöscht werden (#669) */
+    students_count: number | null;
 };
 
 const DEADLINE_KEYS = [
@@ -178,7 +179,7 @@ export default function RoundsIndex({
                                             {round.classes_count}
                                         </TableCell>
                                         <TableCell numeric>
-                                            {round.students_count}
+                                            {round.students_count ?? '–'}
                                         </TableCell>
                                         <TableCell>
                                             {round.status_label}

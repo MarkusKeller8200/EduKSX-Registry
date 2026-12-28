@@ -52,6 +52,7 @@ import { PageBand } from '@/components/page-layout';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import { DOCUMENT_PATH } from '@/lib/document-path';
 import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
 import { StickyActions } from '@/components/sticky-actions';
 import { afterOwnSave } from '@/lib/after-save';
@@ -247,6 +248,9 @@ const STEPS = [
 type StepId = (typeof STEPS)[number]['id'];
 
 const STEP_PREFIX = '#schritt=';
+/** Fragment eines Schritts; es steht im Verlauf und nennt den Zuteilungsentscheid 2 darum nicht (#716) */
+const stepHash = (id: string): string =>
+    STEP_PREFIX + (id === 'ze1' || id === 'ze2' ? DOCUMENT_PATH[id] : id);
 
 function isStep(value: string): value is StepId {
     return STEPS.some((s) => s.id === value);
@@ -258,11 +262,8 @@ function stepFromHash(): StepId {
         return 'daten';
     }
     const hash = window.location.hash;
-    const id = hash.startsWith(STEP_PREFIX)
-        ? hash.slice(STEP_PREFIX.length)
-        : '';
 
-    return isStep(id) ? id : 'daten';
+    return STEPS.find((s) => stepHash(s.id) === hash)?.id ?? 'daten';
 }
 
 /** Schritt eines Feldes (Fehler, «Noch offen»); null für Meldungen ohne Feld (z. B. Konflikt). */
@@ -570,7 +571,7 @@ export default function TransitionStudentForm(props: Props) {
     };
     // Fragment nachführen, auch nach dem Speichern (Inertia setzt die Adresse neu)
     useEffect(() => {
-        const hash = `${STEP_PREFIX}${step}`;
+        const hash = stepHash(step);
         if (window.location.hash !== hash) {
             window.history.replaceState(window.history.state, '', hash);
         }
@@ -680,56 +681,53 @@ export default function TransitionStudentForm(props: Props) {
         const saved = afterOwnSave(form);
         const sent = form.data;
         // Fragment in der Adresse: Inertia behält es nach der Weiterleitung zurück auf diese Seite
-        form.put(
-            `/uebertritt/kinder/${student.id}${STEP_PREFIX}${then ?? step}`,
-            {
-                preserveScroll: true,
-                onSuccess: (page) => {
-                    saved(page);
-                    // Standortgespräch (#744): Die Registry leert Datum und Freigabe, sobald das Gespräch stattgefunden hat
-                    const stored = page.props as unknown as Props;
-                    const talk = {
-                        preliminary_talk_planned_on:
-                            stored.preliminary_talk_planned_on,
-                        preliminary_talk_shared: stored.preliminary_talk_shared,
-                    };
-                    form.setDefaults(talk);
-                    form.setData((data) =>
-                        data.preliminary_talk_planned_on ===
-                            sent.preliminary_talk_planned_on &&
-                        data.preliminary_talk_shared ===
-                            sent.preliminary_talk_shared
-                            ? { ...data, ...talk }
-                            : data,
-                    );
-                    setDiscard(false);
-                    if (then) {
-                        goTo(then);
-                    }
-                    after?.saved(stored.saved_version ?? sent.lock_version);
-                },
-                // Fehler: zum ersten Schritt mit Fehler (sonst bleibt der Fehler unsichtbar); Fragment nachführen,
-                // weil die Anfrage den Folgeschritt in der Adresse trug
-                onError: (fieldErrors) => {
-                    const target =
-                        STEPS.map((s) => s.id).find((id) =>
-                            Object.keys(fieldErrors).some(
-                                (key) => stepOfField(key) === id,
-                            ),
-                        ) ?? step;
-                    goTo(target);
-                    window.history.replaceState(
-                        window.history.state,
-                        '',
-                        `${STEP_PREFIX}${target}`,
-                    );
-                    if (fieldErrors.lock_version !== undefined) {
-                        showSaveConflict();
-                    }
-                    after?.failed();
-                },
+        form.put(`/uebertritt/kinder/${student.id}${stepHash(then ?? step)}`, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                saved(page);
+                // Standortgespräch (#744): Die Registry leert Datum und Freigabe, sobald das Gespräch stattgefunden hat
+                const stored = page.props as unknown as Props;
+                const talk = {
+                    preliminary_talk_planned_on:
+                        stored.preliminary_talk_planned_on,
+                    preliminary_talk_shared: stored.preliminary_talk_shared,
+                };
+                form.setDefaults(talk);
+                form.setData((data) =>
+                    data.preliminary_talk_planned_on ===
+                        sent.preliminary_talk_planned_on &&
+                    data.preliminary_talk_shared ===
+                        sent.preliminary_talk_shared
+                        ? { ...data, ...talk }
+                        : data,
+                );
+                setDiscard(false);
+                if (then) {
+                    goTo(then);
+                }
+                after?.saved(stored.saved_version ?? sent.lock_version);
             },
-        );
+            // Fehler: zum ersten Schritt mit Fehler (sonst bleibt der Fehler unsichtbar); Fragment nachführen,
+            // weil die Anfrage den Folgeschritt in der Adresse trug
+            onError: (fieldErrors) => {
+                const target =
+                    STEPS.map((s) => s.id).find((id) =>
+                        Object.keys(fieldErrors).some(
+                            (key) => stepOfField(key) === id,
+                        ),
+                    ) ?? step;
+                goTo(target);
+                window.history.replaceState(
+                    window.history.state,
+                    '',
+                    stepHash(target),
+                );
+                if (fieldErrors.lock_version !== undefined) {
+                    showSaveConflict();
+                }
+                after?.failed();
+            },
+        });
     };
     /** Offene Eingaben oder eine vorausgefüllte Planung, die erst mit dem Speichern gilt */
     const unsaved =
@@ -910,7 +908,7 @@ export default function TransitionStudentForm(props: Props) {
                                     {target &&
                                     steps.some((s) => s.id === target) ? (
                                         <a
-                                            href={`${STEP_PREFIX}${target}`}
+                                            href={stepHash(target)}
                                             className="underline underline-offset-4"
                                             onClick={(e) => {
                                                 e.preventDefault();
@@ -936,7 +934,7 @@ export default function TransitionStudentForm(props: Props) {
                     error: errorSteps.has(s.id),
                 }))}
                 current={step}
-                href={(id) => `${STEP_PREFIX}${id}`}
+                href={stepHash}
                 onSelect={(id) => {
                     if (isStep(id)) {
                         goTo(id);

@@ -25,7 +25,7 @@ export type PlanningRound = {
     reopening_ends_on: string | null;
     last_access_on: string;
     lock_version: number;
-    open_students_count: number;
+    open_students_count: number | null;
     class_announcement_until: string | null;
     /** laufende digitale Unterschriften, ohne Rückseite (#513, Auflage 1527) */
     running_signatures_count: number;

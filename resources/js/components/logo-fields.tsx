@@ -226,7 +226,7 @@ function LogoField({
                             type="button"
                             loading={busy}
                             disabled={file === null && !moved}
-                            aria-label={`${title}: speichern`}
+                            aria-label={`Logo speichern: ${title}`}
                             onClick={() =>
                                 router.post(
                                     url,
@@ -247,7 +247,7 @@ function LogoField({
                                 type="button"
                                 variant="outline"
                                 disabled={busy}
-                                aria-label={`${title}: entfernen`}
+                                aria-label={`Entfernen …: ${title}`}
                                 onClick={() => setRemoving(true)}
                             >
                                 Entfernen …

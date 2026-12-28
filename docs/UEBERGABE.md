@@ -25,7 +25,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | --- | --- |
 | Vier Formulare V8 (#825, U114, Auflagen 2190–2201, eine Migration). Neue Einschulungen: `form_version` 8, Werte in `FormsV8`, Layouts `resources/forms/v8-*`. Weiche für ältere Einschulungen: `SchoolModel::v8For` | Im Test |
 | Vorschau vor jedem Versand und Druck (#837). Neue Mail, neuer Brief oder neues Formular: immer `MailPreview` bzw. `PdfPreviewLink` einbauen; löst sie eine Klassenlehrperson oder die Schulverwaltung Primar aus, den Schlüssel in `MailPreviewController` ergänzen | Im Test |
-| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt) | Offen |
+| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt), #844, `triage`, 0.8.0 | Offen |
 | Platzhalter der digitalen Unterschrift erst nach Klärung von Vertrag, Ablage und Löschung einschalten (2196); DSFA um das Blatt «Personaldaten» ergänzen (#45) | Offen |
 | Zweck der besonderen Angaben (K5) auf dem Blatt «Personaldaten» (2193) und Umfang bei abweichender Adresse (2192) klären | Offen |
 

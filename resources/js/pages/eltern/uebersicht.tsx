@@ -8,7 +8,8 @@ import { formatDate } from '@/types/shared';
 type Props = {
     child: { given_name: string };
     person: { first_name: string | null };
-    other_person: { recorded: boolean };
+    /** null bei der Anmeldung ohne Brief (#745), wie die Rückmeldung */
+    other_person: { recorded: boolean } | null;
     appointment: { date: string; time: string; place: string | null } | null;
     /** Standortgespräch: nur das Datum, nur mit Freigabe der Klassenlehrperson (#744) */
     preliminary_talk: string | null;
@@ -17,7 +18,7 @@ type Props = {
     sections: {
         details: { confirmed_on: string | null; open_reports: number };
         booking: { online: boolean; free_slots: number; waived: boolean };
-        response: { given: boolean; editable: boolean };
+        response: { given: boolean; editable: boolean } | null;
         /** null ohne Systemschalter (#746) */
         wishes: { count: number; open: boolean } | null;
     };
@@ -58,7 +59,7 @@ function nextStep(
             label: 'Termin wählen',
         };
     }
-    if (sections.response.editable && !sections.response.given) {
+    if (sections.response?.editable && !sections.response.given) {
         return {
             text: 'Geben Sie der Klassenlehrperson vor dem Gespräch eine Rückmeldung.',
             href: '/eltern/rueckmeldung',
@@ -137,10 +138,12 @@ export default function ParentOverview({
                         Angaben prüfen
                     </Link>
                 </p>
-                <p className="text-sm text-muted-foreground">
-                    Zweite erziehungsberechtigte Person:{' '}
-                    {otherPerson.recorded ? 'erfasst' : 'nicht erfasst'}
-                </p>
+                {otherPerson ? (
+                    <p className="text-sm text-muted-foreground">
+                        Zweite erziehungsberechtigte Person:{' '}
+                        {otherPerson.recorded ? 'erfasst' : 'nicht erfasst'}
+                    </p>
+                ) : null}
             </PageSection>
             <PageSection
                 number={2}
@@ -216,36 +219,39 @@ export default function ParentOverview({
                     </dl>
                 </PageSection>
             ) : null}
-            <PageSection
-                number={provisional ? 4 : 3}
-                title="Rückmeldung"
-                columns={1}
-                description={
+            {sections.response ? (
+                <PageSection
+                    number={provisional ? 4 : 3}
+                    title="Rückmeldung"
+                    columns={1}
+                    description={
+                        <p>
+                            Vor dem Gespräch eine Rückmeldung an die Schule
+                            geben.
+                        </p>
+                    }
+                >
                     <p>
-                        Vor dem Gespräch eine Rückmeldung an die Schule geben.
+                        {sections.response.given
+                            ? 'Sie haben eine Rückmeldung gegeben.'
+                            : sections.response.editable
+                              ? 'Noch keine Rückmeldung.'
+                              : 'Keine Rückmeldung mehr nötig.'}
                     </p>
-                }
-            >
-                <p>
-                    {sections.response.given
-                        ? 'Sie haben eine Rückmeldung gegeben.'
-                        : sections.response.editable
-                          ? 'Noch keine Rückmeldung.'
-                          : 'Keine Rückmeldung mehr nötig.'}
-                </p>
-                <p>
-                    <Link
-                        href="/eltern/rueckmeldung"
-                        className="font-medium underline underline-offset-4"
-                    >
-                        {!sections.response.editable
-                            ? 'Rückmeldung ansehen'
-                            : sections.response.given
-                              ? 'Rückmeldung ändern'
-                              : 'Rückmeldung geben'}
-                    </Link>
-                </p>
-            </PageSection>
+                    <p>
+                        <Link
+                            href="/eltern/rueckmeldung"
+                            className="font-medium underline underline-offset-4"
+                        >
+                            {!sections.response.editable
+                                ? 'Rückmeldung ansehen'
+                                : sections.response.given
+                                  ? 'Rückmeldung ändern'
+                                  : 'Rückmeldung geben'}
+                        </Link>
+                    </p>
+                </PageSection>
+            ) : null}
             {sections.wishes ? (
                 <PageSection
                     number={provisional ? 5 : 4}
@@ -282,7 +288,10 @@ export default function ParentOverview({
             {dates.length > 0 ? (
                 <PageSection
                     number={
-                        4 + (provisional ? 1 : 0) + (sections.wishes ? 1 : 0)
+                        3 +
+                        (provisional ? 1 : 0) +
+                        (sections.response ? 1 : 0) +
+                        (sections.wishes ? 1 : 0)
                     }
                     title="Wichtige Daten"
                     columns={1}

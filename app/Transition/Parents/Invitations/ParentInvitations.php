@@ -6,6 +6,7 @@ use App\Jobs\SendParentMail;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Carbon;
@@ -31,7 +32,13 @@ final class ParentInvitations
         private readonly ParentAccessService $accesses,
     ) {}
 
-    /** Erhält diese Person eine Einladung per Mail? */
+    /** Einladung mit Link; nicht, solange die Anmeldung ohne Brief (#745) nicht möglich ist: Der Link führte nicht hinein */
+    public static function invitable(?ParentAccess $access, TransitionGuardian $guardian): bool
+    {
+        return $access !== null && self::mailable($access, $guardian) && ! LoginWithoutLetter::blocked($access, $guardian);
+    }
+
+    /** Erhält diese Person Mails zum Termin (ohne Link)? */
     public static function mailable(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
         return $access !== null
@@ -64,6 +71,11 @@ final class ParentInvitations
             return null;
         }
 
+        // ohne Brief (#745): Der Einmalcode kommt auf Anforderung
+        if (LoginWithoutLetter::applies($access)) {
+            return null;
+        }
+
         return $access->code_hash === null || $replace ? 'code' : null;
     }
 
@@ -85,7 +97,7 @@ final class ParentInvitations
         return [
             'state' => $invited->isEmpty() ? 'not_invited' : ($changed ? 'changed' : 'invited'),
             'invited_on' => $last?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-            'mails' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::mailable($accesses->get($g->id), $g))->count(),
+            'mails' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::invitable($accesses->get($g->id), $g))->count(),
             'letters' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::needsLetter($accesses->get($g->id), $g))->count(),
             'code_letters' => $student->guardians->filter(fn (TransitionGuardian $g): bool => self::classLetter($accesses->get($g->id), $g) === 'code')->count(),
         ];
@@ -103,14 +115,15 @@ final class ParentInvitations
         $sent = 0;
         foreach ($student->guardians as $guardian) {
             $access = $accesses->get($guardian->id);
-            if ($access === null || ! self::mailable($access, $guardian)) {
+            if ($access === null || ! self::invitable($access, $guardian)) {
                 continue;
             }
             $this->send($student, $guardian, $access, $actor);
             $sent++;
         }
         if ($sent === 0) {
-            throw ValidationException::withMessages(['parent_access' => 'Für dieses Kind ist keine E-Mail-Adresse bestätigt. Bitte einen Brief drucken.']);
+            $blocked = $student->guardians->contains(fn (TransitionGuardian $g): bool => ($a = $accesses->get($g->id)) !== null && self::mailable($a, $g));
+            throw ValidationException::withMessages(['parent_access' => $blocked ? LoginWithoutLetter::BLOCKED : 'Für dieses Kind ist keine E-Mail-Adresse bestätigt. Bitte einen Brief drucken.']);
         }
 
         return $sent;
@@ -133,7 +146,7 @@ final class ParentInvitations
             $student->loadMissing(['guardians', 'conversationAppointment']);
             foreach ($student->guardians as $guardian) {
                 $access = $accesses->get($guardian->id);
-                if ($access === null || ! self::mailable($access, $guardian)) {
+                if ($access === null || ! self::invitable($access, $guardian)) {
                     continue;
                 }
                 try {

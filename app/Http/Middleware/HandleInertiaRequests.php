@@ -14,6 +14,7 @@ use App\Demo\DemoTour;
 use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\TransitionProposalController;
+use App\Models\ParentAccess;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionAssignmentBinding;
@@ -30,7 +31,9 @@ use App\Transition\Access\TeacherAccounts;
 use App\Transition\Access\TransitionHandovers;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\BoardCases;
 use Closure;
@@ -114,6 +117,8 @@ class HandleInertiaRequests extends Middleware
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
             // Menüpunkt «Einteilungsgesuch» im Elternzugang (#746): nur mit dem Systemschalter, sonst fehlt die Angabe ganz
             ...($request->is('eltern/*') && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
+            // Elternzugang ohne Brief (#745): kürzeres Menü; der Zugang steht erst nach der Prüfung der Sitzung fest
+            ...($request->is('eltern/*') && LoginWithoutLetter::allowed() ? ['parentLimited' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access)] : []),
         ];
     }
 

@@ -71,6 +71,13 @@ const DIALOG: Record<
         text: (person) =>
             `${person} kann danach wieder einen Elternzugang erhalten. Zugang gibt es erst, wenn die Klassenlehrperson Link und Brief neu auslöst. Ist die E-Mail-Adresse noch bestätigt, gehen ab sofort wieder E-Mails an diese Person, zum Beispiel Einladung und Terminbestätigung. Soll sie dauerhaft keinen Zugang haben, vermerken Sie stattdessen «Kein Elternzugang».`,
     },
+    letter: {
+        title: 'Auf Brief umstellen?',
+        confirm: 'Auf Brief umstellen',
+        action: 'auf-brief',
+        text: (person) =>
+            `${person} kann sich danach nicht mehr ohne Brief anmelden. Der Link gilt nicht mehr, eine laufende Anmeldung endet sofort. Die Klassenlehrperson druckt den Codebrief und sendet den Link neu.`,
+    },
     deny: {
         title: '«Kein Elternzugang» vermerken?',
         confirm: 'Vermerken',

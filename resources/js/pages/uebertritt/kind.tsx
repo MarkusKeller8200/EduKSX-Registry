@@ -211,7 +211,11 @@ type Props = Omit<FormData, 'remarks'> & {
     /** PDF ZE1/ZE2 per E-Mail an die Eltern (#205, Z6); null, solange die Funktion aus ist */
     parent_mail: ParentMailProps | null;
     /** Angaben der Eltern im Elternzugang (#225 E2, O8): nur Stand; null, solange der Elternzugang aus ist */
-    parent_reports: { open: boolean; confirmed_on: string | null } | null;
+    parent_reports: {
+        open: boolean;
+        confirmed_on: string | null;
+        partial: boolean;
+    } | null;
     /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */
     parent_preinfo: 'none' | 'agreed' | 'discuss' | null;
 };
@@ -1045,7 +1049,7 @@ export default function TransitionStudentForm(props: Props) {
                                 props.parent_reports.confirmed_on) ? (
                                 <p className="text-sm" role="note">
                                     {props.parent_reports.confirmed_on
-                                        ? `Die Eltern haben die Angaben im Elternzugang am ${formatDate(props.parent_reports.confirmed_on)} bestätigt. `
+                                        ? `Die Eltern haben ${props.parent_reports.partial ? 'im Elternzugang nur Namen und Kontaktangaben' : 'die Angaben im Elternzugang'} am ${formatDate(props.parent_reports.confirmed_on)} bestätigt. `
                                         : ''}
                                     {props.parent_reports.open
                                         ? 'Eine Korrektur der Eltern ist beim Sekretariat offen; es übernimmt sie in die Personalien.'

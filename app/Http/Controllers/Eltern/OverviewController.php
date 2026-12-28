@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
@@ -34,6 +35,9 @@ class OverviewController extends Controller
     {
         $access = ParentSession::access($request);
         $student = $access->student;
+        // ohne Brief (#745): weder Zuteilung, Gesuch, Rückmeldung und Standortgespräch noch die andere Person
+        $limited = LoginWithoutLetter::applies($access);
+        $wishes = ! $limited && RegistrySettings::parentWishes();
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $access->transition_guardian_id)->exists();
         $appointment = $student->conversationAppointment;
@@ -42,17 +46,17 @@ class OverviewController extends Controller
         return Inertia::render('eltern/uebersicht', [
             'child' => ['given_name' => trim($student->given_name)],
             'person' => ['first_name' => $access->guardian->first_name],
-            'other_person' => ['recorded' => $other],
+            'other_person' => $limited ? null : ['recorded' => $other],
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
                 'place' => $appointment->place,
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
-            'preliminary_talk' => self::preliminaryTalk($student),
+            'preliminary_talk' => $limited ? null : self::preliminaryTalk($student),
             // Provisorische Zuteilung (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Systemschalter UND Freigabe der
             // KLP, nur Abteilung und Stufen, nie nach erfasstem ZE1
-            'provisional' => ProvisionalPlacements::forParents($student),
+            'provisional' => $limited ? null : ProvisionalPlacements::forParents($student),
             // Stand je Bereich für «nächster Schritt» (#225–#228); nur eigene Angaben dieses Zugangs
             'sections' => [
                 'details' => [
@@ -65,17 +69,17 @@ class OverviewController extends Controller
                     'free_slots' => $appointment === null ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
                 // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
-                'response' => [
+                'response' => $limited ? null : [
                     'given' => ParentPreinformation::responseOf($access) !== null,
                     'editable' => ParentPreinformation::editable($student),
                 ],
                 // Einteilungsgesuch (#746): nur die eigenen Gesuche dieser Person; null ohne Systemschalter
-                'wishes' => RegistrySettings::parentWishes() ? [
+                'wishes' => $wishes ? [
                     'count' => ParentWishes::visible($access)->count(),
                     'open' => ParentWishes::open($student),
                 ] : null,
             ],
-            'dates' => self::dates($student->round),
+            'dates' => self::dates($student->round, $wishes),
             'session' => ParentSession::remaining($request),
         ]);
     }
@@ -93,13 +97,13 @@ class OverviewController extends Controller
      *
      * @return list<array{label: string, from: string, to: string|null, note: string|null}>
      */
-    private static function dates(TransitionRound $round): array
+    private static function dates(TransitionRound $round, bool $wishes): array
     {
-        $wishes = RegistrySettings::parentWishes()
+        $note = $wishes
             ? 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, geben Sie bis dann hier unter «Einteilungsgesuch» ein. Sie können sie auch der Klassenlehrperson im Gespräch melden.'
             : 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.';
 
         return array_map(fn (array $d): array => ['label' => $d['label'], 'from' => $d['from'], 'to' => $d['to'],
-            'note' => $d['key'] === 'placement_requests_due_on' ? $wishes : $d['place']], ParentDates::of($round));
+            'note' => $d['key'] === 'placement_requests_due_on' ? $note : $d['place']], ParentDates::of($round));
     }
 }

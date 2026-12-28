@@ -862,9 +862,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
                 Route::post('/elternzugaenge/personen/{guardian}/vermerk-setzen', [ParentAccessController::class, 'denyAccess'])->whereUuid('guardian')->name('parent_accesses.deny');
             });
-            // Vermerk «kein Elternzugang» entfernen (nur die Verwaltung, Auflage 755, #343) und Widerruf aufheben (#694): Beides lockert einen Schutz, darum weiter 10 Minuten (#590)
+            // Vermerk «kein Elternzugang» entfernen (nur die Verwaltung, Auflage 755, #343) und Widerruf aufheben (#694): Beides lockert einen Schutz, darum weiter 10 Minuten (#590). Neue Aktionen wie «Auf Brief umstellen» (#745) ebenso
             Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
+                Route::post('/elternzugaenge/{access}/auf-brief', [ParentAccessController::class, 'requireLetter'])->whereUuid('access')->name('parent_accesses.require-letter');
                 Route::post('/elternzugaenge/{access}/widerruf-aufheben', [ParentAccessController::class, 'restore'])->whereUuid('access')->name('parent_accesses.restore');
             });
         });
@@ -1227,6 +1228,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
                 Route::post('/{guardian}/widerruf-aufheben', [TransitionParentAccessController::class, 'restore'])->whereUuid('guardian')->name('uebertritt.parents.restore');
+                Route::post('/{guardian}/anmeldung', [TransitionParentAccessController::class, 'loginMode'])->whereUuid('guardian')->name('uebertritt.parents.login-mode');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
                 // Bestätigung bei der ganzen Klasse anfordern (#682)
                 Route::post('/bestaetigungen', [TransitionParentAccessController::class, 'confirmAll'])->middleware('throttle:5,1')->name('uebertritt.parents.confirm-all');
@@ -1258,6 +1260,8 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
     Route::post('/adresse', [ParentLoginController::class, 'confirmAddress'])->middleware('throttle:parent-access')->name('eltern.address.confirm');
     Route::get('/code', [ParentLoginController::class, 'code'])->name('eltern.code');
     Route::post('/code', [ParentLoginController::class, 'verify'])->middleware('throttle:parent-access')->name('eltern.code.verify');
+    // ohne Brief (#745): 404, solange der Systemschalter aus ist
+    Route::post('/code/anfordern', [ParentLoginController::class, 'requestCode'])->middleware('throttle:parent-access')->name('eltern.code.request');
     Route::get('/einmalcode', [ParentLoginController::class, 'oneTimeCode'])->name('eltern.one-time-code');
     Route::post('/einmalcode', [ParentLoginController::class, 'redeem'])->middleware('throttle:parent-access')->name('eltern.one-time-code.redeem');
     Route::post('/abmelden', [ParentLoginController::class, 'logout'])->name('eltern.logout');

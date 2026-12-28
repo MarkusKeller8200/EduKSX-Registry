@@ -15,10 +15,13 @@ import ParentLayout from '@/layouts/parent-layout';
 export default function ParentCode({
     pending,
     signedIn,
+    withoutLetter,
     contact,
 }: {
     pending: boolean;
     signedIn: boolean;
+    /** Systemschalter «ohne Brief» (#745), gleich für jeden Link */
+    withoutLetter: boolean;
     contact: string;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -28,6 +31,7 @@ export default function ParentCode({
             : false,
     );
     const form = useForm({ code: '' });
+    const request = useForm({});
 
     useEffect(() => {
         const token = new URLSearchParams(window.location.hash.slice(1)).get(
@@ -121,6 +125,28 @@ export default function ParentCode({
                             Weiter
                         </Button>
                     </form>
+                    {withoutLetter ? (
+                        <div className="flex max-w-sm flex-col gap-3 border-t border-border pt-4">
+                            <h3 className="font-semibold">
+                                Anmeldung ohne Brief
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                                Nur, wenn Sie das mit der Klassenlehrperson
+                                vereinbart haben: Wir senden Ihnen einen kurzen
+                                Code per E-Mail.
+                            </p>
+                            <Button
+                                variant="outline"
+                                size="lg"
+                                loading={request.processing}
+                                onClick={() =>
+                                    request.post('/eltern/code/anfordern')
+                                }
+                            >
+                                Code per E-Mail anfordern
+                            </Button>
+                        </div>
+                    ) : null}
                 </PageSection>
             ) : (
                 <PageSection
@@ -138,7 +164,12 @@ export default function ParentCode({
                             Öffnen Sie den persönlichen Link aus der E-Mail der
                             Schule.
                         </li>
-                        <li>Geben Sie den Code vom Brief der Schule ein.</li>
+                        <li>
+                            Geben Sie den Code vom Brief der Schule ein.
+                            {withoutLetter
+                                ? ' Ist die Anmeldung ohne Brief vereinbart, fordern Sie stattdessen einen Code per E-Mail an.'
+                                : null}
+                        </li>
                         <li>
                             Geben Sie den kurzen Code ein, den wir Ihnen dann
                             per E-Mail senden.

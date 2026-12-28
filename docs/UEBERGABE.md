@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Elternzugang ohne Brief
+
+| Punkt | Status |
+| --- | --- |
+| Anmeldung mit Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189, eine Migration). Eine neue Seite im Elternzugang ist ohne Brief gesperrt, bis sie in `LoginWithoutLetter::ROUTES` steht. Neue Mails an Eltern: prüfen, ob sie ohne Brief hinausgehen dürfen | Im Test |
+| Einschalten erst nach Ergänzung der DSFA (2184); Entscheid zur Abweichung von Core E71/E103 in EduKSX-Architektur #484 | Offen |
+
 ## Nachtrag 2026-12-28: Bestätigungen von Schule und Schulpflege
 
 | Punkt | Status |
@@ -34,7 +41,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2178), wie bei den Eltern seit #804. Offen: Anmeldung mit einem Konto im selben Browser (#809, `triage`) | Im Test |
+| Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2178), wie bei den Eltern seit #804. Lokale Anmeldung mit einem Konto ebenso (#809); über EduKSX-Ident ist es Sache des Core | Im Test |
 | Rollen im Testmodus nach Umfang der Einsicht, neu mit Wahl von Schulhaus, Schulgemeinde und Elternteil (#804, AD23, Auflagen 2174–2177). Liste in `TestMode::PERSONAS`, Auswahl in `test-role-picker.tsx`. Primar-Schulleitung und Sek-Lehrperson haben keinen eigenen Zugang | Im Test |
 | Leiste «Testmodus» zuoberst und ganz einklappbar (#802, AD23). Rahmen mit Seitenleiste rechnen ihre Höhe über `--registry-bar-height` und `--registry-bar-visible` ein, gesetzt in `test-mode-bar.tsx` | Im Test |
 

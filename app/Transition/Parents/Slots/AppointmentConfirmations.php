@@ -124,12 +124,12 @@ final class AppointmentConfirmations
     }
 
     /** Kalenderdatei zum Termin des Kindes; $withPlace false, wo auch die Mail den Ort nicht nennt (#723). */
-    public static function ics(ParentAccess $access, bool $withPlace = true): ?string
+    public static function ics(ParentAccess $access, bool $withPlace = true, bool $neutral = false): ?string
     {
         $appointment = $access->student->conversationAppointment;
 
         return $appointment === null ? null : AppointmentIcs::build($appointment->scheduled_at, self::minutes($access->student),
-            $withPlace ? $appointment->place : null, self::uid($access), self::sequence($access));
+            $withPlace ? $appointment->place : null, self::uid($access), self::sequence($access), $neutral);
     }
 
     /** Dauer des Termins: aus dem gebuchten Fenster, sonst die Vorgabe. */

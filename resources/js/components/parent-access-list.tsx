@@ -50,6 +50,7 @@ export type ParentAccessRow = Pick<
     | 'label'
     | 'link_active'
     | 'has_code'
+    | 'without_letter'
     | 'locked'
     | 'no_access'
     | 'last_used_on'
@@ -68,6 +69,7 @@ export type ParentAccessAction =
     | 'unlock'
     | 'revoke'
     | 'restore'
+    | 'letter'
     | 'allow'
     | 'deny';
 
@@ -109,7 +111,9 @@ function detailOf(row: ParentAccessRow): string | null {
 
     return row.status === 'never' || row.status === 'unusable'
         ? row.label.charAt(0).toUpperCase() + row.label.slice(1)
-        : null;
+        : row.without_letter
+          ? 'Anmeldung ohne Brief'
+          : null;
 }
 
 /** Was gerade nicht geht, mit Grund; null = verfügbar */
@@ -120,9 +124,10 @@ const blockedFor = (row: ParentAccessRow, held: boolean, canDeny: boolean) => ({
     deny: canDeny ? null : 'Die Einschulung ist nicht offen.',
     restore: canDeny ? null : 'Die Einschulung ist nicht offen.',
     revoke:
-        row.link_active || row.has_code
+        row.link_active || row.has_code || row.without_letter
             ? null
             : 'Es gibt weder Link noch Code.',
+    letter: canDeny ? null : 'Die Einschulung ist nicht offen.',
 });
 
 /** Liste der Elternzugänge mit Suche und Filtern (#635). Suchtext und Filter bleiben im Browser, nicht in der Adresse. */
@@ -511,6 +516,16 @@ function Row({
                                       () => onAction('revoke'),
                                       true,
                                   ),
+                            ...(row.without_letter
+                                ? [
+                                      menuItem(
+                                          'letter',
+                                          'Auf Brief umstellen …',
+                                          blocked.letter,
+                                          () => onAction('letter'),
+                                      ),
+                                  ]
+                                : []),
                         ]}
                     />
                 </div>
@@ -584,6 +599,15 @@ function ClassicRow({
                                   blocked: blocked.revoke,
                                   run: () => onAction('revoke'),
                               },
+                        ...(row.without_letter
+                            ? [
+                                  {
+                                      label: 'Auf Brief …',
+                                      blocked: blocked.letter,
+                                      run: () => onAction('letter'),
+                                  },
+                              ]
+                            : []),
                         ...(row.locked
                             ? [
                                   {

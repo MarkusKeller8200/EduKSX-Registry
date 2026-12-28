@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Elternzugang ohne Brief mit Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189), Schalter aus. Eine Migration. Status: Im Test.
+>
 > 2026-12-28: Bestätigungen von Schule und Schulpflege mit Wirkung auf digitale Unterschrift und zwei Briefe (#780, U112, Auflagen 2179–2181). Eine Migration. Status: Im Test.
 
 > 2026-12-28: Eingabefenster beim Klick oder in der Mitte statt ganz rechts, drei Listen mit verschiebbarer Trennlinie (#810, AD88). Keine Migration. Status: Im Test.

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use App\Transition\Form\FormReviewService;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
@@ -373,7 +374,7 @@ final class ParentReports
     /**
      * Stand für die KLP (O8): nur «Korrektur offen» und «bestätigt am», kein Inhalt.
      *
-     * @return array{open: bool, confirmed_on: string|null}
+     * @return array{open: bool, confirmed_on: string|null, partial: bool}
      */
     public static function teacherStatus(TransitionStudent $student): array
     {
@@ -384,21 +385,25 @@ final class ParentReports
      * Stand für die KLP für mehrere Kinder in zwei Abfragen (Seite «Eltern», keine Abfrage je Kind).
      *
      * @param  list<string>  $studentIds
-     * @return array<string, array{open: bool, confirmed_on: string|null}>
+     * @return array<string, array{open: bool, confirmed_on: string|null, partial: bool}> partial = nur ohne Brief bestätigt, also nur Namen und Kontaktangaben (#745, Auflage 2187)
      */
     public static function teacherStatuses(array $studentIds): array
     {
-        $confirmed = ParentAccess::query()->whereIn('transition_student_id', $studentIds)
-            ->groupBy('transition_student_id')->selectRaw('transition_student_id, max(personal_data_confirmed_at) as confirmed')
-            ->pluck('confirmed', 'transition_student_id');
+        $confirmed = ParentAccess::query()->whereIn('transition_student_id', $studentIds)->whereNotNull('personal_data_confirmed_at')
+            ->groupBy('transition_student_id', 'login_mode')->selectRaw('transition_student_id, login_mode, max(personal_data_confirmed_at) as confirmed')
+            ->toBase()->get()->groupBy('transition_student_id');
         $open = ParentReportItem::query()->whereIn('transition_student_id', $studentIds)->where('status', ParentReportItem::OPEN)
             ->distinct()->pluck('transition_student_id')->flip();
         $out = [];
         foreach ($studentIds as $id) {
-            $at = $confirmed->get($id);
+            $modes = $confirmed->get($id)?->pluck('confirmed', 'login_mode');
+            // eine Bestätigung mit Brief (alle Angaben) geht vor
+            $full = $modes?->get(LoginWithoutLetter::LETTER);
+            $at = $full ?? $modes?->get(LoginWithoutLetter::MAIL);
             $out[$id] = [
                 'open' => $open->has($id),
                 'confirmed_on' => $at !== null ? Carbon::parse((string) $at)->setTimezone('Europe/Zurich')->toDateString() : null,
+                'partial' => $at !== null && $full === null,
             ];
         }
 

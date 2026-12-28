@@ -10,6 +10,7 @@ use App\Support\Organization;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Access\EmailConfirmations;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Letter\ParentLetterPdf;
@@ -21,6 +22,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -67,6 +69,8 @@ class ParentAccessController extends Controller
                     ->filter(fn (TransitionGuardian $g): bool => $accesses->get($g->id)?->code_hash !== null
                         && ParentInvitations::classLetter($accesses->get($g->id), $g, true) === 'code')->count()),
             ],
+            // Wortlaut, den die Klassenlehrperson für die Anmeldung ohne Brief bestätigt (#745); null = nicht eingeschaltet
+            'without_letter_statement' => LoginWithoutLetter::allowed() ? LoginWithoutLetter::STATEMENT : null,
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
                 // Einladung (#226 E3): nicht eingeladen / eingeladen am / Termin seither geändert
@@ -82,7 +86,8 @@ class ParentAccessController extends Controller
                     'id' => $guardian->id,
                     'position' => $guardian->position,
                     'name' => trim(($guardian->first_name ?? '').' '.$guardian->last_name),
-                ] + ParentAccessService::status($accesses->get($guardian->id), $guardian))->values()->all(),
+                ] + ParentAccessService::status($accesses->get($guardian->id), $guardian)
+                    + self::withoutLetter($accesses->get($guardian->id), $guardian))->values()->all(),
             ])->values()->all(),
         ]);
     }
@@ -173,7 +178,7 @@ class ParentAccessController extends Controller
         $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])->get();
         ['mails' => $mails, 'skipped' => $skipped] = $invitations->inviteMany($students, $this->actor($request));
         if ($mails === 0 && $skipped === 0) {
-            throw ValidationException::withMessages(['parent_access' => 'In der Klasse ist keine E-Mail-Adresse bestätigt. Bitte Briefe drucken.']);
+            throw ValidationException::withMessages(['parent_access' => 'In der Klasse kann niemand eine Einladung per E-Mail erhalten: Die Adressen sind nicht bestätigt, oder die Anmeldung ohne Brief ist nicht möglich. Bitte Briefe drucken.']);
         }
 
         return back()->with('status', "Einladungen unterwegs: {$mails} E-Mails.".($skipped > 0 ? " {$skipped} Personen wurden übersprungen, weil für sie eben oder heute schon genug Mails ausgelöst wurden." : ''));
@@ -251,12 +256,51 @@ class ParentAccessController extends Controller
         return back()->with('status', 'Widerruf aufgehoben. Einen Zugang gibt es erst mit neuem Link und Code.');
     }
 
+    /** Anmeldung mit oder ohne Brief (#745), je Person einzeln; ohne Brief nur mit bestätigtem Wortlaut. */
+    public function loginMode(Request $request, TransitionGuardian $guardian, LoginWithoutLetter $login, ParentAccessService $accesses): RedirectResponse
+    {
+        $this->authorizeGuardian($request, $guardian);
+        $data = $request->validate([
+            'mode' => ['required', Rule::in([LoginWithoutLetter::LETTER, LoginWithoutLetter::MAIL])],
+            'statement' => ['exclude_unless:mode,'.LoginWithoutLetter::MAIL, 'accepted'],
+            'knows_reset' => ['sometimes', 'boolean'],
+        ], ['statement.accepted' => 'Bitte bestätigen Sie die Aussage.']);
+        if ($data['mode'] === LoginWithoutLetter::MAIL) {
+            $login->enable($guardian, (bool) ($data['knows_reset'] ?? false), $accesses, $this->actor($request));
+
+            return back()->with('status', 'Anmeldung ohne Brief eingerichtet. Bitte senden Sie jetzt den Link.');
+        }
+        $access = ParentAccessService::find($guardian);
+        if ($access !== null) {
+            $login->disable($access, false, $accesses, $this->actor($request));
+        }
+
+        return back()->with('status', 'Auf Brief umgestellt. Bitte drucken Sie den Codebrief und senden Sie den Link neu.');
+    }
+
     public function noAccess(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
     {
         $this->authorizeGuardian($request, $guardian);
         $accesses->setNoAccess($guardian, true, $this->actor($request));
 
         return back()->with('status', 'Vermerkt: kein Elternzugang für diese Person.');
+    }
+
+    /**
+     * Für das Fenster «Ohne Brief anmelden» (#745): die ganze Adresse, damit die Klassenlehrperson sie mit der genannten vergleicht;
+     * leer, wenn dieser Weg für die Person nicht möglich ist.
+     *
+     * @return array{without_letter_email: string|null, login_reset_on: string|null}
+     */
+    private static function withoutLetter(?ParentAccess $access, TransitionGuardian $guardian): array
+    {
+        $possible = LoginWithoutLetter::allowed() && $access !== null && ! LoginWithoutLetter::applies($access)
+            && LoginWithoutLetter::problem($access, $guardian) === null;
+
+        return [
+            'without_letter_email' => $possible ? trim((string) $guardian->email) : null,
+            'login_reset_on' => $possible ? $access->login_mode_reset_at?->copy()->setTimezone('Europe/Zurich')->toDateString() : null,
+        ];
     }
 
     /** Nur Personen von Kindern der eigenen Klasse, eintretend (BOLA); sonst 404. */

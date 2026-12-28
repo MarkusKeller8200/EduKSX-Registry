@@ -47,6 +47,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $otp_challenge_hash SHA-256 der Bestätigung aus Schritt 1 (Klartext nur in der Serversitzung)
  * @property Carbon|null $otp_expires_at
  * @property int $otp_attempts
+ * @property string $login_mode «letter» (Code vom Brief) oder «mail» (Einmalcode auf Anforderung, #745)
+ * @property Carbon|null $login_mode_confirmed_at wann die Klassenlehrperson die Angaben der Person bestätigt hat
+ * @property Carbon|null $login_mode_reset_at wann die Verwaltung zuletzt auf Brief zurückgestellt hat
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -64,7 +67,7 @@ class ParentAccess extends Model
     protected $hidden = ['email_hash', 'confirm_token_hash', 'link_token_hash', 'code_hash', 'otp_hash', 'otp_challenge_hash'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'otp_attempts' => 0, 'lock_version' => 0];
+    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'otp_attempts' => 0, 'login_mode' => 'letter', 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -92,6 +95,8 @@ class ParentAccess extends Model
             'appointment_mail_for' => 'datetime',
             'otp_expires_at' => 'datetime',
             'otp_attempts' => 'integer',
+            'login_mode_confirmed_at' => 'datetime',
+            'login_mode_reset_at' => 'datetime',
             'lock_version' => 'integer',
         ];
     }

@@ -245,7 +245,7 @@ class TransitionStudent extends Model
     /** @return HasMany<TransitionGuardian, $this> */
     public function guardians(): HasMany
     {
-        return $this->hasMany(TransitionGuardian::class)->orderBy('position');
+        return $this->hasMany(TransitionGuardian::class)->chaperone('student')->orderBy('position');
     }
 
     /** @return HasOne<SecondaryClassAssignment, $this> Einteilung in Sek-Schulhaus und Sek-Klasse (#31) */

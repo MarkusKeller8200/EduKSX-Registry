@@ -25,6 +25,7 @@ import {
     Mail,
     MailQuestion,
     Printer,
+    TriangleAlert,
     Users,
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
@@ -574,7 +575,10 @@ function Child({ student }: { student: ParentStudent }) {
             {/* Angaben (#225 E2): ohne Inhalt der Meldungen, die das Sekretariat prüft */}
             {reports.confirmed_on ? (
                 <span className="text-xs">
-                    Angaben bestätigt am {formatDate(reports.confirmed_on)}
+                    {reports.partial
+                        ? 'Angaben teilweise bestätigt am '
+                        : 'Angaben bestätigt am '}
+                    {formatDate(reports.confirmed_on)}
                 </span>
             ) : null}
             {reports.open ? (
@@ -625,6 +629,13 @@ function standOf(g: Guardian): {
     }
     if (g.state === 'revoked') {
         return { label: 'Widerrufen', tone: 'gray', icon: Ban };
+    }
+    if (g.state === 'blocked') {
+        return {
+            label: 'Ohne Brief nicht möglich',
+            tone: 'yellow',
+            icon: TriangleAlert,
+        };
     }
     const reach = reachOf(g);
 
@@ -682,15 +693,18 @@ function Actions({
     return (
         <div className="flex items-center justify-between gap-3">
             {next ? (
-                <Button
-                    variant="outline"
-                    className="w-56 max-w-full"
-                    loading={busy === g.id}
-                    aria-label={`${next.label}, ${g.name}`}
-                    onClick={() => onAction(next.kind, g)}
-                >
-                    {next.label}
-                </Button>
+                <div className="flex flex-col gap-1">
+                    <Button
+                        variant="outline"
+                        className="w-56 max-w-full"
+                        loading={busy === g.id}
+                        aria-label={`${next.label}, ${g.name}`}
+                        onClick={() => onAction(next.kind, g)}
+                    >
+                        {next.label}
+                    </Button>
+                    <ActionNote guardian={g} />
+                </div>
             ) : (
                 <span className="text-sm text-muted-foreground">
                     {contactNote(g) ??

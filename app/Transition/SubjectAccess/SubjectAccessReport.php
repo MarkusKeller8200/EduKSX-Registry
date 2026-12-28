@@ -1469,6 +1469,8 @@ final class SubjectAccessReport
             'Datum des Standortgesprächs per E-Mail mitgeteilt am' => self::date($a->talk_mail_at),
             'Mitgeteiltes Datum des Standortgesprächs' => self::date($a->talk_mail_for),
             'Code ausgestellt am' => self::date($a->code_issued_at),
+            'Anmeldung ohne Brief seit' => self::date($a->login_mode_confirmed_at),
+            'Von der Verwaltung auf Brief zurückgestellt am' => self::date($a->login_mode_reset_at),
             'Zuletzt benutzt am' => self::dateTime($a->last_used_at),
             'Gesperrt am' => self::date($a->locked_at),
             'Widerrufen am' => self::date($a->revoked_at),

@@ -89,7 +89,7 @@ class LoginController extends Controller
         }
         LoginThrottle::clear($email, $address);
 
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2178)
         IdentLogin::forget($request);   // Reste einer angefangenen Anmeldung mit Ident gelten nicht für diese Sitzung
         $request->session()->put([TwoFactor::SESSION_PENDING_ID => $user->id, TwoFactor::SESSION_PENDING_AT => now()->getTimestamp()]);
 

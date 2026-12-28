@@ -33,6 +33,9 @@ final class ParentSession
 
     public const CHALLENGE = 'parents.one_time_challenge';
 
+    /** So viele frühere Bestätigungen passen in die Gültigkeit eines Einmalcodes */
+    private const KEPT = 8;
+
     /** Link aus dem URL-Fragment merken (nur der Hash, ungeprüft). */
     public static function pending(Request $request, string $token): void
     {
@@ -51,10 +54,33 @@ final class ParentSession
         return is_string($hash) && strlen($hash) === 64 ? $hash : null;
     }
 
-    /** Nach Schritt 1: Bestätigung für Schritt 2 merken (ersetzt eine frühere). */
-    public static function challenge(Request $request, #[\SensitiveParameter] string $challenge, string $maskedEmail): void
+    /**
+     * Nach Schritt 1: Bestätigung für Schritt 2 merken (ersetzt eine frühere). $keep behält die früheren: Auf Anforderung (#745) erfährt
+     * die Sitzung nicht, ob die Drossel einen neuen Code verhinderte; dann gilt der bisherige weiter.
+     */
+    public static function challenge(Request $request, #[\SensitiveParameter] string $challenge, string $maskedEmail, bool $keep = false): void
     {
-        $request->session()->put(self::CHALLENGE, ['challenge' => $challenge, 'at' => now()->getTimestamp(), 'masked' => $maskedEmail]);
+        $previous = $keep ? self::challenges($request) : [];
+        $request->session()->put(self::CHALLENGE, ['challenge' => $challenge, 'at' => now()->getTimestamp(), 'masked' => $maskedEmail,
+            'previous' => array_slice($previous, 0, self::KEPT)]);
+    }
+
+    /** @return list<string> gültige Bestätigungen dieser Sitzung, neueste zuerst; welche noch einen Code hat, weiss der Zugang */
+    public static function challenges(Request $request): array
+    {
+        $current = self::pendingChallenge($request);
+        if ($current === null) {
+            return [];
+        }
+
+        return [$current['challenge'], ...array_values(array_filter((array) $request->session()->get(self::CHALLENGE.'.previous', []), is_string(...)))];
+    }
+
+    /** Liegt die letzte Bestätigung erst so kurz zurück? Dann gibt es noch keinen neuen Einmalcode (#745), entschieden nur nach der Sitzung. */
+    public static function challengedWithin(Request $request, int $seconds): bool
+    {
+        return self::pendingChallenge($request) !== null
+            && now()->getTimestamp() - (int) $request->session()->get(self::CHALLENGE.'.at') < $seconds;
     }
 
     /**

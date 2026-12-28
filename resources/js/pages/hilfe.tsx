@@ -120,7 +120,9 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                     <li>Öffnen Sie den Link aus der E-Mail.</li>
                     <li>
                         Geben Sie den Code vom Brief ein. Danach erhalten Sie
-                        einen zweiten Code per E-Mail.
+                        einen zweiten Code per E-Mail. Haben Sie die Anmeldung
+                        ohne Brief abgemacht, fordern Sie nur den Code per
+                        E-Mail an.
                     </li>
                     <li>
                         Prüfen Sie die Angaben zu Ihrem Kind. Ist etwas falsch,

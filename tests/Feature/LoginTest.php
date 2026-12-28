@@ -123,6 +123,25 @@ final class LoginTest extends TestCase
         $this->get('/verwaltung/einschulungen')->assertOk();
     }
 
+    public function test_anmelden_loescht_die_frueheren_sitzungsdatensaetze(): void
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $handler = session()->driver()->getHandler();
+        $this->get('/anmelden')->assertOk();
+        $before = session()->getId();
+        $this->assertNotSame('', $handler->read($before));
+
+        $this->withCookie(session()->getName(), $before)->post('/anmelden', ['email' => $user->email, 'password' => UserFactory::PASSWORD]);
+        $pending = session()->getId();
+        $this->assertSame('', $handler->read($before), 'Datensatz vor dem Passwort gelöscht');
+        $this->assertNotSame('', $handler->read($pending));
+
+        $this->withCookie(session()->getName(), $pending)->post('/anmelden/code', ['code' => Totp::code((string) $user->two_factor_secret)]);
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($pending, session()->getId());
+        $this->assertSame('', $handler->read($pending), 'Datensatz vor dem zweiten Faktor gelöscht');
+    }
+
     public function test_sperre_nach_fuenf_falschen_codes(): void
     {
         $user = User::factory()->withTwoFactor()->create();

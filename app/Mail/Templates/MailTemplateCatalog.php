@@ -23,6 +23,9 @@ final class MailTemplateCatalog
 {
     public const STANDARD = 'standard';
 
+    /** Elternzugang ohne Brief (#745): Betreff und Text nennen weder Kind noch Zweck */
+    public const WITHOUT_LETTER = 'ohne_brief';
+
     /** Platzhalter, die jede Vorlage kennt. */
     public const COMMON = ['schule', 'kontakt', 'kontaktstelle', 'strasse', 'plz_ort', 'adresse', 'telefon', 'email_schule', 'signatur'];
 
@@ -148,6 +151,7 @@ final class MailTemplateCatalog
     {
         /** @return array<string, array{label: string, subject: string, body: string}> */
         $one = fn (string $subject, string $body): array => [self::STANDARD => ['label' => 'Standard', 'subject' => $subject, 'body' => $body]];
+        $withoutLetter = fn (string $subject, string $body): array => [self::WITHOUT_LETTER => ['label' => 'Ohne Brief', 'subject' => $subject, 'body' => $body]];
 
         $accountClosing = "Haben Sie kein Konto erwartet? Dann ignorieren Sie diese E-Mail und melden Sie sich bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
         $noticeClosing = "War Ihnen diese Änderung nicht bekannt? Bitte melden Sie sich sofort bei: {kontakt}\n\nFreundliche Grüsse\n{signatur}";
@@ -370,22 +374,34 @@ final class MailTemplateCatalog
             'eltern-zugang' => self::entry(MailGroup::ParentAccess, 'Zugangslink', 'Erziehungsberechtigte', 'Wenn Eltern ihren Zugangslink anfordern.', 'municipality', ['anrede', 'link', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Ihr Zugang zum Übertritt',
                 "{anrede}\n\nMit diesem persönlichen Link können Sie Angaben zum Übertritt in die Sekundarstufe ansehen:\n{link}\n\n{schutzhinweis}\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+            ) + $withoutLetter(
+                'Ihr persönlicher Zugang',
+                "{anrede}\n\nDies ist Ihr persönlicher Link:\n{link}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-klasse' => self::entry(MailGroup::ParentAccess, 'Neue Angaben im Elternzugang', 'Erziehungsberechtigte', 'Wenn die Verwaltung die Eltern nach der Klasseneinteilung benachrichtigt.', 'secondary', ['anrede', 'link', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Neue Angaben für Sie',
                 "{anrede}\n\nWir haben neue Angaben zum Übertritt in die Sekundarstufe für Sie. Mit diesem persönlichen Link können Sie sie ansehen:\n{link}\n\n{schutzhinweis}\n\nBei Fragen wenden Sie sich bitte an die Sekundarschule.\n\nFreundliche Grüsse\n{signatur}",
             )),
-            'eltern-einmalcode' => self::entry(MailGroup::ParentAccess, 'Code zur Anmeldung', 'Erziehungsberechtigte', 'Wenn Eltern sich mit Link und Code vom Brief anmelden (zweiter Schritt, Code je Anmeldung).', 'municipality', ['anrede', 'code', 'minuten', 'schutzhinweis'], $one(
+            'eltern-einmalcode' => self::entry(MailGroup::ParentAccess, 'Code zur Anmeldung', 'Erziehungsberechtigte', 'Bei jeder Anmeldung der Eltern: nach dem Code vom Brief, ohne Brief auf Anforderung.', 'municipality', ['anrede', 'code', 'minuten', 'schutzhinweis'], $one(
                 'Ihre Anmeldung zum Übertritt',
                 "{anrede}\n\nMit diesem Code schliessen Sie die Anmeldung zum Übertritt ab:\n\n{code}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
+            ) + $withoutLetter(
+                'Ihr Code zur Anmeldung',
+                "{anrede}\n\nMit diesem Code melden Sie sich an:\n\n{code}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-einladung' => self::entry(MailGroup::ParentAccess, 'Einladung Elterninfo', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson die Eltern zum Gespräch einlädt. Betreff und Einleitung kann sie je Klasse ändern; diese Vorlage ist die Vorgabe.', 'municipality', ['anrede', 'hinweis_aenderung', 'einladungstext', 'termin_hinweis', 'link', 'hinweis_provisorisch', 'schutzhinweis', 'gueltig_bis'], $one(
                 'Einladung zum Gespräch Übertritt',
                 "{anrede}\n\n{hinweis_aenderung}{einladungstext}\n\n{termin_hinweis}\n\nIm Elternzugang sehen Sie den Ort, können Angaben prüfen und vor dem Gespräch eine Rückmeldung geben:\n{link}{hinweis_provisorisch}\n\n{schutzhinweis}\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}",
+            ) + $withoutLetter(
+                'Einladung zum Gespräch',
+                "{anrede}\n\n{hinweis_aenderung}{einladungstext}\n\n{termin_hinweis}\n\nDen Ort sehen Sie über Ihren persönlichen Link:\n{link}\n\n{schutzhinweis}\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-termin' => self::entry(MailGroup::ParentAccess, 'Termin bestätigt', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson einen Termin festlegt (mit Kalenderdatei).', 'municipality', ['anrede', 'termin'], $one(
                 'Bestätigung Gesprächstermin Übertritt',
                 "{anrede}\n\nWir bestätigen Ihnen den Termin für das Gespräch über den Übertritt in die Sekundarstufe:\n{termin}\n\nIm Anhang finden Sie den Termin als Kalenderdatei. Öffnen Sie die Datei, um den Termin in Ihren Kalender zu übernehmen.\n\nBei Fragen oder wenn Sie den Termin nicht wahrnehmen können, wenden Sie sich bitte an die Klassenlehrperson.\n\nFreundliche Grüsse\n{signatur}",
+            ) + $withoutLetter(
+                'Bestätigung Gesprächstermin',
+                "{anrede}\n\nWir bestätigen Ihnen den Gesprächstermin:\n{termin}\n\nIm Anhang finden Sie den Termin als Kalenderdatei. Öffnen Sie die Datei, um den Termin in Ihren Kalender zu übernehmen.\n\nBei Fragen oder wenn Sie den Termin nicht wahrnehmen können, wenden Sie sich bitte an die Klassenlehrperson.\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-standortgespraech' => self::entry(MailGroup::ParentAccess, 'Datum des Standortgesprächs', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson auf der Seite des Kindes das geplante Datum per E-Mail mitteilt (Schalter in den Einstellungen).', 'municipality', ['anrede', 'datum'], $one(
                 'Gesprächstermin',
@@ -394,6 +410,8 @@ final class MailTemplateCatalog
             'eltern-buchung' => self::entry(MailGroup::ParentAccess, 'Termin gebucht oder abgesagt', 'Erziehungsberechtigte', 'Wenn Eltern online einen Termin buchen oder er abgesagt wird.', 'municipality', ['anrede', 'termin', 'aenderbar_stunden'], [
                 'booked' => ['label' => 'Gebucht', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nIhr Gesprächstermin zum Übertritt in die Sekundarstufe ist gebucht:\n{termin}\n\nDen Ort sehen Sie im Elternzugang. Bis {aenderbar_stunden} Stunden vor dem Termin können Sie ihn dort ändern oder absagen. Für Ihren Kalender liegt eine Datei bei.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
                 'cancelled' => ['label' => 'Abgesagt', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nDer online gebuchte Gesprächstermin zum Übertritt in die Sekundarstufe ist abgesagt. Haben Sie ihn in Ihrem Kalender eingetragen, löschen Sie ihn dort bitte.\n\nBitte wählen Sie im Elternzugang einen neuen Termin oder wenden Sie sich an die Klassenlehrperson.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
+                'booked_'.self::WITHOUT_LETTER => ['label' => 'Gebucht, ohne Brief', 'subject' => 'Gesprächstermin', 'body' => "{anrede}\n\nIhr Gesprächstermin ist gebucht:\n{termin}\n\nDen Ort sehen Sie, wenn Sie sich anmelden. Bis {aenderbar_stunden} Stunden vor dem Termin können Sie ihn dort ändern oder absagen. Für Ihren Kalender liegt eine Datei bei.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
+                'cancelled_'.self::WITHOUT_LETTER => ['label' => 'Abgesagt, ohne Brief', 'subject' => 'Gesprächstermin', 'body' => "{anrede}\n\nDer online gebuchte Gesprächstermin ist abgesagt. Haben Sie ihn in Ihrem Kalender eingetragen, löschen Sie ihn dort bitte.\n\nBitte melden Sie sich an und wählen Sie einen neuen Termin oder wenden Sie sich an die Klassenlehrperson.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],
             ]),
         ];
     }

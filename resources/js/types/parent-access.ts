@@ -9,6 +9,8 @@ export type ParentAccessStatus = {
     link_active: boolean;
     link_valid_until: string | null;
     has_code: boolean;
+    /** Anmeldung ohne Brief, mit Einmalcode auf Anforderung (#745) */
+    without_letter: boolean;
     code_issued_on: string | null;
     locked: boolean;
     no_access: boolean;

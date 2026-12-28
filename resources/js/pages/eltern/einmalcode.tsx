@@ -12,9 +12,12 @@ import ParentLayout from '@/layouts/parent-layout';
 export default function ParentOneTimeCode({
     maskedEmail,
     minutes,
+    withoutLetter,
 }: {
     maskedEmail: string;
     minutes: number;
+    /** Systemschalter «ohne Brief» (#745) */
+    withoutLetter: boolean;
 }) {
     const form = useForm({ code: '' });
 
@@ -40,9 +43,13 @@ export default function ParentOneTimeCode({
                 columns={1}
                 description={
                     <p>
-                        Wir haben Ihnen einen Code an {maskedEmail} gesendet. Er
-                        gilt {minutes} Minuten und nur einmal. Die E-Mail kann
-                        einen Moment dauern; sehen Sie auch im Spam-Ordner nach.
+                        {/* ohne Adresse: auf Anforderung (#745), gleich für jeden Link */}
+                        {maskedEmail !== ''
+                            ? `Wir haben Ihnen einen Code an ${maskedEmail} gesendet.`
+                            : 'Geben Sie den Code aus der E-Mail ein.'}{' '}
+                        Er gilt {minutes} Minuten und nur einmal. Die E-Mail
+                        kann einen Moment dauern; sehen Sie auch im Spam-Ordner
+                        nach.
                     </p>
                 }
             >
@@ -84,8 +91,9 @@ export default function ParentOneTimeCode({
                     <Link href="/eltern/code" className="underline">
                         Neuen Code anfordern
                     </Link>{' '}
-                    (Sie geben dazu den Code vom Brief nochmals ein; ein neuer
-                    Code ist frühestens nach einer Minute möglich).
+                    {withoutLetter && maskedEmail === ''
+                        ? '(frühestens nach gut einer Minute). Kommt nichts an, wenden Sie sich an die Klassenlehrperson.'
+                        : '(Sie geben dazu den Code vom Brief nochmals ein; ein neuer Code ist frühestens nach einer Minute möglich).'}
                 </p>
             </PageSection>
         </ParentLayout>

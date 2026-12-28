@@ -214,7 +214,7 @@ final class TalkDateMails
 
     public static function label(string $date): string
     {
-        return Carbon::parse($date)->locale('de')->isoFormat('dddd, DD.MM.YYYY');
+        return Carbon::parse($date)->settings(['locale' => 'de'])->isoFormat('dddd, DD.MM.YYYY');
     }
 
     /** @return Collection<string, ParentAccess> nach Person */

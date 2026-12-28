@@ -7,9 +7,11 @@
 
 ## Umgesetzt
 
-> 2026-12-28: Zuteilung › Übersicht als Cockpit: aktuelle Aufgabe, Aufgabenübersicht mit einheitlichem Stand, Unterschriften je Klasse, Erinnerung mit Versandvorschau (#758, U97, Auflagen 2000–2003). Keine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: Schlusstest über alle Rollen in vier Durchgängen mit 94 Befunden, davon 77 behoben: Korrekturen in allen Bereichen, Einladungsbriefe als PDF, Schulleitungen durch die Primarverwaltung, Unterschriften in der Abschlusskontrolle, Aufräumen der Sicherungen (#721, Auflagen 1970–1979). Eine Migration, Manifest unverändert. Der letzte Durchgang lief ohne Programmänderung und ohne Fehler der Registry durch (Schritte 11 bis 15 wegen eines Fehlers im Testskript wiederholt); alle Entscheide (E1–E25) sind am 28.12.2026 gefallen, offen ist ihre Umsetzung (#730–#748) sowie #723 und #724. Status: Im Test.
+>
+> 2026-12-28: Zuteilung › Übersicht als Cockpit: aktuelle Aufgabe, Aufgabenübersicht mit einheitlichem Stand, Unterschriften je Klasse, Erinnerung mit Versandvorschau (#758, U97, Auflagen 2000–2003). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Entscheide aus dem Schlusstest, erster Teil: Leserecht des Sekretariats auf Abteilung und Elternerklärung, Schulleitung Primar an Zweitgespräch und Anhörung, Stufen in der Datei «Einteilung», Spalte «LP» für CMI, Rekurs in der Statistik, Links 14 Tage, Adresse der Demo, Anleitung für zwei Personen (#733–#738, #743, #747, Auflagen 1980–1984). Keine Migration; neues Recht `placement_decisions.read_form_sensitive`. Status: Im Test.
 >
@@ -368,7 +370,7 @@
 
 ## Technik
 
-- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.17.0, `eduksx/core` ^0.13.0-beta.1 (Modulschlüssel
+- Laravel 13 / PHP 8.5, Inertia + React + TypeScript, Tailwind + `@eduksx/ui` 0.17.0, `eduksx/core` ^0.13.0 (Modulschlüssel
   `registry`, `config/eduksx.php`), `config/registry.php` (Organisation, Zugang, Import, Schlüssel K4).
   SQLite `storage/app/database/registry.sqlite` bzw. PostgreSQL 18.
 - PDF: Overlay mit TCPDF 7 (LGPL-3.0, Fassade über tc-lib-pdf; `TemplatePdf` liest die Vorlage ein, FPDI entfernt) auf

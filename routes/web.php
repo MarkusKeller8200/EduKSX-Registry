@@ -765,9 +765,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
                 Route::post('/elternzugaenge/personen/{guardian}/vermerk-setzen', [ParentAccessController::class, 'denyAccess'])->whereUuid('guardian')->name('parent_accesses.deny');
             });
-            // Vermerk «kein Elternzugang» entfernen: nur die Verwaltung (Auflage 755, #343), Schutzvermerk darum weiter 10 Minuten (#590)
+            // Vermerk «kein Elternzugang» entfernen (nur die Verwaltung, Auflage 755, #343) und Widerruf aufheben (#694): Beides lockert einen Schutz, darum weiter 10 Minuten (#590)
             Route::middleware(['two-factor.fresh', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
+                Route::post('/elternzugaenge/{access}/widerruf-aufheben', [ParentAccessController::class, 'restore'])->whereUuid('access')->name('parent_accesses.restore');
             });
         });
         /*
@@ -1081,6 +1082,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/zugang', [TransitionParentAccessController::class, 'send'])->whereUuid('guardian')->name('uebertritt.parents.send');
                 Route::post('/{guardian}/brief', [TransitionParentAccessController::class, 'letter'])->whereUuid('guardian')->name('uebertritt.parents.letter');
                 Route::post('/{guardian}/widerruf', [TransitionParentAccessController::class, 'revoke'])->whereUuid('guardian')->name('uebertritt.parents.revoke');
+                Route::post('/{guardian}/widerruf-aufheben', [TransitionParentAccessController::class, 'restore'])->whereUuid('guardian')->name('uebertritt.parents.restore');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
                 // Bestätigung bei der ganzen Klasse anfordern (#682)
                 Route::post('/bestaetigungen', [TransitionParentAccessController::class, 'confirmAll'])->middleware('throttle:5,1')->name('uebertritt.parents.confirm-all');

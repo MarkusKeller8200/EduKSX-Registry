@@ -62,7 +62,10 @@ export function ConversationSheet({
     const cancel = () => {
         setAsking(false);
         router.delete(url, {
-            data: { lock_version: conversation?.lock_version },
+            data: {
+                lock_version: conversation?.lock_version,
+                appointment_id: conversation?.appointment_id,
+            },
             preserveScroll: true,
             preserveState: true,
             onStart: () => {
@@ -240,7 +243,10 @@ function MoveForm({
         place: conversation.place ?? '',
     });
     // Stand beim Öffnen: Nach «inzwischen geändert» überschreibt ein zweites Speichern nichts
-    const [version] = useState(conversation.lock_version);
+    const [version] = useState({
+        lock_version: conversation.lock_version,
+        appointment_id: conversation.appointment_id,
+    });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const field = (name: keyof typeof data) => ({
@@ -258,7 +264,7 @@ function MoveForm({
                 event.preventDefault();
                 router.put(
                     url,
-                    { ...data, lock_version: version },
+                    { ...data, ...version },
                     {
                         preserveScroll: true,
                         preserveState: true,

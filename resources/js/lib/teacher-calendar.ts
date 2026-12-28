@@ -19,6 +19,8 @@ export type Conversation = {
     in_slot: boolean;
     locked: boolean;
     lock_version: number;
+    /** wechselt mit einer neuen Buchung (#697); null beim zweiten Gespräch */
+    appointment_id: string | null;
     /** Hinweise auf Überschneidungen, nie sperrend */
     conflicts: string[];
 };

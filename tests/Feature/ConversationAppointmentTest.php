@@ -72,9 +72,9 @@ final class ConversationAppointmentTest extends TestCase
         $this->assertSame(1, $first->lock_version);
 
         // ändern mit aktuellem Stand; veralteter Stand wird abgelehnt
-        $this->put('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 1, 'date' => '2027-01-22', 'time' => '17:00', 'place' => 'Gruppenraum'])
+        $this->put('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 1, 'appointment_id' => $first->id, 'date' => '2027-01-22', 'time' => '17:00', 'place' => 'Gruppenraum'])
             ->assertSessionHasNoErrors();
-        $this->put('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 1, 'date' => '2027-01-23', 'time' => '17:00', 'place' => 'Gruppenraum'])
+        $this->put('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 1, 'appointment_id' => $first->id, 'date' => '2027-01-23', 'time' => '17:00', 'place' => 'Gruppenraum'])
             ->assertSessionHasErrors('lock_version');
         // zweites Fenster legt nicht doppelt an
         $this->put('/uebertritt/gespraeche/'.$second->id, ['lock_version' => 0, 'date' => '2027-01-24', 'time' => '08:00'])
@@ -84,15 +84,15 @@ final class ConversationAppointmentTest extends TestCase
             ->where('conversation_appointment.date', '2027-01-22')
             ->where('conversation_appointment.time', '17:00')
             ->where('conversation_appointment.place', 'Gruppenraum')
-            ->missing('conversation_appointment.lock_version'));
+            ->missing('conversation_appointment.lock_version')->missing('conversation_appointment.appointment_id'));
 
         // Pflichtfelder und Länge des Orts
         $this->put('/uebertritt/gespraeche/'.$second->id, ['lock_version' => 1, 'date' => '', 'time' => '', 'place' => str_repeat('x', 201)])
             ->assertSessionHasErrors(['date', 'time', 'place']);
 
         // löschen nur mit aktuellem Stand
-        $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 1])->assertSessionHasErrors('lock_version');
-        $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 2])->assertSessionHasNoErrors();
+        $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 1, 'appointment_id' => $first->id])->assertSessionHasErrors('lock_version');
+        $this->delete('/uebertritt/gespraeche/'.$this->student->id, ['lock_version' => 2, 'appointment_id' => $first->id])->assertSessionHasNoErrors();
         $this->assertNull($this->appointment($this->student));
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('conversation_appointment', null));

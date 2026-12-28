@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\OverlayPdf;
+use App\Transition\RelationshipType;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -104,13 +105,19 @@ final class FormPdfTest extends TestCase
     public function test_person_ohne_rolle_steht_nicht_unter_vater(): void
     {
         $student = $this->studentWithDecisions();
-        $printed = FormPdf::labelled(app(FormPdf::class)->formValues($student));
+        $pdf = app(FormPdf::class);
+        $printed = $pdf->labelled($student, $pdf->formValues($student));
         $this->assertSame(['Gerda Vormund', 'Erz.-ber. Person:', 'Email:', 'Mobile:'],
             [$printed['father'], $printed['father_label'], $printed['father_email_label'], $printed['father_mobile_label']]);
         // jede Beschriftung hat ihren Platz in der Vorlage
         $this->assertSame([], array_diff(preg_grep('/_label$/', array_keys($printed)), array_keys(OverlayPdf::layout('sek-formular')['fields'])));
         $this->assertSame('Erika Erfunden', $printed['mother']);
         $this->assertArrayNotHasKey('mother_label', $printed);
+        // zwei Väter: der zweite steht nicht unter «Mutter»
+        $student->guardians->each->forceFill(['relationship_type' => RelationshipType::Father]);
+        $printed = $pdf->labelled($student, $pdf->formValues($student));
+        $this->assertArrayNotHasKey('father_label', $printed);
+        $this->assertSame(['Vater:', 'Email Vater:', 'Mobile Vater:'], [$printed['mother_label'], $printed['mother_email_label'], $printed['mother_mobile_label']]);
         // der Dokumentcode verteilter Blätter hängt an den bisherigen Einträgen und bleibt gleich
         $this->assertArrayNotHasKey('father_label', app(FormPdf::class)->documentValues($student, DocumentCodes::FORM));
     }

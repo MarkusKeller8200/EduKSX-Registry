@@ -95,27 +95,27 @@ class FormPdf
     {
         $code = $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
 
-        return [OverlayPdf::layout(self::LAYOUT_FORM), self::labelled($this->formValues($student, $withPersonal, $withProtected, $withOrigin)), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite)];
+        return [OverlayPdf::layout(self::LAYOUT_FORM), $this->labelled($student, $this->formValues($student, $withPersonal, $withProtected, $withOrigin)), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite)];
     }
 
     /**
-     * Personen ohne Rolle Vater oder Mutter nicht unter «Vater» bzw. «Mutter» drucken (#723): die Beschriftung der Zeile
-     * wechselt. Erst beim Drucken, nicht in formValues(): Der Dokumentcode bereits verteilter Blätter bleibt gleich.
+     * Beschriftung der beiden Zeilen für Erziehungsberechtigte nach der erfassten Rolle (#723): Wer nicht Vater ist, steht
+     * nicht unter «Vater». Erst beim Drucken, nicht in formValues(): Der Dokumentcode bereits verteilter Blätter bleibt gleich.
      *
      * @param  array<string, string|bool|null>  $values
      * @return array<string, string|bool|null>
      */
-    public static function labelled(array $values): array
+    public function labelled(TransitionStudent $student, array $values): array
     {
-        $prefix = RelationshipType::Guardian->label().': ';
-        foreach (['father', 'mother'] as $slot) {
-            $name = $values[$slot] ?? null;
-            if (is_string($name) && str_starts_with($name, $prefix)) {
-                $values[$slot] = substr($name, strlen($prefix));
-                $values[$slot.'_label'] = 'Erz.-ber. Person:';
-                $values[$slot.'_email_label'] = 'Email:';
-                $values[$slot.'_mobile_label'] = 'Mobile:';
+        foreach ($this->parents($student) as $slot => $guardian) {
+            $type = $guardian->relationship_type;
+            if ($type->value === $slot || ! isset($values[$slot])) {
+                continue;
             }
+            $values[$slot] = trim($guardian->first_name.' '.$guardian->last_name);
+            [$values[$slot.'_label'], $suffix] = $type === RelationshipType::Guardian ? ['Erz.-ber. Person:', ''] : [$type->label().':', ' '.$type->label()];
+            $values[$slot.'_email_label'] = 'Email'.$suffix.':';
+            $values[$slot.'_mobile_label'] = 'Mobile'.$suffix.':';
         }
 
         return $values;

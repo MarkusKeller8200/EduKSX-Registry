@@ -861,6 +861,8 @@ final class ParentAccessTest extends TestCase
         }
         ParentAccess::query()->delete();
         // Klassenzuteilung im Elternzugang (#739) baut auf den Erinnerungen auf: zuerst zurück
+        // Hinweis auf neue Elternadressen (#723) baut darauf auf: zuerst zurück
+        (require base_path('database/migrations/2026_12_28_100000_add_parent_address_notice_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_28_000300_add_class_announcement_for_parents.php'))->down();
         // abhängige Tabellen zuerst zurück (PostgreSQL verweigert sonst das Löschen wegen der Fremdschlüssel)

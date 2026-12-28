@@ -122,7 +122,8 @@ class ClassController extends Controller
             'unsigned' => $cockpit->unsigned(),
             // Blätter der ganzen Klasse in einem PDF (#723)
             'sheets' => $cockpit->toPrint()->count(),
-            'special_needs_page' => $class->round->special_needs_page,
+            // ohne Zugang zur Rückseite kein Hinweis darauf (#510, Auflage 1540)
+            'special_needs_page' => $class->round->special_needs_page && TransitionSession::access($request)->protectedData(),
         ]);
     }
 

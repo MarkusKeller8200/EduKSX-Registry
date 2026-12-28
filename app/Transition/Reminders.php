@@ -301,8 +301,17 @@ final class Reminders
     /** Kann und muss die Klassenlehrperson für diese Person eine Bestätigung anfordern? */
     private static function confirmable(?TransitionGuardian $guardian, ?ParentAccess $access): bool
     {
-        return $guardian !== null && $guardian->no_delivery_at === null && ParentAccessService::validEmail($guardian->email)
-            && ($access === null || ($access->no_access_at === null && $access->revoked_at === null && ! ParentAccessService::confirmed($access, $guardian)));
+        if ($guardian === null || $guardian->no_delivery_at !== null || ! ParentAccessService::validEmail($guardian->email)) {
+            return false;
+        }
+        if ($access === null) {
+            return true;
+        }
+        // für diese Adresse schon angefordert und noch gültig: Es liegt an den Eltern
+        $requested = $access->confirm_expires_at?->isFuture() === true && $access->email_hash !== null
+            && hash_equals($access->email_hash, ParentAccessService::emailHash((string) $guardian->email));
+
+        return $access->no_access_at === null && $access->revoked_at === null && ! $requested && ! ParentAccessService::confirmed($access, $guardian);
     }
 
     /**

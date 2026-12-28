@@ -14,6 +14,7 @@ use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\ReviewState;
+use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Reports\ParentReports;
@@ -307,13 +308,27 @@ final class ParentReportsTest extends TestCase
         $access->forceFill(['email_hash' => ParentAccessService::emailHash('erika.neu@eltern.example')])->save();
         $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
         $access->forceFill(['email_hash' => $hash])->save();
+        // Bestätigung für diese Adresse schon angefordert
+        $this->travel(2)->minutes();
+        app(EmailConfirmations::class)->request($this->mother->refresh());
+        $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        $this->access()->forceFill(['email_hash' => $hash])->save();
+        // «kein Zugang» und widerrufen
+        foreach (['no_access_at', 'revoked_at'] as $field) {
+            $this->access()->forceFill([$field => now()])->save();
+            $this->assertSame(0, $reminders->sendParentAddressesDue($this->round), $field);
+            $this->access()->forceFill([$field => null])->save();
+        }
         // «keine Zustellung»
         $this->mother->refresh()->forceFill(['no_delivery_at' => now()])->save();
         $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
         $this->mother->forceFill(['no_delivery_at' => null])->save();
         config(['registry.parents.enabled' => false]);
         $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));
+        config(['registry.parents.enabled' => true]);
         Mail::assertNotSent(ParentAddressNoticeMail::class);
+        // Gegenprobe: ohne diese Gründe geht der Hinweis hinaus
+        $this->assertSame(1, $reminders->sendParentAddressesDue($this->round));
     }
 
     public function test_rechte_nur_sekretariat_und_admin(): void

@@ -103,7 +103,7 @@ class OverviewController extends Controller
     /**
      * Termine des Terminplans, die Eltern betreffen: gleich für alle Kinder der Einschulung, keine Angaben zum Kind.
      *
-     * @return list<array{label: string, from: string, to: string|null, note: string|null}>
+     * @return list<array{label: string, from: string, to: string|null, place: string|null, note: string|null}>
      */
     private static function dates(TransitionRound $round, bool $wishes): array
     {
@@ -112,6 +112,6 @@ class OverviewController extends Controller
             : 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.';
 
         return array_map(fn (array $d): array => ['label' => $d['label'], 'from' => $d['from'], 'to' => $d['to'],
-            'note' => $d['key'] === 'placement_requests_due_on' ? $note : $d['place']], ParentDates::of($round));
+            'place' => $d['place'], 'note' => $d['key'] === 'placement_requests_due_on' ? $note : null], ParentDates::of($round));
     }
 }

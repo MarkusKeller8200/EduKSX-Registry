@@ -1,3 +1,5 @@
+import { msg } from '@/lib/parent-language';
+
 /**
  * Titelbilder der Seitenköpfe (#654). Jedes Bild besteht aus Ebenen: Motiv und Jahreszeit sind getrennt und werden in
  * `components/season-picture.tsx` überlagert. Erzeugt mit scripts/*-bilder.py.
@@ -8,10 +10,10 @@ export const SEASONS = ['winter', 'fruehling', 'sommer', 'herbst'] as const;
 export type Season = (typeof SEASONS)[number];
 
 export const SEASON_LABELS: Record<Season, string> = {
-    winter: 'Winter',
-    fruehling: 'Frühling',
-    sommer: 'Sommer',
-    herbst: 'Herbst',
+    winter: msg('Winter'),
+    fruehling: msg('Frühling'),
+    sommer: msg('Sommer'),
+    herbst: msg('Herbst'),
 };
 
 /** Frühling März bis Mai, Sommer Juni bis August, Herbst September bis November, Winter Dezember bis Februar. `today` als JJJJ-MM-TT oder JJJJ-MM. */

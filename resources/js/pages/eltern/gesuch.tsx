@@ -18,6 +18,7 @@ import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
 import type { PortalHeader } from '@/lib/parent-portal';
 import { formatDate } from '@/types/shared';
+import { useParentText } from '@/lib/parent-language';
 
 type OwnWish = {
     id: string;
@@ -68,6 +69,7 @@ export default function ParentWishes({
     reasons,
     session,
 }: Props) {
+    const { t, ts } = useParentText();
     const [withdrawing, setWithdrawing] = useState<OwnWish | null>(null);
     const form = useForm(EMPTY);
     // auch Meldungen vom Zurückziehen, das nicht über das Formular läuft
@@ -83,45 +85,50 @@ export default function ParentWishes({
             signedIn
             session={session}
             hero={{
-                title: 'Einteilungsgesuch',
-                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+                title: t('Einteilungsgesuch'),
+                subtitle: t(
+                    'Übertritt von {0} · {1}',
+                    portal.given_name,
+                    ts(portal.school_year),
+                ),
             }}
         >
-            <Head title="Einteilungsgesuch – Zugang Übertritt" />
+            <Head title={t('Einteilungsgesuch – Zugang Übertritt')} />
             <div className="flex flex-col items-start gap-2">
                 {wishes.length > 0 ? (
-                    <Badge variant="success">Eingegangen</Badge>
+                    <Badge variant="success">{t('Eingegangen')}</Badge>
                 ) : open ? (
-                    <Badge variant="outline">Kein Gesuch</Badge>
+                    <Badge variant="outline">{t('Kein Gesuch')}</Badge>
                 ) : null}
                 <p>
-                    Haben Sie einen Wunsch, wie Ihr Kind in der Sekundarschule
-                    eingeteilt wird? Das Gesuch ist freiwillig.
-                    {dueOn ? ` Möglich bis ${formatDate(dueOn)}.` : ''}
+                    {t(
+                        'Haben Sie einen Wunsch, wie Ihr Kind in der Sekundarschule eingeteilt wird? Das Gesuch ist freiwillig.',
+                    )}
+                    {dueOn ? t(' Möglich bis {0}.', formatDate(dueOn)) : ''}
                 </p>
             </div>
             {errors.wish ? (
                 <Alert variant="destructive" announce>
-                    {errors.wish}
+                    {ts(errors.wish)}
                 </Alert>
             ) : null}
             <PageSection
                 number={1}
-                title="Ihre Gesuche"
+                title={t('Ihre Gesuche')}
                 columns={1}
                 description={
                     <SectionNote>
-                        Die Schule prüft Ihr Gesuch bei der Einteilung. Ein
-                        Anspruch besteht nicht. Die andere erziehungsberechtigte
-                        Person sieht Ihr Gesuch hier nicht.
+                        {t(
+                            'Die Schule prüft Ihr Gesuch bei der Einteilung. Ein Anspruch besteht nicht. Die andere erziehungsberechtigte Person sieht Ihr Gesuch hier nicht.',
+                        )}
                     </SectionNote>
                 }
             >
                 {wishes.length === 0 ? (
                     <p>
                         {open
-                            ? 'Kein Gesuch gestellt.'
-                            : 'Kein Gesuch zum Anzeigen.'}
+                            ? t('Kein Gesuch gestellt.')
+                            : t('Kein Gesuch zum Anzeigen.')}
                     </p>
                 ) : (
                     <ul className="flex flex-col gap-4">
@@ -132,25 +139,32 @@ export default function ParentWishes({
                             >
                                 <div className="min-w-0">
                                     <p className="font-medium wrap-anywhere">
-                                        {wish.kind_label}
+                                        {ts(wish.kind_label)}
                                         {wish.detail ? `: ${wish.detail}` : ''}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
-                                        {`Eingegangen am ${formatDate(wish.received_on)}`}
+                                        {t(
+                                            'Eingegangen am {0}',
+                                            formatDate(wish.received_on),
+                                        )}
                                         {wish.reason
-                                            ? `. Grund: ${wish.reason}`
+                                            ? t('. Grund: {0}', ts(wish.reason))
                                             : ''}
                                     </p>
                                     {wish.note ? (
                                         <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                                            {`Ihr Hinweis: ${wish.note}`}
+                                            {t('Ihr Hinweis: {0}', wish.note)}
                                         </p>
                                     ) : null}
                                     {wish.detail === null ? (
                                         <p className="text-sm text-muted-foreground">
                                             {wish.kind === 'not_with_student'
-                                                ? 'Der Name ist bei der Schule. Hier wird er zum Schutz des anderen Kindes nicht mehr angezeigt.'
-                                                : 'Der Name und ein allfälliger Hinweis sind bei der Schule. Hier werden sie zum Schutz des anderen Kindes nicht mehr angezeigt.'}
+                                                ? t(
+                                                      'Der Name ist bei der Schule. Hier wird er zum Schutz des anderen Kindes nicht mehr angezeigt.',
+                                                  )
+                                                : t(
+                                                      'Der Name und ein allfälliger Hinweis sind bei der Schule. Hier werden sie zum Schutz des anderen Kindes nicht mehr angezeigt.',
+                                                  )}
                                         </p>
                                     ) : null}
                                 </div>
@@ -158,10 +172,13 @@ export default function ParentWishes({
                                     <Button
                                         variant="outline"
                                         size="lg"
-                                        aria-label={`Gesuch «${wish.kind_label}» zurückziehen`}
+                                        aria-label={t(
+                                            'Gesuch «{0}» zurückziehen',
+                                            ts(wish.kind_label),
+                                        )}
                                         onClick={() => setWithdrawing(wish)}
                                     >
-                                        Zurückziehen
+                                        {t('Zurückziehen')}
                                     </Button>
                                 ) : null}
                             </li>
@@ -170,24 +187,32 @@ export default function ParentWishes({
                 )}
                 <p className="text-sm text-muted-foreground">
                     {open
-                        ? 'Die Schule kann Gesuche früher löschen, wenn sie sie nicht mehr braucht. Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.'
-                        : 'Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.'}
+                        ? t(
+                              'Die Schule kann Gesuche früher löschen, wenn sie sie nicht mehr braucht. Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.',
+                          )
+                        : t(
+                              'Gesuche zu anderen Kindern zeigen wir nach der Frist nicht mehr an.',
+                          )}
                 </p>
             </PageSection>
             <PageSection
                 number={2}
                 title={
                     wishes.length > 0
-                        ? 'Gesuch ergänzen oder ändern'
-                        : 'Gesuch stellen'
+                        ? t('Gesuch ergänzen oder ändern')
+                        : t('Gesuch stellen')
                 }
                 columns={1}
             >
                 {!open ? (
                     <p>
                         {dueOn
-                            ? 'Eine Eingabe ist hier nicht mehr möglich. Bitte wenden Sie sich an die Schule.'
-                            : 'Die Schule hat noch keine Frist für Einteilungsgesuche festgelegt. Bitte schauen Sie später wieder vorbei.'}
+                            ? t(
+                                  'Eine Eingabe ist hier nicht mehr möglich. Bitte wenden Sie sich an die Schule.',
+                              )
+                            : t(
+                                  'Die Schule hat noch keine Frist für Einteilungsgesuche festgelegt. Bitte schauen Sie später wieder vorbei.',
+                              )}
                     </p>
                 ) : (
                     <form
@@ -201,42 +226,40 @@ export default function ParentWishes({
                             });
                         }}
                     >
-                        <Alert variant="info" title="Bitte beachten">
-                            Die Verwaltung und die Schulleitung der
-                            Sekundarschule lesen Ihr Gesuch und brauchen es nur
-                            für die Einteilung. Die jetzige Klassenlehrperson
-                            sieht nur, dass und wann ein Gesuch eingegangen ist.
-                            Es wird einen Monat nach Beginn des neuen Schuljahrs
-                            gelöscht, bei einem Rekurs nach dessen Abschluss.
-                            Kann die Schule den Namen eines Kindes nicht
-                            zuordnen, löscht sie das Gesuch 30 Tage nach der
-                            Frist. Schreiben Sie keine Angaben zur Gesundheit.
+                        <Alert variant="info" title={t('Bitte beachten')}>
+                            {t(
+                                'Die Verwaltung und die Schulleitung der Sekundarschule lesen Ihr Gesuch und brauchen es nur für die Einteilung. Die jetzige Klassenlehrperson sieht nur, dass und wann ein Gesuch eingegangen ist. Es wird einen Monat nach Beginn des neuen Schuljahrs gelöscht, bei einem Rekurs nach dessen Abschluss. Kann die Schule den Namen eines Kindes nicht zuordnen, löscht sie das Gesuch 30 Tage nach der Frist. Schreiben Sie keine Angaben zur Gesundheit.',
+                            )}
                         </Alert>
                         <RadioGroup
-                            legend="Was wünschen Sie?"
+                            legend={t('Was wünschen Sie?')}
                             name="kind"
                             required
                             value={data.kind || null}
                             onChange={(kind) =>
                                 setData({ ...EMPTY, kind: String(kind) })
                             }
-                            error={errors.kind}
-                            options={kinds}
+                            error={ts(errors.kind)}
+                            options={kinds.map((kind) => ({
+                                ...kind,
+                                label: ts(kind.label),
+                            }))}
                         />
                         {replaces ? (
                             <Alert variant="info" announce>
-                                Zu dieser Art haben Sie schon ein Gesuch. Das
-                                neue ersetzt das bisherige.
+                                {t(
+                                    'Zu dieser Art haben Sie schon ein Gesuch. Das neue ersetzt das bisherige.',
+                                )}
                             </Alert>
                         ) : null}
                         {data.kind === 'school_house' ? (
                             <Field
-                                label="Schulhaus"
+                                label={t('Schulhaus')}
                                 required
-                                error={errors.secondary_school_house_id}
+                                error={ts(errors.secondary_school_house_id)}
                             >
                                 <NativeSelect
-                                    placeholder="Bitte wählen"
+                                    placeholder={t('Bitte wählen')}
                                     value={data.secondary_school_house_id}
                                     onChange={(e) =>
                                         setData(
@@ -255,10 +278,12 @@ export default function ParentWishes({
                         ) : null}
                         {withStudent ? (
                             <Field
-                                label="Vorname und Name des anderen Kindes"
-                                hint="Nur den Namen, keine weiteren Angaben zum Kind."
+                                label={t('Vorname und Name des anderen Kindes')}
+                                hint={t(
+                                    'Nur den Namen, keine weiteren Angaben zum Kind.',
+                                )}
                                 required
-                                error={errors.named_person}
+                                error={ts(errors.named_person)}
                             >
                                 <Input
                                     maxLength={MAX_NAME}
@@ -272,9 +297,11 @@ export default function ParentWishes({
                         ) : null}
                         {data.kind === 'with_teacher' ? (
                             <Field
-                                label="Name der Lehrperson der Sekundarschule"
+                                label={t(
+                                    'Name der Lehrperson der Sekundarschule',
+                                )}
                                 required
-                                error={errors.teacher_name}
+                                error={ts(errors.teacher_name)}
                             >
                                 <Input
                                     maxLength={MAX_NAME}
@@ -289,8 +316,8 @@ export default function ParentWishes({
                         {data.kind !== '' &&
                         data.kind !== 'not_with_student' ? (
                             <Field
-                                label="Grund (freiwillig)"
-                                error={errors.reason_code}
+                                label={t('Grund (freiwillig)')}
+                                error={ts(errors.reason_code)}
                             >
                                 <NativeSelect
                                     value={data.reason_code}
@@ -305,10 +332,10 @@ export default function ParentWishes({
                                         })
                                     }
                                 >
-                                    <option value="">Kein Grund</option>
+                                    <option value="">{t('Kein Grund')}</option>
                                     {reasons.map((r) => (
                                         <option key={r.value} value={r.value}>
-                                            {r.label}
+                                            {ts(r.label)}
                                         </option>
                                     ))}
                                 </NativeSelect>
@@ -316,9 +343,14 @@ export default function ParentWishes({
                         ) : null}
                         {data.reason_code !== '' ? (
                             <Field
-                                label="Kurzer Hinweis zum Grund (freiwillig)"
-                                hint={`Höchstens ${MAX_NOTE} Zeichen. Keine Angaben zur Gesundheit und nichts über andere Kinder. Den Hinweis lesen nur die Schulleitung und die Administration der Sekundarschule.`}
-                                error={errors.reason_note}
+                                label={t(
+                                    'Kurzer Hinweis zum Grund (freiwillig)',
+                                )}
+                                hint={t(
+                                    'Höchstens {0} Zeichen. Keine Angaben zur Gesundheit und nichts über andere Kinder. Den Hinweis lesen nur die Schulleitung und die Administration der Sekundarschule.',
+                                    MAX_NOTE,
+                                )}
+                                error={ts(errors.reason_note)}
                             >
                                 <Textarea
                                     maxLength={MAX_NOTE}
@@ -333,8 +365,9 @@ export default function ParentWishes({
                         ) : null}
                         {data.kind === 'not_with_student' ? (
                             <p className="text-sm">
-                                Einen Grund erfassen wir hier nicht. Die Schule
-                                fragt nach, wenn es nötig ist.
+                                {t(
+                                    'Einen Grund erfassen wir hier nicht. Die Schule fragt nach, wenn es nötig ist.',
+                                )}
                             </p>
                         ) : null}
                         <div>
@@ -344,7 +377,9 @@ export default function ParentWishes({
                                 size="lg"
                                 loading={form.processing}
                             >
-                                {replaces ? 'Gesuch ersetzen' : 'Gesuch senden'}
+                                {replaces
+                                    ? t('Gesuch ersetzen')
+                                    : t('Gesuch senden')}
                             </SaveButton>
                         </div>
                     </form>
@@ -355,9 +390,11 @@ export default function ParentWishes({
                 onOpenChange={(isOpen) =>
                     isOpen ? null : setWithdrawing(null)
                 }
-                title="Gesuch zurückziehen?"
-                description="Das Gesuch wird sofort gelöscht. Bis zur Frist können Sie ein neues stellen."
-                confirmLabel="Zurückziehen"
+                title={t('Gesuch zurückziehen?')}
+                description={t(
+                    'Das Gesuch wird sofort gelöscht. Bis zur Frist können Sie ein neues stellen.',
+                )}
+                confirmLabel={t('Zurückziehen')}
                 tone="destructive"
                 onConfirm={() => {
                     if (withdrawing) {

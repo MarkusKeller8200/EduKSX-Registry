@@ -15,7 +15,9 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2210–2212, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
 | «Angaben» nach der Vorlage V8 (#841, U121, Auflagen 2213–2216, eine Migration). Neues Feld: `DetailFields` und CHECK von `parent_report_items` | Im Test |
 | Zweite Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222, zwei Migrationen). Schalter «Einladung einer zweiten Person im Elternzugang erlauben», Vorgabe aus; Einschalten erst nach der Folgenabschätzung der Schule | Im Test |
-| Mehrsprachigkeit (#842, `triage`): Sprachen und wer die Übersetzungen prüft | Offen |
+| Acht weitere Sprachen (#842, U123, Auflagen 2223–2225, keine Migration). Neue Texte der Elternseiten immer mit `t`, `tx` oder `msg` aus `lib/parent-language.ts`, Meldungen des Servers in `locales/parents/texts.json` eintragen und in alle Sprachen übersetzen; `node scripts/eltern-sprachen.mjs` und der Test zeigen, was fehlt | Im Test |
+| Übersetzungen durch sprachkundige Personen prüfen lassen, danach je Sprache einschalten (Auflage 2224) | Offen |
+| Datenschutzerklärung und Hilfe für Eltern in anderen Sprachen (Auflage 2225) | Offen |
 
 ## Nachtrag 2026-12-28: Release 0.7.0
 

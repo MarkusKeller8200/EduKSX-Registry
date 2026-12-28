@@ -92,6 +92,8 @@ export type SharedProps = {
     parentWishes?: boolean;
     /** Elternzugang ohne Brief: weniger Seiten (#745) */
     parentLimited?: boolean;
+    /** freigegebene Sprachen des Elternzugangs (#842), nur auf dessen Seiten */
+    parentLanguages?: string[];
     /** Demo-Modus (#162): nur auf der Demo-Instanz */
     demo?: {
         entered: boolean;

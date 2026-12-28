@@ -6,6 +6,7 @@ import { PORTAL_BUTTON, PortalPanel } from '@/components/parent-portal';
 import ParentLayout from '@/layouts/parent-layout';
 import { forgetLinkToken, linkToken } from '@/lib/link-token';
 import type { SharedProps } from '@/types/shared';
+import { useParentText } from '@/lib/parent-language';
 
 /**
  * Einstieg der eingeladenen zweiten Person (#846, U122, Auflage 2219): Das Token aus dem URL-Fragment bleibt nur im Speicher der Seite und
@@ -16,6 +17,7 @@ export default function PersonInvitationStart({
 }: {
     contact: string;
 }) {
+    const { t, ts } = useParentText();
     const { flash } = usePage<SharedProps>().props;
     const [token] = useState(() => linkToken() ?? '');
     const form = useForm({ token, code: '' });
@@ -30,20 +32,21 @@ export default function PersonInvitationStart({
     };
 
     return (
-        <ParentLayout hero={{ title: 'Ihre Angaben für die Schule' }}>
-            <Head title="Einladung" />
+        <ParentLayout hero={{ title: t('Ihre Angaben für die Schule') }}>
+            <Head title={t('Einladung')} />
             {flash.status ? null : (
-                <PortalPanel title="Code eingeben">
+                <PortalPanel title={t('Code eingeben')}>
                     {error ? (
                         <Alert variant="destructive" announce>
-                            {error}
+                            {ts(error)}
                         </Alert>
                     ) : null}
                     {token === '' ? (
                         error ? null : (
                             <p>
-                                Bitte öffnen Sie den Link aus der E-Mail. Nur
-                                damit können Sie den Code eingeben.
+                                {t(
+                                    'Bitte öffnen Sie den Link aus der E-Mail. Nur damit können Sie den Code eingeben.',
+                                )}
                             </p>
                         )
                     ) : (
@@ -53,17 +56,21 @@ export default function PersonInvitationStart({
                             noValidate
                         >
                             <p>
-                                Den Code erhalten Sie direkt von der Person, die
-                                Sie eingeladen hat. Er steht nicht in der
-                                E-Mail.
-                                {contact !== '' ? ` Schule: ${contact}.` : null}
+                                {t(
+                                    'Den Code erhalten Sie direkt von der Person, die Sie eingeladen hat. Er steht nicht in der E-Mail.',
+                                )}
+                                {contact !== ''
+                                    ? t(' Schule: {0}.', contact)
+                                    : null}
                             </p>
                             <Field
-                                label="Code"
-                                hint="8 Zeichen, zum Beispiel ABCD EFGH. Gross- oder Kleinschreibung spielt keine Rolle."
+                                label={t('Code')}
+                                hint={t(
+                                    '8 Zeichen, zum Beispiel ABCD EFGH. Gross- oder Kleinschreibung spielt keine Rolle.',
+                                )}
                                 error={
                                     error
-                                        ? 'Bitte prüfen Sie den Code.'
+                                        ? t('Bitte prüfen Sie den Code.')
                                         : undefined
                                 }
                                 required
@@ -87,7 +94,7 @@ export default function PersonInvitationStart({
                                 className={PORTAL_BUTTON}
                                 loading={form.processing}
                             >
-                                Weiter
+                                {t('Weiter')}
                             </Button>
                         </form>
                     )}

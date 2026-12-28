@@ -36,6 +36,12 @@ import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
+import {
+    GermanIsBinding,
+    ParentLanguageSelect,
+    useParentPageLanguage,
+} from '@/components/parent-language-select';
+import { msg, useParentText } from '@/lib/parent-language';
 
 /** Restzeit der Sitzung aus der Seite (App\Transition\Parents\Access\ParentSession::remaining). */
 export type ParentSessionTime = {
@@ -53,12 +59,12 @@ type NavItem = {
 
 /** Menü des Elternzugangs (#225–#228): Übersicht, Angaben, Termin, Rückmeldung */
 const PARENT_NAV: NavItem[] = [
-    { href: '/eltern/uebersicht', label: 'Übersicht', icon: House },
-    { href: '/eltern/angaben', label: 'Angaben', icon: User },
-    { href: '/eltern/termin', label: 'Termin', icon: CalendarDays },
+    { href: '/eltern/uebersicht', label: msg('Übersicht'), icon: House },
+    { href: '/eltern/angaben', label: msg('Angaben'), icon: User },
+    { href: '/eltern/termin', label: msg('Termin'), icon: CalendarDays },
     {
         href: '/eltern/rueckmeldung',
-        label: 'Rückmeldung',
+        label: msg('Rückmeldung'),
         icon: MessageCircleMore,
     },
 ];
@@ -66,8 +72,8 @@ const PARENT_NAV: NavItem[] = [
 /** nur mit dem Systemschalter «Einteilungsgesuche im Elternzugang» (#746) */
 const WISHES_NAV: NavItem = {
     href: '/eltern/gesuch',
-    label: 'Einteilungsgesuch',
-    short: 'Gesuch',
+    label: msg('Einteilungsgesuch'),
+    short: msg('Gesuch'),
     icon: ClipboardPenLine,
 };
 
@@ -98,6 +104,8 @@ export default function ParentLayout({
     only?: string;
     hero?: { eyebrow?: string; title: string; subtitle?: string };
 }) {
+    const { t, ts, language } = useParentText();
+    useParentPageLanguage();
     const page = usePage<SharedProps>();
     const { flash, parentWishes, parentLimited } = page.props;
     const nav =
@@ -149,7 +157,7 @@ export default function ParentLayout({
                     </>
                 }
                 homeUrl={signedIn ? (only ?? '/eltern/uebersicht') : '/eltern'}
-                mobileMenuTitle="Menü"
+                mobileMenuTitle={t('Menü')}
                 mobileMenu={
                     <ul className="flex flex-col gap-1">
                         {MENU_LINKS.map((link) => (
@@ -161,7 +169,7 @@ export default function ParentLayout({
                                         FOCUS_RING,
                                     )}
                                 >
-                                    {link.label}
+                                    {t(link.label)}
                                 </Link>
                             </li>
                         ))}
@@ -177,29 +185,39 @@ export default function ParentLayout({
                             onClick={signOut}
                         >
                             {/* auf sehr schmalen Geräten nur das Symbol, der Name bleibt vorlesbar */}
-                            <span className="max-[22.5rem]:sr-only">
-                                Abmelden
+                            <span
+                                className={cn(
+                                    language === 'de'
+                                        ? 'max-[22.5rem]:sr-only'
+                                        : 'max-[24rem]:sr-only',
+                                )}
+                            >
+                                {t('Abmelden')}
                             </span>
                         </Button>
                     ) : undefined
                 }
             >
-                <HeaderTools
-                    pages={[...nav, { label: 'Hilfe', href: '/hilfe' }]}
-                    view={view}
-                    onViewChange={setView}
-                />
+                {/* Darstellung und Suche bleiben deutsch */}
+                <div lang="de-CH" className="contents">
+                    <HeaderTools
+                        pages={[...nav, { label: 'Hilfe', href: '/hilfe' }]}
+                        view={view}
+                        onViewChange={setView}
+                    />
+                </div>
                 {signedIn ? (
                     <Button
                         variant="outline"
                         icon={<LogOut className="size-4" aria-hidden />}
                         onClick={signOut}
                     >
-                        Abmelden
+                        {t('Abmelden')}
                     </Button>
                 ) : null}
             </AppHeader>
             <main id="inhalt" className="flex w-full flex-1 flex-col">
+                <ParentLanguageSelect widthClassName={widthClass} />
                 {hero ? (
                     <ParentHero {...hero} widthClassName={widthClass} />
                 ) : null}
@@ -215,22 +233,33 @@ export default function ParentLayout({
                     {nav.length > 0 && url !== nav[0].href ? (
                         <PageTrail
                             className="hidden xl:block"
-                            items={parentTrail(url, title, nav)}
+                            items={parentTrail(
+                                url,
+                                title,
+                                nav.map((item) => ({
+                                    ...item,
+                                    label: t(item.label),
+                                })),
+                                t('Elternzugang'),
+                            )}
                         />
                     ) : null}
                     <FocusMessage trigger={flash.status} source={actions}>
                         <Alert variant="success" announce>
-                            {flash.status}
+                            {ts(flash.status)}
                         </Alert>
                     </FocusMessage>
                     {children}
+                    <GermanIsBinding />
                 </div>
             </main>
             {signedIn && session ? <SessionWarning session={session} /> : null}
             {/* mit der Leiste am unteren Rand scrollt die Fusszeile mit */}
-            <RegistryFooter
-                className={nav.length > 0 ? 'max-xl:static' : undefined}
-            />
+            <div lang="de-CH" className="contents">
+                <RegistryFooter
+                    className={nav.length > 0 ? 'max-xl:static' : undefined}
+                />
+            </div>
             {nav.length > 0 ? (
                 <PortalNav
                     items={nav}
@@ -244,8 +273,8 @@ export default function ParentLayout({
 }
 
 const MENU_LINKS = [
-    { href: '/hilfe', label: 'Hilfe' },
-    { href: '/datenschutz', label: 'Datenschutz' },
+    { href: '/hilfe', label: msg('Hilfe') },
+    { href: '/datenschutz', label: msg('Datenschutz') },
 ];
 
 /** Farbschema, Kontrast und Erscheinungsbild im Menü auf dem Handy */
@@ -254,7 +283,7 @@ function MobileDisplayTools() {
     const [contrast, setContrast] = useContrast();
 
     return (
-        <div className="flex flex-wrap items-center gap-2">
+        <div lang="de-CH" className="flex flex-wrap items-center gap-2">
             <ColorSchemeToggle value={scheme} onChange={setScheme} />
             <ContrastToggle value={contrast} onChange={setContrast} />
             <SchoolAppearanceButton />
@@ -274,10 +303,11 @@ function PortalNav({
     bottom?: boolean;
     className?: string;
 }) {
+    const { t } = useParentText();
     return (
         <nav
             data-bottom={bottom ? '' : undefined}
-            aria-label="Elternzugang"
+            aria-label={t('Elternzugang')}
             className={cn(
                 bottom &&
                     'border-t border-border bg-background pb-[env(safe-area-inset-bottom)]',
@@ -302,7 +332,9 @@ function PortalNav({
                         >
                             <Link
                                 href={href}
-                                aria-label={bottom && short ? label : undefined}
+                                aria-label={
+                                    bottom && short ? t(label) : undefined
+                                }
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
                                     'relative flex items-center justify-center hover:bg-muted',
@@ -325,7 +357,7 @@ function PortalNav({
                                         aria-hidden
                                     />
                                 ) : null}
-                                {bottom ? (short ?? label) : label}
+                                {t(bottom ? (short ?? label) : label)}
                             </Link>
                         </li>
                     );
@@ -342,6 +374,7 @@ function PortalNav({
  * Nach dem Ablauf geht die Seite auf «Abgemeldet».
  */
 function SessionWarning({ session }: { session: ParentSessionTime }) {
+    const { t } = useParentText();
     const [warn, setWarn] = useState(false);
     const absoluteLimit = session.absolute_seconds <= session.idle_seconds;
     const seconds = Math.min(session.idle_seconds, session.absolute_seconds);
@@ -373,11 +406,15 @@ function SessionWarning({ session }: { session: ParentSessionTime }) {
         <Dialog
             open={warn}
             onOpenChange={(open) => (open ? setWarn(true) : stay())}
-            title="Ihre Sitzung endet bald"
+            title={t('Ihre Sitzung endet bald')}
             description={
                 absoluteLimit
-                    ? 'Aus Sicherheitsgründen endet die Sitzung nach einer Stunde, in etwa 2 Minuten. Danach melden Sie sich mit dem Link aus der E-Mail und dem Code neu an.'
-                    : 'Ohne Aktivität endet die Sitzung in etwa 2 Minuten. Möchten Sie angemeldet bleiben?'
+                    ? t(
+                          'Aus Sicherheitsgründen endet die Sitzung nach einer Stunde, in etwa 2 Minuten. Danach melden Sie sich mit dem Link aus der E-Mail und dem Code neu an.',
+                      )
+                    : t(
+                          'Ohne Aktivität endet die Sitzung in etwa 2 Minuten. Möchten Sie angemeldet bleiben?',
+                      )
             }
             footer={
                 <>
@@ -385,10 +422,12 @@ function SessionWarning({ session }: { session: ParentSessionTime }) {
                         variant="outline"
                         onClick={() => router.post('/eltern/abmelden')}
                     >
-                        Abmelden
+                        {t('Abmelden')}
                     </Button>
                     {absoluteLimit ? null : (
-                        <Button onClick={stay}>Angemeldet bleiben</Button>
+                        <Button onClick={stay}>
+                            {t('Angemeldet bleiben')}
+                        </Button>
                     )}
                 </>
             }

@@ -3,6 +3,7 @@ import { Flower2, Leaf, Pause, Play, Snowflake, Sun } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useReducedMotion, useSeason } from '@/hooks/use-season';
 import { FOCUS_RING } from '@/lib/focus';
+import { useParentText } from '@/lib/parent-language';
 import { SEASONS, SEASON_LABELS, type Season } from '@/lib/title-pictures';
 
 const ICONS: Record<Season, LucideIcon> = {
@@ -15,14 +16,20 @@ const ICONS: Record<Season, LucideIcon> = {
 /** Kleines Symbol auf dem Titelbild: Jahreszeit bis zum Neuladen wechseln, Bewegung anhalten (WCAG 2.2.2, #654). */
 export function SeasonControl({ className }: { className?: string }) {
     const { current, season, chooseSeason, paused, setPaused } = useSeason();
+    const { t } = useParentText();
     const reduced = useReducedMotion();
     const Icon = ICONS[season];
-    const name = `Jahreszeit${reduced ? '' : ' und Bewegung'} im Bild, jetzt ${SEASON_LABELS[season]}`;
+    const name = reduced
+        ? t('Jahreszeit im Bild, jetzt {0}', t(SEASON_LABELS[season]))
+        : t(
+              'Jahreszeit und Bewegung im Bild, jetzt {0}',
+              t(SEASON_LABELS[season]),
+          );
 
     return (
         <div className={className}>
             <DropdownMenu
-                label="Jahreszeit im Bild"
+                label={t('Jahreszeit im Bild')}
                 align="end"
                 trigger={null}
                 renderTrigger={(props) => (
@@ -44,14 +51,14 @@ export function SeasonControl({ className }: { className?: string }) {
                         const Symbol = ICONS[s];
                         const note =
                             s === season
-                                ? ' (gewählt)'
+                                ? ` (${t('gewählt')})`
                                 : s === current
-                                  ? ' (aktuell)'
+                                  ? ` (${t('aktuell')})`
                                   : '';
 
                         return {
                             id: s,
-                            label: `${SEASON_LABELS[s]}${note}`,
+                            label: `${t(SEASON_LABELS[s])}${note}`,
                             icon: <Symbol className="size-4" aria-hidden />,
                             onSelect: () => chooseSeason(s),
                         };
@@ -62,8 +69,8 @@ export function SeasonControl({ className }: { className?: string }) {
                               {
                                   id: 'bewegung',
                                   label: paused
-                                      ? 'Bewegung abspielen'
-                                      : 'Bewegung anhalten',
+                                      ? t('Bewegung abspielen')
+                                      : t('Bewegung anhalten'),
                                   icon: paused ? (
                                       <Play className="size-4" aria-hidden />
                                   ) : (

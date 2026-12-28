@@ -34,20 +34,26 @@ import type {
     DetailRow,
     DetailStatus,
 } from '@/types/parent-details';
+import { msg, useParentText } from '@/lib/parent-language';
 
 const STATUS: Record<
     DetailStatus,
     { icon: LucideIcon; color: ValueColor; label: string }
 > = {
-    check: { icon: ListChecks, color: 'amber', label: 'Zu prüfen' },
-    confirmed: { icon: CircleCheck, color: 'emerald', label: 'Bestätigt' },
-    submitted: { icon: Send, color: 'sky', label: 'Korrektur eingereicht' },
-    hidden: { icon: EyeOff, color: 'slate', label: 'Nicht angezeigt' },
+    check: { icon: ListChecks, color: 'amber', label: msg('Zu prüfen') },
+    confirmed: { icon: CircleCheck, color: 'emerald', label: msg('Bestätigt') },
+    submitted: {
+        icon: Send,
+        color: 'sky',
+        label: msg('Korrektur eingereicht'),
+    },
+    hidden: { icon: EyeOff, color: 'slate', label: msg('Nicht angezeigt') },
 };
 
 /** Gleicher Text aus jedem Grund: Er verrät nicht, warum die Angaben fehlen (Auflage 2214). */
-export const HIDDEN_TEXT =
-    'Diese Angaben zeigt der Elternzugang nicht allen erziehungsberechtigten Personen. Bei Fragen wenden Sie sich bitte an das Sekretariat.';
+export const HIDDEN_TEXT = msg(
+    'Diese Angaben zeigt der Elternzugang nicht allen erziehungsberechtigten Personen. Bei Fragen wenden Sie sich bitte an das Sekretariat.',
+);
 
 /** Aufklappbarer Bereich der Seite «Angaben» (#841, U121): Titel und Stand immer sichtbar. */
 export function DetailCard({
@@ -113,11 +119,12 @@ export function DetailCard({
 }
 
 export function DetailStatusLabel({ status }: { status: DetailStatus }) {
+    const { t } = useParentText();
     const { icon, color, label } = STATUS[status];
 
     return (
         <PortalStatus as="span" icon={icon} color={color}>
-            {label}
+            {t(label)}
         </PortalStatus>
     );
 }
@@ -136,6 +143,7 @@ export function DetailAreaContent({
     onEditing: (editing: boolean) => void;
     children?: ReactNode;
 }) {
+    const { t, ts } = useParentText();
     const [editing, setEditingState] = useState(false);
     const setEditing = (on: boolean) => {
         setEditingState(on);
@@ -156,7 +164,7 @@ export function DetailAreaContent({
     }, [closed]);
 
     if (area.status === 'hidden') {
-        return <PortalNote>{HIDDEN_TEXT}</PortalNote>;
+        return <PortalNote>{t(HIDDEN_TEXT)}</PortalNote>;
     }
     if (editing) {
         return (
@@ -190,7 +198,7 @@ export function DetailAreaContent({
                         className={PORTAL_BUTTON}
                         icon={<Check className="size-5" aria-hidden />}
                         loading={confirming}
-                        aria-label={`Angaben stimmen: ${area.title}`}
+                        aria-label={t('Angaben stimmen: {0}', ts(area.title))}
                         onClick={() =>
                             router.post(
                                 '/eltern/angaben/bestaetigen',
@@ -204,7 +212,7 @@ export function DetailAreaContent({
                             )
                         }
                     >
-                        Angaben stimmen
+                        {t('Angaben stimmen')}
                     </Button>
                 ) : null}
                 <Button
@@ -213,10 +221,10 @@ export function DetailAreaContent({
                     variant="outline"
                     className={PORTAL_BUTTON}
                     icon={<Pencil className="size-5" aria-hidden />}
-                    aria-label={`Korrigieren: ${area.title}`}
+                    aria-label={t('Korrigieren: {0}', ts(area.title))}
                     onClick={() => setEditing(true)}
                 >
-                    Korrigieren
+                    {t('Korrigieren')}
                 </Button>
             </div>
             {children}
@@ -224,20 +232,31 @@ export function DetailAreaContent({
     );
 }
 
+/** Feste Werte aus einer Liste; alles andere hat jemand eingetragen und bleibt, wie es ist. */
+const fixed = ({ type, value }: DetailRow): boolean =>
+    type === 'gender' ||
+    type === 'relationship' ||
+    ['Ja', 'Nein', 'Erfasst (hier nicht angezeigt)'].includes(value ?? '');
+
 function DetailValue({ row }: { row: DetailRow }) {
+    const { t, ts } = useParentText();
     return (
         <div className="flex min-w-0 flex-col">
-            <dt className="text-sm text-muted-foreground">{row.label}</dt>
+            <dt className="text-sm text-muted-foreground">{ts(row.label)}</dt>
             {row.type === 'note' ? null : (
                 <dd className="font-medium wrap-anywhere">
-                    {row.value ?? 'Nicht erfasst'}
+                    {(fixed(row) ? ts(row.value) : row.value) ??
+                        t('Nicht erfasst')}
                 </dd>
             )}
             {row.pending ? (
                 <dd className="mt-1 rounded-md bg-info-soft px-2 py-1 text-sm wrap-anywhere text-foreground">
                     {row.reported === null
-                        ? 'Gemeldet, die Schule prüft'
-                        : `Neu gemeldet: ${row.reported}`}
+                        ? t('Gemeldet, die Schule prüft')
+                        : t(
+                              'Neu gemeldet: {0}',
+                              fixed(row) ? ts(row.reported) : row.reported,
+                          )}
                 </dd>
             ) : null}
         </div>
@@ -267,6 +286,7 @@ function CorrectionForm({
     onDone: () => void;
     onCancel: () => void;
 }) {
+    const { t, ts } = useParentText();
     const rows = area.rows.filter((row) => row.correctable);
     const form = useForm<{ values: Record<string, string> }>({ values: {} });
     const errors = form.errors as Record<string, string | undefined>;
@@ -310,11 +330,12 @@ function CorrectionForm({
             onSubmit={submit}
             noValidate
             className="flex flex-col gap-5"
-            aria-label={`${area.title} korrigieren`}
+            aria-label={t('{0} korrigieren', ts(area.title))}
         >
             <p>
-                Füllen Sie nur aus, was nicht stimmt oder fehlt. Die Schule
-                prüft Ihre Meldung. Bis dahin gilt die bisherige Angabe.
+                {t(
+                    'Füllen Sie nur aus, was nicht stimmt oder fehlt. Die Schule prüft Ihre Meldung. Bis dahin gilt die bisherige Angabe.',
+                )}
             </p>
             <div className="flex flex-col divide-y divide-border">
                 {rows.map((row) => (
@@ -325,40 +346,50 @@ function CorrectionForm({
                         <div className="min-w-0">
                             {row.type === 'note' ? (
                                 <p className="text-sm text-muted-foreground">
-                                    Freie Mitteilung an die Schule. Bitte keine
-                                    Angaben zur Gesundheit.
+                                    {t(
+                                        'Freie Mitteilung an die Schule. Bitte keine Angaben zur Gesundheit.',
+                                    )}
                                 </p>
                             ) : (
                                 <>
                                     <p className="text-sm text-muted-foreground">
-                                        {row.label} bisher
+                                        {t('{0} bisher', ts(row.label))}
                                     </p>
                                     <p className="font-medium wrap-anywhere">
-                                        {row.value ?? 'Nicht erfasst'}
+                                        {(fixed(row)
+                                            ? ts(row.value)
+                                            : row.value) ?? t('Nicht erfasst')}
                                     </p>
                                 </>
                             )}
                             {row.pending ? (
                                 <p className="text-sm wrap-anywhere">
                                     {row.reported === null
-                                        ? 'Schon gemeldet.'
-                                        : `Schon gemeldet: ${row.reported}.`}{' '}
-                                    Eine neue Meldung ersetzt sie.
+                                        ? t('Schon gemeldet.')
+                                        : t(
+                                              'Schon gemeldet: {0}.',
+                                              fixed(row)
+                                                  ? ts(row.reported)
+                                                  : row.reported,
+                                          )}{' '}
+                                    {t('Eine neue Meldung ersetzt sie.')}
                                 </p>
                             ) : null}
                         </div>
                         <Field
                             label={
                                 row.type === 'note'
-                                    ? row.label
-                                    : `${row.label} neu`
+                                    ? ts(row.label)
+                                    : t('{0} neu', ts(row.label))
                             }
-                            error={errors[`values.${row.field}`]}
+                            error={ts(errors[`values.${row.field}`])}
                             hint={
                                 row.type === 'email' &&
                                 target === 'guardian' &&
                                 row.field === 'email'
-                                    ? 'Eine neue Adresse müssen Sie danach nochmals bestätigen.'
+                                    ? t(
+                                          'Eine neue Adresse müssen Sie danach nochmals bestätigen.',
+                                      )
                                     : undefined
                             }
                         >
@@ -384,7 +415,7 @@ function CorrectionForm({
             </div>
             {errors.report ? (
                 <Alert variant="destructive" announce>
-                    {errors.report}
+                    {ts(errors.report)}
                 </Alert>
             ) : null}
             <div className="grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col">
@@ -394,7 +425,7 @@ function CorrectionForm({
                     className={PORTAL_BUTTON}
                     loading={form.processing}
                 >
-                    Korrektur senden
+                    {t('Korrektur senden')}
                 </Button>
                 <Button
                     type="button"
@@ -403,7 +434,7 @@ function CorrectionForm({
                     className={PORTAL_BUTTON}
                     onClick={onCancel}
                 >
-                    Abbrechen
+                    {t('Abbrechen')}
                 </Button>
             </div>
         </form>
@@ -431,6 +462,7 @@ function DetailInput({
     onChange: (value: string) => void;
     autoComplete?: string;
 }) {
+    const { t, ts } = useParentText();
     const list = useId();
     const suggestions =
         row.type === 'country' || row.type === 'language'
@@ -451,8 +483,8 @@ function DetailInput({
         const options =
             row.type === 'gender'
                 ? [
-                      { value: 'female', label: 'weiblich' },
-                      { value: 'male', label: 'männlich' },
+                      { value: 'female', label: msg('weiblich') },
+                      { value: 'male', label: msg('männlich') },
                   ]
                 : choices.relationships;
 
@@ -462,10 +494,10 @@ function DetailInput({
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
             >
-                <option value="">Keine Änderung</option>
+                <option value="">{t('Keine Änderung')}</option>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
-                        {option.label}
+                        {ts(option.label)}
                     </option>
                 ))}
             </NativeSelect>

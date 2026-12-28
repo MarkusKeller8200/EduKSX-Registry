@@ -32,6 +32,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { PortalHeader } from '@/lib/parent-portal';
 import type { DetailArea, DetailChoices } from '@/types/parent-details';
 import { formatDate } from '@/types/shared';
+import { msg, useParentText } from '@/lib/parent-language';
 
 type OtherPerson = {
     recorded: boolean;
@@ -66,9 +67,10 @@ const LOOK: Record<DetailArea['key'], { icon: LucideIcon; color: ValueColor }> =
     };
 
 const DECIDED = {
-    accepted: 'übernommen',
-    rejected:
+    accepted: msg('übernommen'),
+    rejected: msg(
         'nicht übernommen. Bei Fragen wenden Sie sich bitte an die Schule.',
+    ),
 };
 
 /**
@@ -76,6 +78,7 @@ const DECIDED = {
  * der Server nicht. «Angaben stimmen» speichert nur den Zeitpunkt; Korrekturen und eine zweite Person prüft das Sekretariat.
  */
 export default function ParentDetails(props: Props) {
+    const { t, ts } = useParentText();
     const {
         portal,
         areas,
@@ -122,28 +125,35 @@ export default function ParentDetails(props: Props) {
             signedIn
             session={session}
             hero={{
-                title: 'Angaben prüfen',
-                subtitle: `Übertritt von ${portal.given_name} · ${portal.school_year}`,
+                title: t('Angaben prüfen'),
+                subtitle: t(
+                    'Übertritt von {0} · {1}',
+                    portal.given_name,
+                    ts(portal.school_year),
+                ),
             }}
         >
-            <Head title="Angaben – Zugang Übertritt" />
+            <Head title={t('Angaben – Zugang Übertritt')} />
             <p className="text-lg">
-                Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt
-                etwas, melden Sie es mit «Korrigieren».
+                {t(
+                    'Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».',
+                )}
                 {limited
-                    ? ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.'
+                    ? t(
+                          ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.',
+                      )
                     : null}
             </p>
             <FocusMessage trigger={failed}>
                 <Alert variant="destructive" announce>
-                    {failed}
+                    {ts(failed)}
                 </Alert>
             </FocusMessage>
             <div className="flex flex-col gap-4">
                 {areas.map((area) => (
                     <DetailCard
                         key={area.key}
-                        title={area.title}
+                        title={ts(area.title)}
                         {...LOOK[area.key]}
                         status={<DetailStatusLabel status={area.status} />}
                         open={open.includes(area.key)}
@@ -172,40 +182,51 @@ export default function ParentDetails(props: Props) {
                 ))}
                 {office ? (
                     <DetailCard
-                        title="Besondere Angaben"
+                        title={t('Besondere Angaben')}
                         icon={ShieldCheck}
                         color="slate"
                         open={open.includes('special')}
                         onToggle={() => toggle('special')}
                     >
                         <p>
-                            Angaben zu Gesundheit, Ernährung, Konfession oder
-                            besonderer Förderung zeigt der Elternzugang nicht.
-                            Bitte besprechen Sie sie direkt mit dem Sekretariat,
-                            am besten am Telefon.
+                            {t(
+                                'Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.',
+                            )}
                         </p>
                         <OfficeContact office={office} />
                     </DetailCard>
                 ) : null}
                 <DetailCard
-                    title="Prüfung abschliessen"
+                    title={t('Prüfung abschliessen')}
                     icon={CircleCheckBig}
                     color="emerald"
                     open={open.includes('finish')}
                     onToggle={() => toggle('finish')}
                 >
                     <p>
-                        {done} von {checkable.length} Bereichen sind geprüft.
-                        Bitte bestätigen Sie zum Schluss alles.
+                        {t(
+                            '{0} von {1} Bereichen sind geprüft. Bitte bestätigen Sie zum Schluss alles.',
+                            done,
+                            checkable.length,
+                        )}
                         {confirmedOn
-                            ? ` Zuletzt haben Sie am ${formatDate(confirmedOn)} alles bestätigt.`
+                            ? t(
+                                  ' Zuletzt haben Sie am {0} alles bestätigt.',
+                                  formatDate(confirmedOn),
+                              )
                             : null}
                     </p>
                     <p>
                         {limited
-                            ? 'Mit dem Knopf bestätigen Sie, dass die gezeigten Angaben stimmen.'
-                            : 'Mit dem Knopf bestätigen Sie, dass alle gezeigten Angaben stimmen.'}{' '}
-                        Was Sie als Korrektur gemeldet haben, prüft die Schule.
+                            ? t(
+                                  'Mit dem Knopf bestätigen Sie, dass die gezeigten Angaben stimmen.',
+                              )
+                            : t(
+                                  'Mit dem Knopf bestätigen Sie, dass alle gezeigten Angaben stimmen.',
+                              )}{' '}
+                        {t(
+                            'Was Sie als Korrektur gemeldet haben, prüft die Schule.',
+                        )}
                     </p>
                     <Button
                         size="lg"
@@ -217,17 +238,18 @@ export default function ParentDetails(props: Props) {
                             })
                         }
                     >
-                        Alle Angaben bestätigen
+                        {t('Alle Angaben bestätigen')}
                     </Button>
                     {decided.length > 0 ? (
                         <div className="flex flex-col gap-1">
                             <h3 className="font-semibold">
-                                Ihre geprüften Meldungen
+                                {t('Ihre geprüften Meldungen')}
                             </h3>
                             <ul className="flex list-disc flex-col gap-1 pl-5">
                                 {decided.map((report) => (
                                     <li key={report.id}>
-                                        {report.label}: {DECIDED[report.status]}
+                                        {ts(report.label)}:{' '}
+                                        {t(DECIDED[report.status])}
                                     </li>
                                 ))}
                             </ul>
@@ -281,18 +303,19 @@ function OtherGuardian({
     onReport: (() => void) | null;
     invitation: PersonInvitation | null;
 }) {
+    const { t } = useParentText();
     const [busy, setBusy] = useState(false);
 
     return (
         <div className="flex flex-col gap-4 border-t border-border pt-5">
             <h3 className="font-title text-lg font-bold">
-                Andere erziehungsberechtigte Person
+                {t('Andere erziehungsberechtigte Person')}
             </h3>
             {person.name ? (
                 <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
                     <div className="min-w-0">
                         <dt className="text-sm text-muted-foreground">
-                            Vorname und Name
+                            {t('Vorname und Name')}
                         </dt>
                         <dd className="font-medium wrap-anywhere">
                             {person.name}
@@ -300,18 +323,20 @@ function OtherGuardian({
                     </div>
                     <div className="min-w-0">
                         <dt className="text-sm text-muted-foreground">
-                            E-Mail
+                            {t('E-Mail')}
                         </dt>
                         <dd className="font-medium wrap-anywhere">
-                            {person.email ?? 'Nicht erfasst'}
+                            {person.email ?? t('Nicht erfasst')}
                         </dd>
                     </div>
                 </dl>
             ) : (
                 <p>
                     {person.recorded
-                        ? 'Eine andere Person ist erfasst. Ihre Angaben sehen Sie hier nicht. Sie hat einen eigenen Zugang.'
-                        : 'Es ist keine andere Person erfasst.'}
+                        ? t(
+                              'Eine andere Person ist erfasst. Ihre Angaben sehen Sie hier nicht. Sie hat einen eigenen Zugang.',
+                          )
+                        : t('Es ist keine andere Person erfasst.')}
                 </p>
             )}
             {invitation ? (
@@ -325,7 +350,7 @@ function OtherGuardian({
                     icon={<UserPlus className="size-5" aria-hidden />}
                     onClick={onReport}
                 >
-                    Zweite Person melden
+                    {t('Zweite Person melden')}
                 </Button>
             ) : null}
             {person.recorded ? (
@@ -333,14 +358,17 @@ function OtherGuardian({
                     <PortalNote>
                         <p className="font-semibold">
                             {sharing
-                                ? 'Sie haben Ihren Namen und Ihre E-Mail-Adresse freigegeben.'
-                                : 'Möchten Sie Ihren Namen und Ihre E-Mail-Adresse freigeben?'}
+                                ? t(
+                                      'Sie haben Ihren Namen und Ihre E-Mail-Adresse freigegeben.',
+                                  )
+                                : t(
+                                      'Möchten Sie Ihren Namen und Ihre E-Mail-Adresse freigeben?',
+                                  )}
                         </p>
                         <p>
-                            Die andere Person sieht dann beides, aber nicht Ihre
-                            Adresse und Telefonnummern. Sind Sie beide an der
-                            gleichen Adresse erfasst, kann sie Namen und
-                            E-Mail-Adresse auch ohne Freigabe sehen.
+                            {t(
+                                'Die andere Person sieht dann beides, aber nicht Ihre Adresse und Telefonnummern. Sind Sie beide an der gleichen Adresse erfasst, kann sie Namen und E-Mail-Adresse auch ohne Freigabe sehen.',
+                            )}
                         </p>
                     </PortalNote>
                     <Button
@@ -361,8 +389,8 @@ function OtherGuardian({
                         }
                     >
                         {sharing
-                            ? 'Freigabe aufheben'
-                            : 'Name und E-Mail-Adresse freigeben'}
+                            ? t('Freigabe aufheben')
+                            : t('Name und E-Mail-Adresse freigeben')}
                     </Button>
                 </>
             ) : null}
@@ -379,6 +407,7 @@ function SecondPersonDialog({
     onOpenChange: (open: boolean) => void;
     relationships: Props['relationships'];
 }) {
+    const { t, ts } = useParentText();
     const secondForm = useForm({
         last_name: '',
         first_name: '',
@@ -403,8 +432,10 @@ function SecondPersonDialog({
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title="Zweite erziehungsberechtigte Person melden"
-            description="Die Schule prüft die Angaben, bevor sie sie übernimmt."
+            title={t('Zweite erziehungsberechtigte Person melden')}
+            description={t(
+                'Die Schule prüft die Angaben, bevor sie sie übernimmt.',
+            )}
         >
             <form
                 onSubmit={submitSecond}
@@ -413,12 +444,12 @@ function SecondPersonDialog({
             >
                 {secondError ? (
                     <Alert variant="destructive" announce>
-                        {secondError}
+                        {ts(secondError)}
                     </Alert>
                 ) : null}
                 <Field
-                    label="Name"
-                    error={secondForm.errors.last_name}
+                    label={t('Name')}
+                    error={ts(secondForm.errors.last_name)}
                     required
                 >
                     <Input
@@ -429,7 +460,10 @@ function SecondPersonDialog({
                         }
                     />
                 </Field>
-                <Field label="Vorname" error={secondForm.errors.first_name}>
+                <Field
+                    label={t('Vorname')}
+                    error={ts(secondForm.errors.first_name)}
+                >
                     <Input
                         value={secondForm.data.first_name}
                         maxLength={100}
@@ -439,12 +473,12 @@ function SecondPersonDialog({
                     />
                 </Field>
                 <Field
-                    label="Beziehung zum Kind"
-                    error={secondForm.errors.relationship_type}
+                    label={t('Beziehung zum Kind')}
+                    error={ts(secondForm.errors.relationship_type)}
                 >
                     <NativeSelect
                         value={secondForm.data.relationship_type}
-                        placeholder="Bitte wählen"
+                        placeholder={t('Bitte wählen')}
                         onChange={(e) =>
                             secondForm.setData(
                                 'relationship_type',
@@ -454,12 +488,12 @@ function SecondPersonDialog({
                     >
                         {relationships.map((r) => (
                             <option key={r.value} value={r.value}>
-                                {r.label}
+                                {ts(r.label)}
                             </option>
                         ))}
                     </NativeSelect>
                 </Field>
-                <Field label="E-Mail" error={secondForm.errors.email}>
+                <Field label={t('E-Mail')} error={ts(secondForm.errors.email)}>
                     <Input
                         type="email"
                         value={secondForm.data.email}
@@ -470,8 +504,8 @@ function SecondPersonDialog({
                     />
                 </Field>
                 <Field
-                    label="Telefon mobil"
-                    error={secondForm.errors.mobile_phone}
+                    label={t('Telefon mobil')}
+                    error={ts(secondForm.errors.mobile_phone)}
                 >
                     <Input
                         type="tel"
@@ -488,10 +522,10 @@ function SecondPersonDialog({
                         variant="outline"
                         onClick={() => onOpenChange(false)}
                     >
-                        Abbrechen
+                        {t('Abbrechen')}
                     </Button>
                     <Button type="submit" loading={secondForm.processing}>
-                        Angaben senden
+                        {t('Angaben senden')}
                     </Button>
                 </div>
             </form>

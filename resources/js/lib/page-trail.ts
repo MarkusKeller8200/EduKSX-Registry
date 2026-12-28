@@ -69,8 +69,9 @@ export function parentTrail(
     path: string,
     title: string,
     nav: TrailNavItem[],
+    rootLabel = 'Elternzugang',
 ): TrailItem[] {
-    const root: TrailItem = { label: 'Elternzugang', href: nav[0]?.href };
+    const root: TrailItem = { label: rootLabel, href: nav[0]?.href };
     const entry = nav.find((item) => item.href === path);
 
     return [root, { label: entry?.label ?? (short(title) || 'Seite') }];

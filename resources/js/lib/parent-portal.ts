@@ -138,26 +138,53 @@ const local = (date: string): Date => {
     return new Date(y, m - 1, d);
 };
 
+/** Albanisch fehlt in den Datumsangaben von Chrome: Ohne eigene Namen stünde dort die Sprache des Geräts. */
+const ALBANIAN = {
+    days: 'e diel,e hënë,e martë,e mërkurë,e enjte,e premte,e shtunë'.split(
+        ',',
+    ),
+    months: 'janar,shkurt,mars,prill,maj,qershor,korrik,gusht,shtator,tetor,nëntor,dhjetor'.split(
+        ',',
+    ),
+};
+
 /** «Mittwoch, 10. März 2027» (Datum ohne Zeitzone, JJJJ-MM-TT) */
-export const longDate = (date: string): string =>
-    new Intl.DateTimeFormat('de-CH', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    }).format(local(date));
+export const longDate = (date: string, locale = 'de-CH'): string => {
+    const day = local(date);
+    if (locale === 'sq') {
+        return `${ALBANIAN.days[day.getDay()]}, ${day.getDate()} ${ALBANIAN.months[day.getMonth()]} ${day.getFullYear()}`;
+    }
+
+    return (
+        new Intl.DateTimeFormat(locale, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        })
+            .format(day)
+            // «2027.» und «2027 р.»: Der Satz setzt sein eigenes Satzzeichen
+            .replace(/( р)?\.$/, '')
+    );
+};
 
 /** Teile für das Datumsblatt: Tag, Monat kurz, Jahr */
-export function dateParts(date: string): {
+export function dateParts(
+    date: string,
+    locale = 'de-CH',
+): {
     day: string;
     month: string;
     year: string;
 } {
     return {
         day: String(local(date).getDate()),
-        month: new Intl.DateTimeFormat('de-CH', { month: 'short' })
-            .format(local(date))
-            .replace('.', ''),
+        month:
+            locale === 'sq'
+                ? ALBANIAN.months[local(date).getMonth()].slice(0, 3)
+                : new Intl.DateTimeFormat(locale, { month: 'short' })
+                      .format(local(date))
+                      .replace('.', ''),
         year: date.slice(0, 4),
     };
 }

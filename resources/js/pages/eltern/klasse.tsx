@@ -3,6 +3,7 @@ import { PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
 import { formatDate } from '@/types/shared';
+import { useParentText } from '@/lib/parent-language';
 
 type Props = {
     child: { given_name: string };
@@ -26,12 +27,13 @@ export default function ParentClass({
     contact,
     session,
 }: Props) {
+    const { t, ts } = useParentText();
     const rows = assignment
         ? [
-              ['Klasse', assignment.class],
-              ['Schulhaus', assignment.house],
+              [t('Klasse'), assignment.class],
+              [t('Schulhaus'), assignment.house],
               ...(assignment.teacher
-                  ? [['Klassenlehrperson', assignment.teacher]]
+                  ? [[t('Klassenlehrperson'), assignment.teacher]]
                   : []),
           ]
         : [];
@@ -42,11 +44,11 @@ export default function ParentClass({
             session={session}
             only="/eltern/klasse"
             hero={{
-                title: 'Klassenzuteilung',
-                subtitle: `${schoolYear}.${until ? ` Hier sichtbar bis ${formatDate(until)}.` : ''}`,
+                title: t('Klassenzuteilung'),
+                subtitle: `${ts(schoolYear)}.${until ? t(' Hier sichtbar bis {0}.', formatDate(until)) : ''}`,
             }}
         >
-            <Head title="Klassenzuteilung – Zugang Übertritt" />
+            <Head title={t('Klassenzuteilung – Zugang Übertritt')} />
             <PageSection number={1} title={child.given_name} columns={1}>
                 {assignment ? (
                     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
@@ -62,12 +64,17 @@ export default function ParentClass({
                         ))}
                     </dl>
                 ) : (
-                    <p>Die Schule informiert Sie direkt.</p>
+                    <p>{t('Die Schule informiert Sie direkt.')}</p>
                 )}
                 <p className="text-sm text-muted-foreground">
                     {contact
-                        ? `Bei Fragen wenden Sie sich bitte an die Sekundarschule: ${contact}.`
-                        : 'Bei Fragen wenden Sie sich bitte an die Sekundarschule.'}
+                        ? t(
+                              'Bei Fragen wenden Sie sich bitte an die Sekundarschule: {0}.',
+                              contact,
+                          )
+                        : t(
+                              'Bei Fragen wenden Sie sich bitte an die Sekundarschule.',
+                          )}
                 </p>
             </PageSection>
         </ParentLayout>

@@ -10,6 +10,7 @@ use App\Signature\DigitalSignature;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
+use App\Transition\Parents\ParentLanguages;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Mail\MailConnection;
@@ -87,6 +88,9 @@ final class RegistrySettings
 
     /** Elternzugang (#224, #294): Systemschalter für Funktionen, die die KLP je Klasse freigibt. */
     public const GROUP_PARENTS = 'Elternzugang';
+
+    /** Sprachen des Elternzugangs (#842), App\Transition\Parents\ParentLanguages */
+    public const GROUP_PARENT_LANGUAGES = 'Sprachen des Elternzugangs';
 
     /** Provisorische Zuteilung im Elternzugang (#294, Entscheid F1, Auflage 1110): erst mit Freigabe der KLP sichtbar. */
     public const PARENT_PROVISIONAL = 'parents.show_provisional';
@@ -525,6 +529,8 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese E-Mails ergänzt sowie Rechtsgrundlage und Vertrag mit dem Mailanbieter geprüft hat. An: Die Klassenlehrperson teilt das geplante Datum auf der Seite des Kindes per Knopf mit, nie automatisch. Eltern erhalten es nur mit eingeschaltetem Elternzugang und bestätigter Adresse. An der Sekundarschule sind nur Lehrpersonen wählbar, die die Schulleitung unter «Zweitgespräche & ZE2», Register «Lehrpersonen», dafür freigegeben und vorher informiert hat. Die E-Mails nennen weder Kind noch Klasse.',
         ]);
+        // Sprachen des Elternzugangs (#842, U123): je Sprache erst nach der Prüfung (Auflage 2224)
+        ParentLanguages::define($settings);
         // Erscheinungsbild (#251, #785, DS11): Vorgaben und wählbare Themes der Schule
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation

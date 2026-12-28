@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
@@ -66,7 +67,7 @@ final class ClassLettersTest extends TestCase
     /** @return array{state: string, letters: list<array{names: list<string>, address: string}>} */
     private function entry(string $given): array
     {
-        foreach (ClassLetters::classes($this->round->refresh()) as $class) {
+        foreach (ClassLetters::classes($this->round->refresh(), HouseSight::everyone()) as $class) {
             foreach ($class['entries'] as $entry) {
                 if ($entry['student']->id === $this->kids[$given]->id) {
                     return ['state' => $entry['state'], 'letters' => $entry['letters']];
@@ -289,7 +290,7 @@ final class ClassLettersTest extends TestCase
 
     public function test_leseprotokoll_und_nachweis_ohne_namen(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->get($this->assignmentUrl('/briefe'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('selected', null)->where('classes.0.letters', 6)->where('open_points', 1)->where('confirm', false));
         $reads = fn (string $context): int => DB::table('security_events')->whereIn('action', ['placement_decisions.read', 'class_assignments.read'])->where('details->context', $context)->count();

@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Jobs\SendParentMail;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
@@ -156,9 +157,9 @@ final class ClassAnnouncement
      *
      * @return array<string, AnnouncementClass>
      */
-    public static function classes(TransitionRound $round): array
+    public static function classes(TransitionRound $round, HouseSight $sight): array
     {
-        $students = ClassAssignmentOverview::students($round, ['guardians', 'round', 'classAssignment.secondaryClass.house']);
+        $students = ClassAssignmentOverview::students($round, $sight, ['guardians', 'round', 'classAssignment.secondaryClass.house']);
         $accesses = ParentAccess::query()->whereIn('transition_student_id', $students->modelKeys())->get()->keyBy('transition_guardian_id');
         $proceedings = ProceedingMark::for($round);
         $from = self::window($round)['from'] ?? null;

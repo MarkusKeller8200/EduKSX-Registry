@@ -53,6 +53,10 @@ type HouseRow = {
     id: string;
     name: string;
     archived: boolean;
+    /** anderes Schulhaus (#439): nur Gesamtzahl; sonst null */
+    elsewhere: number | null;
+    /** Klassenlisten mit Namen */
+    can_list: boolean;
     classes: ClassRow[];
     class_count: number;
     with_class: number;
@@ -153,6 +157,13 @@ export default function ClassAssignmentOverview(props: Props) {
                     Drucken
                 </Button>
             </section>
+            {houses.some((h) => h.elsewhere !== null) ? (
+                <p className="text-sm">
+                    Kennzahlen und Klassen gelten für Ihr Schulhaus und für
+                    Lernende ohne Schulhaus. Andere Schulhäuser erscheinen nur
+                    mit der Gesamtzahl.
+                </p>
+            ) : null}
             {totals.placement_open ? (
                 <p className="text-sm">
                     {`Zuteilung noch offen: ${learners(totals.placement_open)}. Sie sind in den Zahlen oben nicht enthalten.`}
@@ -244,7 +255,7 @@ function mix(row: ClassRow): string | null {
 }
 
 /** Stil «Campus»: je Schulhaus eine Karte in seiner Farbe */
-function HouseCards({ houses, divisions, can_list }: Props) {
+function HouseCards({ houses, divisions }: Props) {
     const colorOf = useHouseColor();
     const largest = Math.max(
         1,
@@ -276,12 +287,15 @@ function HouseCards({ houses, divisions, can_list }: Props) {
                                 {house.name}
                             </h2>
                             <p>
-                                {`${house.with_class} mit Klasse · ${house.house_only} ohne Klasse`}
+                                {house.elsewhere === null
+                                    ? `${house.with_class} mit Klasse · ${house.house_only} ohne Klasse`
+                                    : `${learners(house.elsewhere)} eingeteilt · anderes Schulhaus`}
                                 {house.archived ? ' · archiviert' : ''}
                             </p>
                         </div>
                     </div>
-                    {house.classes.length === 0 ? (
+                    {house.elsewhere !== null ? null : house.classes.length ===
+                      0 ? (
                         <p className="text-sm">
                             Keine Klassen in dieser Einschulung.
                         </p>
@@ -316,7 +330,7 @@ function HouseCards({ houses, divisions, can_list }: Props) {
                                         <TableHead scope="row">
                                             <ClassName
                                                 row={c}
-                                                link={can_list}
+                                                link={house.can_list}
                                             />
                                         </TableHead>
                                         {divisions ? (
@@ -365,7 +379,7 @@ function HouseCards({ houses, divisions, can_list }: Props) {
 }
 
 /** Stil «Klassisch»: je Schulhaus eine Tabelle mit allen Abteilungen */
-function HouseTables({ houses, divisions, can_list }: Props) {
+function HouseTables({ houses, divisions }: Props) {
     const colorOf = useHouseColor();
     const columns = 2 + (divisions ? divisions.length + 1 : 0);
 
@@ -387,88 +401,99 @@ function HouseTables({ houses, divisions, can_list }: Props) {
                         ) : null}
                     </h2>
                     <p className="text-sm">
-                        {`${classCount(house.class_count)}, ${learners(house.with_class)} mit Klasse, ${house.house_only} nur Schulhaus (Klasse noch offen)`}
+                        {house.elsewhere === null
+                            ? `${classCount(house.class_count)}, ${learners(house.with_class)} mit Klasse, ${house.house_only} nur Schulhaus (Klasse noch offen)`
+                            : `${learners(house.elsewhere)} eingeteilt, anderes Schulhaus`}
                     </p>
-                    <Table scrollLabel={`Übersicht – ${house.name}`}>
-                        <TableCaption>{`Lernende je Klasse – ${house.name}`}</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead scope="col">Klasse</TableHead>
-                                <TableHead scope="col" numeric>
-                                    Lernende
-                                </TableHead>
-                                {divisions ? (
-                                    <TableHead scope="col">Plätze</TableHead>
-                                ) : null}
-                                {divisions?.map((d) => (
-                                    <TableHead key={d} scope="col" numeric>
-                                        {`Abteilung ${d}`}
+                    {house.elsewhere === null ? (
+                        <Table scrollLabel={`Übersicht – ${house.name}`}>
+                            <TableCaption>{`Lernende je Klasse – ${house.name}`}</TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead scope="col">Klasse</TableHead>
+                                    <TableHead scope="col" numeric>
+                                        Lernende
                                     </TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {house.classes.length === 0 ? (
-                                <TableEmpty colSpan={columns}>
-                                    Keine Klassen in dieser Einschulung.
-                                </TableEmpty>
-                            ) : (
-                                house.classes.map((c) => (
-                                    <TableRow key={c.id}>
-                                        <TableHead scope="row">
-                                            <ClassName
-                                                row={c}
-                                                link={can_list}
-                                            />
-                                            {c.division ? (
-                                                <span className="block text-xs text-muted-foreground">
-                                                    {`Klasse der Abteilung ${c.division}`}
-                                                </span>
-                                            ) : null}
+                                    {divisions ? (
+                                        <TableHead scope="col">
+                                            Plätze
                                         </TableHead>
-                                        <TableCell numeric>{c.count}</TableCell>
-                                        {divisions ? (
-                                            <TableCell>
-                                                <SeatsBar
-                                                    assigned={c.count}
-                                                    seats={c.seats}
-                                                    color={colorOf(house.id)}
+                                    ) : null}
+                                    {divisions?.map((d) => (
+                                        <TableHead key={d} scope="col" numeric>
+                                            {`Abteilung ${d}`}
+                                        </TableHead>
+                                    ))}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {house.classes.length === 0 ? (
+                                    <TableEmpty colSpan={columns}>
+                                        Keine Klassen in dieser Einschulung.
+                                    </TableEmpty>
+                                ) : (
+                                    house.classes.map((c) => (
+                                        <TableRow key={c.id}>
+                                            <TableHead scope="row">
+                                                <ClassName
+                                                    row={c}
+                                                    link={house.can_list}
                                                 />
+                                                {c.division ? (
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        {`Klasse der Abteilung ${c.division}`}
+                                                    </span>
+                                                ) : null}
+                                            </TableHead>
+                                            <TableCell numeric>
+                                                {c.count}
                                             </TableCell>
-                                        ) : null}
+                                            {divisions ? (
+                                                <TableCell>
+                                                    <SeatsBar
+                                                        assigned={c.count}
+                                                        seats={c.seats}
+                                                        color={colorOf(
+                                                            house.id,
+                                                        )}
+                                                    />
+                                                </TableCell>
+                                            ) : null}
+                                            {divisions?.map((d) => (
+                                                <TableCell key={d} numeric>
+                                                    {c.by_division?.[d] ?? 0}
+                                                </TableCell>
+                                            ))}
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                            {house.classes.length > 0 ? (
+                                <TableFooter>
+                                    <TableRow>
+                                        <TableHead scope="row">
+                                            Total mit Klasse
+                                        </TableHead>
+                                        <TableCell numeric>
+                                            {house.with_class}
+                                        </TableCell>
+                                        {divisions ? <TableCell /> : null}
                                         {divisions?.map((d) => (
                                             <TableCell key={d} numeric>
-                                                {c.by_division?.[d] ?? 0}
+                                                {house.classes.reduce(
+                                                    (sum, c) =>
+                                                        sum +
+                                                        (c.by_division?.[d] ??
+                                                            0),
+                                                    0,
+                                                )}
                                             </TableCell>
                                         ))}
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                        {house.classes.length > 0 ? (
-                            <TableFooter>
-                                <TableRow>
-                                    <TableHead scope="row">
-                                        Total mit Klasse
-                                    </TableHead>
-                                    <TableCell numeric>
-                                        {house.with_class}
-                                    </TableCell>
-                                    {divisions ? <TableCell /> : null}
-                                    {divisions?.map((d) => (
-                                        <TableCell key={d} numeric>
-                                            {house.classes.reduce(
-                                                (sum, c) =>
-                                                    sum +
-                                                    (c.by_division?.[d] ?? 0),
-                                                0,
-                                            )}
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            </TableFooter>
-                        ) : null}
-                    </Table>
+                                </TableFooter>
+                            ) : null}
+                        </Table>
+                    ) : null}
                 </section>
             ))}
         </>

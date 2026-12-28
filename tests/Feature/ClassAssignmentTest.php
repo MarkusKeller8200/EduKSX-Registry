@@ -62,7 +62,7 @@ final class ClassAssignmentTest extends TestCase
     {
         $gone = $this->placedStudent('Weggezogen', 'Wim', 'A');
         $gone->forceFill(['not_entering_at' => now()])->save();
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->get($this->assignmentUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/runden/klasseneinteilung')
             ->has('students', 6)
@@ -241,7 +241,7 @@ final class ClassAssignmentTest extends TestCase
     public function test_zweiteilige_schule_ohne_spalte_c(): void
     {
         $this->round->forceFill(['divisions' => 'A,B'])->save();
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->get($this->assignmentUrl('/uebersicht'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('divisions', ['A', 'B'])
             ->where('houses.0.classes.0.by_division', ['A' => 0, 'B' => 0]));

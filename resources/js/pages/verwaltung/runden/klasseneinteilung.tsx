@@ -45,7 +45,11 @@ export default function ClassAssignment({
                     label: 'Zur Einschulung',
                 }}
             />
-            <AssignmentViews roundId={round.id} current="list" />
+            <AssignmentViews
+                roundId={round.id}
+                current="list"
+                variants={board.can_variants}
+            />
             {error ? (
                 <Alert variant="destructive" announce>
                     {error}

@@ -76,7 +76,7 @@ Betroffene Bereiche:
 | Wünsche | Auswahl «mit Kind» nur aus sichtbaren Kindern; übrige Wünsche erfasst die Verwaltung. Ein bereits erfasstes fremdes Wunschkind erscheint nur mit Namen, ohne ID, Klasse und Link. Wünsche fremder Kinder, die ein eigenes nennen, bleiben unsichtbar | Im Test |
 | Auskunft (Kind und Schullaufbahn) | Mit der Rolle «Auskunft» nur Inhalte, die die Person auch auf der Seite des Kindes sähe. Was wegen des Schulhauses fehlt, nennt die Auskunft als ausgelassen | Kind Im Test, Schullaufbahn Offen (5d) |
 | Sek-Klassen, Schulhäuser, Regeln | Klassen des eigenen Schulhauses bearbeiten; alles Übrige nur lesen, fremde Schulhäuser nur mit Gesamtzahl | Im Test |
-| Klasseneinteilung (ruht) | Nur sichtbare Kinder und eigene Klassenlisten. Ein eigenes Kind darf in ein anderes Schulhaus wechseln und ist danach nicht mehr sichtbar; die Einteilung ganz entfernen kann nur die Verwaltung, sonst sähen alle Schulleitungen das Kind. Übersicht: fremde Schulhäuser nur mit Gesamtzahl | Offen |
+| Klasseneinteilung (ruht) | Nur sichtbare Kinder und eigene Klassenlisten. Ein eigenes Kind darf in ein anderes Schulhaus wechseln und ist danach nicht mehr sichtbar; die Einteilung ganz entfernen kann nur die Verwaltung, sonst sähen alle Schulleitungen das Kind. Übersicht: fremde Schulhäuser nur mit Gesamtzahl. Varianten und Vorschlag nur für die Verwaltung, weil sie alle Kinder der Einschulung einteilen | Im Test |
 | Schullaufbahn und Massnahmen (ruht) | Liste, Namenssuche, Trefferzahl und Detail nach R2 und H5. Ein Schulhaus mit Personen in der Schullaufbahn lässt sich nur archivieren, nicht löschen | Offen |
 | Statistik, Übersicht der Administration | Nur sichtbare Kinder (H4) | Im Test |
 
@@ -88,7 +88,7 @@ Nicht betroffen: CSV- und Importdateien, Übertragung an Escola, Scan-Import und
 | --- | --- | --- | --- |
 | 5a | Neues Recht, Schreibwege für Schulhäuser, Regeln und Klassen, Selbstzuordnung gesperrt (1552), Protokoll (1556), Übersicht nach R12. Danach gibt die Schule das neue Recht frei und ordnet die Schulleitungen zu | Keine (Entscheid Projektverantwortliche:r 28.12.2026, ersetzt «Paket 4 aus PLAN-322 auf test erprobt») | Im Test |
 | 5b | Gemeinsame Regel, zentrale Sperre, Test über alle Adressen, Übertritt vollständig (Listen, Dateien, Zahlen, Mitteilungen, Wünsche, Auskunft, Statistik) | 5a, Schulleitungen zugeordnet | Im Test |
-| 5c | Klasseneinteilung | 5b; vor dem Einschalten von `REGISTRY_CLASS_ASSIGNMENT` | Offen |
+| 5c | Klasseneinteilung | 5b; vor dem Einschalten von `REGISTRY_CLASS_ASSIGNMENT` | Im Test |
 | 5d | Schullaufbahn und Massnahmen | 5b; vor dem Einschalten von `REGISTRY_CAREER` | Offen |
 
 5a vor 5b, weil ein neues Recht im neuen Rollenmodell erst nach der Freigabe des Manifests wirkt: Sonst könnte niemand Schulleitungen zuordnen.
@@ -108,7 +108,8 @@ Wortlaut in [DATENSCHUTZ.md](../DATENSCHUTZ.md) Abschnitt 8.
 | 1556 | Protokoll mit Konto, Kind, altem und neuem Schulhaus | 5a | Im Test |
 | 1557 | Sammelaktionen und Mails nur zu sichtbaren Kindern | 5b | Im Test |
 | 1558 | Fremde Wunschkinder nur mit Namen | 5b | Im Test |
-| 1559 | Einteilung nicht entfernbar, IDs im Sammelauftrag geprüft | 5c | Offen |
+| 1559 | Einteilung nicht entfernbar, IDs im Sammelauftrag geprüft | 5c | Im Test |
+| 2171 | Einteilung, Listen und Briefe nur zu sichtbaren Kindern, Varianten nur Verwaltung | 5c | Im Test |
 | 1560 | Schullaufbahn ohne Zeitraum und nach einem Wechsel | 5d | Offen |
 
 Angepasst werden dazu 183, 703, 711, 718, 1331 und 1386.

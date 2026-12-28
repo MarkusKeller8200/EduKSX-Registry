@@ -50,6 +50,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Schulleitung sieht nur Kinder ihres Schulhauses (#439, Teil 2):** Führt die Schule mehrere Schulhäuser, zeigen Listen, Zahlen, Dateien, Statistik
   und Auskunft im Übertritt einer Schulleitung nur Kinder ihres Schulhauses und solche ohne Schulhaus. Sammelversände wirken nur auf diese Kinder.
   Verwaltung und Sekretariat sehen weiterhin alle. Das Protokoll zu Schulleitungen und Regeln bleibt neu 5 Jahre. Auflagen 1551–1558, 2167–2170.
+- **Klasseneinteilung je Schulhaus (#439, Teil 3):** Mit mehreren Schulhäusern teilt eine Schulleitung nur Kinder ein, die sie sieht, und öffnet nur
+  Klassenlisten und Briefe ihres Schulhauses. Andere Schulhäuser erscheinen mit der Gesamtzahl. Ein Kind kann in ein anderes Schulhaus wechseln;
+  die Klasse wählt dann dessen Schulleitung. Ganz entfernen kann eine Einteilung nur die Verwaltung, auch Varianten und Vorschlag liegen bei ihr.
+  Auflagen 1559, 2171.
 
 ### Geändert
 

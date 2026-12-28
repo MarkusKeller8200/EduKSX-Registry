@@ -52,7 +52,9 @@ function TargetOptions({
                 <optgroup key={h.id} label={h.name}>
                     {h.archived ? null : (
                         <option value={`h:${h.id}`}>
-                            {`${h.name} – Klasse noch offen`}
+                            {h.elsewhere === null
+                                ? `${h.name} – Klasse noch offen`
+                                : `${h.name} (${learners(h.elsewhere)})`}
                         </option>
                     )}
                     {h.classes.map((c) => (
@@ -74,7 +76,7 @@ const selectId = (id: string) => `einteilung-${id}`;
  * Filter und Prüfungen wie die Liste im Stil «Campus».
  */
 export function AssignmentClassic({
-    board: { students, houses, divisions, show_wishes },
+    board: { students, houses, divisions, show_wishes, can_remove },
     list,
 }: {
     board: AssignmentBoard;
@@ -211,11 +213,13 @@ export function AssignmentClassic({
                         >
                             <option value="">Alle</option>
                             <option value="none">Ohne Schulhaus</option>
-                            {houses.map((h) => (
-                                <option key={h.id} value={h.id}>
-                                    {h.name}
-                                </option>
-                            ))}
+                            {houses
+                                .filter((h) => h.elsewhere === null)
+                                .map((h) => (
+                                    <option key={h.id} value={h.id}>
+                                        {h.name}
+                                    </option>
+                                ))}
                         </NativeSelect>
                     </Field>
                     <Field label="Klasse Sek">
@@ -331,13 +335,15 @@ export function AssignmentClassic({
                     >
                         Zuteilen
                     </Button>
-                    <Button
-                        variant="outline"
-                        disabled={processing}
-                        onClick={() => setRemoving(true)}
-                    >
-                        Einteilung entfernen
-                    </Button>
+                    {can_remove ? (
+                        <Button
+                            variant="outline"
+                            disabled={processing}
+                            onClick={() => setRemoving(true)}
+                        >
+                            Einteilung entfernen
+                        </Button>
+                    ) : null}
                     <Button
                         variant="ghost"
                         onClick={() => {
@@ -596,7 +602,8 @@ export function AssignmentClassic({
                                                     value={target}
                                                     disabled={
                                                         !s.eligible &&
-                                                        current === ''
+                                                        (current === '' ||
+                                                            !can_remove)
                                                     }
                                                     onChange={(e) =>
                                                         setRowTargets(
@@ -608,7 +615,13 @@ export function AssignmentClassic({
                                                         )
                                                     }
                                                 >
-                                                    <option value="">
+                                                    <option
+                                                        value=""
+                                                        disabled={
+                                                            !can_remove &&
+                                                            current !== ''
+                                                        }
+                                                    >
                                                         nicht eingeteilt
                                                     </option>
                                                     {s.eligible ? (

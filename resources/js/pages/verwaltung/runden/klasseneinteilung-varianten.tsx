@@ -166,7 +166,7 @@ export default function ClassAssignmentVariants({
                     label: 'Zur Einschulung',
                 }}
             />
-            <AssignmentViews roundId={round.id} current="variants" />
+            <AssignmentViews roundId={round.id} current="variants" variants />
             {error ? (
                 <Alert variant="destructive" announce>
                     {error}

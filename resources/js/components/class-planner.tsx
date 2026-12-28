@@ -61,7 +61,7 @@ const focusSoon = (id: string) =>
  * zusammen; mit `variant` in den Entwurf statt in die gültige Einteilung.
  */
 export function ClassPlanner({
-    board: { round, students, houses, divisions, show_wishes },
+    board: { round, students, houses, divisions, show_wishes, can_remove },
     variant,
 }: {
     board: AssignmentBoard;
@@ -265,11 +265,20 @@ export function ClassPlanner({
         extra: {
             seats?: number | null;
             archived?: boolean;
+            /** Lernende eines anderen Schulhauses, nur als Zahl (#439) */
+            elsewhere?: number | null;
             className?: string;
         } = {},
     ) => {
         const key = placeKey(place);
-        const open = !extra.archived;
+        // Einteilung entfernen kann nur die Verwaltung: zurück nur, wer gespeichert noch nicht eingeteilt ist
+        const open =
+            !extra.archived &&
+            (can_remove ||
+                place.house_id !== null ||
+                active.every(
+                    (id) => index.students.get(id)?.house_id === null,
+                ));
 
         return (
             <PlannerColumn
@@ -278,7 +287,8 @@ export function ClassPlanner({
                 title={title}
                 hint={hint}
                 houseId={place.house_id}
-                count={counts[key] ?? 0}
+                count={(counts[key] ?? 0) + (extra.elsewhere ?? 0)}
+                elsewhere={extra.elsewhere}
                 shown={byPlace.get(key)?.length ?? 0}
                 seats={extra.seats}
                 verdict={open ? verdictFor(place) : null}
@@ -428,9 +438,14 @@ export function ClassPlanner({
                                     )}
                                     {column(
                                         { house_id: h.id, class_id: null },
-                                        'Klasse offen',
+                                        h.elsewhere === null
+                                            ? 'Klasse offen'
+                                            : 'Anderes Schulhaus',
                                         '',
-                                        { archived: h.archived },
+                                        {
+                                            archived: h.archived,
+                                            elsewhere: h.elsewhere,
+                                        },
                                     )}
                                 </div>
                             </section>

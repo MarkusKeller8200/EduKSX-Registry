@@ -2,7 +2,10 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Career\TransitionTakeover;
+use App\Http\Middleware\OwnSchoolHouse;
 use App\Models\CareerClassAssignment;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
@@ -26,6 +29,8 @@ use Illuminate\Validation\ValidationException;
  *   Stand je Kind (lock_version der Einteilung, null = noch nicht eingeteilt) muss zum gelesenen Stand passen; sonst wird
  *   der ganze Auftrag abgelehnt (kein teilweises Speichern, kein stilles Überschreiben).
  * - Einteilbar sind nur eintretende Kinder der Einschulung mit massgebender Zuteilung (EffectivePlacement, F4).
+ * - Eine Schulleitung teilt nur Kinder ein, die sie sieht (#439, Auflage 1559): Geprüft wird jede ID nach dem Sperren. Wechseln darf ein
+ *   Kind auch in ein anderes Schulhaus, dort ohne Klasse; entfernen kann die Einteilung nur die Verwaltung.
  * - Klasse optional (F5); sie muss zur Einschulung und zum Schulhaus passen (zusätzlich Fremdschlüssel). Archivierte
  *   Schulhäuser nehmen keine neuen Kinder auf.
  * - Passt die Abteilung des Kindes nicht zur Abteilung der Klasse, wird gespeichert und gewarnt (F6).
@@ -37,6 +42,14 @@ use Illuminate\Validation\ValidationException;
 final class ClassAssignmentService
 {
     public const STALE = 'Die Einteilung wurde inzwischen geändert. Bitte die Seite neu laden und erneut zuteilen.';
+
+    public const REMOVE = 'Die Einteilung entfernen kann nur die Verwaltung. Möglich ist der Wechsel in ein anderes Schulhaus.';
+
+    /** Kinder, die das Konto einteilen darf */
+    public static function sight(User $user): HouseSight
+    {
+        return HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive');
+    }
 
     /**
      * Kinder einem Schulhaus und optional einer Klasse zuteilen.
@@ -95,11 +108,15 @@ final class ClassAssignmentService
         $result = ['assigned' => 0, 'changed' => 0, 'removed' => 0, 'division_mismatch' => 0];
         try {
             DB::transaction(function () use ($round, $targets, $versions, $user, &$result): void {
-                $students = $this->lockStudents($round, array_keys($targets), array_keys(array_filter($targets, fn (array $t): bool => $t['house_id'] !== null)));
+                $sight = self::sight($user);
+                $students = $this->lockStudents($round, array_keys($targets), array_keys(array_filter($targets, fn (array $t): bool => $t['house_id'] !== null)), $sight);
                 // Schulhaus und Klasse gegen gleichzeitiges Löschen bzw. Archivieren sperren, je Ziel einmal
                 $resolved = [];
                 foreach ($targets as $target) {
                     if ($target['house_id'] !== null) {
+                        if ($target['class_id'] !== null && ! $sight->includesHouse($target['house_id'])) {
+                            throw ValidationException::withMessages(['class_id' => 'Die Klasse in einem anderen Schulhaus wählt dessen Schulleitung. Bitte nur das Schulhaus wählen.']);
+                        }
                         $resolved[$target['house_id'].'|'.$target['class_id']] ??= $this->target($round, $target['house_id'], $target['class_id']);
                     }
                 }
@@ -113,6 +130,9 @@ final class ClassAssignmentService
                     $target = $targets[$student->id];
                     if ($target['house_id'] === null) {
                         if ($assignment !== null) {
+                            if ($sight->limited()) {
+                                throw ValidationException::withMessages(['versions' => self::REMOVE]);
+                            }
                             $assignment->delete();
                             $moves[$from.'|'][] = $student->id;
                             $result['removed']++;
@@ -171,9 +191,30 @@ final class ClassAssignmentService
         } catch (StaleModel|UniqueConstraintViolationException) {
             // gleichzeitig eingeteilt: die zweite Zeile je Kind scheitert am UNIQUE
             throw ValidationException::withMessages(['versions' => self::STALE]);
+        } catch (ValidationException $e) {
+            // erst nach dem Zurückrollen, sonst ginge der Eintrag verloren
+            self::logForeign($round, array_keys($targets), self::sight($user));
+            throw $e;
         }
 
         return $result;
+    }
+
+    /**
+     * Versuch mit Kindern eines anderen Schulhauses, wie bei {@see OwnSchoolHouse} nur mit IDs (#439 R8).
+     *
+     * @param  list<string>  $ids
+     */
+    private static function logForeign(TransitionRound $round, array $ids, HouseSight $sight): void
+    {
+        if (! $sight->limited()) {
+            return;
+        }
+        $students = TransitionStudent::query()->whereKey($ids)->get();
+        $foreign = array_values(array_diff($students->modelKeys(), array_keys($sight->only($students))));
+        if ($foreign !== []) {
+            SecurityLog::record('access.foreign_house', Organization::id(), ['round_id' => $round->id, 'student_ids' => $foreign]);
+        }
     }
 
     /**
@@ -234,7 +275,7 @@ final class ClassAssignmentService
                 if ($fresh->placement_completed_at !== null) {
                     throw ValidationException::withMessages(['complete' => 'Die Einteilung ist bereits abgeschlossen.']);
                 }
-                $counts = ClassAssignmentOverview::counts($fresh);
+                $counts = ClassAssignmentOverview::counts(ClassAssignmentOverview::students($fresh, HouseSight::everyone()));
                 $missing = $counts['eligible'] - $counts['with_class'];
                 if ($missing > 0) {
                     throw ValidationException::withMessages(['complete' => $missing === 1
@@ -256,14 +297,14 @@ final class ClassAssignmentService
     }
 
     /**
-     * Kinder der Einschulung sperren und mit Einteilung und Zuteilung laden. Fehlt ein Kind, ist es nicht eintretend oder
-     * (beim Zuteilen) ohne massgebende Zuteilung, wird der ganze Auftrag abgelehnt.
+     * Kinder der Einschulung sperren und mit Einteilung und Zuteilung laden. Der ganze Auftrag wird abgelehnt, wenn
+     * ein Kind fehlt oder das Konto es nicht sieht (dieselbe Meldung), es nicht eintritt oder beim Zuteilen keine massgebende Zuteilung hat.
      *
      * @param  list<string>  $ids
      * @param  list<string>  $placing  Kinder, die eine massgebende Zuteilung brauchen
      * @return Collection<int, TransitionStudent>
      */
-    public function lockStudents(TransitionRound $round, array $ids, array $placing): Collection
+    public function lockStudents(TransitionRound $round, array $ids, array $placing, HouseSight $sight): Collection
     {
         if ($ids === []) {
             throw ValidationException::withMessages(['student_ids' => 'Bitte mindestens eine Person wählen.']);
@@ -272,7 +313,7 @@ final class ClassAssignmentService
             ->orderBy('id')->lockForUpdate()->get();
         SecondaryClassAssignment::query()->whereIn('transition_student_id', $ids)->orderBy('id')->lockForUpdate()->get();
         $students->load(['classAssignment', 'placementDecisions', 'form']);
-        if ($students->count() !== count(array_unique($ids))) {
+        if (count($sight->only($students)) !== count(array_unique($ids))) {
             throw ValidationException::withMessages(['student_ids' => 'Eine gewählte Person gehört nicht zu dieser Einschulung. Bitte die Seite neu laden.']);
         }
         $placing = array_flip($placing);

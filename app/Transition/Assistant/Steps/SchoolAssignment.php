@@ -64,8 +64,8 @@ final class SchoolAssignment extends BaseStep
     private function sensitiveCounts(RoundSnapshot $snapshot): array
     {
         return $snapshot->remember('class_assignment_counts', function () use ($snapshot): array {
-            $students = ClassAssignmentOverview::students($snapshot->round);
-            $counts = ClassAssignmentOverview::counts($snapshot->round, $students);
+            $students = ClassAssignmentOverview::students($snapshot->round, $snapshot->sight('transition_rounds.read', 'placement_decisions.read_sensitive'));
+            $counts = ClassAssignmentOverview::counts($students);
 
             return ['eligible' => $counts['eligible'], 'with_class' => $counts['with_class'], 'division_changed' => ClassAssignmentOverview::divisionChanged($students)];
         });
@@ -74,7 +74,7 @@ final class SchoolAssignment extends BaseStep
     /** Erst mit dem ersten eingeteilten Kind «in Bearbeitung». */
     private function started(RoundSnapshot $snapshot): bool
     {
-        $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round));
+        $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round, $snapshot->sight()));
 
         return $basic['with_class'] + $basic['house_only'] > 0;
     }
@@ -101,7 +101,7 @@ final class SchoolAssignment extends BaseStep
             return $changed > 0 ? $progress.', '.self::nominative($changed).' wegen geänderter Abteilung neu einteilen' : $progress;
         }
         // ohne Gesamtzahl der eintretenden Kinder (Auflage 527)
-        $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round));
+        $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round, $snapshot->sight()));
 
         return self::nominative($basic['with_class']).' mit Klasse, '.$basic['house_only'].' nur mit Schulhaus';
     }

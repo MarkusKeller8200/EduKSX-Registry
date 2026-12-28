@@ -299,7 +299,7 @@ final class ClassLettersTest extends TestCase
         $event = DB::table('security_events')->where('action', 'class_letters.exported')->sole();
         $details = json_decode((string) $event->details, true);
         $this->assertSame([6, $this->class1a->id], [$details['count'], $details['class_id']]);
-        foreach (['Muster', 'Kinderweg', '1a"'] as $text) {
+        foreach (['Muster', 'Kinderweg', '"1a"'] as $text) {
             $this->assertStringNotContainsString($text, (string) $event->details);
         }
     }

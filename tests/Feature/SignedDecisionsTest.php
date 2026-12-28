@@ -277,15 +277,48 @@ final class SignedDecisionsTest extends TestCase
         $this->assertSame(0, DB::table('security_events')->where('action', 'signed_decisions.exported')->count());
     }
 
-    #[TestWith(['school_head'])]
     #[TestWith(['reader'])]
     #[TestWith(['editor'])]
-    #[TestWith(['secretariat'])]
-    public function test_nur_mit_exportrecht(string $role): void
+    public function test_nur_mit_eigenem_recht(string $role): void
     {
         $this->signIn($role);
+        $this->get('/verwaltung/unterschriebene-entscheide')->assertForbidden();
         $this->get($this->url())->assertForbidden();
         $this->postJson($this->url(), [])->assertForbidden();
+    }
+
+    public function test_schulleitung_laedt_alle_blaetter_aber_keine_uebrigen_exporte(): void
+    {
+        $this->signed($this->child('Muster'));
+        $this->signIn('school_head');
+        $this->get('/verwaltung/unterschriebene-entscheide')->assertRedirect($this->url());
+        $this->get($this->url().'?auswahl='.$this->class->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('can_close', false)->where('groupings', ['klasse', 'sek-klasse'])->where('selected.parts', [1]));
+        $this->load($this->class->id)->assertOk();
+        $this->get('/verwaltung/abschluss')->assertForbidden();
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/einteilung.csv')->assertForbidden();
+    }
+
+    /** Entscheid Projektverantwortliche:r 28.12.2026: alle Blätter, aber weder einzeln noch nach Sek-Klasse noch die übrigen Exporte */
+    public function test_sekretariat_laedt_alle_blaetter_nur_gesammelt(): void
+    {
+        $child = $this->child('Muster');
+        $this->signed($child);
+        $this->signIn('secretariat');
+        $this->get($this->url().'?nach=sek-klasse&auswahl='.$this->class->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('can_close', false)->where('grouping', 'klasse')->where('groupings', ['klasse'])->where('selected.parts', [1]));
+        $this->assertCount(1, self::names((string) $this->load($this->class->id)->assertOk()->getContent()));
+        $this->assertSame(1, DB::table('security_events')->where('action', 'signed_decisions.exported')->count());
+
+        $this->postJson($this->url(), ['nach' => 'sek-klasse', 'auswahl' => SignedDecisions::WITHOUT, 'stand' => str_repeat('a', 64), 'teil' => 1])->assertStatus(422);
+        foreach (['/unterschrift/signiert-formular.pdf', '/unterschrift/signiert-zuteilungsentscheid-2.pdf', '/zuteilungsentscheid-1.pdf'] as $single) {
+            $this->get('/verwaltung/kinder/'.$child->id.$single)->assertForbidden();
+        }
+        foreach (['einteilung.csv', 'cmi-import.csv', 'escola-import.csv'] as $export) {
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/export/'.$export)->assertForbidden();
+        }
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(11)->getTimestamp()]);
+        $this->postJson($this->url(), [])->assertStatus(423);
     }
 
     public function test_download_nur_mit_frischem_zweitem_faktor(): void

@@ -77,6 +77,8 @@ final class MailTemplateCatalog
         'kinder' => ['Anzahl Kinder', '58'],
         'kind' => ['Kind als «Vorname N.»', 'Lea M.'],
         'termin' => ['Termin', 'Dienstag, 16.03.2027, 14:00 Uhr'],
+        'datum' => ['Datum ohne Zeit', 'Dienstag, 16.03.2027'],
+        'klassenlehrperson' => ['Klassenlehrperson der Primarschule', 'Petra Muster'],
         'ort' => ['Ort', 'Schulhaus Lindenhof, Zimmer 12'],
         'teilnehmende' => ['Teilnehmende der Schulen', 'Schulleitung, Lehrperson Sek'],
         'lehrperson_sek' => ['Lehrperson der Sekundarschule', 'Marc Muster'],
@@ -103,7 +105,7 @@ final class MailTemplateCatalog
      */
     public const NOT_IN_SUBJECT = [
         'zugang', 'link', 'code', 'schutzhinweis', 'signatur',
-        'kind', 'name', 'anrede', 'lehrperson_sek', 'teilnehmende', 'kontakte_vorgespraech', 'kontakt_sek', 'einladungstext',
+        'kind', 'name', 'anrede', 'lehrperson_sek', 'klassenlehrperson', 'teilnehmende', 'kontakte_vorgespraech', 'kontakt_sek', 'einladungstext',
         'einleitung', 'termin_zeilen', 'naechster_schritt',
     ];
 
@@ -332,6 +334,10 @@ final class MailTemplateCatalog
                 'secondary' => ['label' => 'An die Lehrperson Sek', 'subject' => 'Zweites Übertrittsgespräch – Klasse {klasse}, {schulhaus}', 'body' => "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\n{termin_zeilen}\nLehrperson Sekundarschule: {lehrperson_sek}\n\n{kontakte_vorgespraech}{naechster_schritt}\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}"],
                 'primary_head' => ['label' => 'An die Schulleitung Primar', 'subject' => 'Zweites Übertrittsgespräch – Klasse {klasse}, {schulhaus}', 'body' => "Guten Tag\n\n{einleitung}\n\nKind: {kind}\nKlasse: {klasse}, {schulhaus}\n{termin_zeilen}\nLehrperson Sekundarschule: {lehrperson_sek}\n\n{naechster_schritt}\nBei Fragen wenden Sie sich bitte an: {kontakt}\n\nDiese Mitteilung enthält keinen Link.\n\nFreundliche Grüsse\n{signatur}"],
             ]),
+            'standortgespraech' => self::entry(MailGroup::Notices, 'Datum des Standortgesprächs', 'Dafür freigegebene Lehrperson Sek', 'Wenn die Klassenlehrperson das geplante Datum einer Lehrperson der Sekundarschule mitteilt (Schalter in den Einstellungen).', 'municipality', ['datum', 'schulhaus', 'klassenlehrperson'], $one(
+                'Gesprächstermin',
+                "Guten Tag\n\nFür ein Gespräch mit Eltern, an dem Sie als Lehrperson der Sekundarschule teilnehmen, ist dieses Datum vorgesehen:\n{datum}\n\nSchulhaus: {schulhaus}\nKlassenlehrperson: {klassenlehrperson}\n\nZeit, Ort und alles Weitere besprechen Sie bitte direkt mit der Klassenlehrperson. Sie teilt Ihnen auch mit, wenn sich das Datum ändert.\n\nDiese Mitteilung enthält keine Angaben zum Kind.\n\nFreundliche Grüsse\n{signatur}",
+            )),
             'anfrage-zweitgespraech' => self::entry(MailGroup::Notices, 'Anfrage Zweitgespräch', 'Zuständige der Sekundarschule', 'Wenn eine Klassenlehrperson im ZE1 «nicht einverstanden» speichert (nach 10 Minuten) oder ein Zweitgespräch von Hand anfragt.', 'secondary', ['link'], $one(
                 'Neue Anfrage für ein Zweitgespräch',
                 "Guten Tag\n\nFür ein Kind einer Primarschule ist ein Zweitgespräch zum Übertritt nötig. Sie sind dafür zuständig.\n\nDie Anfrage finden Sie nach der Anmeldung unter «Zuteilung › Zweitgespräche & ZE2», Register «Anfragen»:\n{link}\n\nDiese Mitteilung enthält keine Angaben zum Kind.\n\nFreundliche Grüsse\n{signatur}",
@@ -375,6 +381,10 @@ final class MailTemplateCatalog
             'eltern-termin' => self::entry(MailGroup::ParentAccess, 'Termin bestätigt', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson einen Termin festlegt (mit Kalenderdatei).', 'municipality', ['anrede', 'termin'], $one(
                 'Bestätigung Gesprächstermin Übertritt',
                 "{anrede}\n\nWir bestätigen Ihnen den Termin für das Gespräch über den Übertritt in die Sekundarstufe:\n{termin}\n\nIm Anhang finden Sie den Termin als Kalenderdatei. Öffnen Sie die Datei, um den Termin in Ihren Kalender zu übernehmen.\n\nBei Fragen oder wenn Sie den Termin nicht wahrnehmen können, wenden Sie sich bitte an die Klassenlehrperson.\n\nFreundliche Grüsse\n{signatur}",
+            )),
+            'eltern-standortgespraech' => self::entry(MailGroup::ParentAccess, 'Datum des Standortgesprächs', 'Erziehungsberechtigte', 'Wenn die Klassenlehrperson auf der Seite des Kindes das geplante Datum per E-Mail mitteilt (Schalter in den Einstellungen).', 'municipality', ['anrede', 'datum'], $one(
+                'Gesprächstermin',
+                "{anrede}\n\nFür das nächste Gespräch mit Ihnen ist dieses Datum vorgesehen:\n{datum}\n\nZeit und Ort teilt Ihnen die Klassenlehrperson mit. Bitte wenden Sie sich an sie, wenn Ihnen das Datum nicht passt oder Sie Fragen haben.\n\nHaben Sie schon eine Mail mit einem anderen Datum erhalten, gilt das neue.\n\nFreundliche Grüsse\n{signatur}",
             )),
             'eltern-buchung' => self::entry(MailGroup::ParentAccess, 'Termin gebucht oder abgesagt', 'Erziehungsberechtigte', 'Wenn Eltern online einen Termin buchen oder er abgesagt wird.', 'municipality', ['anrede', 'termin', 'aenderbar_stunden'], [
                 'booked' => ['label' => 'Gebucht', 'subject' => 'Gesprächstermin Übertritt', 'body' => "{anrede}\n\nIhr Gesprächstermin zum Übertritt in die Sekundarstufe ist gebucht:\n{termin}\n\nDen Ort sehen Sie im Elternzugang. Bis {aenderbar_stunden} Stunden vor dem Termin können Sie ihn dort ändern oder absagen.\n\n{$parentAsk}\n\nFreundliche Grüsse\n{signatur}"],

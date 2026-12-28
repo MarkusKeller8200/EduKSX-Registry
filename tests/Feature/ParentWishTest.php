@@ -94,6 +94,44 @@ final class ParentWishTest extends TestCase
             DB::table('security_events')->where('action', 'like', 'placement_wish.%')->orderBy('id')->pluck('action')->all());
     }
 
+    /** Hinweis zum Grund (#746, Auflage 1997): freiwillig, nur mit Grund, nie zu «nicht mit Kind», ersetzt oder geleert */
+    public function test_kurzer_hinweis_zum_grund(): void
+    {
+        $house = SecondarySchoolHouse::factory()->create();
+        $this->signInParent();
+        $values = ['kind' => 'school_house', 'secondary_school_house_id' => $house->id, 'reason_code' => 'siblings', 'reason_note' => ' Der Bruder ist in der 2. Klasse. '];
+        $this->post('/eltern/gesuch', $values)->assertSessionHasNoErrors();
+        $wish = PlacementWish::query()->sole();
+        $this->assertSame('Der Bruder ist in der 2. Klasse.', $wish->reason_note);
+        $this->assertStringNotContainsString('Bruder', (string) DB::table('placement_wishes')->value('reason_note'));
+        $this->assertStringNotContainsString('Bruder', (string) json_encode(DB::table('data_changes')->get()));
+        $this->assertStringNotContainsString('Bruder', (string) json_encode(DB::table('security_events')->get()));
+        $this->get('/eltern/gesuch')->assertInertia(fn (AssertableInertia $page) => $page->where('wishes.0.note', 'Der Bruder ist in der 2. Klasse.'));
+
+        $this->post('/eltern/gesuch', ['reason_code' => ''] + $values)->assertSessionHasErrors('reason_code');
+        $this->post('/eltern/gesuch', ['reason_note' => str_repeat('a', 301)] + $values)->assertSessionHasErrors('reason_note');
+        $this->assertNull(session()->getOldInput('reason_note'));
+        // ohne Hinweis ersetzt: der alte ist weg
+        $this->post('/eltern/gesuch', ['reason_note' => ''] + $values)->assertSessionHasNoErrors();
+        $this->assertNull(PlacementWish::query()->sole()->reason_note);
+
+        $this->post('/eltern/gesuch', ['kind' => 'with_student', 'named_person' => 'Lia Beispiel', 'reason_code' => 'friendship', 'reason_note' => 'Lia und sie kennen sich lange.'])->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('kennen sich', (string) $this->get('/eltern/gesuch')->getContent());
+        $this->post('/eltern/gesuch', ['kind' => 'not_with_student', 'named_person' => 'Lia Beispiel', 'reason_code' => 'other', 'reason_note' => 'Streit'])->assertSessionHasNoErrors();
+        $this->assertNull(PlacementWish::query()->where('kind', 'not_with_student')->sole()->reason_note);
+    }
+
+    /** Wie bisheriger Freitext nur mit read_sensitive (642): das Sekretariat sieht nur, dass es einen Hinweis gibt */
+    public function test_hinweis_nur_mit_recht_lesbar(): void
+    {
+        $this->parentWish(['kind' => 'with_teacher', 'named_person' => null, 'teacher_name' => 'Muster', 'reason_code' => 'other', 'reason_note' => 'Vertraulicher Hinweis']);
+        foreach (['school_head' => 'Vertraulicher Hinweis', 'secretariat' => null] as $role => $note) {
+            $this->signIn($role);
+            $this->get('/verwaltung/einschulungen/'.$this->round->id.'/zuteilungswuensche')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('wishes.0.reason_note', $note)->where('wishes.0.has_reason_note', true));
+        }
+    }
+
     public function test_antwort_verraet_nicht_ob_es_das_kind_gibt(): void
     {
         $known = TransitionStudent::query()->whereKeyNot($this->student->id)->firstOrFail();
@@ -298,6 +336,8 @@ final class ParentWishTest extends TestCase
             ['source' => 'school', 'submitted_by_guardian_id' => null],
             ['kind' => 'not_with_student', 'reason_code' => 'siblings'],
             ['reason_code' => 'frei'],
+            ['reason_note' => 'ohne Grund'],
+            ['kind' => 'not_with_student', 'reason_note' => 'Text'],
         ] as $values) {
             try {
                 DB::transaction(fn () => $this->parentWish($values));
@@ -317,6 +357,9 @@ final class ParentWishTest extends TestCase
         DB::table('transition_guardians')->where('id', $this->mother->id)->delete();
         $this->assertNull($wish->fresh()?->submitted_by_guardian_id);
 
+        /** @var Migration $note */
+        $note = require base_path('database/migrations/2026_12_28_100000_add_reason_note_to_placement_wishes.php');
+        $note->down();
         /** @var Migration $migration */
         $migration = require base_path('database/migrations/2026_12_28_000100_add_parent_requests_to_placement_wishes.php');
         try {

@@ -5,6 +5,7 @@ namespace App\Transition\Form;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Transition\Process\ConversationMode;
+use App\Transition\Process\TalkDateMails;
 use Illuminate\Validation\Rule;
 
 /**
@@ -55,6 +56,7 @@ final class ProcessFields
         // Zweck erfüllt (#744): das geplante Datum bleibt nicht neben dem durchgeführten stehen
         if ($form->preliminary_talk_on !== null) {
             $form->forceFill(['preliminary_talk_planned_on' => null]);
+            TalkDateMails::clear($form);
         }
         if ($form->preliminary_talk_planned_on === null) {
             $form->forceFill(['preliminary_talk_shared_at' => null]);

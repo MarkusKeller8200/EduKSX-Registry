@@ -101,6 +101,9 @@ final class AccessManifestTest extends TestCase
         // #747: das Sekretariat liest Abteilung und Elternerklärung nur auf dem Formular
         $this->assertSame(['secretariat', 'manager', 'school_head'], $with('placement_decisions.read_form_sensitive'));
         $this->assertSame(['manager', 'school_head'], $with('placement_decisions.read_sensitive'));
+        // #732: unterschriebene Entscheide je Klasse, der übrige Export bleibt bei der Leitung der Verwaltung
+        $this->assertSame(['secretariat', 'manager', 'school_head'], $with('signed_decisions.export'));
+        $this->assertSame(['manager'], $with('transition_students.export'));
         $this->assertSame(['subject_access'], $with('subject_access.export'));
         // UT4: eine Person der Schulverwaltung für Lernende genügt (#510 E3)
         $this->assertSame(['secretariat', 'manager'], $with('transition_rounds.open_close'));

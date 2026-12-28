@@ -42,6 +42,7 @@ class SecondTalkTeacherController extends Controller
             'house' => $t->house?->name,
             'divisions' => $t->divisionValues(),
             'takes_first_class' => $t->takes_first_class,
+            'joins_location_talks' => $t->joins_location_talks,
             'lock_version' => $t->lock_version,
         ])->all());
     }
@@ -100,6 +101,8 @@ class SecondTalkTeacherController extends Controller
             'divisions' => ['nullable', 'array'],
             'divisions.*' => [Rule::enum(Division::class)],
             'takes_first_class' => ['nullable', 'boolean'],
+            // auch für Standortgespräche (#744, Auflage 2072)
+            'joins_location_talks' => ['nullable', 'boolean'],
         ], [
             'secondary_school_house_id.in' => 'Bitte ein Schulhaus aus der Liste wählen.',
             'phone.regex' => 'Bitte eine Telefonnummer mit Ziffern eintragen (z. B. 044 000 00 00).',
@@ -118,6 +121,7 @@ class SecondTalkTeacherController extends Controller
             'secondary_school_house_id' => $data['secondary_school_house_id'] ?? null,
             'divisions' => $divisions === [] ? null : implode(',', $divisions),
             'takes_first_class' => (bool) ($data['takes_first_class'] ?? false),
+            'joins_location_talks' => (bool) ($data['joins_location_talks'] ?? false),
         ];
     }
 

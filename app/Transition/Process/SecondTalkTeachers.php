@@ -19,9 +19,10 @@ use Illuminate\Validation\ValidationException;
  * optional dienstliches Telefon und Erreichbarkeit (#222, Auflagen 704–707)
  * (wie die ZE2-Planung, Auflage 263). Keine Mail beim Erfassen. Entfernen ändert keine Planung (Auflage 684).
  * Schulhaus, Abteilungen und «übernimmt eine 1. Klasse» helfen bei der Zuteilung (#702, Auflage 1912).
+ * «Auch für Standortgespräche» gibt sie zusätzlich für die Mail mit dem Datum frei (#744, Auflage 2072).
  * Gleichzeitige Bearbeitung über lock_version; abgeschlossene Einschulung nur lesen. Protokoll nur mit IDs.
  *
- * @phpstan-type TeacherData array{name: string, email: string, phone: string|null, availability: string|null, secondary_school_house_id: string|null, divisions: string|null, takes_first_class: bool}
+ * @phpstan-type TeacherData array{name: string, email: string, phone: string|null, availability: string|null, secondary_school_house_id: string|null, divisions: string|null, takes_first_class: bool, joins_location_talks: bool}
  */
 final class SecondTalkTeachers
 {

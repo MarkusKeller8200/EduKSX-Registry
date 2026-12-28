@@ -70,6 +70,7 @@ Betroffene Bereiche:
 | Einschulungen, Ablauf, Prüfliste, Prüfstand, Seite «Zuteilung» | Zähler und Zeilen nur zu sichtbaren Kindern, auch je Gemeinde; Zahlen zu Importen fehlen | Offen |
 | Klassen und Kinder | Nur sichtbare Kinder; Klassen ohne sichtbares Kind fehlen | Offen |
 | Formular, Rückseite, Zuteilungsentscheide, unterschriebene Dokumente, Scans | Zentrale Sperre, auch beim direkten Aufruf | Offen |
+| Unterschriebene Entscheide je Klasse (#732, seit 28.12.2026 auch für die Schulleitung) | Seite, Auswahl der Klassen und ZIP nur mit sichtbaren Kindern | Offen |
 | Zweitgespräche und Anfragen | Gefiltert, gleiche Regel; der Sammelversand wirkt nur auf sichtbare Kinder. Ohne zuständige Schulleitung geht die Mitteilung an die Verwaltung und an deren Funktionsadresse, nicht mehr an die der Schulleitung (Annahme: neue Einstellung) | Offen |
 | Schulpflege, Anhörung, nicht eintretende Kinder, Unterschriften | Zentrale Sperre, Listen gefiltert | Offen |
 | Wünsche | Auswahl «mit Kind» nur aus sichtbaren Kindern; übrige Wünsche erfasst die Verwaltung. Ein bereits erfasstes fremdes Wunschkind erscheint nur mit Namen, ohne ID, Klasse und Link. Wünsche fremder Kinder, die ein eigenes nennen, bleiben unsichtbar | Offen |

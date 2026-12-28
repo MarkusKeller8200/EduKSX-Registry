@@ -64,6 +64,7 @@ use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureCo
 use App\Http\Controllers\Uebertritt\SlotController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Uebertritt\TalkDateMailController;
 use App\Http\Controllers\Uebertritt\TeacherAccountController;
 use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
 use App\Http\Controllers\Verwaltung\AgreementController;
@@ -755,9 +756,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/einschulungen/{round}/export/einteilung.csv', PlacementExportController::class)
             ->middleware(['can:transition_students.export', 'can:placement_decisions.read_sensitive', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->name('runden.export');
-        // Unterschriebene Entscheide je Klasse als ZIP (#732, Auflagen 1990–1994): Rechte wie das einzelne Original und der Export
+        // Unterschriebene Entscheide je Klasse als ZIP (#732, Auflagen 1990–1994): eigenes Recht (Administration, Schulleitung, Sekretariat)
+        Route::get('/unterschriebene-entscheide', [SignedDecisionsController::class, 'current'])
+            ->middleware(['can:transition_rounds.read', 'can:signed_decisions.export', 'can:transition_students.read_personal'])->name('signed_decisions');
         Route::controller(SignedDecisionsController::class)->prefix('einschulungen/{round}/unterschriebene-entscheide')->whereUuid('round')->name('runden.signed_decisions')
-            ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal'])->group(function (): void {
+            ->middleware(['can:transition_rounds.read', 'can:signed_decisions.export', 'can:transition_students.read_personal'])->group(function (): void {
                 Route::get('/', 'index');
                 Route::post('/', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.download');
             });
@@ -1135,6 +1138,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/kinder/{student}/zweites-gespraech/einladung.pdf', [SecondTalkAppointmentController::class, 'invitation'])->middleware('throttle:30,1')->name('uebertritt.student.second-talk.invitation');
         // Anfrage für ein Zweitgespräch mit Nachricht (#229)
         Route::post('/kinder/{student}/zweitgespraech-anfrage', [UebertrittSecondTalkRequestController::class, 'store'])->middleware('throttle:10,1')->name('uebertritt.student.second-talk-request');
+        // Datum des Standortgesprächs per E-Mail (#744, U103)
+        Route::post('/kinder/{student}/standortgespraech/mail', TalkDateMailController::class)->middleware('throttle:10,1')->name('uebertritt.student.talk-date-mail');
         Route::get('/kinder/{student}', [StudentController::class, 'show'])->name('uebertritt.student');
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         // fehlende AHV-Nummer nachtragen (RS11): eigener Endpunkt, die Antwort enthält den Wert nie

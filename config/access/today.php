@@ -93,7 +93,10 @@ return [
         // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
         // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
         // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
-        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit AHV und besonderen Angaben) sowie unterschriebene Entscheide je Klasse herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
+        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit AHV und besonderen Angaben) herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
+        // Unterschriebene Entscheide je Klasse (#732, Auflage 1990, Entscheid Projektverantwortliche:r 28.12.2026): Administration, Schulleitung und
+        // Sekretariat; öffnet dem Sekretariat weder die Originale einzeln noch placement_decisions.read_sensitive
+        'signed_decisions.export' => ['scope_action' => 'admin', 'label' => 'Unterschriebene Entscheide je Klasse für das Schülerdossier herunterladen', 'sensitive' => true],
         // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), dieselbe Rolle wie der Export
         'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'sensitive' => true],
         // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)
@@ -156,7 +159,7 @@ return [
             'transition_students.mark_not_entering',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',
-            'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
+            'signed_decisions.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write',
@@ -165,7 +168,7 @@ return [
         // Schulleitung Sek: ohne AHV-Nummer (K3, Entscheid 2026-12-06, #27); Administration nur Übersicht und Statistik (AD5)
         'school_head' => [
             'reader', 'transition_students.read_personal', 'transition_students.read_protected', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive',
-            'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'placement_decisions.board_write',
+            'transition_students.read_special_needs', 'signature_requests.write_special_needs', 'placement_decisions.board_write', 'signed_decisions.export',
             'administration.access', 'roles.confirm', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
             'career_events.read_sensitive',
             'career_measures.read', 'career_measures.write',
@@ -181,6 +184,8 @@ return [
             'learners.delete',
             // prüft das ganze Formular (#747, Entscheid Markus 28.12.2026)
             'placement_decisions.read_form_sensitive',
+            // legt die unterschriebenen Entscheide ab (#732)
+            'signed_decisions.export',
             // Dashboard und Statistik ohne Abteilungen und Zuteilungsentscheide (#564)
             'transition_statistics.read'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die

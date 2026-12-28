@@ -66,6 +66,9 @@ class MailCommunicationController extends Controller
         'second_talk_invite' => 'Einladung Eltern Zweitgespräch',
         // Elternzugang (#739)
         'parent_class' => 'Neue Angaben im Elternzugang',
+        // Standortgespräch (#744)
+        'parent_talk_date' => 'Datum Standortgespräch an Eltern',
+        'talk_date_notice' => 'Datum Standortgespräch an die Sek',
     ];
 
     private const MAIL_STATUS = [

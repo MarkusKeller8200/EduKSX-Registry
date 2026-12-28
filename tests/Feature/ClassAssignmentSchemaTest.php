@@ -260,6 +260,9 @@ final class ClassAssignmentSchemaTest extends TestCase
         $variants = require base_path('database/migrations/2026_12_28_050000_create_class_assignment_variants.php');
         $variants->down();
         // Zuteilungswünsche mit Auswahl (#204) verweisen auf Schulhäuser und den Index der Einschulung: zuerst zurück
+        /** @var Migration $note */
+        $note = require base_path('database/migrations/2026_12_28_100000_add_reason_note_to_placement_wishes.php');
+        $note->down();
         /** @var Migration $parentRequests Gesuche der Eltern (#746) liegen darüber */
         $parentRequests = require base_path('database/migrations/2026_12_28_000100_add_parent_requests_to_placement_wishes.php');
         $parentRequests->down();

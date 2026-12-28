@@ -403,7 +403,12 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   ohne Frist bleibt die Eingabe geschlossen. Nennen die Eltern ein anderes Kind, ordnet die Verwaltung den Namen unter «Zuteilungswünsche»
   zu. Gesuche ohne Zuordnung werden 30 Tage nach der Frist gelöscht; die Seite nennt den Tag. Vor einer Auskunft über ein Kind zuerst
   alle Namen zuordnen, sonst fehlen Nennungen in den Gesuchen anderer Eltern. Gesuche per E-Mail von Hand erfassen und die E-Mail nach
-  den Regeln der Schule löschen.
+  den Regeln der Schule löschen. Eltern können zum Grund einen kurzen Hinweis schreiben; nennen sie darin ein anderes Kind, findet die
+  Auskunft über dieses Kind das nicht. Vor einer Auskunft darum auch die Hinweise der laufenden Gesuche durchsehen.
+- **Datum des Standortgesprächs per E-Mail (#744):** Der Schalter «Datum des Standortgesprächs per E-Mail mitteilen» (Administration ›
+  Einstellungen) ist aus. Vor dem Einschalten die Datenschutz-Folgenabschätzung um beide E-Mails ergänzen, die Rechtsgrundlage
+  bestätigen und den Vertrag mit dem Mailanbieter prüfen. Die Schulleitung gibt unter «Zweitgespräche & ZE2», Register «Lehrpersonen», frei, wer an Standortgesprächen
+  teilnimmt, und informiert diese Lehrpersonen vorher.
 
 ## 9. Prüfliste «keine Daten einer anderen Schule»
 

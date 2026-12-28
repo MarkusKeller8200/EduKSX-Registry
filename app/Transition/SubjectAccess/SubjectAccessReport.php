@@ -595,6 +595,8 @@ final class SubjectAccessReport
                 'Gespräch voraussichtliche Zuteilung' => self::date($f->preliminary_talk_on),
                 'Standortgespräch geplant am' => self::date($f->preliminary_talk_planned_on),
                 'Datum für die Eltern freigegeben am' => self::date($f->preliminary_talk_shared_at),
+                'Datum der Sekundarschule per E-Mail mitgeteilt am' => self::date($f->talk_notice_at),
+                'Mitgeteiltes Datum an die Sekundarschule' => self::date($f->talk_notice_for),
                 'Mit den Eltern geprüft am' => self::date($f->data_checked_at),
                 'Abgeschlossen am' => self::date($f->submitted_at),
                 'Wieder geöffnet am' => self::date($f->reopened_at),
@@ -1455,6 +1457,8 @@ final class SubjectAccessReport
             'Eingeladen am' => self::date($a->invited_at),
             'Link versendet am' => self::date($a->link_sent_at),
             'Über die Klassenzuteilung benachrichtigt am' => self::date($a->class_announced_at),
+            'Datum des Standortgesprächs per E-Mail mitgeteilt am' => self::date($a->talk_mail_at),
+            'Mitgeteiltes Datum des Standortgesprächs' => self::date($a->talk_mail_for),
             'Code ausgestellt am' => self::date($a->code_issued_at),
             'Zuletzt benutzt am' => self::dateTime($a->last_used_at),
             'Gesperrt am' => self::date($a->locked_at),
@@ -1543,6 +1547,12 @@ final class SubjectAccessReport
                 'Lehrperson' => $w->teacher_name,
                 'Wunsch (Text)' => $this->free($w->content),
                 'Grund des Gesuchs' => WishReason::tryFrom((string) $w->reason_code)?->label(),
+                // bei «mit Kind» kann der Hinweis den Namen des anderen Kindes enthalten (#746, Auflage 2079)
+                'Hinweis zum Grund' => match (true) {
+                    $w->reason_note === null => null,
+                    WishKind::tryFrom($w->kind)?->needsStudent() === true => 'Hinweis vorhanden, vor der Übergabe prüfen',
+                    default => $this->free($w->reason_note),
+                },
                 'Erhalten am' => self::date($w->received_on),
                 'Erfasst durch' => match ($w->source) {
                     PlacementWish::SOURCE_CLASS_TEACHER => 'Klassenlehrperson',

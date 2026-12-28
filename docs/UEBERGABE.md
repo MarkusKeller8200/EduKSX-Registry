@@ -8,6 +8,21 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Issues im Test von 0.7.0 abgeschlossen
+
+Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 abhaken und schliessen. Die Punkte wurden dabei nicht einzeln nachgeprüft. «Im Test» in den Nachträgen unten gilt für diese Issues als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Geschlossen und 0.7.0 zugeordnet: #22, #387, #388, #506, #556, #557, #604, #605, #606, #616, #651, #669, #688, #689, #708, #716, #717, #720, #723–#725, #732, #744 | Erledigt (28.12.2026) |
+| #746: Die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum (Entscheid vom 28.12.2026, Auflage 2032) | Erledigt (28.12.2026) |
+| Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
+| Nach dem Update: «Zuständiger Bezirksrat» unter Administration › Einstellungen erfassen, sonst trägt der Brief zum Entscheid «ENTWURF» | Offen |
+| Hinweis an die Schulleitungen (#748): In eigenen Fassungen der Vorinformation von Hand ergänzen; ist der Brief schon verschickt, die Schulleitungen nachträglich informieren | Offen |
+| Rechtsgrundlage für Mitteilungen an beide Elternteile ab 01.01.2027 (Auflage 1237): Die Vorinformation nennt keine Vorschrift mehr, die Quelle fehlt weiterhin | Offen |
+| Kalenderabo der Klassenlehrpersonen: private Kalenderkonten, Restrisiko, echtes Outlook und Apple Kalender (aus #708) → #787 (`triage`, «Echtbetrieb») | Offen |
+| Löschfristen (aus #22): Archivpflicht und Stichtag A1 bestätigen, Rotation der Sicherungen auf dem Server (912) → #749 (`triage`, «Echtbetrieb») | Offen |
+
 ## Nachtrag 2026-12-28: Release 0.6.0
 
 Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest in 0.7.0. «Im Test» in den Nachträgen unten gilt für die geschlossenen Issues als erledigt.
@@ -18,12 +33,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Vor dem Update: Abschnitt «Vor dem Update» im CHANGELOG und `DEPLOY.md`, besonders `EDUKSX_ACCOUNT_CONTACT` setzen und gesperrte Konten durchsehen | Offen |
 | Fristenlauf bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149, eine Migration `2026_12_28_090500`), kommt mit 0.7.0. Jede Löschung nach einer Frist fragt zuerst `RestrictionHold`; neue Löschwege dort anschliessen. Ohne Wirkung bis zum Einschalten | Im Test |
 | Einschränkung einschalten: #783 (`triage`, 0.8.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
-| #732 und #744 mit 0.7.0 erweitert (Auflagen 2070–2079) | Erledigt (28.12.2026) |
-| #746: Hinweis der Eltern zum Grund; die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum | Im Test |
-| Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
-| Nach dem Update: «Zuständiger Bezirksrat» unter Administration › Einstellungen erfassen, sonst trägt der Brief zum Entscheid «ENTWURF» | Offen |
-| Hinweis an die Schulleitungen (#748): In eigenen Fassungen der Vorinformation von Hand ergänzen; ist der Brief schon verschickt, die Schulleitungen nachträglich informieren | Offen |
-| Rechtsgrundlage für Mitteilungen an beide Elternteile ab 01.01.2027 (Auflage 1237): Die Vorinformation nennt keine Vorschrift mehr, die Quelle fehlt weiterhin | Offen |
+| Nach 0.7.0 verschoben: #732, #744 und #746, deren erste Fassung 0.6.0 enthält; alle erledigt, siehe oben | Erledigt (28.12.2026) |
 | Ausgelagert nach #780 (`triage`, 0.7.0): Bestätigung der digitalen Unterschrift, Wortlaut des Briefs «Klassenzuteilung» | Offen |
 | Demo (#242): steht im Meilenstein «Echtbetrieb» (Vertrag mit dem Hoster, Vorabkontrolle) | Offen |
 
@@ -62,7 +72,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Terminfenster als Wochenkalender mit Serien und Vorschlag (#679, #680, U85, Auflagen 1850–1857, eine Migration). Raster `week-grid.tsx` gemeinsam mit dem Terminplan, Rechnen im Browser in `lib/slot-plan.ts`, belegte Zeiten in `hooks/use-own-calendar.ts` | Im Test |
 | Die Eltern bestätigen mit der Buchung die angezeigte Zeit (`shown`); ist das Fenster seither verschoben, wird nichts gebucht (#688, Auflage 2150) | Im Test |
 | Tests für die Rechenlogik im Browser mit `npm test` (`resources/js/lib/*.test.ts`, #689), Teil von `composer ci:check`. Neue Rechenlogik gehört nach `lib/` und erhält dort Tests; Schulhausregeln (`house-forecast.ts`) und Terminplan noch ohne | Im Test |
-| Kalenderabo für Klassenlehrpersonen (#677, Auflagen 1811–1813, eine Migration). Gebunden an den Zugang (`access_links`), derselbe Abruf wie #667. Dass Gespräche nur als belegte Zeit erscheinen, ist ein Vorschlag aus Datenschutzgründen. Echtes Outlook und Apple Kalender noch nicht geprüft. Offene Punkte: #708 (`triage`) | Im Test |
+| Kalenderabo für Klassenlehrpersonen (#677, Auflagen 1811–1813, eine Migration). Gebunden an den Zugang (`access_links`), derselbe Abruf wie #667. Dass Gespräche nur als belegte Zeit erscheinen, ist ein Vorschlag aus Datenschutzgründen. Echtes Outlook und Apple Kalender noch nicht geprüft. Offene Punkte: #787 (`triage`) | Im Test |
 | Gespräche planen (#684, U86, AD76, Auflagen 1870–1872, 1874–1878, eine Migration). Von der Klassenlehrperson belegte Fenster tragen `by_teacher`; ob Eltern gebucht haben, sagt nur `ConversationAppointment::bookedOnline()`. Neue Funktionen im gemeinsamen `appointment-form.tsx` ergänzen, dann gelten sie in beiden Stilen. Wer einen Termin speichert oder löscht, sendet `lock_version` und `appointment_id` (#697) | Im Test |
 | Dokumenteneingang mit Registern «Papier zuordnen» und «Scan einlesen» (#707, U93, Auflagen 1940–1949). Stapel und Papier leben in `use-scan-stack.ts` und `use-paper-code.ts`, die Status in `IntakeState`. Kamera nur auf `?kamera=1` (`CameraPermission`). Noch zu prüfen: echter Handscanner und Kamera auf iPad und Smartphone; Einscannen durch das Sekretariat mit rund 100 Blättern. Ausnahme für die Rückseite bestätigt (#719, 632) | Im Test |
 | Zuteilung als Cockpit (#758, U97, Auflagen 2000–2003). Stand nur in `TaskStatus`, Zahlen je Schritt in `AssistantStep::measure`, `attention` und `links`; Darstellung `allocation-cockpit.tsx` und `allocation-classic.tsx`, Sortierung und Filter in `use-task-list.ts`. Erinnerung nur über `Reminders::sendSignaturesExpected` | Im Test |
@@ -116,7 +126,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Seite der Schulgemeinde als Dossier mit Reitern, Karten je Schulhaus und Bearbeiten am rechten Rand (#620, AD51), eigenes Bild je Schulgemeinde (#621, Auflagen 1660, 1661). Eine Migration (`2026_12_27_000100`) | Im Test |
 | Schulhäuser, 6. Klassen, Klassenlehrpersonen und Schulleitungen der Primar von Hand (#596, AD48). Einladungen an Schulleitungen verschickt die Registry noch nicht; davor neue Datenschutz-Prüfung (1595) | Im Test |
 | Schulgemeinde: Anschrift für Briefe, Felder auf gleicher Höhe, «Weitere Angaben» ausschaltbar (#581, AD45). Die Platzhalter dazu folgen mit dem Vorlagen-Designer (#579) | Im Test |
-| Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Nach einer Adressänderung setzen den zweiten Faktor nur zwei Personen zurück (#606, Entscheid dazu offen; Löschung nach 30 Tagen beschlossen). Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
+| Benutzer direkt anlegen (#593, AD47, Auflagen 1640–1648). Nach einer Adressänderung setzen den zweiten Faktor nur zwei Personen zurück (#606, beschlossen wie die Löschung nach 30 Tagen). Vor einem Rückbau auf eine frühere Version unbestätigte Konten sperren | Im Test |
 | Vereinbarung mit den Primarschulen: Vorlage, PDF je Gemeinde, Versand (#585, AD46); eine Vereinbarung je Übertritt | Im Test |
 | Alle Übertrittsdaten 3 Monate nach Beginn des Sek-Schuljahrs löschen (#255, #611, Auflage 1628); Archivpflicht durch die zuständige Stelle bestätigen | Im Test |
 | Statistik je Schuljahr bleibt nach der Löschung, Zugänge der Primarschulen angekündigt beenden (#615, Auflagen 1629, 1630) | Im Test |

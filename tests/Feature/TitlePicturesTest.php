@@ -42,6 +42,7 @@ final class TitlePicturesTest extends TestCase
             $svg = (string) file_get_contents(resource_path("images/titelbilder/{$file}.svg"));
             $this->assertNotFalse(simplexml_load_string($svg), $file);
             $this->assertStringNotContainsString('<script', $svg, $file);
+            $this->assertStringContainsString('viewBox="0 0 1000 230"', $svg, $file);
         }
     }
 }

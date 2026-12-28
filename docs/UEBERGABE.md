@@ -8,6 +8,12 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Format des Titelbilds «Schulgemeinde»
+
+| Punkt | Status |
+| --- | --- |
+| Bild «Schulgemeinde» misst neu 1000 × 230 wie alle Titelbilder (#798, AD66), der Test prüft das Format jeder Ebene. `scripts/schulgemeinde-bilder.py` passt die grössere Vorlage ein | Im Test |
+
 ## Nachtrag 2026-12-28: Vorgaben des Erscheinungsbilds
 
 | Punkt | Status |

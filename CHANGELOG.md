@@ -9,7 +9,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 ### Neu
 
 - **Zugänge für abgebende Schulgemeinden über EduKSX-Ident, Grundlage (#510):** Vorbereitet ist, dass die Leitung einer Primarschulgemeinde
-  ihre Lehrpersonen für einen eigenen Zugang vorschlägt. Alles ist ab Werk aus, der Zugang selbst folgt noch.
+  ihre Lehrpersonen für einen eigenen Zugang vorschlägt. Alles ist ab Werk aus und mit EduKSX-Ident noch nicht erprobt.
   - Die Leitung schlägt nach dem Abschluss der Lieferung auf der Seite «Klassen» vor. Was daraus wurde, sieht sie nie.
   - Neue Seite «Vorgeschlagene Zugänge» der Schulverwaltung: ablehnen, persönlichen Link senden oder einen Code für EduKSX-Ident senden, danach neuer Code
     (höchstens drei) oder zurückziehen. Offene Vorschläge verfallen nach 14 Tagen. Neue E-Mail-Vorlage «Zugang Klassenlehrperson über EduKSX-Ident».
@@ -20,10 +20,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     beenden und nach dem Zurückspielen einer Sicherung einzeln freigeben.
   - Die Klassenlehrperson meldet sich mit EduKSX-Ident an und bearbeitet ihre Klasse wie mit dem Link, ohne Rückseite und AHV-Nummer. Ihr Konto entsteht erst
     nach eigener Bestätigung und wird 30 Tage nach der letzten Anmeldung gelöscht, wenn kein Zugang mehr besteht. Neue Seite «Meine Angaben».
+  - Die Schulverwaltung lädt die Leitung einer Schulgemeinde ein, höchstens drei je Gemeinde. Die Rechteverwaltung bestätigt sie nach dem Vergleich des
+    Kennzeichens und nennt das bisherige Konto; dieses wird damit gesperrt und nach 30 Tagen gelöscht. Neue E-Mail-Vorlage «Zugang Leitung über EduKSX-Ident».
   - Neue Rechte und Rollen zum Vorschlagen, Prüfen und Vergeben. Rollen, die nur aus EduKSX-Ident kommen, lassen sich in der Registry nicht zuteilen.
   - Codes zum Einlösen lassen sich bei EduKSX-Ident hinterlegen und löschen; ein täglicher Abgleich beendet Zugänge, die Ident nicht mehr führt.
     Nach dem Zurückspielen einer Sicherung wird vor dem Bestätigen abgeglichen. Mit echten Daten bleibt alles gesperrt, bis die Rechtsfragen geklärt sind.
-  - **Vor dem Update:** drei Migrationen. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
+  - **Vor dem Update:** vier Migrationen. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
 - **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
   - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
     Hinweisen, bevor gespeichert wird.

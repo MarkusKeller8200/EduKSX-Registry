@@ -18,7 +18,7 @@ use Inertia\Response;
 
 /**
  * «Vorgeschlagene Zugänge» (#510 Paket 6e): Vorschläge der Leitungen abgebender Schulgemeinden prüfen, ablehnen, weiterverfolgen oder
- * zurückziehen. Recht transition_proposals.decide. Ob ein Code schon eingelöst ist, steht hier nicht: Das sieht nur, wer Zugänge vergeben darf
+ * zurückziehen, dazu die Einladungen der Leitungen ({@see LeadInvitationController}). Recht transition_proposals.decide. Ob ein Code schon eingelöst ist, steht hier nicht: Das sieht nur, wer Zugänge vergeben darf
  * (Auflage 1538).
  */
 class TransitionProposalController extends Controller
@@ -29,7 +29,8 @@ class TransitionProposalController extends Controller
         $user = $request->user();
         $proposals = TransitionProposals::inRound($round)->with(['transitionClass.school.municipality', 'teacher', 'lead.user', 'claim'])->orderBy('created_at')->orderBy('id')->get();
         $blocked = TransitionProposals::blocked(array_values(array_unique($proposals->pluck('transition_class_id')->all())));
-        SecurityLog::record('transition_access.proposals_read', Organization::id(), ['round_id' => $round->id, 'count' => $proposals->count()]);
+        $leads = $user instanceof User && AccountRights::has($user, 'primary_leads.invite') ? LeadInvitationController::props($round) : null;
+        SecurityLog::record('transition_access.proposals_read', Organization::id(), ['round_id' => $round->id, 'count' => $proposals->count(), 'invitations' => count($leads['open'] ?? [])]);
 
         return Inertia::render('verwaltung/runden/vorschlaege', [
             'round' => ['id' => $round->id, 'name' => $round->name],
@@ -37,6 +38,7 @@ class TransitionProposalController extends Controller
             'active' => TransitionCodes::active(),
             'can_invite' => $user instanceof User && AccountRights::has($user, 'invitations.write'),
             'max_codes' => TransitionProposals::MAX_CODES,
+            'leads' => $leads,
             'proposals' => $proposals->map(fn (TransitionAssignmentProposal $p): array => self::row($p, $blocked[$p->transition_class_id.'|'.$p->transition_teacher_id] ?? null))->values()->all(),
         ]);
     }

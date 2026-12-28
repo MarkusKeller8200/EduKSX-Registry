@@ -48,6 +48,7 @@ final class AccountNoticeMail extends Mailable implements ShouldBeEncrypted, Sho
         'ident_login_extended' => 'Sie haben mehr Zeit für die Anmeldung',
         'ident_created' => 'Für Sie wurde ein Konto angelegt',
         'primary_access_deletion' => 'Ihr Konto für den Übertritt wird gelöscht',
+        'primary_replaced' => 'Ihr Konto wurde durch ein neues ersetzt',
         'primary_access_pause' => 'Der Zugang Ihrer Schulgemeinde wird ausgesetzt',
     ];
 

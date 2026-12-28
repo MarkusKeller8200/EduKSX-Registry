@@ -14,6 +14,7 @@ use App\Escola\EscolaSession;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Support\HomeRoute;
+use App\Transition\Access\LeadAccounts;
 use App\Transition\Access\TeacherAccounts;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\AssignmentRefused;
@@ -213,7 +214,7 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
 
     public function accountNotice(Identity $identity, ModuleAssignment $assignment): ?AccountNotice
     {
-        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::notice($assignment) ?? TeacherAccounts::notice($assignment) : null;
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::notice($assignment) ?? LeadAccounts::notice($assignment) ?? TeacherAccounts::notice($assignment) : null;
     }
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
@@ -243,6 +244,7 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
             $request->session()->forget([TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP]);
             Auth::login($user);
             IdentReturn::loggedIn($user);
+            LeadAccounts::loggedIn($request);
             if ($user->isTransitionTeacher()) {
                 TeacherAccounts::loggedIn($request);
             }
@@ -333,8 +335,8 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
     public function delete(string $accountId): void
     {
         $user = $this->find($accountId);
-        if ($user?->isTransitionTeacher() === true) {
-            // gehört nicht zur Schule und hat nie etwas freigegeben: nichts zurückzuhalten (#510, UT12)
+        if ($user !== null && ($user->isTransitionTeacher() || ($user->isPrimaryOffice() && $user->isIdentOnly() && $user->transition_linked_on !== null))) {
+            // Lehrperson oder Leitung einer abgebenden Gemeinde: gehört nicht zur Schule und hat nie etwas freigegeben, nichts zurückzuhalten (#510, UT12)
             AccountDeletion::delete($user, 'account.deleted', ['via' => IdentLogin::PROVIDER], Actor::system(), cause: 'source');
         } elseif ($user !== null) {
             self::hold($accountId, IdentHeld::DELETE);

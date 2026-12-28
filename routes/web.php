@@ -92,6 +92,7 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
+use App\Http\Controllers\Verwaltung\LeadInvitationController;
 use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityImageController;
@@ -433,6 +434,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/rueckkehr', 'returned')->middleware('throttle:20,1')->name('return');
             Route::middleware(['two-factor.fresh', 'throttle:20,1'])->group(function (): void {
                 Route::post('/vorschlaege/{proposal}/bestaetigen', 'handOver')->whereUuid('proposal')->name('hand-over');
+                Route::post('/leitungen/{invitation}/bestaetigen', 'handOverLead')->whereUuid('invitation')->name('hand-over-lead');
                 Route::post('/{access}/beenden', 'end')->whereUuid('access')->name('end');
                 Route::post('/{access}/freigeben', 'release')->whereUuid('access')->name('release');
             });
@@ -577,6 +579,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/ablehnen', [TransitionProposalController::class, 'reject'])->name('reject');
                 Route::post('/weiterverfolgen', [TransitionProposalController::class, 'pursue'])->name('pursue');
                 Route::post('/zurueckziehen', [TransitionProposalController::class, 'withdraw'])->name('withdraw');
+            });
+            // Leitungen einladen (Paket 6h)
+            Route::middleware(['can:primary_leads.invite', 'two-factor.fresh', 'throttle:20,1'])->controller(LeadInvitationController::class)->name('leitungen.')->group(function (): void {
+                Route::post('/einschulungen/{round}/leitungen', 'store')->whereUuid('round')->name('store');
+                Route::post('/leitungen/{invitation}/neuer-code', 'renew')->whereUuid('invitation')->name('renew');
+                Route::post('/leitungen/{invitation}/zurueckziehen', 'withdraw')->whereUuid('invitation')->name('withdraw');
             });
         });
         // Bereits erfasste Kinder ohne Klasse zuweisen (#634, Auflage 1722)

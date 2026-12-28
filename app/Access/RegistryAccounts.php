@@ -5,6 +5,7 @@ namespace App\Access;
 use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentReturn;
 use App\Models\User;
+use App\Transition\Access\LeadAccounts;
 use DateTimeInterface;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Accounts\AccountManagement;
@@ -128,7 +129,7 @@ final class RegistryAccounts implements ManagedAccounts
     /** Endet die Sperre von Hand? Nicht, wenn nur eine Anmeldung, eine Prüfung zu zweit oder ein anderer Ablauf sie aufhebt. */
     public static function unlockable(User $user): bool
     {
-        return ! PrimaryStaff::isPending($user) && $user->primary_access_paused_at === null && $user->lock_reason !== IdentReturn::REPLACED
+        return ! PrimaryStaff::isPending($user) && $user->primary_access_paused_at === null && ($user->lock_reason !== IdentReturn::REPLACED || LeadAccounts::correctable($user))
             && $user->ident_held !== IdentHeld::DELETE && ! IdentReturn::exhausted($user) && (! IdentReturn::onlyByLogin($user) || IdentReturn::reopenable($user));
     }
 

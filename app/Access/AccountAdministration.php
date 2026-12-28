@@ -16,6 +16,7 @@ use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\Access\LeadAccounts;
 use App\Transition\Access\TeacherEmailDomains;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
@@ -513,7 +514,7 @@ final class AccountAdministration
         $reopening = DB::transaction(function () use ($request, $actor, $target, $lastConfirmed): ?array {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
-            if ($target->lock_reason === IdentReturn::REPLACED) {
+            if ($target->lock_reason === IdentReturn::REPLACED && ! LeadAccounts::correctable($target)) {
                 $this->deny('account', self::REPLACED);
             }
             // sonst öffnete es ohne Frist, und «Behalten» käme zu spät (GR11, #484)

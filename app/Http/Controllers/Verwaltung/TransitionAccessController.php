@@ -8,6 +8,7 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionLeadBinding;
+use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
 use App\Models\TransitionScopeMunicipality;
@@ -15,6 +16,7 @@ use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Access\IdentAccessClient;
+use App\Transition\Access\LeadAccounts;
 use App\Transition\Access\TransitionCodes;
 use App\Transition\Access\TransitionHandovers;
 use EduKSX\Core\Security\SecurityLog;
@@ -25,7 +27,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * «Zugänge im Übertritt» (#510 Paket 6f): Die Rechteverwaltung bestätigt eingelöste Codes je Person bei EduKSX-Ident und beendet Zugänge. Recht
+ * «Zugänge im Übertritt» (#510 Paket 6f): Die Rechteverwaltung bestätigt eingelöste Codes je Lehrperson oder Leitung bei EduKSX-Ident und beendet Zugänge. Recht
  * transition_assignments.grant; nur hier steht, ob ein Code eingelöst ist, und das Prüfkennzeichen (Auflage 1538).
  */
 class TransitionAccessController extends Controller
@@ -42,7 +44,7 @@ class TransitionAccessController extends Controller
             $rows[] = $row = self::scope($scope, $down);
             $down = $down || $row['error'] === IdentAccessClient::ERRORS['unreachable'];   // nicht für jeden Übertritt erneut warten
         }
-        SecurityLog::record('transition_access.accesses_read', Organization::id(), ['proposals' => array_sum(array_map(fn (array $r): int => count($r['proposals']), $rows)),
+        SecurityLog::record('transition_access.accesses_read', Organization::id(), ['proposals' => array_sum(array_map(fn (array $r): int => count($r['proposals']) + count($r['invitations']), $rows)),
             'accesses' => array_sum(array_map(fn (array $r): int => count($r['accesses']), $rows))]);
 
         return Inertia::render('verwaltung/uebertritt-zugaenge', [
@@ -59,6 +61,14 @@ class TransitionAccessController extends Controller
 
         // Adresse geprüft: nur beim eingetragenen Ident (UT16)
         return Inertia::location(TransitionHandovers::start($this->user($request), $proposal, (string) $data['mark'], $request->session()));
+    }
+
+    public function handOverLead(Request $request, TransitionLeadInvitation $invitation): HttpResponse
+    {
+        $data = $request->validate(['mark' => ['required', 'string', 'max:9'], 'compared' => ['accepted'], 'replaces' => ['nullable', 'string', 'max:36']],
+            ['compared.accepted' => 'Bitte zuerst das Kennzeichen mit der Person vergleichen.']);
+
+        return Inertia::location(TransitionHandovers::start($this->user($request), $invitation, (string) $data['mark'], $request->session(), $data['replaces'] ?? null));
     }
 
     /** Eingetragene Rücksprungadresse in Ident; die Kennung der Übergabe ist die einzige Angabe. */
@@ -96,15 +106,17 @@ class TransitionAccessController extends Controller
         return TransitionAssignmentBinding::query()->find($id) ?? TransitionLeadBinding::query()->findOrFail($id);
     }
 
-    /** @return array{id: string, name: string, error: string|null, ready: bool, unknown: int, proposals: list<array<string, mixed>>, accesses: list<array<string, mixed>>} */
+    /** @return array{id: string, name: string, error: string|null, ready: bool, unknown: int, proposals: list<array<string, mixed>>, invitations: list<array<string, mixed>>, accesses: list<array<string, mixed>>} */
     private static function scope(TransitionScope $scope, bool $down): array
     {
         $classes = TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->select('id');
         $proposals = fn () => TransitionAssignmentProposal::query()->whereIn('transition_scope_class_id', $classes)->whereNotNull('transition_claim_id')->where('expires_at', '>', now());
         $teachers = fn () => TransitionAssignmentBinding::query()->whereIn('transition_scope_class_id', $classes);
-        $leads = fn () => TransitionLeadBinding::query()->whereIn('transition_scope_municipality_id', TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->select('id'));
+        $municipalities = TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->select('id');
+        $leads = fn () => TransitionLeadBinding::query()->whereIn('transition_scope_municipality_id', $municipalities);
+        $invitations = fn () => TransitionLeadInvitation::query()->whereIn('transition_scope_municipality_id', $municipalities)->whereNotNull('transition_claim_id')->where('expires_at', '>', now());
         // zuerst lesen, was Ident weiss: Wer dort bestätigt hat und nicht zurückkam, hat den Zugang trotzdem (UT16)
-        $compared = $proposals()->exists() || $teachers()->exists() || $leads()->exists()
+        $compared = $proposals()->exists() || $invitations()->exists() || $teachers()->exists() || $leads()->exists()
             ? ($down ? 'unreachable' : TransitionCodes::reconcileScope($scope)) : ['claims' => []];
         $claims = is_string($compared) ? null : $compared['claims'];
 
@@ -127,6 +139,8 @@ class TransitionAccessController extends Controller
             'unknown' => (int) TransitionScope::query()->whereKey($scope->id)->value('access_unknown'),
             'proposals' => array_values($proposals()->with(['transitionClass.school.municipality', 'teacher', 'claim', 'lead.user'])->orderBy('created_at')->orderBy('id')->get()
                 ->map(fn (TransitionAssignmentProposal $p): array => self::proposal($p, $scope, $claims))->all()),
+            'invitations' => array_values($invitations()->with(['municipality.municipality', 'claim'])->orderBy('created_at')->orderBy('id')->get()
+                ->map(fn (TransitionLeadInvitation $i): array => self::invitation($i, $scope, $claims))->all()),
             'accesses' => $accesses,
         ];
     }
@@ -152,6 +166,30 @@ class TransitionAccessController extends Controller
             'redeemed' => $redeemed,
             'mark' => $redeemed === true ? TransitionCodes::mark($scope->reference, $claim) : null,
             'handed_over' => $proposal->state === TransitionAssignmentProposal::HANDED_OVER,
+        ];
+    }
+
+    /**
+     * @param  array<string, bool>|null  $claims
+     * @return array<string, mixed>
+     */
+    private static function invitation(TransitionLeadInvitation $invitation, TransitionScope $scope, ?array $claims): array
+    {
+        $claim = (string) $invitation->claim?->claim_id;
+        $redeemed = $claims === null ? null : ($claims[$claim] ?? false);
+        // bisherige Konten erst nennen, wenn es sie zum Bestätigen braucht (Auflage 1545)
+        $accounts = $redeemed === true ? LeadAccounts::candidates($invitation->municipality->sending_municipality_id) : collect();
+
+        return [
+            'id' => $invitation->id,
+            'municipality' => $invitation->municipality->municipality->name,
+            'email' => $invitation->email,
+            'expires_on' => $invitation->expires_at->toDateString(),
+            'redeemed' => $redeemed,
+            'mark' => $redeemed === true ? TransitionCodes::mark($scope->reference, $claim) : null,
+            'handed_over' => $invitation->state === TransitionLeadInvitation::HANDED_OVER,
+            'accounts' => array_values($accounts->map(fn (User $u): array => ['id' => $u->id, 'name' => $u->name.', '.$u->email.($u->isActive() ? '' : ' (gesperrt)')])->all()),
+            'same' => $accounts->first(fn (User $u): bool => mb_strtolower($u->email) === $invitation->email)?->id,
         ];
     }
 

@@ -9,6 +9,7 @@ use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionClaim;
 use App\Models\TransitionClass;
 use App\Models\TransitionLeadBinding;
+use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
@@ -25,8 +26,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Zugänge im Übertritt vergeben, übernehmen und beenden (#510 Paket 6f, UT14, UT16, IA13): Die Rechteverwaltung übergibt je Person einen Eintrag
- * an EduKSX-Ident und bestätigt ihn dort. Ein Zugang entsteht hier nur, wenn die Registry die Zuweisung selbst bei Ident liest, nie aus Angaben
+ * Zugänge im Übertritt vergeben, übernehmen und beenden (#510 Pakete 6f und 6h, UT14, UT16, IA13): Die Rechteverwaltung übergibt je Lehrperson
+ * oder Leitung einen Eintrag an EduKSX-Ident und bestätigt ihn dort. Ein Zugang entsteht hier nur, wenn die Registry die Zuweisung selbst bei Ident liest, nie aus Angaben
  * der Rückkehr. Kein Aufruf an Ident in einer Transaktion; danach wird unter Sperre neu geprüft.
  */
 final class TransitionHandovers
@@ -42,9 +43,12 @@ final class TransitionHandovers
     /** Ungleiche Uhren: Erst so lange nach dem Ablauf gilt eine Übergabe als nicht bestätigt. */
     private const GRACE_MINUTES = 5;
 
+    /** Die Rechteverwaltung bestätigt, dass die Leitung kein bisheriges Konto hat. */
+    public const NO_ACCOUNT = 'none';
+
     private const NOT_SELF = 'Den eigenen Zugang bestätigt immer eine andere Person.';
 
-    private const CHANGED = 'Der Vorschlag wurde inzwischen bearbeitet. Bitte die Seite neu laden.';
+    private const CHANGED = 'Der Eintrag wurde inzwischen bearbeitet. Bitte die Seite neu laden.';
 
     /** Seite der Rechteverwaltung: auch nach dem Ausschalten, solange Zugänge bestehen, sonst liessen sie sich nicht beenden. */
     public static function visible(): bool
@@ -53,12 +57,13 @@ final class TransitionHandovers
     }
 
     /**
-     * Einen eingelösten Code an Ident übergeben. `$mark` ist das Prüfkennzeichen, das die handelnde Person mit der Lehrperson verglichen hat:
-     * Ging inzwischen ein neuer Code hinaus, gilt der Vergleich nicht mehr (Auflage 1546).
+     * Einen eingelösten Code an Ident übergeben. `$mark` ist das Prüfkennzeichen, das die handelnde Person mit der Lehrperson oder Leitung
+     * verglichen hat: Ging inzwischen ein neuer Code hinaus, gilt der Vergleich nicht mehr (Auflage 1546). `$replaces` nennt bei einer Leitung ihr
+     * bisheriges Konto in der Registry, `none`, wenn sie keines hat (Auflage 1545).
      *
      * @return string Adresse der Bestätigungsseite von Ident
      */
-    public static function start(User $user, TransitionAssignmentProposal $proposal, string $mark, Session $session): string
+    public static function start(User $user, TransitionAssignmentProposal|TransitionLeadInvitation $proposal, string $mark, Session $session, ?string $replaces = null): string
     {
         self::assertViaIdent($user);
         $scope = self::scopeOf($proposal);
@@ -78,19 +83,20 @@ final class TransitionHandovers
             self::deny('Zu dieser Person gehört inzwischen ein anderes Kennzeichen. Bitte neu vergleichen.');
         }
         $nonce = (string) Str::uuid();
-        ['entry' => $entry, 'before' => $before] = self::prepare($user, $proposal, $claim, $nonce);
+        ['entry' => $entry, 'before' => $before] = $proposal instanceof TransitionLeadInvitation
+            ? self::prepareLead($user, $proposal, $claim, $nonce, $replaces) : self::prepare($user, $proposal, $claim, $nonce);
         $answer = IdentAccessClient::handOver($scope, $nonce, $entry);
         if (is_string($answer)) {
-            self::reopen($proposal->id, $nonce, $before);
+            self::reopen($proposal, $nonce, $before);
             self::denyIdent($answer);
         }
         // zurückgezogen oder neu übergeben, während Ident antwortete: Diese Übergabe führt nirgends hin
-        $kept = TransitionAssignmentProposal::query()->whereKey($proposal->id)->where('handover_nonce', $nonce)
+        $kept = $proposal->newQuery()->whereKey($proposal->id)->where('handover_nonce', $nonce)
             ->update(['handover_ends_at' => $answer['expires_at']->setTimezone((string) config('app.timezone'))]);
         if ($kept === 0) {
             self::deny(self::CHANGED);
         }
-        $session->put(self::SESSION, ['transfer' => $answer['transfer_id'], 'proposal' => $proposal->id, 'nonce' => $nonce, 'until' => now()->addMinutes(self::MINUTES)->getTimestamp()]);
+        $session->put(self::SESSION, ['transfer' => $answer['transfer_id'], 'lead' => $proposal instanceof TransitionLeadInvitation, 'proposal' => $proposal->id, 'nonce' => $nonce, 'until' => now()->addMinutes(self::MINUTES)->getTimestamp()]);
 
         return $answer['confirmation_url'];
     }
@@ -125,9 +131,7 @@ final class TransitionHandovers
             if ($sending === null || $last < today()->toDateString()) {
                 self::deny(self::CHANGED);
             }
-            // läuft schon eine Übergabe, gilt sie weiter, falls die neue Ident nicht erreicht
-            $before = $locked->handover_ends_at?->isFuture() === true
-                ? array_intersect_key($locked->getAttributes(), array_flip(['state', 'handover_nonce', 'handover_ends_at', 'verified_by_id', 'verified_at'])) : [];
+            $before = self::running($locked);
             $locked->forceFill(['state' => TransitionAssignmentProposal::HANDED_OVER, 'handover_nonce' => $nonce, 'handover_ends_at' => now()->addMinutes(self::MINUTES),
                 'verified_by_id' => $user->id, 'verified_at' => now()])->save();
             SecurityLog::record('transition_access.teacher_handed_over', Organization::id(), ['id' => $locked->id, 'class_id' => $locked->transition_class_id, 'teacher_id' => $locked->transition_teacher_id]);
@@ -135,6 +139,60 @@ final class TransitionHandovers
             // ohne Organisation in Ident: Die Registry kennt sie nicht, darum gilt immer der Vergleich über den zweiten Weg (Auflage 2130)
             return ['entry' => ['claim_id' => $claim->claim_id] + self::granted($locked->transition_scope_class_id) + ['sending_organization' => $sending, 'valid_until' => $last], 'before' => $before];
         });
+    }
+
+    /**
+     * Wie {@see prepare()}, für die eingeladene Leitung: ganze abgebende Gemeinde, nie eine Klasse. Ihr bisheriges Konto nennt die Rechteverwaltung;
+     * jenes mit der eingeladenen Adresse erkennt die Registry selbst.
+     *
+     * @return array{entry: array{claim_id: string, function_role: string, scope: array<string, string>, sending_organization: string, valid_until: string}, before: array<string, mixed>}
+     */
+    private static function prepareLead(User $user, TransitionLeadInvitation $invitation, TransitionClaim $claim, string $nonce, ?string $replaces): array
+    {
+        return DB::transaction(function () use ($user, $invitation, $claim, $nonce, $replaces): array {
+            $round = self::lockRoundOf($invitation);
+            $scope = self::scopeOf($invitation, lock: true);
+            $locked = TransitionLeadInvitation::query()->with('municipality')->whereKey($invitation->id)->lockForUpdate()->first();
+            if ($round === null || $locked === null || $locked->transition_claim_id !== $claim->id || ! TransitionCodes::ready($scope?->setRelation('round', $round))) {
+                self::deny(self::CHANGED);
+            }
+            if ($locked->expires_at->lessThan(now()->addMinutes(self::RESERVE_MINUTES))) {
+                self::deny('Die Einladung verfällt gleich. Bitte die Person danach neu einladen.');
+            }
+            if (Str::lower((string) $user->email) === $locked->email) {
+                self::deny(self::NOT_SELF);
+            }
+            $last = self::lastDay($round);
+            if ($last < today()->toDateString()) {
+                self::deny(self::CHANGED);
+            }
+            $accounts = LeadAccounts::candidates($locked->municipality->sending_municipality_id);
+            $same = $accounts->first(fn (User $account): bool => Str::lower($account->email) === $locked->email);
+            $named = $replaces === null || $replaces === self::NO_ACCOUNT ? null : $accounts->firstWhere('id', $replaces);
+            if ($accounts->isNotEmpty() && ($replaces === null || ($replaces !== self::NO_ACCOUNT && $named === null))) {
+                self::deny('Bitte angeben, ob diese Person in der Registry schon ein Konto hat.', 'replaces');
+            }
+            if ($same !== null && $named?->id !== $same->id) {
+                self::deny('Das Konto mit der eingeladenen Adresse gehört dieser Person. Bitte dieses wählen.', 'replaces');
+            }
+            $before = self::running($locked);
+            $locked->forceFill(['state' => TransitionLeadInvitation::HANDED_OVER, 'handover_nonce' => $nonce, 'handover_ends_at' => now()->addMinutes(self::MINUTES),
+                'verified_by_id' => $user->id, 'verified_at' => now(), 'replaces_user_id' => $named?->id])->save();
+            SecurityLog::record('transition_access.lead_handed_over', Organization::id(), ['id' => $locked->id, 'municipality_id' => $locked->municipality->sending_municipality_id, 'account_named' => $named !== null]);
+
+            return ['entry' => ['claim_id' => $claim->claim_id] + self::grantedLead($locked->municipality) + ['sending_organization' => $locked->municipality->reference, 'valid_until' => $last], 'before' => $before];
+        });
+    }
+
+    /**
+     * Läuft schon eine Übergabe, gilt sie weiter, falls die neue Ident nicht erreicht.
+     *
+     * @return array<string, mixed>
+     */
+    private static function running(TransitionAssignmentProposal|TransitionLeadInvitation $locked): array
+    {
+        return $locked->handover_ends_at?->isFuture() === true
+            ? array_intersect_key($locked->getAttributes(), array_flip(['state', 'handover_nonce', 'handover_ends_at', 'verified_by_id', 'verified_at', 'replaces_user_id'])) : [];
     }
 
     /**
@@ -149,7 +207,8 @@ final class TransitionHandovers
             return ['done' => false, 'text' => 'Diese Rückkehr gehört zu keiner Übergabe in dieser Sitzung. Der Stand steht unten.'];
         }
         $session->forget(self::SESSION);
-        $proposal = TransitionAssignmentProposal::query()->with('claim')->whereKey($kept['proposal'] ?? null)->first();
+        $lead = ($kept['lead'] ?? false) === true;
+        $proposal = ($lead ? TransitionLeadInvitation::query() : TransitionAssignmentProposal::query())->with('claim')->whereKey($kept['proposal'] ?? null)->first();
         $scope = $proposal === null ? null : self::scopeOf($proposal);
         if ((int) ($kept['until'] ?? 0) < now()->getTimestamp() || $scope === null || $proposal->handover_nonce !== ($kept['nonce'] ?? null)) {
             return ['done' => false, 'text' => 'Diese Übergabe gilt nicht mehr. Der Stand steht unten.'];
@@ -158,21 +217,26 @@ final class TransitionHandovers
         if (is_string($compared)) {
             return ['done' => false, 'text' => 'Das Ergebnis liess sich nicht lesen: '.IdentAccessClient::ERRORS[$compared].'. Es wird beim nächsten Öffnen dieser Seite geholt.'];
         }
-        $started = TransitionAssignmentBinding::query()->where('transition_class_id', $proposal->transition_class_id)->where('transition_teacher_id', $proposal->transition_teacher_id)->exists();
-        if (! $started && in_array($proposal->claim?->claim_id, $compared['assigned'], true)) {
+        $assigned = in_array($proposal->claim?->claim_id, $compared['assigned'], true);
+        // übernommen heisst bei der Leitung: Die Einladung ist weg, und die Gemeinde hat seither einen Zugang
+        $started = $proposal instanceof TransitionLeadInvitation
+            ? $assigned && $proposal->fresh() === null && TransitionLeadBinding::query()->where('transition_scope_municipality_id', $proposal->transition_scope_municipality_id)
+                ->where('created_at', '>=', $proposal->verified_at)->exists()
+            : TransitionAssignmentBinding::query()->where('transition_class_id', $proposal->transition_class_id)->where('transition_teacher_id', $proposal->transition_teacher_id)->exists();
+        if (! $started && $assigned) {
             return ['done' => false, 'text' => 'In EduKSX-Ident ist ein Zugang entstanden, der in der Registry nicht gilt, zum Beispiel weil die Person inzwischen einen persönlichen Link hat. Bitte beenden Sie ihn in EduKSX-Ident.'];
         }
         if (! $started) {
-            self::reopen($proposal->id, (string) $kept['nonce']);
+            self::reopen($proposal, (string) $kept['nonce']);
         }
 
         return $started ? ['done' => true, 'text' => 'Der Zugang ist bestätigt.']
-            : ['done' => false, 'text' => 'Es ist kein Zugang entstanden. Haben Sie abgebrochen, können Sie den Vorschlag erneut übergeben. Hat EduKSX-Ident den Eintrag abgewiesen, braucht die Person einen neuen Code.'];
+            : ['done' => false, 'text' => 'Es ist kein Zugang entstanden. Haben Sie abgebrochen, können Sie die Person erneut übergeben. Hat EduKSX-Ident den Eintrag abgewiesen, braucht die Person einen neuen Code.'];
     }
 
     /**
      * Bestätigte Übergaben übernehmen, abgelaufene zurücksetzen; bei der Rückkehr, beim Öffnen der Seite und täglich. Übernommen wird nur, was die
-     * Registry selbst übergeben hat und was in Rolle und Klasse genau stimmt. Alles andere gilt hier nicht und erscheint als «nur in
+     * Registry selbst übergeben hat und was in Rolle und Klasse oder Gemeinde genau stimmt. Alles andere gilt hier nicht und erscheint als «nur in
      * EduKSX-Ident bekannt».
      *
      * @param  array<string, array{claim_id: string|null, function_role: string, scope: array<string, string>, valid_until: string}>  $assignments
@@ -186,14 +250,18 @@ final class TransitionHandovers
                 $byClaim[$assignment['claim_id']] = ['id' => $id] + $assignment;
             }
         }
-        $open = TransitionAssignmentProposal::query()->where('state', TransitionAssignmentProposal::HANDED_OVER)->with('claim')
-            ->whereIn('transition_scope_class_id', TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->select('id'))->orderBy('id')->get();
+        $open = [
+            ...TransitionLeadInvitation::query()->where('state', TransitionLeadInvitation::HANDED_OVER)->with('claim')
+                ->whereIn('transition_scope_municipality_id', TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->select('id'))->orderBy('id')->get()->all(),
+            ...TransitionAssignmentProposal::query()->where('state', TransitionAssignmentProposal::HANDED_OVER)->with('claim')
+                ->whereIn('transition_scope_class_id', TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->select('id'))->orderBy('id')->get()->all(),
+        ];
         foreach ($open as $proposal) {
             $assignment = $byClaim[$proposal->claim?->claim_id] ?? null;
             if ($assignment !== null) {
-                $started += self::take($proposal, $assignment) ? 1 : 0;
+                $started += ($proposal instanceof TransitionLeadInvitation ? self::takeLead($proposal, $assignment) : self::take($proposal, $assignment)) ? 1 : 0;
             } elseif ($proposal->handover_ends_at?->addMinutes(self::GRACE_MINUTES)->lessThan($asked) === true) {
-                self::reopen($proposal->id, (string) $proposal->handover_nonce);
+                self::reopen($proposal, (string) $proposal->handover_nonce);
             }
         }
 
@@ -239,14 +307,48 @@ final class TransitionHandovers
     }
 
     /**
+     * Zugang der Leitung beginnt: Bindung anlegen und in derselben Transaktion ihr bisheriges Konto sperren, damit nie beide gelten (Auflage 1545).
+     *
+     * @param  array{id: string, claim_id: string|null, function_role: string, scope: array<string, string>, valid_until: string}  $assignment
+     */
+    private static function takeLead(TransitionLeadInvitation $invitation, array $assignment): bool
+    {
+        return DB::transaction(function () use ($invitation, $assignment): bool {
+            $round = self::lockRoundOf($invitation);
+            $scope = self::scopeOf($invitation, lock: true);
+            $locked = TransitionLeadInvitation::query()->with('municipality')->whereKey($invitation->id)->lockForUpdate()->first();
+            if ($round === null || $locked === null || $locked->transition_claim_id !== $invitation->transition_claim_id || $locked->state !== TransitionLeadInvitation::HANDED_OVER
+                || $scope?->state !== TransitionScope::OPEN || ! $round->isAccessible() || $round->isReopened() || $round->isHeld()
+                || ['function_role' => $assignment['function_role'], 'scope' => $assignment['scope']] !== self::grantedLead($locked->municipality)) {
+                return false;
+            }
+            $municipalityId = $locked->municipality->sending_municipality_id;
+            $binding = new TransitionLeadBinding;
+            $binding->forceFill(['transition_scope_municipality_id' => $locked->transition_scope_municipality_id, 'assignment_id' => $assignment['id'],
+                'ends_on' => min($assignment['valid_until'], self::lastDay($round))])->save();
+            $retired = LeadAccounts::retireLocal($locked, $municipalityId);
+            $claim = TransitionClaim::query()->find($locked->transition_claim_id);
+            $verifiedBy = $locked->verified_by_id;
+            $locked->delete();
+            SecurityLog::record('transition_access.lead_started', Organization::id(), ['id' => $binding->id, 'municipality_id' => $municipalityId, 'assignment_id' => $binding->assignment_id,
+                'verified_by_id' => $verifiedBy, 'replaced' => count($retired), 'ends_on' => $binding->ends_on->toDateString()]);
+            if ($claim !== null) {
+                TransitionCodes::release($claim);
+            }
+
+            return true;
+        });
+    }
+
+    /**
      * Übergabe ohne Ergebnis: zurück zu «weiterverfolgt», der Vergleich ist neu zu machen. Lief davor schon eine Übergabe, gilt diese weiter:
      * Vielleicht wird sie in Ident noch bestätigt.
      *
      * @param  array<string, mixed>  $before
      */
-    private static function reopen(string $proposalId, string $nonce, array $before = []): void
+    private static function reopen(TransitionAssignmentProposal|TransitionLeadInvitation $proposal, string $nonce, array $before = []): void
     {
-        TransitionAssignmentProposal::query()->whereKey($proposalId)->where('handover_nonce', $nonce)->toBase()->update($before + ['state' => TransitionAssignmentProposal::PURSUED,
+        $proposal->newQuery()->whereKey($proposal->id)->where('handover_nonce', $nonce)->toBase()->update($before + ($proposal instanceof TransitionLeadInvitation ? ['replaces_user_id' => null] : []) + ['state' => TransitionAssignmentProposal::PURSUED,
             'handover_nonce' => null, 'handover_ends_at' => null, 'verified_by_id' => null, 'verified_at' => null, 'updated_at' => now()]);
     }
 
@@ -327,6 +429,12 @@ final class TransitionHandovers
         return ['function_role' => AccessFunctions::TEACHER, 'scope' => ['transition_class' => (string) TransitionScopeClass::query()->whereKey($scopeClassId)->value('reference')]];
     }
 
+    /** @return array{function_role: string, scope: array{sending_organization: string}} */
+    private static function grantedLead(TransitionScopeMunicipality $municipality): array
+    {
+        return ['function_role' => AccessFunctions::LEAD, 'scope' => ['sending_organization' => $municipality->reference]];
+    }
+
     private static function sendingReference(string $scopeClassId): ?string
     {
         $class = TransitionScopeClass::query()->find($scopeClassId);
@@ -335,9 +443,9 @@ final class TransitionHandovers
             ->where('sending_municipality_id', $class->sending_municipality_id)->first()?->reference;
     }
 
-    private static function scopeOf(TransitionAssignmentProposal|TransitionAssignmentBinding|TransitionLeadBinding $row, bool $lock = false): ?TransitionScope
+    private static function scopeOf(TransitionAssignmentProposal|TransitionLeadInvitation|TransitionAssignmentBinding|TransitionLeadBinding $row, bool $lock = false): ?TransitionScope
     {
-        $id = $row instanceof TransitionLeadBinding
+        $id = $row instanceof TransitionLeadBinding || $row instanceof TransitionLeadInvitation
             ? TransitionScopeMunicipality::query()->whereKey($row->transition_scope_municipality_id)->value('transition_scope_id')
             : TransitionScopeClass::query()->whereKey($row->transition_scope_class_id)->value('transition_scope_id');
         $query = TransitionScope::query()->whereKey($id);
@@ -348,6 +456,11 @@ final class TransitionHandovers
     private static function lockRound(string $classId): ?TransitionRound
     {
         return TransitionRound::query()->whereKey(TransitionClass::query()->whereKey($classId)->value('transition_round_id'))->lockForUpdate()->first();
+    }
+
+    private static function lockRoundOf(TransitionLeadInvitation $invitation): ?TransitionRound
+    {
+        return TransitionRound::query()->whereKey(self::scopeOf($invitation)?->transition_round_id)->lockForUpdate()->first();
     }
 
     private static function assertFree(TransitionAssignmentProposal $proposal): void
@@ -371,8 +484,8 @@ final class TransitionHandovers
         self::deny('Es ist nichts entstanden: '.IdentAccessClient::ERRORS[$error].'. Bitte später erneut versuchen.');
     }
 
-    private static function deny(string $message): never
+    private static function deny(string $message, string $field = 'access'): never
     {
-        throw ValidationException::withMessages(['access' => $message]);
+        throw ValidationException::withMessages([$field => $message]);
     }
 }

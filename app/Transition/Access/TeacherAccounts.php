@@ -71,7 +71,8 @@ final class TeacherAccounts
     }
 
     /**
-     * Konto anlegen, in der Transaktion des Core, der es gleich danach verknüpft.
+     * Konto anlegen, in der Transaktion des Core, der es gleich danach verknüpft. Auch für die Leitung einer abgebenden Gemeinde: Ihre Gemeinde
+     * nennt erst das Token nach der Anmeldung, bis dahin ist es ein Konto ohne Recht ({@see LeadAccounts::claim()}).
      *
      * @param  array<string, ?string>  $profile
      */
@@ -79,7 +80,14 @@ final class TeacherAccounts
     {
         $name = trim((string) ($profile['name'] ?? ''));
         $email = Str::lower(trim((string) ($profile['email'] ?? '')));
-        if (RegistrySettings::privacyUrl() === null || ! self::expected($assignment) || $name === '' || mb_strlen($name) > 120 || ! self::usableEmail($email)) {
+        $lead = LeadAccounts::expected($assignment);
+        if (RegistrySettings::privacyUrl() === null || (! $lead && ! self::expected($assignment)) || $name === '' || mb_strlen($name) > 120) {
+            return null;
+        }
+        if ($lead) {
+            LeadAccounts::releaseAddress($email);
+        }
+        if (! self::usableEmail($email)) {
             return null;
         }
         $user = new User;
@@ -115,7 +123,7 @@ final class TeacherAccounts
         if (! self::active()) {
             return;
         }
-        foreach (RoleModel::teacherEntries($user) as $entry) {
+        foreach (RoleModel::ownEntries($user, AccessFunctions::TEACHER_ROLE) as $entry) {
             $class = TransitionTokens::teacherClass($entry->scopes, $entry->validUntil);
             if ($class === null) {
                 continue;

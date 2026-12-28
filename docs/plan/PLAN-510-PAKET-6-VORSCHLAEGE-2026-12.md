@@ -25,25 +25,25 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 
 | Vorhanden | Fehlt | Status |
 | --- | --- | --- |
-| Kennungen je Übertritt, Gemeinde und Klasse (`TransitionScopes`) | Wegfall und Abschluss beenden Vorschläge und Bindungen | Offen |
-| Token gilt nur im offenen Übertritt (`TransitionTokens`) | Geltungsbereich Klasse, heute bewusst abgewiesen | Offen |
-| Client für die Meldung mit festem Ziel (`IdentTransitionClient`) | Aufrufe nach IA13 mit eigenem Token | Offen |
-| Links, Sammelversand, Adressänderung (`InvitationService`) | Prüfung auf Zuweisungen | Offen |
-| Seiten der Lehrperson | Sie hängen am Link und müssen auch mit einer Bindung gehen | Offen |
-| Neue Konten über Ident (`IdentNewAccounts`) | Weg für Personen abgebender Gemeinden, ohne sie zum Personal der Schule zu zählen | Offen |
+| Kennungen je Übertritt, Gemeinde und Klasse (`TransitionScopes`) | Wegfall und Abschluss beenden Vorschläge und Bindungen | Im Test |
+| Token gilt nur im offenen Übertritt (`TransitionTokens`) | Geltungsbereich Klasse, heute bewusst abgewiesen | Im Test |
+| Client für die Meldung mit festem Ziel (`IdentTransitionClient`) | Aufrufe nach IA13 mit eigenem Token | Im Test |
+| Links, Sammelversand, Adressänderung (`InvitationService`) | Prüfung auf Zuweisungen | Im Test |
+| Seiten der Lehrperson | Sie hängen am Link und müssen auch mit einer Bindung gehen | Im Test |
+| Neue Konten über Ident (`IdentNewAccounts`) | Weg für Personen abgebender Gemeinden, ohne sie zum Personal der Schule zu zählen | Im Test |
 
 ## 3. Ablauf
 
 | Nr. | Wer | Schritt | Zustand | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Schulverwaltung, Rechteverwaltung | Einladung und Bestätigung der Leitung, siehe Abschnitt 3a | Leitung bestätigt | Offen |
+| 1 | Schulverwaltung, Rechteverwaltung | Einladung und Bestätigung der Leitung, siehe Abschnitt 3a | Leitung bestätigt | Im Test |
 | 2 | Leitung | Wählt bei einer eigenen Klasse eine erfasste Lehrperson: «Zugang vorschlagen» | vorgeschlagen | Im Test |
 | 3 | Schulverwaltung | Lehnt ab, sendet stattdessen einen Link oder verfolgt weiter. Beim Weiterverfolgen wird zuerst der Code bei Ident hinterlegt, dann geht die Mail an die Lehrperson. Sie nennt, wer vorgeschlagen hat, wo es Auskunft gibt und bis wann der Code gilt | gelöscht oder weiterverfolgt | Im Test |
-| 4 | Lehrperson | Meldet sich bei Ident an und löst den Code ein; noch keine Rechte. Sie kann den Vorschlag bei Ident zurückziehen | «eingelöst», nur für die Rechteverwaltung sichtbar | Offen |
-| 5 | Rechteverwaltung | Wählt in einer Sitzung über Ident eine Person, prüft Klasse und Prüfkennzeichen, übergibt | übergeben, höchstens 10 Minuten | Offen |
-| 6 | Dieselbe Person | Bestätigt auf der Seite von Ident mit Passkey | Ident entscheidet | Offen |
-| 7 | Registry | Liest das Ergebnis bei Ident, legt die Bindung an und löscht den Vorschlag | Zugang aktiv | Offen |
-| 8 | Lehrperson | Meldet sich über Ident an und sieht nur ihre Klasse | – | Offen |
+| 4 | Lehrperson | Meldet sich bei Ident an und löst den Code ein; noch keine Rechte. Sie kann den Vorschlag bei Ident zurückziehen | «eingelöst», nur für die Rechteverwaltung sichtbar | Im Test |
+| 5 | Rechteverwaltung | Wählt in einer Sitzung über Ident eine Person, prüft Klasse und Prüfkennzeichen, übergibt | übergeben, höchstens 10 Minuten | Im Test |
+| 6 | Dieselbe Person | Bestätigt auf der Seite von Ident mit Passkey | Ident entscheidet | Im Test |
+| 7 | Registry | Liest das Ergebnis bei Ident, legt die Bindung an und löscht den Vorschlag | Zugang aktiv | Im Test |
+| 8 | Lehrperson | Meldet sich über Ident an und sieht nur ihre Klasse | – | Im Test |
 
 - Die Leitung sieht nur offene Vorschläge. Mit dem Entscheid der Schulverwaltung oder dem Verfall verschwinden sie aus ihrer Liste, ohne Unterschied im
   Ausgang (das «erledigt» nach UT14). Einlösen und Zurückziehen bei Ident ändern an ihrer Anzeige nichts.
@@ -59,11 +59,11 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 
 | Nr. | Schritt | Status |
 | --- | --- | --- |
-| 1 | Leitung der Schülerverwaltung oder Sekretariat laden die Leitung je Gemeinde und Übertritt ein: Code bei Ident hinterlegen, danach Mail mit der Schule als Absenderin. Einmal gültig, 14 Tage | Offen |
-| 2 | Die Leitung löst den Code mit ihrem eigenen Konto von Mitarbeitenden ein und sieht bei Ident ein Prüfkennzeichen. Noch keine Rechte | Offen |
-| 3 | Nach dem Einlösen gleicht die Rechteverwaltung das Prüfkennzeichen über den zweiten Kanal ab, zum Beispiel am Telefon. Die Nummer stammt nie aus der Einladung oder einer Antwort darauf. Festgehalten wird nur, wer das wann getan hat. Ohne Abgleich keine Übergabe; ein neuer Code setzt ihn zurück (1545) | Offen |
-| 4 | Die Rechteverwaltung übergibt und bestätigt bei Ident mit Passkey, wie bei einer Lehrperson. Übergeben werden `transition.administration_head` und die abgebende Schulgemeinde als Bereich, nie eine Klasse; dazu die Organisation in Ident, wo die Schule sie zur Gemeinde führt | Offen |
-| 5 | Die Registry liest das Ergebnis und legt die Bindung an. Erst jetzt kann die Leitung etwas vorschlagen | Offen |
+| 1 | Leitung der Schülerverwaltung oder Sekretariat laden die Leitung je Gemeinde und Übertritt ein: Code bei Ident hinterlegen, danach Mail mit der Schule als Absenderin. Einmal gültig, 14 Tage | Im Test (6h) |
+| 2 | Die Leitung löst den Code mit ihrem eigenen Konto von Mitarbeitenden ein und sieht bei Ident ein Prüfkennzeichen. Noch keine Rechte | Im Test (6h) |
+| 3 | Nach dem Einlösen gleicht die Rechteverwaltung das Prüfkennzeichen über den zweiten Kanal ab, zum Beispiel am Telefon. Die Nummer stammt nie aus der Einladung oder einer Antwort darauf. Festgehalten wird nur, wer das wann getan hat. Ohne Abgleich keine Übergabe; ein neuer Code setzt ihn zurück (1545) | Im Test (6h) |
+| 4 | Die Rechteverwaltung übergibt und bestätigt bei Ident mit Passkey, wie bei einer Lehrperson. Übergeben werden `transition.administration_head` und die abgebende Schulgemeinde als Bereich, nie eine Klasse; dazu die Organisation in Ident, wo die Schule sie zur Gemeinde führt | Im Test (6h) |
+| 5 | Die Registry liest das Ergebnis und legt die Bindung an. Erst jetzt kann die Leitung etwas vorschlagen | Im Test (6h) |
 
 - Höchstens drei gültige Leitungen je Gemeinde und Übertritt; offene Einladungen zählen mit, damit Ident später keine abweist.
 - Endet die Rolle, werden die unbestätigten Vorschläge dieser Leitung sofort gelöscht, samt Codes bei Ident und wartenden Mails (1543). Bestätigte Zugänge der
@@ -72,7 +72,7 @@ setzt die Registry «nie beides zugleich» selbst durch, auch wenn Ident ausfäl
 - Vor dem Weiterverfolgen und Übergeben eines Vorschlags liest die Registry bei Ident, ob die Zuweisung der Leitung noch gilt.
 - Fällt die Gemeinde aus der Meldung oder schliesst der Übertritt ab, endet die Rolle sofort.
 - Wer kein Konto in Ident hat, behält das heutige Konto in der Registry, ohne das Recht vorzuschlagen. Nie beides zugleich (1545): geprüft bei Einladung und
-  Übernahme. Vor der Übergabe wird das alte Konto gesperrt, seine Sitzungen enden, danach wird es fristgerecht gelöscht. Bei abweichender Adresse prüft die
+  Übernahme. Mit der Übernahme wird das alte Konto gesperrt, seine Sitzungen enden, danach wird es fristgerecht gelöscht (geändert beim Bau, siehe unten). Bei abweichender Adresse prüft die
   Schule den Namen.
 - Die Rolle über Ident gibt nur die Erfassung der eigenen Gemeinde und das Vorschlagen, nie das Verwalten von Personen der Gemeinde (`primary_staff.manage`)
   und kein Zurücksetzen von Passwörtern (1544). Heute gilt dieses Recht auch über Ident. `RoleModel` verwirft `primary_staff_manager` künftig aus Ident,
@@ -118,11 +118,11 @@ Bindung in jener an die Leitung.
 
 | Recht | Rolle | Geltungsbereich | Status |
 | --- | --- | --- | --- |
-| Zugang vorschlagen | Leitung der abgebenden Schulverwaltung, nur mit einer Bindung nach Abschnitt 3a | Übertritt und eigene Gemeinde | Recht Im Test (6c), Seiten Offen |
-| Leitung einladen, eigenes Recht (das heutige Einladen hat auch die Sachbearbeitung) | Leitung der Schülerverwaltung, Sekretariat | Schule | Recht Im Test (6c), Seiten Offen |
-| Vorschläge prüfen, Code senden | Leitung der Schülerverwaltung, Sekretariat | Schule | Recht Im Test (6c), Seiten Offen |
-| Auswahl übergeben | Rechteverwaltung (`org_admin`), nur in einer Sitzung über Ident | Schule | Recht Im Test (6c), Seiten Offen |
-| Eigene Klasse bearbeiten | neu: abgebende Lehrperson (`transition.teacher`), Enddatum Pflicht | nur Übertritt, Gemeinde und Klasse | Recht Im Test (6c), Seiten Offen |
+| Zugang vorschlagen | Leitung der abgebenden Schulverwaltung, nur mit einer Bindung nach Abschnitt 3a | Übertritt und eigene Gemeinde | Recht Im Test (6c), Seiten Im Test (6e bis 6h) |
+| Leitung einladen, eigenes Recht (das heutige Einladen hat auch die Sachbearbeitung) | Leitung der Schülerverwaltung, Sekretariat | Schule | Recht Im Test (6c), Seiten Im Test (6e bis 6h) |
+| Vorschläge prüfen, Code senden | Leitung der Schülerverwaltung, Sekretariat | Schule | Recht Im Test (6c), Seiten Im Test (6e bis 6h) |
+| Auswahl übergeben | Rechteverwaltung (`org_admin`), nur in einer Sitzung über Ident | Schule | Recht Im Test (6c), Seiten Im Test (6e bis 6h) |
+| Eigene Klasse bearbeiten | neu: abgebende Lehrperson (`transition.teacher`), Enddatum Pflicht | nur Übertritt, Gemeinde und Klasse | Recht Im Test (6c), Seiten Im Test (6e bis 6h) |
 
 - Die Lehrperson darf höchstens, was der Link heute erlaubt, und nur in der eigenen Klasse; Rückseite und AHV-Nummer nach P2.
 - Link und Bindung führen auf dieselben Seiten. Über den Zugang entscheiden Token und Bindung, nicht die Art des Kontos; das Konto zählt nie als Personal
@@ -180,7 +180,7 @@ Festgelegt beim Bau (6f):
 
 | Aufruf | Wann | Bei Fehlern | Status |
 | --- | --- | --- | --- |
-| Code hinterlegen, mit dem Fristende des Vorschlags oder der Einladung (`expires_at`) | Weiterverfolgen, Einladen, neuer Link | Mail erst nach Erfolg. Antwort unklar: Code verwerfen, Löschen vormerken, neue Kennung; das zählt nicht als Versuch | Im Test (6d; Weiterverfolgen und neuer Code 6e), Einladen Offen (6h) |
+| Code hinterlegen, mit dem Fristende des Vorschlags oder der Einladung (`expires_at`) | Weiterverfolgen, Einladen, neuer Link | Mail erst nach Erfolg. Antwort unklar: Code verwerfen, Löschen vormerken, neue Kennung; das zählt nicht als Versuch | Im Test (6d; Weiterverfolgen und neuer Code 6e, Einladen 6h) |
 | Stand der Codes lesen | Ansicht der Schulverwaltung | Fehlende Kennung gilt als «offen» | Im Test (6f, nur für die Rechteverwaltung) |
 | Code löschen, samt offener Übergabe | Ablehnung, Rückzug, Verfall, vor einem neuen Link | Wiederholen bis Erfolg oder Abschluss | Im Test (6d, 6e) |
 | Auswahl übergeben | je Person ein Eintrag mit Funktionsrolle (`function_role`), nie mit Modulrolle; den Bereich `transition` ergänzt Ident | Gleicher Einmalwert mit gleichem Inhalt hat keine zweite Wirkung. Umgesetzt: Jeder Anlauf erhält einen neuen Einmalwert; Ident ersetzt damit die vorherige offene Übergabe | Im Test (6f) |
@@ -213,12 +213,12 @@ Festgelegt beim Bau (6f):
 
 | Ereignis | Vorschlag und Code | Bindung | Status |
 | --- | --- | --- | --- |
-| Abschluss, auch durch Ident | Sofort gelöscht, auch bei Ident; wartende Mails verworfen | Endet sofort | Offen |
-| Wiederöffnen | Lebt nicht auf, keine neuen | Bleibt beendet, nur neuer Link | Offen |
-| Klasse fällt weg oder wechselt die Gemeinde; Lehrperson wird gelöst | Gelöscht | Endet sofort | Offen |
+| Abschluss, auch durch Ident | Sofort gelöscht, auch bei Ident; wartende Mails verworfen | Endet sofort | Im Test (6b bis 6h) |
+| Wiederöffnen | Lebt nicht auf, keine neuen | Bleibt beendet, nur neuer Link | Im Test (6b bis 6h) |
+| Klasse fällt weg oder wechselt die Gemeinde; Lehrperson wird gelöst | Gelöscht | Endet sofort | Im Test (6b bis 6h) |
 | Ablehnung, Rückzug durch die Schule, Verfall | Gelöscht | – | Im Test |
 | Rolle der Leitung endet | Ihre unbestätigten Vorschläge gelöscht, samt Codes und wartenden Mails | Jene der Lehrpersonen bleiben | Im Test |
-| Sicherung zurückgespielt (1516), auch für Einladung und Bindung der Leitung | Alle offenen gelöscht, bevor die Sperre endet, auch nicht verfallene, samt Codes bei Ident und wartenden Mails. Codes, die nur noch Ident kennt, werden gelesen und gelöscht | Gesperrt, bis die Rechteverwaltung jede einzeln freigibt **und** Ident sie als gültig führt | Offen |
+| Sicherung zurückgespielt (1516), auch für Einladung und Bindung der Leitung | Alle offenen gelöscht, bevor die Sperre endet, auch nicht verfallene, samt Codes bei Ident und wartenden Mails. Codes, die nur noch Ident kennt, werden gelesen und gelöscht | Gesperrt, bis die Rechteverwaltung jede einzeln freigibt **und** Ident sie als gültig führt | Im Test (6b bis 6h) |
 
 Festgelegt beim Bau (6g):
 
@@ -226,6 +226,18 @@ Festgelegt beim Bau (6g):
   Zugang nie; wer beides ist, arbeitet mit dem persönlichen Link.
 - Hat EduKSX-Ident die Kennung der Zuweisung vor der ersten Anmeldung ausgetauscht, gibt es keinen Zugang; die Rechteverwaltung bestätigt neu.
 - Mehrere Klassen: Die Lehrperson wechselt sie im Menü. Rückseite samt Unterschrift dazu, AHV-Nummer und Kalenderabo gibt es nur mit dem Link.
+
+Festgelegt beim Bau (6h):
+
+- Die Registry sperrt das alte Konto erst in derselben Transaktion wie die Übernahme, nicht schon vor der Übergabe. Bricht die Rechteverwaltung bei
+  EduKSX-Ident ab, bleibt so niemand ohne Zugang. Beide Konten gelten trotzdem nie zugleich (1545).
+- Bei der Übergabe nennt die Rechteverwaltung das bisherige Konto oder «kein Konto». Hat ein Konto dieselbe Adresse wie die Einladung, muss es dieses sein.
+- Das ersetzte Konto löscht die Registry 30 Tage nach der Sperre. Wurde es verwechselt, öffnet es die Kontoverwaltung bis dahin wieder.
+- Alle Rollen aus der Zuweisung der Leitung gelten nur mit gültiger Bindung, auch die Liste der Gemeinde. So wirkt «Beenden» sofort.
+- Ein Konto, das schon mit EduKSX-Ident verknüpft ist, bleibt bestehen und erhält nur die Bindung.
+- Das neue Konto entsteht ohne Rechte und wird erst mit der bestätigten Bindung zum Konto der Gemeinde. Es hat im Übertritt genau eine Funktion: Wer schon
+  als Klassenlehrperson Zugang hat, wird damit nicht auch Leitung.
+- Die Adresse der Einladung liegt in der Domain der Gemeinde. Im Versandprotokoll steht sie nur maskiert.
 
 ## 9. Pull Requests
 
@@ -238,7 +250,7 @@ Festgelegt beim Bau (6g):
 | 6e | Vorschlagen, prüfen, weiterverfolgen, Mail | Gesamttest | nein | Im Test |
 | 6f | Übergabe, Rückkehr, Bindung | Gesamttest | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
 | 6g | Konto und Anmeldung der Lehrperson | ja; im Core war nichts zu ergänzen | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
-| 6h | Einladung, Bindung und Konto der Leitung; vor dem Einschalten von 6e | ja | nein | Offen |
+| 6h | Einladung, Bindung und Konto der Leitung; vor dem Einschalten von 6e | ja | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
 
 Alles bleibt hinter einem Schalter, ab Werk aus.
 

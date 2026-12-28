@@ -25,6 +25,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use App\Transition\Access\LeadAccounts;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
 use EduKSX\Core\Accounts\FactorReset;
@@ -142,6 +143,8 @@ class UserController extends Controller
                     'deadline' => IdentRoles::leads(),   // nur dann beginnt mit dem Entsperren eine Frist
                 ],
                 'replaced' => $user->lock_reason === IdentReturn::REPLACED,
+                // Konto einer Schulgemeinde: Die Registry löscht es selbst; nach einer falschen Angabe lässt es sich vorher öffnen (#510)
+                'replaced_primary' => ($erased = LeadAccounts::erasedOn($user)) === null ? null : ['on' => $erased->toDateString(), 'correctable' => LeadAccounts::correctable($user)],
                 'never_signed_in' => $user->last_login_on === null,
                 'protected_until' => $user->protected_until !== null && $user->protected_until->isFuture()
                     ? $user->protected_until->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')

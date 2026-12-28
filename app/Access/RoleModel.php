@@ -9,8 +9,10 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use App\Transition\Access\LeadAccounts;
 use App\Transition\Access\TeacherAccounts;
 use App\Transition\Access\TransitionAccesses;
+use App\Transition\Access\TransitionCodes;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\TransitionTokens;
 use Closure;
@@ -581,7 +583,7 @@ final class RoleModel
      * ({@see AccessFunctions::problem()}), solche aus Ident erst hier: Ein Konto einer Primarschulgemeinde erhält nur deren
      * Rollen, nur für die eigene Gemeinde im offenen Übertritt, den die Zuweisung nennt, und höchstens bis zum Ende des Schuljahrs; alle anderen
      * Konten erhalten sie nie (KONZEPT-IDENT UT8, #510). Einzelne Rollen gibt es nur aus einer der beiden Quellen (Auflagen 1544, 1545);
-     * jene der abgebenden Lehrperson gilt nur für ihr eigenes Konto und Klassen, für die sie eine gültige Bindung hat (Auflage 2119).
+     * jene der Leitung und der abgebenden Lehrperson gelten nur für das eigene Konto und nur mit gültiger Bindung (Auflagen 2119, 2144).
      *
      * @return list<ClaimEntry>
      */
@@ -601,8 +603,13 @@ final class RoleModel
         $primary = $user->isPrimaryOffice();
         $municipality = MunicipalityDeliveries::municipalityOf($user);
         $end = AccessFunctions::schoolYearEnd()->addDay();   // exklusiv
+        // Was aus der Funktion der Leitung stammt, gilt nur mit gültiger Bindung, auch die Liste der Gemeinde: Beenden und die Sperre nach einer Sicherung
+        // wirken so sofort, bevor EduKSX-Ident folgt, nach dem Ausschalten auch für jedes Konto, das je eine hatte (Auflagen 1516, 2119, 2144)
+        $lead = fn (ClaimEntry $entry): bool => $entry->sourceRole === AccessFunctions::LEAD || $entry->role === LeadAccounts::ROLE;
+        $bound = $primary && (TransitionCodes::wanted() || $user->transition_linked_on !== null) && array_any($entries, $lead) ? LeadAccounts::boundMunicipalities($user) : null;
 
         return array_values(array_filter($entries, fn (ClaimEntry $entry): bool => in_array($entry->role, AccessFunctions::PRIMARY_ROLES, true) === $primary
+            && ($bound === null || ! $lead($entry) || in_array($entry->scopes[self::MUNICIPALITY] ?? '', $bound, true))
             && (! $primary || ($municipality !== null && $entry->validUntil !== null && $entry->validUntil <= $end
                 && TransitionTokens::round($entry->scopes, $municipality, $entry->validUntil) !== null))));
     }
@@ -686,16 +693,16 @@ final class RoleModel
     }
 
     /**
-     * Einträge der abgebenden Lehrperson im Token der eigenen Sitzung, noch ohne Vergleich mit den Bindungen: nur, um sie nach der Anmeldung
-     * zuzuordnen ({@see TeacherAccounts::claim()}). Gibt nie ein Recht.
+     * Einträge einer abgebenden Lehrperson oder Leitung im Token der eigenen Sitzung, noch ohne Vergleich mit den Bindungen: nur, um sie nach der
+     * Anmeldung zuzuordnen ({@see TeacherAccounts::claim()}, {@see LeadAccounts::claim()}). Gibt nie ein Recht.
      *
      * @return list<ClaimEntry>
      */
-    public static function teacherEntries(User $user): array
+    public static function ownEntries(User $user, string $role): array
     {
-        $claim = self::active() && $user->isTransitionTeacher() && self::viaIdent($user) ? self::claim($user, null) : null;
+        $claim = self::active() && ($user->isTransitionTeacher() || $user->isPrimaryOffice()) && self::viaIdent($user) ? self::claim($user, null) : null;
 
-        return $claim === null ? [] : array_values(array_filter(self::fromSource($claim), fn (ClaimEntry $entry): bool => $entry->role === AccessFunctions::TEACHER_ROLE && $entry->validAt(now())));
+        return $claim === null ? [] : array_values(array_filter(self::fromSource($claim), fn (ClaimEntry $entry): bool => $entry->role === $role && $entry->validAt(now())));
     }
 
     /**

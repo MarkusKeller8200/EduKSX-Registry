@@ -11,6 +11,7 @@ use App\Mail\AccountNoticeMail;
 use App\Models\User;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
+use App\Transition\Access\LeadAccounts;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Data\Actor;
@@ -89,7 +90,8 @@ final class IdentReturn
      */
     public static function reopening(User $user): ?array
     {
-        if ($user->isActive() || ! IdentRoles::leads() || ! ($user->lock_reason !== null || $user->ident_reopened_count !== null || $user->ident_kept_at !== null)) {
+        // verwechseltes Konto einer Schulgemeinde (#510): Es meldet sich mit eigenem Passwort an, eine Frist für Ident liefe ins Leere
+        if ($user->isActive() || LeadAccounts::correctable($user) || ! IdentRoles::leads() || ! ($user->lock_reason !== null || $user->ident_reopened_count !== null || $user->ident_kept_at !== null)) {
             return null;
         }
         if ($user->ident_login_due_on !== null && $user->ident_login_due_on->toDateString() >= today()->toDateString()) {

@@ -17,6 +17,7 @@ use App\Mail\AccountNoticeMail;
 use App\Models\RoleRequest;
 use App\Models\User;
 use App\Testing\TestMode;
+use App\Transition\Access\LeadAccounts;
 use EduKSX\Core\Auth\PasswordRules;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Console\Command;
@@ -128,7 +129,7 @@ class CreateAccountCommand extends Command
 
                 return self::FAILURE;
             }
-            if ($user->lock_reason === IdentReturn::REPLACED) {
+            if ($user->lock_reason === IdentReturn::REPLACED && ! LeadAccounts::correctable($user)) {
                 $this->error(AccountAdministration::REPLACED);
 
                 return self::FAILURE;

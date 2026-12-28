@@ -16,6 +16,10 @@ import {
 import { useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { TablePanel } from '@/components/page-layout';
+import {
+    LeadInvitations,
+    type LeadInvitationProps,
+} from '@/components/lead-invitations';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
 import { RuleNote } from '@/components/rule-notes';
@@ -100,6 +104,7 @@ export default function TransitionProposals({
     active,
     can_invite: canInvite,
     max_codes: maxCodes,
+    leads,
     proposals,
 }: {
     round: { id: string; name: string };
@@ -107,6 +112,7 @@ export default function TransitionProposals({
     active: boolean;
     can_invite: boolean;
     max_codes: number;
+    leads: LeadInvitationProps | null;
     proposals: Proposal[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -191,6 +197,19 @@ export default function TransitionProposals({
                     Zugänge über EduKSX-Ident sind zurzeit nicht bereit. Codes
                     gehen nicht hinaus; ablehnen und zurückziehen geht weiter.
                 </Alert>
+            )}
+            {leads === null ? null : (
+                <LeadInvitations
+                    round={round.id}
+                    active={active}
+                    maxCodes={maxCodes}
+                    {...leads}
+                />
+            )}
+            {leads === null ? null : (
+                <h2 className="text-xl font-semibold">
+                    Vorgeschlagene Klassenlehrpersonen
+                </h2>
             )}
             <TablePanel>
                 <Table scrollLabel="Vorgeschlagene Zugänge">

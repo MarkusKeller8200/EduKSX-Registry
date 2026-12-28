@@ -629,7 +629,7 @@ Endpunkt für Übertritte (EduKSX-Ident #37).
 
 ### Zugänge für Leitungen und Lehrpersonen abgebender Schulgemeinden
 
-Status: In Arbeit, ab Werk ausgeschaltet, erst einschalten, wenn #510 Paket 6 vollständig ist und auf allen Instanzen läuft. Zusätzlich zur Meldung:
+Status: Im Test, ab Werk ausgeschaltet, erst einschalten, wenn der Stand mit #510 Paket 6 auf allen Instanzen läuft. Zusätzlich zur Meldung:
 
 1. In EduKSX-Ident eine zweite Instanz anlegen und der Schule zuordnen, mit einem eigenen Dienst-Token nur mit `ident:transitions.assign`, höchstens
    90 Tage gültig, und der Rücksprungadresse `https://<adresse der registry>/verwaltung/uebertritt-zugaenge/rueckkehr` (ohne Abfrage). Das Portal von EduKSX-Ident muss eingeschaltet sein; sonst scheitert schon das Hinterlegen.
@@ -637,6 +637,9 @@ Status: In Arbeit, ab Werk ausgeschaltet, erst einschalten, wenn #510 Paket 6 vo
    ab. Das Token trägt Projektverantwortliche:r selbst ein. Neu starten.
 3. Die neuen Rechte der Registry freigeben (Seite «Freigabe»), auch in EduKSX-Ident.
 4. Administration › Einstellungen › System, Zeile «Zugänge im Übertritt»: «eingeschaltet».
+
+**Achtung:** Danach gilt die Funktion «Leitung» (`transition.administration_head`) nur noch mit einem Zugang, den die Rechteverwaltung unter «Zugänge im
+Übertritt» bestätigt hat, auch für die Liste der Gemeinde. Leitungen, die EduKSX-Ident schon vorher direkt zugewiesen hat, zuerst dort beenden und neu einladen.
 
 **Ausschalten:** `REGISTRY_IDENT_TRANSITION_ACCESS` leeren, das Token stehen lassen, bis die Zeile weder Zugänge noch zu löschende Codes nennt.
 Bestehende Zugänge beendet die Rechteverwaltung unter «Zugänge im Übertritt», oder sie enden mit dem Abschluss.

@@ -767,8 +767,8 @@ final class IdentRolesTest extends TestCase
         // Rolle ohne Bindung: nichts
         $this->primaryRole($this->bound());
         $this->viaIdent();
-        $this->get($page)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('proposing', null));
-        $propose($first)->assertNotFound();
+        $this->get($page)->assertRedirect(route('ident.required'));
+        $propose($first)->assertRedirect(route('ident.required'));
         $lead = new TransitionLeadBinding;
         $lead->forceFill(['transition_scope_municipality_id' => TransitionScopeMunicipality::query()->where('sending_municipality_id', $user->sending_municipality_id)->sole()->id,
             'assignment_id' => (string) Str::uuid(), 'user_id' => $user->id, 'ends_on' => now()->addMonth()->toDateString()])->save();
@@ -825,8 +825,9 @@ final class IdentRolesTest extends TestCase
         // Auflage 2119: gesperrt oder abgelaufen gibt nichts, bei jeder Anfrage geprüft
         foreach ([['held_at' => now()], ['held_at' => null, 'ends_on' => now()->subDay()->toDateString()], ['ends_on' => now()->addMonth()->toDateString(), 'user_id' => null]] as $change) {
             $lead->forceFill($change)->save();
-            $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('proposing', null));
-            $propose($first)->assertNotFound();
+            // samt der Liste der Gemeinde, obwohl das Token noch gilt (Auflage 2144)
+            $this->get($page)->assertRedirect(route('ident.required'));
+            $propose($first)->assertRedirect(route('ident.required'));
         }
     }
 

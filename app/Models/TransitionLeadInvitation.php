@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property string $transition_scope_municipality_id
  * @property string $email
  * @property string|null $invited_by_id
+ * @property string|null $replaces_user_id bisheriges Konto dieser Person, nur während der Übergabe (Auflage 1545)
+ * @property Carbon $created_at
+ * @property-read TransitionClaim|null $claim
+ * @property-read TransitionScopeMunicipality $municipality
  */
 class TransitionLeadInvitation extends Model
 {
@@ -42,6 +47,18 @@ class TransitionLeadInvitation extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = ['codes_sent' => 0];
+
+    /** @return BelongsTo<TransitionClaim, $this> */
+    public function claim(): BelongsTo
+    {
+        return $this->belongsTo(TransitionClaim::class, 'transition_claim_id');
+    }
+
+    /** @return BelongsTo<TransitionScopeMunicipality, $this> */
+    public function municipality(): BelongsTo
+    {
+        return $this->belongsTo(TransitionScopeMunicipality::class, 'transition_scope_municipality_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

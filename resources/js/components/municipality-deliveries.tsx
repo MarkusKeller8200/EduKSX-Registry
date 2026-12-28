@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { AlertDialog, Button, Dialog, Field, Input } from '@eduksx/ui';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
 import { formatDate } from '@/types/shared';
@@ -154,7 +155,21 @@ export function useDeliveryDialogs() {
                         }
                         setRemindFor(null);
                     }}
-                />
+                >
+                    <MailPreview
+                        mails={[
+                            {
+                                template: 'erinnerung-liste',
+                                values: {
+                                    gemeinde: remindFor?.name,
+                                    frist: remindFor?.delivery
+                                        ? formatDate(remindFor.delivery.due_on)
+                                        : undefined,
+                                },
+                            },
+                        ]}
+                    />
+                </AlertDialog>
             </>
         ),
     };

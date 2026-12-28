@@ -572,6 +572,8 @@ class UserController extends Controller
             'disabled' => ! $user->isActive(),
             // direkt angelegt, Adresse noch nicht bestätigt (#593)
             'unconfirmed' => $user->isUnconfirmed(),
+            // Schulgemeinde eines Kontos der Schulverwaltung Primar: eigene Einladung (#837)
+            'municipality' => $user->isPrimaryOffice() ? $user->municipality?->name : null,
             // aus EduKSX-Ident gemeldet und zurückgehalten (#430, Auflage 1298)
             'ident_held' => $held[$user->id] ?? null,
             // Zugang ruht, bis der Abgleich es bestätigt oder aufhebt (#431)

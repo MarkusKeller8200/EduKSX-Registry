@@ -294,6 +294,7 @@ final class TransitionFormTest extends TestCase
 
     public function test_pdf_ohne_kindernamen_im_dateinamen(): void
     {
+        $this->useLegacyForms();
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
@@ -381,6 +382,7 @@ final class TransitionFormTest extends TestCase
 
     public function test_verwaltung_sieht_ergebnis_erst_nach_abschluss_und_mit_recht(): void
     {
+        $this->useLegacyForms();
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
         $this->put($url, $this->payload())->assertSessionHasNoErrors();

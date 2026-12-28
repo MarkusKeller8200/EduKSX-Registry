@@ -76,7 +76,7 @@ final class KeyRotationTest extends TestCase
         config(['registry.hash_key' => '', 'registry.special_needs_hash_key' => (string) config('app.key')]);
         try {
             HashKey::specialNeeds();
-            $this->fail('APP_KEY als Schlüssel für den Stand der Rückseite angenommen');
+            $this->fail('APP_KEY als Schlüssel für den Stand der Beilage «Fördermassnahmen» angenommen');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('unterscheiden', $e->getMessage());
         }

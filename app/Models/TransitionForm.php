@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_registered_gymnasium
  * @property bool $is_registered_private_school
  * @property bool $is_registered_sport_school Anmeldung Sportschule (#324, U67)
+ * @property bool $has_attachments «Weitere Beilagen vorhanden» auf dem ZE1 V8 (#825, Auflage 2190), für jede Art Beilage
  * @property string|null $remarks
  * @property string|null $remarks_signed_place
  * @property Carbon|null $remarks_signed_on
@@ -70,7 +71,7 @@ class TransitionForm extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'transition_student_id', 'is_registered_gymnasium', 'is_registered_private_school', 'is_registered_sport_school', 'remarks',
+        'transition_student_id', 'is_registered_gymnasium', 'is_registered_private_school', 'is_registered_sport_school', 'has_attachments', 'remarks',
         'remarks_signed_place', 'remarks_signed_on', 'disadvantage_compensation', 'disadvantage_compensation_note',
         'special_attention', 'special_attention_note', 'special_needs_teacher_signed_on',
         'parents_confirmed_completeness_on', 'records_access_status', 'records_access_acknowledged_on',
@@ -78,7 +79,7 @@ class TransitionForm extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'is_registered_sport_school' => false, 'special_needs_required' => false, 'lock_version' => 0];
+    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'is_registered_sport_school' => false, 'has_attachments' => false, 'special_needs_required' => false, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -87,6 +88,7 @@ class TransitionForm extends Model
             'is_registered_gymnasium' => 'boolean',
             'is_registered_private_school' => 'boolean',
             'is_registered_sport_school' => 'boolean',
+            'has_attachments' => 'boolean',
             'remarks' => 'encrypted',
             'remarks_signed_on' => 'date',
             'disadvantage_compensation' => SpecialNeedsEncrypted::class.':bool',

@@ -331,6 +331,8 @@ final class RegistryDataClasses
                 'levels' => self::I,
                 // Sek-Formular der Einschulung (#124, M6)
                 'school_form' => self::I,
+                // Fassung der Formulare (#825)
+                'form_version' => self::I,
                 // Rückseite K4 der Einschulung (#124, M6, Entscheid B)
                 'special_needs_page' => self::I,
                 // Abschlussvermerk der Klasseneinteilung (#31, F8, Auflage 531)
@@ -547,6 +549,7 @@ final class RegistryDataClasses
                 'is_registered_gymnasium' => self::S,
                 'is_registered_private_school' => self::S,
                 'is_registered_sport_school' => self::S,
+                'has_attachments' => self::S,
                 'remarks' => self::S,
                 'remarks_signed_place' => self::P,
                 'remarks_signed_on' => self::P,

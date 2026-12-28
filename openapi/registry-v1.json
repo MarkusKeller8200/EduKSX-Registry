@@ -1106,14 +1106,24 @@
                 "tags": [
                     "Stand"
                 ],
-                "summary": "VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF",
-                "description": "VSA-Vorlage «Übertritt Primarstufe – Sekundarstufe» (Zuteilungsentscheid 1 bzw. 2) mit Overlay (U26, U27, #65); Anforderungsstufen bleiben leer (U9). Nur abgeschlossene Formulare und erfasste Entscheide, sonst 404 (Auflage 26). Ohne AHV-Nummer und ohne erweiterte Personalien.",
+                "summary": "Zuteilungsentscheid 1 oder 2 als PDF",
+                "description": "Formular V8 (#825) bzw. bei älteren Einschulungen die VSA-Vorlage. Nur abgeschlossene Formulare und erfasste Entscheide, sonst 404 (Auflage 26). Bemerkungen und Unterschriften vor Ort nur mit `placement_decisions.read_sensitive`; ohne dieses Recht gibt es nur V8 (Auflage 2197). Ohne AHV-Nummer.",
                 "security": [
                     {
                         "oidc": []
                     }
                 ],
-                "x-eduksx-ability": "placement_decisions.read_sensitive",
+                "x-eduksx-ability": "placement_decisions.read_form_sensitive",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "placement_decisions.read_sensitive",
+                        "when": "Bemerkungen und Unterschriften vor Ort; Blätter vor V8"
+                    },
+                    {
+                        "ability": "transition_students.read_personal",
+                        "when": "Geschlecht, Namen der Erziehungsberechtigten und Unterschriften vor Ort"
+                    }
+                ],
                 "x-registry-read-log": "placement_decisions (pdf)",
                 "x-registry-implementation": {
                     "status": "planned",
@@ -1136,6 +1146,90 @@
                             ]
                         },
                         "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF",
+                        "headers": {
+                            "Cache-Control": {
+                                "description": "Immer `no-store, private` (Auflage 95).",
+                                "schema": {
+                                    "type": "string",
+                                    "example": "no-store, private"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "contentMediaType": "application/pdf"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/v1/transition-students/{student_id}/personal-data-pdf": {
+            "get": {
+                "operationId": "downloadPersonalDataForm",
+                "tags": [
+                    "Stand"
+                ],
+                "summary": "Personaldaten als PDF (Formular V8)",
+                "description": "Nur, was die Person in der Registry sehen darf; weitere Angaben der Gemeindeliste nur mit `transition_students.read_special_details`. Nie mit AHV-Nummer. Mit `person` das Blatt für eine erziehungsberechtigte Person (Auflagen 2191, 2192).",
+                "security": [
+                    {
+                        "oidc": []
+                    }
+                ],
+                "x-eduksx-ability": "transition_students.read_personal",
+                "x-registry-additional-abilities": [
+                    {
+                        "ability": "transition_students.read_special_details",
+                        "when": "weitere Angaben der Gemeindeliste"
+                    },
+                    {
+                        "ability": "student_origins.read_protected",
+                        "when": "Nationalität"
+                    },
+                    {
+                        "ability": "student_languages.read_protected",
+                        "when": "Erstsprache"
+                    }
+                ],
+                "x-registry-read-log": "personal_data (pdf)",
+                "x-registry-implementation": {
+                    "status": "planned",
+                    "web_route": "GET /verwaltung/kinder/{student}/personaldaten.pdf"
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/StudentId"
+                    },
+                    {
+                        "name": "person",
+                        "in": "query",
+                        "required": false,
+                        "description": "Blatt nur für die erziehungsberechtigte Person 1 oder 2",
+                        "schema": {
+                            "type": "integer",
+                            "enum": [
+                                1,
+                                2
+                            ]
+                        }
                     }
                 ],
                 "responses": {

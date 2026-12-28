@@ -46,6 +46,9 @@ class PaperCodeController extends Controller
 
     public const NOT_CONFIRMABLE = 'Dieses Dokument lässt sich noch nicht als unterschrieben bestätigen, weil es noch nicht abgeschlossen ist. Bitte das Blatt zu den Unterlagen des Kindes legen.';
 
+    /** Personaldaten V8 (#825, Auflage 2201) */
+    public const NO_SIGNATURE = 'Das Blatt «Personaldaten» wird nicht unterschrieben und nicht bestätigt. Korrekturen bitte bei den Angaben des Kindes eintragen.';
+
     public const CHECK_FIRST = 'Bitte zuerst den Dokumentcode prüfen.';
 
     public const SIGNATURE_STARTED = 'Für dieses Dokument läuft inzwischen eine digitale Unterschrift. Bitte den Hinweis beachten und erneut bestätigen.';
@@ -109,7 +112,7 @@ class PaperCodeController extends Controller
         $student = $row->student;
         if (! $this->confirmable($row)) {
             $request->session()->flash(self::SESSION, $row->id);
-            throw ValidationException::withMessages(['code' => self::NOT_CONFIRMABLE]);
+            throw ValidationException::withMessages(['code' => $row->document === DocumentCodes::PERSONAL_DATA ? self::NO_SIGNATURE : self::NOT_CONFIRMABLE]);
         }
         $user = $request->user();
         if (! $user instanceof User) {
@@ -237,7 +240,7 @@ class PaperCodeController extends Controller
             'signature_running' => $confirmable && ! $confirmed && $visible && $this->signatureRunning($row),
             'signature_hidden' => $confirmable && ! $confirmed && ! $visible,
             'check' => $request->session()->get(self::SESSION_CONFIRM.'.row') === $row->id ? $request->session()->get(self::SESSION_CONFIRM.'.check') : null,
-            'note' => $current && ! $confirmable ? self::NOT_CONFIRMABLE : null,
+            'note' => $current && ! $confirmable ? ($row->document === DocumentCodes::PERSONAL_DATA ? self::NO_SIGNATURE : self::NOT_CONFIRMABLE) : null,
         ];
     }
 }

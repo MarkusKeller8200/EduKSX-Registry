@@ -41,11 +41,14 @@ export type StackEntry = {
         | 'paper_only'
         | 'stale'
         | 'not_confirmable'
+        | 'incomplete'
         | 'no_right'
         | 'unknown';
     state: IntakeState;
     /** false: Auf dem Blatt kann die AHV-Nummer stehen, nur das Papier zählt (#520) */
     stores_scan: boolean;
+    /** Formulare V8: alle Seiten des Blatts da und geordnet */
+    complete: boolean;
     student: {
         id: string;
         name: string;

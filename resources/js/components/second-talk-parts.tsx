@@ -12,6 +12,8 @@ import {
 } from '@eduksx/ui';
 import { ChevronRight, Info } from '@eduksx/ui/lucide';
 import { useState, type ReactNode } from 'react';
+import { invitationMail } from '@/lib/second-talk';
+import { MailPreview } from '@/components/mail-preview';
 import { FOCUS_RING } from '@/lib/focus';
 import type { TalkCase, TalkTeacher } from '@/types/second-talk';
 
@@ -468,6 +470,7 @@ export function InviteDialog({
                     ))}
                 </fieldset>
             )}
+            {row ? <MailPreview mails={[invitationMail(row)]} /> : null}
         </Dialog>
     );
 }

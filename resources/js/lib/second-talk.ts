@@ -1,4 +1,5 @@
 import { normalizeSearch } from '@eduksx/ui';
+import type { PreviewedMail } from '@/components/mail-preview';
 import type { TalkCase, TalkPlan } from '@/types/second-talk';
 import { formatDate } from '@/types/shared';
 
@@ -59,3 +60,49 @@ export function appointmentText(plan: TalkPlan | null): string {
 
     return `${when}${plan.place ? `, ${plan.place}` : ''}${by}`;
 }
+
+/** Datum und Zeit wie in den E-Mails; leer = noch offen */
+export const talkLabel = (date: string | null, time: string | null): string =>
+    date
+        ? `${new Date(`${date}T12:00:00`).toLocaleDateString('de-CH', { weekday: 'long' })}, ${formatDate(date)}${time ? `, ${time} Uhr` : ''}`
+        : '';
+
+/** Mitteilungen zum Zweitgespräch für die Vorschau (#837); ohne Kind nur mit Beispielangaben */
+export function noticeMails(row: TalkCase | null): PreviewedMail[] {
+    const values =
+        row?.plan == null
+            ? undefined
+            : {
+                  klasse: row.class,
+                  schulhaus: row.school,
+                  lehrperson_sek: row.plan.secondary_teacher_name,
+                  termin: talkLabel(row.plan.date, row.plan.time),
+                  ort: row.plan.place ?? '',
+                  geaendert: row.plan.notified_at ? 'ja' : '',
+              };
+    const mail = (variant: string, label: string): PreviewedMail => ({
+        template: 'zweites-gespraech',
+        variant,
+        label,
+        values,
+    });
+
+    return [
+        mail('class_teacher', 'An die Klassenlehrperson'),
+        mail('secondary', 'An die Lehrperson der Sekundarschule'),
+        ...(row === null || row.primary_heads.some((h) => h.reachable)
+            ? [mail('primary_head', 'An die Schulleitung Primar')]
+            : []),
+    ];
+}
+
+/** Einladung der Eltern zum Zweitgespräch für die Vorschau (#837) */
+export const invitationMail = (row: TalkCase): PreviewedMail => ({
+    template: 'zweitgespraech-eltern',
+    values: row.plan?.date
+        ? {
+              termin: `${formatDate(row.plan.date)}${row.plan.time ? `, ${row.plan.time} Uhr` : ''}`,
+              ort: row.plan.place ?? '',
+          }
+        : undefined,
+});

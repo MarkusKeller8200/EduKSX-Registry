@@ -24,7 +24,7 @@ export function closingDescription({
         announcement === null
             ? null
             : `Die Eltern sehen die Klassenzuteilung im Elternzugang bis ${formatDate(announcement)}. Mit dem Abschluss endet das sofort.`,
-        'Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Rückseite; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Schulgemeinden und Eltern. Rückmeldungen der Eltern, ihre Antworten zur Vorinformation, Zeitfenster für Gespräche mit Buchungen und Verzichten, Elterninformationen und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.',
+        'Der Abschluss zieht alle laufenden Unterschriften zurück, auch zur Beilage «Fördermassnahmen»; fertig unterschriebene Dokumente bleiben. Mit dem Abschluss enden alle Zugänge von Klassenlehrpersonen, Schulgemeinden und Eltern. Rückmeldungen der Eltern, ihre Antworten zur Vorinformation, Zeitfenster für Gespräche mit Buchungen und Verzichten, Elterninformationen und provisorische Zuteilungen werden endgültig gelöscht, alle übrigen Angaben sind nur noch lesbar. Die Löschfristen beginnen mit dem Sek-Schuljahr.',
     ]
         .filter(Boolean)
         .join(' ');

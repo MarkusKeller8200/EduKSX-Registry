@@ -9,6 +9,13 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Neue Formulare (#825):** Personaldaten, Zuteilungsentscheid 1, Zuteilungsentscheid 2 und Fördermassnahmen in der Fassung V8. Logo, Adresse und
+  Hinweise auf die Schule kommen aus den Einstellungen, Einträge stehen fett, nicht erfasste Angaben als «-». «Personaldaten» gibt es auch als
+  eigenes Blatt je erziehungsberechtigte Person. Die bisherige «Rückseite» heisst «Beilage «Fördermassnahmen»». Platzhalter für die digitale
+  Unterschrift lassen sich in den Einstellungen einschalten, ab Werk sind sie aus. Einschulungen mit schon gedruckten oder unterschriebenen
+  Blättern behalten ihre Formulare. **Vor dem Update:** eine Migration. **Nach dem Update:** einen Probedruck einlesen, weil Code und QR kleiner sind.
+- **Vorschau vor Versand und Druck (#837):** Wo Registry E-Mails, Briefe oder Formulare erzeugt, zeigt der Knopf «Vorschau» sie vorher. Links und Codes
+  sind darin Beispiele, der bisherige Brief gilt weiter. Einige Knöpfe, die sofort sendeten, fragen jetzt nach und zeigen die Vorschau.
 - **Elternzugang ohne Brief (#745):** Wenn die Schule es einschaltet, stellt die Klassenlehrperson einzelne Personen mit bestätigter
   E-Mail-Adresse, die das wünschen, auf «ohne Brief». Sie öffnen den Link und fordern auf der Anmeldeseite einen Code per E-Mail an. Weil nur
   das Postfach sie ausweist, sehen sie weniger: Namen, eigene Kontaktangaben und den Gesprächstermin. Die Verwaltung kann jederzeit auf Brief

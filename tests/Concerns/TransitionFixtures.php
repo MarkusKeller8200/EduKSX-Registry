@@ -30,6 +30,13 @@ trait TransitionFixtures
 
     protected TransitionStudent $foreignStudent;
 
+    /** Einschulung mit den Blättern vor V8 (#825): Formular der Sekundarschule mit Rückseite */
+    protected function useLegacyForms(): void
+    {
+        $this->round->forceFill(['form_version' => TransitionRound::FORMS_LEGACY])->save();
+        $this->student->unsetRelation('round');
+    }
+
     protected function createClassWithStudents(): void
     {
         $this->round = TransitionRound::factory()->open()->create([

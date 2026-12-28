@@ -40,6 +40,8 @@ final class SignedDecisionsTest extends TestCase
         Mail::fake();
         config(['registry.features.class_assignment' => true]);
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         TransitionStudent::query()->whereKeyNot($this->student->id)->get()->each(fn (TransitionStudent $s) => $s->forceFill(['not_entering_at' => now()])->save());
         $this->signIn('admin');
     }

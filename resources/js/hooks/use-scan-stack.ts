@@ -26,6 +26,8 @@ const REASONS: Partial<Record<StackEntry['status'], string>> = {
     stale: 'Der Code gehört zu einem älteren Stand. Bitte das aktuelle Blatt drucken und unterschreiben lassen.',
     not_confirmable:
         'Das Dokument ist noch nicht abgeschlossen. Bitte das Blatt zu den Unterlagen des Kindes legen.',
+    incomplete:
+        'Zu diesem Blatt gehören Seite 1 und Seite 2, je einmal. Eine fehlende Seite zusätzlich einscannen; ist eine Seite doppelt, den Stapel ohne sie neu einlesen.',
     no_right:
         'Für dieses Dokument fehlt Ihnen das Recht. Bitte das Blatt der Schulleitung geben.',
     unknown: 'Diesen Code gibt es nicht. Bitte auf dem Blatt nachsehen.',
@@ -132,6 +134,7 @@ export function useScanStack(stack: Stack, limits: StackLimits) {
         const duplicatePages =
             storable &&
             entry.pages.length > 1 &&
+            !entry.complete &&
             !combined.has(pagesKey(entry.pages));
 
         return {

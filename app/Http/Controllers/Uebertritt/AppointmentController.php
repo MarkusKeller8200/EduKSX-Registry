@@ -12,6 +12,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Overview\ScheduleView;
 use App\Transition\Overview\TeacherCalendar;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
@@ -55,6 +56,8 @@ class AppointmentController extends Controller
                 'school' => $class->school->name,
             ],
             'parents' => $parents,
+            // Fassungen der Terminmail für die Vorschau (#837)
+            'without_letter' => $accesses->contains(fn (ParentAccess $a): bool => LoginWithoutLetter::applies($a)),
             // Woche und Überschneidungen (#684) aus denselben Daten wie der Terminplan (#676). Ein zweites Gespräch verrät die
             // Uneinigkeit der Eltern: hier nur als belegte Zeit, ohne Kind, Ort und Art (Auflagen 604, 1870)
             'slots' => array_map(fn (array $s): array => ['id' => Str::after($s['key'], 'fenster-')] + Arr::except($s, ['key', 'conflicts']), $calendar['slots']),

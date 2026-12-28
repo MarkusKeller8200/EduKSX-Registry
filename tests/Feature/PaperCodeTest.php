@@ -49,6 +49,8 @@ final class PaperCodeTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
         $this->requireSpecialNeeds($this->student);
     }
@@ -574,11 +576,11 @@ final class PaperCodeTest extends TestCase
         app(Settings::class)->set([RegistrySettings::DIGITAL_SIGNATURE => DigitalSignature::BOTH], null);
         $this->assertSame(0, DigitalSignature::paperMissing($channels));
         $this->assertNull(DigitalSignature::onsiteNote(false));
-        $this->assertStringContainsString('Rückseite', (string) DigitalSignature::onsiteNote(true));
+        $this->assertStringContainsString('Beilage «Fördermassnahmen»', (string) DigitalSignature::onsiteNote(true));
         $this->assertStringContainsString('Haben Sie digital unterschrieben, brauchen Sie kein Papier mehr.', $info());
         // Papier bleibt immer möglich; die Rückseite kommt in allgemeinen Hinweisen nie vor (Auflage 632)
         $this->assertStringContainsString('Das ist immer möglich', $info());
-        $this->assertStringNotContainsString('Rückseite', $info().DigitalSignature::paperHint());
+        $this->assertStringNotContainsString('Beilage «Fördermassnahmen»', $info().DigitalSignature::paperHint());
 
         // die Erinnerung übernimmt den Hinweis
         $mail = new SignatureReminderMail('Petra Muster', '6a', 'Schulhaus Muster', '30.04.2027', 2, '01.03.2027');

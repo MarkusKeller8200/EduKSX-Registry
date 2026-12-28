@@ -21,6 +21,9 @@ final class ReadLog
     /** Besondere Angaben der Gemeindeliste (K5, #159 Teil B) ausgegeben, z. B. in den Importdateien für CMI und Escola (#142, Auflage 781) */
     public const ACTION_SPECIAL_DETAILS = 'special_details.read';
 
+    /** Blatt «Personaldaten» als PDF (#825, Auflage 2199) */
+    public const ACTION_PERSONAL_DATA = 'personal_data.read';
+
     /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */
     public const ACTION_CLASS_ASSIGNMENTS = 'class_assignments.read';
 
@@ -74,6 +77,16 @@ final class ReadLog
     public static function specialDetails(string $context, array $studentIds, ?string $roundId = null): string
     {
         return self::record(self::ACTION_SPECIAL_DETAILS, $context, $studentIds, $roundId);
+    }
+
+    /**
+     * Blatt «Personaldaten» ausgegeben (#825, Auflage 2199).
+     *
+     * @param  array<int, mixed>  $studentIds
+     */
+    public static function personalData(string $context, array $studentIds, ?string $roundId = null): string
+    {
+        return self::record(self::ACTION_PERSONAL_DATA, $context, $studentIds, $roundId);
     }
 
     /** @param  array<int, mixed>  $studentIds */

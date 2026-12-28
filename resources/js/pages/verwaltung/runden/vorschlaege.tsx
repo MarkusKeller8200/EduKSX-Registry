@@ -14,6 +14,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { ButtonRow } from '@/components/button-row';
 import { TablePanel } from '@/components/page-layout';
 import {
@@ -347,7 +348,28 @@ export default function TransitionProposals({
                     }
                     setOpen(null);
                 }}
-            />
+            >
+                {open !== null &&
+                (open.action === 'link' ||
+                    open.action === 'weiterverfolgen') ? (
+                    <MailPreview
+                        mails={[
+                            {
+                                template:
+                                    open.action === 'link'
+                                        ? 'zugang-klp'
+                                        : 'zugang-klp-ident',
+                                values: {
+                                    name: open.proposal.teacher,
+                                    klasse: open.proposal.class,
+                                    schulhaus: open.proposal.school,
+                                    gemeinde: open.proposal.municipality,
+                                },
+                            },
+                        ]}
+                    />
+                ) : null}
+            </AlertDialog>
         </AdminLayout>
     );
 }

@@ -23,6 +23,7 @@ import {
     Plus,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { DirectPrimaryAccount } from '@/components/direct-primary-account';
 import { MunicipalityAccountsSheet } from '@/components/municipality-accounts';
 import {
@@ -41,6 +42,7 @@ import {
 import { PictureHero } from '@/components/picture-hero';
 import { SaveButton } from '@/components/save-button';
 import { useOverviewView, type OverviewView } from '@/hooks/use-overview-view';
+import { formatDate } from '@/types/shared';
 import AdminLayout from '@/layouts/admin-layout';
 import { hasChanges } from '@/lib/form-changes';
 import type { SharedProps } from '@/types/shared';
@@ -575,6 +577,23 @@ export default function PrimaryOffices({
                     {deliveryError !== undefined ? (
                         <Alert variant="destructive">{deliveryError}</Alert>
                     ) : null}
+                    <MailPreview
+                        mails={[
+                            {
+                                template: 'einladung-primar',
+                                subject: form.data.subject,
+                                body: form.data.message,
+                                values: {
+                                    name: form.data.name || undefined,
+                                    gemeinde: inviting?.name,
+                                    einschulung: round?.name,
+                                    frist: form.data.due_on
+                                        ? formatDate(form.data.due_on)
+                                        : undefined,
+                                },
+                            },
+                        ]}
+                    />
                 </div>
             </Dialog>
 

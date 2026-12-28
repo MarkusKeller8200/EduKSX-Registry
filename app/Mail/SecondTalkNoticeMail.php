@@ -29,6 +29,9 @@ final class SecondTalkNoticeMail extends Mailable
 
     public const FOR_PRIMARY_HEAD = 'primary_head';
 
+    /** Ort, solange keiner erfasst ist */
+    public const PLACE_OPEN = 'wird noch mitgeteilt';
+
     /**
      * @param  string|null  $scheduledLabel  null = Termin noch offen (legt die Klassenlehrperson fest)
      * @param  list<string>  $contacts  Kontakt für das Vorgespräch («Name, Adresse»)
@@ -53,22 +56,44 @@ final class SecondTalkNoticeMail extends Mailable
 
     protected function templateValues(): array
     {
-        $secondary = $this->audience === self::FOR_SECONDARY;
-        $open = $this->scheduledLabel === null;
-        $primaryHead = $this->audience === self::FOR_PRIMARY_HEAD;
-        $intro = match (true) {
-            $primaryHead => 'Für ein Kind Ihres Schulhauses ist ein zweites Übertrittsgespräch vorgesehen. Aktueller Stand:',
-            $this->changed => 'Die Angaben zum zweiten Übertrittsgespräch haben sich geändert. Aktuelle Angaben:',
-            $open && $secondary => 'Sie sind als Lehrperson der Sekundarschule für ein zweites Übertrittsgespräch vorgesehen:',
-            $open => 'Für das zweite Übertrittsgespräch ist folgende Lehrperson der Sekundarschule vorgesehen:',
-            $this->byTeacher => 'Die Klassenlehrperson hat den Termin für das zweite Übertrittsgespräch festgelegt:',
-            default => 'Für das zweite Übertrittsgespräch ist folgender Termin geplant:',
-        };
         $contacts = '';
         if ($this->contacts !== []) {
-            $contacts = ($secondary ? 'Klassenlehrperson für das Vorgespräch:' : 'Kontakt der Lehrperson Sekundarschule für das Vorgespräch:')
+            $contacts = ($this->audience === self::FOR_SECONDARY ? 'Klassenlehrperson für das Vorgespräch:' : 'Kontakt der Lehrperson Sekundarschule für das Vorgespräch:')
                 ."\n".implode("\n", array_map(fn (string $line): string => '- '.$line, $this->contacts))."\n\n";
         }
+
+        return [
+            'kind' => $this->childLabel,
+            'klasse' => $this->className,
+            'schulhaus' => $this->schoolName,
+            'termin_zeilen' => self::appointmentLines($this->scheduledLabel, $this->place),
+            'lehrperson_sek' => $this->secondaryTeacher,
+            'kontakte_vorgespraech' => $contacts,
+        ] + self::phrases($this->audience, $this->scheduledLabel === null, $this->changed, $this->byTeacher);
+    }
+
+    public static function appointmentLines(?string $scheduledLabel, string $place): string
+    {
+        return $scheduledLabel === null ? 'Termin: wird von der Klassenlehrperson festgelegt' : "Termin: {$scheduledLabel}\nOrt: {$place}";
+    }
+
+    /**
+     * Sätze je Empfängerkreis und Stand; auch für die Vorschau (#837).
+     *
+     * @return array{einleitung: string, naechster_schritt: string}
+     */
+    public static function phrases(string $audience, bool $open, bool $changed, bool $byTeacher): array
+    {
+        $secondary = $audience === self::FOR_SECONDARY;
+        $primaryHead = $audience === self::FOR_PRIMARY_HEAD;
+        $intro = match (true) {
+            $primaryHead => 'Für ein Kind Ihres Schulhauses ist ein zweites Übertrittsgespräch vorgesehen. Aktueller Stand:',
+            $changed => 'Die Angaben zum zweiten Übertrittsgespräch haben sich geändert. Aktuelle Angaben:',
+            $open && $secondary => 'Sie sind als Lehrperson der Sekundarschule für ein zweites Übertrittsgespräch vorgesehen:',
+            $open => 'Für das zweite Übertrittsgespräch ist folgende Lehrperson der Sekundarschule vorgesehen:',
+            $byTeacher => 'Die Klassenlehrperson hat den Termin für das zweite Übertrittsgespräch festgelegt:',
+            default => 'Für das zweite Übertrittsgespräch ist folgender Termin geplant:',
+        };
         $next = match (true) {
             $primaryHead => 'Diese Mitteilung dient Ihrer Information. Sie ersetzt eine frühere Mitteilung zu diesem Gespräch.',
             ! $open => 'Die Klassenlehrperson lädt die Eltern ein.',
@@ -76,16 +101,7 @@ final class SecondTalkNoticeMail extends Mailable
             default => 'Bitte nehmen Sie für das Vorgespräch Kontakt auf, laden Sie die Eltern ein und tragen Sie den vereinbarten Termin auf der Seite des Kindes ein.',
         };
 
-        return [
-            'einleitung' => $intro,
-            'kind' => $this->childLabel,
-            'klasse' => $this->className,
-            'schulhaus' => $this->schoolName,
-            'termin_zeilen' => $open ? 'Termin: wird von der Klassenlehrperson festgelegt' : "Termin: {$this->scheduledLabel}\nOrt: {$this->place}",
-            'lehrperson_sek' => $this->secondaryTeacher,
-            'kontakte_vorgespraech' => $contacts,
-            'naechster_schritt' => $next."\n",
-        ];
+        return ['einleitung' => $intro, 'naechster_schritt' => $next."\n"];
     }
 
     public function mailGroup(): MailGroup

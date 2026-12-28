@@ -24,11 +24,11 @@ class AgreementController extends Controller
 {
     public function __construct(private readonly MunicipalityAgreement $agreement) {}
 
-    public function download(SendingMunicipality $municipality, string $format): Response
+    public function download(Request $request, SendingMunicipality $municipality, string $format): Response
     {
         return response($this->agreement->bytes($municipality, $format), 200, [
             'Content-Type' => $format === 'docx' ? DocumentDocx::MIME : 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.MunicipalityAgreement::filename($municipality, $format).'"',
+            'Content-Disposition' => ($request->boolean('vorschau') && $format === 'pdf' ? 'inline' : 'attachment').'; filename="'.MunicipalityAgreement::filename($municipality, $format).'"',
             'Cache-Control' => 'no-store, private',
         ]);
     }

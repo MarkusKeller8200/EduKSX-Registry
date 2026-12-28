@@ -19,6 +19,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
+import { MailPreview } from '@/components/mail-preview';
 import { InitialPasswordField } from '@/components/initial-password-field';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
@@ -411,6 +412,16 @@ export default function UsersIndex({
                             }
                         />
                     ) : null}
+                    <MailPreview
+                        mails={[
+                            {
+                                template: form.data.direct
+                                    ? 'konto-bestaetigung'
+                                    : 'konto-einladung',
+                                values: { name: form.data.name || undefined },
+                            },
+                        ]}
+                    />
                     {accountError !== undefined ? (
                         <Alert variant="destructive">{accountError}</Alert>
                     ) : null}

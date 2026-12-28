@@ -18,6 +18,8 @@ import {
     Users,
 } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { ClassHeader } from '@/components/class-header';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
@@ -99,20 +101,26 @@ function PrintSheets({
 }) {
     return sheets === 0 ? null : (
         <div className="flex flex-col items-start gap-2">
-            <a
-                href="/uebertritt/unterschriften/blaetter.pdf"
-                target="_blank"
-                rel="noreferrer noopener"
-                className={buttonClasses({ variant: 'outline' })}
-            >
-                <Printer className="size-4" aria-hidden />
-                Blätter der Klasse drucken (PDF)
-            </a>
+            <ButtonRow>
+                <PdfPreviewLink
+                    href="/uebertritt/unterschriften/blaetter.pdf?vorschau=1"
+                    subject="Blätter der Klasse"
+                />
+                <a
+                    href="/uebertritt/unterschriften/blaetter.pdf"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    <Printer className="size-4" aria-hidden />
+                    Blätter der Klasse drucken (PDF)
+                </a>
+            </ButtonRow>
             <p className="text-sm text-muted-foreground">
                 Enthält {kinder(sheets)} mit abgeschlossenem Formular und
                 offener Unterschrift.
                 {specialNeedsPage
-                    ? ' Die Rückseite ist nicht dabei. Sie drucken sie vor dem Abschluss beim Kind.'
+                    ? ' Die Beilage «Fördermassnahmen» ist nicht dabei. Sie drucken sie vor dem Abschluss beim Kind.'
                     : ''}
             </p>
         </div>

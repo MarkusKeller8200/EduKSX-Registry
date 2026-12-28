@@ -1,3 +1,9 @@
+import { MailPreview } from '@/components/mail-preview';
+import {
+    FormDocuments,
+    decisionDocument,
+    personalDocuments,
+} from '@/components/form-documents';
 import { DOCUMENT_PATH } from '@/lib/document-path';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
@@ -216,6 +222,9 @@ type Props = {
     sport_school?: boolean | null;
     /** Formular der Sekundarschule (#124, M6); ohne: kein Gymnasium/Privatschule und kein PDF Formular */
     school_form: boolean;
+    /** Formulare V8 (#825) */
+    forms_v8: boolean;
+    has_attachments: boolean | null;
     /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B); ohne: keine Rückseite und keine Papierbestätigung */
     special_needs_page: boolean;
     special_needs_completed: boolean;
@@ -582,6 +591,7 @@ function StudentPage(props: Props) {
     // Deepsign ist eine Option (#347): ohne sie kein «erneut senden»; zurückziehen bleibt
     const deepsign = features?.deepsign === true;
     const { student } = props;
+    const documentBase = `/verwaltung/kinder/${student.id}`;
     // «nicht eintretend» (#67): nichts mehr bearbeiten, versenden oder herunterladen
     const notEntering = props.not_entering.at !== null;
     // Recht je Dokument vom Server: Rückseite mit signature_requests.write_special_needs (Z7, #202, Auflage 650)
@@ -1015,6 +1025,14 @@ function StudentPage(props: Props) {
                             </dd>
                         </>
                     ) : null}
+                    {props.has_attachments !== null ? (
+                        <>
+                            <dt className="font-medium">
+                                Weitere Beilagen vorhanden
+                            </dt>
+                            <dd>{props.has_attachments ? 'ja' : 'nein'}</dd>
+                        </>
+                    ) : null}
                 </dl>
                 <SocialSecurityNumberEditor
                     studentId={student.id}
@@ -1029,10 +1047,10 @@ function StudentPage(props: Props) {
                     title="Tritt nicht in die Sekundarschule ein"
                 >
                     Seit {formatDate(props.not_entering.at)}. Erweiterte
-                    Personalien, Eltern, AHV-Nummer, Rückseite, Bemerkungen und
-                    signierte Dokumente sind gelöscht. Name, Vorname,
-                    Geburtsdatum und Klasse bleiben bis zur ordentlichen
-                    Löschfrist.
+                    Personalien, Eltern, AHV-Nummer, Beilage «Fördermassnahmen»,
+                    Bemerkungen und signierte Dokumente sind gelöscht. Name,
+                    Vorname, Geburtsdatum und Klasse bleiben bis zur
+                    ordentlichen Löschfrist.
                 </Alert>
             ) : null}
             {notEntering &&
@@ -1262,16 +1280,14 @@ function StudentPage(props: Props) {
                                     ? `ja – ${student.special_needs.special_attention_note ?? ''}`
                                     : 'nein'}
                             </p>
-                            <a
-                                href={`/verwaltung/kinder/${student.id}/rueckseite.pdf`}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                PDF Rückseite
-                            </a>
+                            <FormDocuments
+                                documents={[
+                                    {
+                                        label: 'Beilage «Fördermassnahmen»',
+                                        href: `${documentBase}/rueckseite.pdf`,
+                                    },
+                                ]}
+                            />
                         </>
                     )}
                 </PageSection>
@@ -1372,14 +1388,15 @@ function StudentPage(props: Props) {
                                 variant="outline"
                                 onClick={() => setConfirmingPaper(true)}
                             >
-                                Rückseite auf Papier unterschrieben
+                                Beilage «Fördermassnahmen» auf Papier
+                                unterschrieben
                             </Button>
                         </div>
                     ) : null}
                     {props.paper_confirmed ? (
                         <Alert variant="success">
-                            Unterschrift der Eltern (Rückseite) auf Papier
-                            bestätigt.
+                            Unterschrift der Eltern (Beilage «Fördermassnahmen»)
+                            auf Papier bestätigt.
                         </Alert>
                     ) : null}
                 </PageSection>
@@ -1391,31 +1408,45 @@ function StudentPage(props: Props) {
                 description={`PDF ansehen oder das Formular wieder öffnen. Gespeicherte PDFs tragen die Registry-ID ${student.id} im Dateinamen (wie in den Dateien für CMI und Escola). Nur in der schuleigenen Ablage speichern und nach der Ablage im Dossier löschen.`}
                 panel={false}
             >
+                <FormDocuments
+                    documents={
+                        notEntering
+                            ? []
+                            : [
+                                  ...(props.forms_v8 && student.personal
+                                      ? personalDocuments(
+                                            documentBase,
+                                            student.personal.guardians.map(
+                                                (g) => ({
+                                                    position: g.position,
+                                                    name: `${g.first_name ?? ''} ${g.last_name}`.trim(),
+                                                    no_delivery: g.no_delivery,
+                                                }),
+                                            ),
+                                        )
+                                      : []),
+                                  ...(props.decisions && props.school_form
+                                      ? [
+                                            {
+                                                label: 'Formular der Sekundarschule',
+                                                href: `${documentBase}/formular.pdf`,
+                                            },
+                                        ]
+                                      : []),
+                                  ...(props.decision_pdfs
+                                      ? (props.decisions ?? [])
+                                      : []
+                                  ).map((d) =>
+                                      decisionDocument(
+                                          documentBase,
+                                          d.stage === 2 ? 2 : 1,
+                                          props.forms_v8,
+                                      ),
+                                  ),
+                              ]
+                    }
+                />
                 <div className="flex flex-wrap gap-2">
-                    {props.decisions && !notEntering && props.school_form ? (
-                        <a
-                            href={`/verwaltung/kinder/${student.id}/formular.pdf`}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            PDF Formular
-                        </a>
-                    ) : null}
-                    {(notEntering || !props.decision_pdfs
-                        ? []
-                        : (props.decisions ?? [])
-                    ).map((d) => (
-                        <a
-                            key={d.stage}
-                            href={`/verwaltung/kinder/${student.id}/entscheid-${d.stage === 2 ? DOCUMENT_PATH.ze2 : DOCUMENT_PATH.ze1}.pdf`}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            PDF Zuteilungsentscheid {d.stage} (VSA)
-                        </a>
-                    ))}
                     {canReopen ? (
                         <Button
                             variant="outline"
@@ -1516,7 +1547,7 @@ function StudentPage(props: Props) {
                     id="not-entering-heading"
                     number={sectionNumber(7)}
                     title="Kind tritt nicht in die Sekundarschule ein"
-                    description="Zum Beispiel bei Wegzug. Die erweiterten Personalien, die Angaben der Eltern, die AHV-Nummer und die Rückseite werden sofort und endgültig gelöscht. Ein Grund wird nicht erfasst."
+                    description="Zum Beispiel bei Wegzug. Die erweiterten Personalien, die Angaben der Eltern, die AHV-Nummer und die Beilage «Fördermassnahmen» werden sofort und endgültig gelöscht. Ein Grund wird nicht erfasst."
                     columns={1}
                 >
                     {errors.not_entering ? (
@@ -1592,9 +1623,7 @@ function StudentPage(props: Props) {
                             </li>
                             <li>Angaben der Eltern</li>
                             {props.special_needs_page ? (
-                                <li>
-                                    Rückseite «Sonderpädagogische Massnahmen»
-                                </li>
+                                <li>Beilage «Fördermassnahmen»</li>
                             ) : null}
                             <li>
                                 Bemerkungen, Gesprächsbemerkung, Grund des
@@ -1645,7 +1674,7 @@ function StudentPage(props: Props) {
                             unter Escola.
                         </p>
                     ) : null}
-                    {props.school_form ? (
+                    {props.gymnasium !== null ? (
                         <p>
                             Eine Anmeldung fürs Gymnasium oder an eine
                             Privatschule ist noch kein Nicht-Eintritt.
@@ -1944,7 +1973,7 @@ function StudentPage(props: Props) {
                 open={confirmingPaper}
                 onOpenChange={setConfirmingPaper}
                 title="Unterschrift auf Papier bestätigen?"
-                description="Bestätigen Sie nur, wenn die von den Eltern unterschriebene Rückseite auf Papier vorliegt. Eine laufende digitale Unterschrift der Rückseite wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert."
+                description="Bestätigen Sie nur, wenn die von den Eltern unterschriebene Beilage «Fördermassnahmen» auf Papier vorliegt. Eine laufende digitale Unterschrift der Beilage «Fördermassnahmen» wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert."
                 confirmLabel="Bestätigen"
                 onConfirm={() =>
                     post(
@@ -1992,7 +2021,7 @@ function StudentPage(props: Props) {
                 open={reopening}
                 onOpenChange={setReopening}
                 title="Formular wieder öffnen?"
-                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Rückseite fällt weg. Laufende digitale Unterschriften werden zurückgezogen, bereits geleistete gelten nicht mehr; nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes Dokument bleibt dort unverändert."
+                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Beilage «Fördermassnahmen» fällt weg. Laufende digitale Unterschriften werden zurückgezogen, bereits geleistete gelten nicht mehr; nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes Dokument bleibt dort unverändert."
                 footer={
                     <>
                         <Button
@@ -2098,6 +2127,7 @@ function StudentPage(props: Props) {
                     onChange={(value) => query.setData('reason', value)}
                     error={query.errors.reason}
                 />
+                <MailPreview mails={[{ template: 'rueckfrage-klp' }]} />
                 {props.deadline_passed ? (
                     <Alert variant="warning">
                         Die Frist ist abgelaufen. Damit die Klassenlehrperson

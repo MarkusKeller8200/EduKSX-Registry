@@ -48,7 +48,7 @@ final class RetentionCatalog
                 'source' => 'Entscheid 26.12.2026, #255, #611, Auflage 1628',
             ],
             'special_needs' => [
-                'label' => 'Rückseite (K4) mit Massnahmen, Codes, Unterschriften vor Ort, Scans, PDF, Grund des Wiederöffnens',
+                'label' => 'Beilage «Fördermassnahmen» (K4) mit Massnahmen, Codes, Unterschriften vor Ort, Scans, PDF, Grund des Wiederöffnens',
                 'tables' => ['transition_forms', 'transition_measures', 'document_codes', 'onsite_signatures', 'paper_scans', 'signature_requests', 'signed_documents'],
                 'retention' => '31. Oktober des ersten Sek-Jahres, 00:00',
                 'status' => 'beschlossen',

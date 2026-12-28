@@ -157,6 +157,18 @@ final class BoardDecisionLetterTest extends TestCase
         $this->assertStringContainsString('ENTWURF', $header($this->first));
     }
 
+    /** Vorschau als PDF (#837): gleiche Rechte, eigener Nachweis */
+    public function test_vorschau_als_pdf(): void
+    {
+        $url = substr($this->url($this->first), 0, -5).'/vorschau.pdf';
+        $this->signIn('secretariat');
+        $this->get($url)->assertForbidden();
+        $this->signIn('admin');
+        $answer = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('inline', (string) $answer->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('"preview":true', (string) DB::table('security_events')->where('action', 'placement.board_letter')->sole()->details);
+    }
+
     public function test_leseprotokoll_und_nachweis_ohne_namen(): void
     {
         $this->signIn('admin');

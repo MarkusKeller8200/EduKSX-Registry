@@ -53,6 +53,8 @@ final class SchoolFormSettingTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
         $this->requireSpecialNeeds($this->student);
         $this->fake = new FakeSignatureService;
@@ -74,10 +76,10 @@ final class SchoolFormSettingTest extends TestCase
     public static function combinations(): array
     {
         return [
-            'Formular und Rückseite' => [true, true],
-            'Formular ohne Rückseite' => [true, false],
-            'ohne Formular, mit Rückseite' => [false, true],
-            'weder Formular noch Rückseite' => [false, false],
+            'Formular und Beilage «Fördermassnahmen»' => [true, true],
+            'Formular ohne Beilage «Fördermassnahmen»' => [true, false],
+            'ohne Formular, mit Beilage «Fördermassnahmen»' => [false, true],
+            'weder Formular noch Beilage «Fördermassnahmen»' => [false, false],
         ];
     }
 
@@ -457,7 +459,7 @@ final class SchoolFormSettingTest extends TestCase
 
         $this->post($url.'/unterschrift')->assertSessionHasNoErrors()
             ->assertSessionHas('status', fn (string $s): bool => str_starts_with($s, $specialNeedsPage
-                ? 'Zuteilungsentscheid 1, Zuteilungsentscheid 2 und Rückseite zur Unterschrift gesendet.'
+                ? 'Zuteilungsentscheid 1, Zuteilungsentscheid 2 und Beilage «Fördermassnahmen» zur Unterschrift gesendet.'
                 : 'Zuteilungsentscheid 1 und Zuteilungsentscheid 2 zur Unterschrift gesendet.'));
 
         $this->assertSame($specialNeedsPage ? ['ze:1', 'ze:2', 'special_needs'] : ['ze:1', 'ze:2'], $spy->calls);
@@ -510,7 +512,7 @@ final class SchoolFormSettingTest extends TestCase
     /** @return array<string, array{bool}> */
     public static function specialNeedsPages(): array
     {
-        return ['mit Rückseite' => [true], 'ohne Rückseite' => [false]];
+        return ['mit Beilage «Fördermassnahmen»' => [true], 'ohne Beilage «Fördermassnahmen»' => [false]];
     }
 
     /** Ohne Nichteinigung kein ZE2-Auftrag; auch nicht über «erneut senden» der Verwaltung. */

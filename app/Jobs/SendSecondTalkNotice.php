@@ -90,7 +90,7 @@ final class SendSecondTalkNotice implements ShouldQueue
             $student->className(),
             $student->schoolName(),
             $scheduledLabel,
-            $plan->place ?? 'wird noch mitgeteilt',
+            $plan->place ?? SecondTalkNoticeMail::PLACE_OPEN,
             $plan->secondary_teacher_name,
             // Mitteilung der KLP: «geändert» nur, wenn die Sek-LP schon eine Mitteilung erhalten hat (zusammengefasst, Auflage 679)
             $this->byTeacher ? $plan->secondary_notified_at !== null : $this->changed,

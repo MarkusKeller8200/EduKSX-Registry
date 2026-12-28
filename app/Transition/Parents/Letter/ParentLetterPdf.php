@@ -41,6 +41,11 @@ class ParentLetterPdf
     /** Was im Zugang bearbeitet und wann es gelöscht wird (Datenschutz-Prüfung, Punkt 3) */
     public const DATA_TEXT = 'Im Zugang bearbeitet die Schule Ihre Angaben und die von Ihnen gemeldeten Korrekturen, den Gesprächstermin und Ihre Rückmeldung vor dem Gespräch (Vorinformation). Die Vorinformation hat keine rechtliche Wirkung: Massgebend ist Ihre Unterschrift auf dem Zuteilungsentscheid. Sie wird gelöscht, sobald der Zuteilungsentscheid erfasst ist. Den Code speichert die Schule nicht, nur eine Prüfsumme. Den Zugang löscht sie spätestens mit dem Abschluss des Übertrittsverfahrens.';
 
+    /** Steht in der Vorschau an der Stelle des Codes */
+    public const EXAMPLE_CODE = 'MUSTER';
+
+    public const PREVIEW = 'VORSCHAU – nicht abgeben';
+
     private const LEFT = 25.0;
 
     private const WIDTH = 160.0;
@@ -73,6 +78,27 @@ class ParentLetterPdf
         $pdf = $this->document();
         foreach ($letters as $letter) {
             $this->page($pdf, $letter['student'], $letter['guardian'], $letter['access'], $letter['code']);
+        }
+
+        return $pdf->Output('', 'S');
+    }
+
+    /**
+     * Vorschau (#837): dieselben Seiten mit Vermerk und festem Muster statt eines Codes. Es entsteht kein Code (Auflage 2199).
+     *
+     * @param  list<array{student: TransitionStudent, guardian: TransitionGuardian, access: ParentAccess|null, with_code: bool}>  $letters
+     */
+    public function previewBytes(array $letters): string
+    {
+        $pdf = $this->document();
+        foreach ($letters as $letter) {
+            $this->page($pdf, $letter['student'], $letter['guardian'], $letter['access'], $letter['with_code'] ? self::EXAMPLE_CODE : null);
+            $pdf->SetFont('helvetica', 'B', 11);
+            $pdf->SetTextColor(160, 0, 0);
+            $pdf->SetAutoPageBreak(false);
+            $pdf->SetXY(self::LEFT, 285);
+            $pdf->Cell(self::WIDTH, 5, self::PREVIEW, 0, 0, 'C');
+            $pdf->SetTextColor(0, 0, 0);
         }
 
         return $pdf->Output('', 'S');

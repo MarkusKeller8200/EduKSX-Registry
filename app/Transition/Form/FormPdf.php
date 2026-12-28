@@ -16,6 +16,7 @@ use App\Transition\ParentConsent;
 use App\Transition\Process\ConversationMode;
 use App\Transition\RelationshipType;
 use App\Transition\SchoolModel;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -79,6 +80,7 @@ class FormPdf
     public function __construct(
         private readonly OverlayPdf $overlay = new OverlayPdf,
         private readonly DocumentCodes $codes = new DocumentCodes,
+        private readonly FormsV8 $v8 = new FormsV8,
     ) {}
 
     /**
@@ -91,11 +93,11 @@ class FormPdf
     }
 
     /** @return Page */
-    private function formPage(TransitionStudent $student, bool $withPersonal, bool $withOnsite, bool $withProtected, bool $withOrigin): array
+    private function formPage(TransitionStudent $student, bool $withPersonal, bool $withOnsite, bool $withProtected, bool $withOrigin, Output $output = Output::Document): array
     {
-        $code = $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
+        $code = $output === Output::Preview ? null : $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
 
-        return [OverlayPdf::layout(self::LAYOUT_FORM), $this->labelled($student, $this->formValues($student, $withPersonal, $withProtected, $withOrigin)), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite)];
+        return [OverlayPdf::layout(self::LAYOUT_FORM), $this->labelled($student, $this->formValues($student, $withPersonal, $withProtected, $withOrigin)), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite), ['preview' => $output === Output::Preview]];
     }
 
     /**
@@ -129,19 +131,19 @@ class FormPdf
      * @param  iterable<TransitionStudent>  $students
      * @param  callable(TransitionStudent): bool  $withOnsite
      */
-    public function signatureSheets(iterable $students, callable $withOnsite): Response
+    public function signatureSheets(iterable $students, callable $withOnsite, Output $output = Output::Document): Response
     {
         $pages = [];
         foreach ($students as $student) {
             $onsite = $withOnsite($student);
             if (SchoolModel::schoolFormFor($student)) {
-                $pages[] = $this->formPage($student, true, $onsite, true, TransitionFormService::originOpen($student));
+                $pages[] = $this->formPage($student, true, $onsite, true, TransitionFormService::originOpen($student), $output);
 
                 continue;
             }
-            $pages[] = $this->placementDecisionPage($student, 1, $onsite);
+            array_push($pages, ...$this->placementDecisionPages($student, 1, new FormView(onsite: $onsite, output: $output)));
             if (SignatureWorkflow::separateSecondDecision($student) && $this->decision($student, 2) !== null) {
-                $pages[] = $this->placementDecisionPage($student, 2, $onsite);
+                array_push($pages, ...$this->placementDecisionPages($student, 2, new FormView(onsite: $onsite, output: $output)));
             }
         }
 
@@ -152,7 +154,7 @@ class FormPdf
      * Unterschriften vor Ort (#201) für das PDF; nicht im Stand des Dokumentcodes (der Code bleibt gleich) und nicht im
      * PDF für Deepsign ($withOnsite false).
      *
-     * @return list<array{x: float, y: float, width: float, height: float, image: string|null, text: string|null}>
+     * @return list<array{page: int, x: float, y: float, width: float, height: float, image: string|null, text: string|null}>
      */
     private function marks(TransitionStudent $student, string $document, bool $withOnsite): array
     {
@@ -172,6 +174,10 @@ class FormPdf
      */
     public function documentValues(TransitionStudent $student, string $document): array
     {
+        if ($document !== DocumentCodes::FORM && SchoolModel::v8For($student)) {
+            return $this->v8->values($student, $document);
+        }
+
         return match ($document) {
             DocumentCodes::FORM => $this->formValues($student),
             DocumentCodes::SPECIAL_NEEDS => $this->specialNeedsValues($student),
@@ -249,9 +255,19 @@ class FormPdf
     /** Rückseite «Sonderpädagogische Massnahmen» (K4) als eigenes Dokument. */
     public function specialNeedsBytes(TransitionStudent $student, bool $withOnsite = true): string
     {
-        $values = $this->specialNeedsValues($student);
+        return $this->overlay->renderPages($this->specialNeedsPages($student, $withOnsite, Output::Document));
+    }
 
-        return $this->overlay->render(OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $values, $this->codes->codeFor($student, DocumentCodes::SPECIAL_NEEDS, $values), $this->marks($student, DocumentCodes::SPECIAL_NEEDS, $withOnsite));
+    /** @return list<Page> */
+    private function specialNeedsPages(TransitionStudent $student, bool $withOnsite, Output $output): array
+    {
+        if (SchoolModel::v8For($student)) {
+            return $this->v8->pages($student, DocumentCodes::SPECIAL_NEEDS, new FormView(onsite: $withOnsite, output: $output));
+        }
+        $values = $this->specialNeedsValues($student);
+        $code = $output === Output::Preview ? null : $this->codes->codeFor($student, DocumentCodes::SPECIAL_NEEDS, $values);
+
+        return [[OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $values, $code, $this->marks($student, DocumentCodes::SPECIAL_NEEDS, $withOnsite), ['preview' => $output === Output::Preview]]];
     }
 
     /** @return array<string, string|bool|null> */
@@ -404,20 +420,31 @@ class FormPdf
         return $fields;
     }
 
-    /** VSA-Formular Zuteilungsentscheid 1 oder 2 als PDF-Bytes. */
+    /** Zuteilungsentscheid 1 oder 2 (VSA bzw. V8) als PDF-Bytes. */
     public function placementDecisionBytes(TransitionStudent $student, int $stage, bool $withOnsite = true, #[\SensitiveParameter] ?string $password = null): string
     {
-        return $this->overlay->renderPages([$this->placementDecisionPage($student, $stage, $withOnsite)], $password);
+        return $this->overlay->renderPages($this->placementDecisionPages($student, $stage, new FormView(onsite: $withOnsite)), $password);
     }
 
-    /** @return Page */
-    private function placementDecisionPage(TransitionStudent $student, int $stage, bool $withOnsite): array
+    /** Personaldaten (V8, #825); nur für Einschulungen mit V8. */
+    public function personalDataBytes(TransitionStudent $student, FormView $view): string
     {
+        return $this->v8->bytes($student, DocumentCodes::PERSONAL_DATA, $view);
+    }
+
+    /** @return list<Page> */
+    private function placementDecisionPages(TransitionStudent $student, int $stage, FormView $view): array
+    {
+        if (SchoolModel::v8For($student)) {
+            return $this->v8->pages($student, $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION, $view);
+        }
         $name = self::LAYOUT_PLACEMENT_DECISION[$stage] ?? throw new InvalidArgumentException("Zuteilungsentscheid {$stage} gibt es nicht.");
         $values = $this->placementDecisionValues($student, $stage);
         $document = $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION;
 
-        return [OverlayPdf::layout($name), $values, $this->codes->codeFor($student, $document, $values), $this->marks($student, $document, $withOnsite)];
+        $code = $view->output === Output::Preview ? null : $this->codes->codeFor($student, $document, $values);
+
+        return [[OverlayPdf::layout($name), $values, $code, $this->marks($student, $document, $view->onsite), ['preview' => $view->output === Output::Preview]]];
     }
 
     /** @return array<string, string|bool|null> */
@@ -455,7 +482,7 @@ class FormPdf
     /**
      * Elterngespräch: Datum, beim ZE1 auf dem Korrespondenzweg (#66, U35) statt des Datums der feste Text.
      */
-    private static function conversationOn(PlacementDecision $decision): ?string
+    public static function conversationOn(PlacementDecision $decision): ?string
     {
         if ($decision->stage === 1 && $decision->conversation_mode === ConversationMode::Correspondence->value) {
             return self::CORRESPONDENCE;
@@ -479,19 +506,44 @@ class FormPdf
      * $withId: Registry-ID im Dateinamen (#142, Auflagen 850/851) – nur auf Routen der Verwaltung Sek, nie für
      * Klassenlehrperson Primar oder Eltern.
      */
-    public function form(TransitionStudent $student, bool $withPersonal = true, bool $withOnsite = true, bool $withId = false, bool $withProtected = true, bool $withOrigin = true): Response
+    public function form(TransitionStudent $student, bool $withPersonal = true, bool $withOnsite = true, bool $withId = false, bool $withProtected = true, bool $withOrigin = true, Output $output = Output::Document): Response
     {
-        return self::download($this->formBytes($student, $withPersonal, $withOnsite, $withProtected, $withOrigin), self::fileName('uebertritt-formular', $withId ? $student : null));
+        return self::download($output === Output::Document
+            ? $this->formBytes($student, $withPersonal, $withOnsite, $withProtected, $withOrigin)
+            : $this->overlay->renderPages([$this->formPage($student, $withPersonal, $withOnsite, $withProtected, $withOrigin, $output)]), self::fileName('uebertritt-formular', $withId ? $student : null));
     }
 
-    public function specialNeeds(TransitionStudent $student, bool $withId = false): Response
+    public function specialNeeds(TransitionStudent $student, bool $withId = false, Output $output = Output::Document): Response
     {
-        return self::download($this->specialNeedsBytes($student), self::fileName('uebertritt-rueckseite', $withId ? $student : null));
+        return self::download($output === Output::Document ? $this->specialNeedsBytes($student) : $this->overlay->renderPages($this->specialNeedsPages($student, true, $output)), self::fileName(SchoolModel::v8For($student) ? 'uebertritt-foerdermassnahmen' : 'uebertritt-rueckseite', $withId ? $student : null));
     }
 
-    public function placementDecision(TransitionStudent $student, int $stage, bool $withOnsite = true, bool $withId = false): Response
+    public function placementDecision(TransitionStudent $student, int $stage, FormView $view = new FormView, bool $withId = false): Response
     {
-        return self::download($this->placementDecisionBytes($student, $stage, $withOnsite), self::fileName('uebertritt-zuteilungsentscheid-'.$stage, $withId ? $student : null));
+        $name = 'uebertritt-zuteilungsentscheid-'.$stage.($view->output === Output::Upload ? '-deepsign' : '');
+
+        return self::download($this->overlay->renderPages($this->placementDecisionPages($student, $stage, $view)), self::fileName($name, $withId ? $student : null));
+    }
+
+    /** Blatt der Personaldaten für eine erziehungsberechtigte Person (`person` = 1 oder 2); nicht bei «keine Zustellung» (Auflage 2192). */
+    public static function guardianPosition(Request $request, TransitionStudent $student): ?int
+    {
+        $position = $request->query('person');
+        if ($position === null) {
+            return null;
+        }
+        abort_unless(in_array($position, ['1', '2'], true), 404);
+        $guardian = $student->guardians->firstWhere('position', (int) $position);
+        abort_if($guardian === null || $guardian->no_delivery_at !== null, 404);
+
+        return (int) $position;
+    }
+
+    public function personalData(TransitionStudent $student, FormView $view, bool $withId = false): Response
+    {
+        $name = 'uebertritt-personaldaten'.($view->guardian !== null ? '-person-'.$view->guardian : '');
+
+        return self::download($this->personalDataBytes($student, $view), self::fileName($name, $withId ? $student : null));
     }
 
     /**
@@ -568,7 +620,7 @@ class FormPdf
      *
      * @return array<string, bool>
      */
-    private static function levels(PlacementDecision $decision): array
+    public static function levels(PlacementDecision $decision): array
     {
         $values = [];
         foreach (LevelSubject::cases() as $subject) {
@@ -581,7 +633,7 @@ class FormPdf
     }
 
     /** @return array<string, bool> */
-    private static function divisions(string $prefix, PlacementDecision $decision, string $separator = '_division'): array
+    public static function divisions(string $prefix, PlacementDecision $decision, string $separator = '_division'): array
     {
         $values = [];
         foreach (['a', 'b', 'c'] as $division) {
@@ -592,7 +644,7 @@ class FormPdf
     }
 
     /** @return array<string, bool> */
-    private static function consent(string $prefix, PlacementDecision $decision): array
+    public static function consent(string $prefix, PlacementDecision $decision): array
     {
         $prefix = $prefix === '' ? '' : $prefix.'_';
 
@@ -602,12 +654,12 @@ class FormPdf
         ];
     }
 
-    private static function date(Carbon|string|null $value): ?string
+    public static function date(Carbon|string|null $value): ?string
     {
         return $value === null || $value === '' ? null : Carbon::parse($value)->format('d.m.Y');
     }
 
-    private static function placeDate(?string $place, Carbon|string|null $date): ?string
+    public static function placeDate(?string $place, Carbon|string|null $date): ?string
     {
         $text = trim(implode(', ', array_filter([$place, self::date($date)])));
 

@@ -48,6 +48,8 @@ final class SpecialNeedsRequiredTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         $this->fake = new FakeSignatureService;
         $this->app->instance(SignatureService::class, $this->fake);
         URL::forceRootUrl('https://registry.example');
@@ -185,7 +187,7 @@ final class SpecialNeedsRequiredTest extends TestCase
                 $props = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
                 $this->assertIsString($props);
                 $this->assertStringNotContainsString('special_needs_required', $props, $role);
-                $this->assertStringNotContainsString('Rückseite', $props, $role.' '.$page);
+                $this->assertStringNotContainsString('Beilage «Fördermassnahmen»', $props, $role.' '.$page);
             }
             $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('special_needs_page', false)

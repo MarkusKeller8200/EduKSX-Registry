@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Formulare V8 (#825, U114, Auflagen 2190–2201) und Vorschau vor jedem Versand und Druck (#837). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: `@eduksx/ui` 0.18.0 mit viertem Stil «Clay», ohne «Campus 3D». Keine Migration. Status: Im Test.
 >
 > 2026-12-28: Elternzugang ohne Brief mit Einmalcode auf Anforderung (#745, U113, Auflagen 2184–2189), Schalter aus. Eine Migration. Status: Im Test.

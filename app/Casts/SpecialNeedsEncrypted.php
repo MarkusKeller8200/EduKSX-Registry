@@ -50,7 +50,7 @@ final class SpecialNeedsEncrypted implements CastsAttributes
     {
         $configured = (string) config('registry.special_needs_key', '');
         if ($configured === '') {
-            throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_KEY fehlt: Rückseite (Sonderpädagogische Massnahmen) nicht verfügbar.');
+            throw new RuntimeException('REGISTRY_SPECIAL_NEEDS_KEY fehlt: Beilage «Fördermassnahmen» nicht verfügbar.');
         }
         // Vorgänger-Schlüssel (#340): nur zum Lesen, bis registry:schluessel-wechseln alles neu geschrieben hat
         $previous = array_values(array_filter((array) config('registry.special_needs_previous_keys', []), 'is_string'));

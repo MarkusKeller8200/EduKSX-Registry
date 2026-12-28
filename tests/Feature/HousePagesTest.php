@@ -77,6 +77,8 @@ final class HousePagesTest extends TestCase
     private const RIGHTS = '#^\w+ verwaltung/rechte(/|$)#';
 
     private const WITHOUT_CHILDREN = [
+        // Beispielbrief ohne Kind (#837)
+        'GET verwaltung/einschulungen/{round}/klasseneinteilung/briefe/vorschau.pdf',
         // Konten, Anträge und Einstellungen
         'GET admin/bestaetigen', 'POST admin/bestaetigen', 'GET admin/rollenantraege', 'POST admin/rollenantraege/loeschung/{user}/ablehnen',
         'POST admin/rollenantraege/loeschung/{user}/bestaetigen', 'POST admin/rollenantraege/{roleRequest}/ablehnen', 'POST admin/rollenantraege/{roleRequest}/bestaetigen',

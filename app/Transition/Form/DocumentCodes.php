@@ -28,12 +28,16 @@ final class DocumentCodes
 
     public const SECOND_DECISION = 'ze2';
 
+    /** Personaldaten (V8, #825): nur zum Prüfen, ohne Unterschrift und ohne Ablage */
+    public const PERSONAL_DATA = 'personaldaten';
+
     /** @var array<string, string> Dokument → Bezeichnung für die Oberfläche */
     public const LABELS = [
         self::FORM => 'Übertrittsformular',
-        self::SPECIAL_NEEDS => 'Rückseite (Sonderpädagogische Massnahmen)',
+        self::SPECIAL_NEEDS => 'Beilage «Fördermassnahmen»',
         self::FIRST_DECISION => 'Zuteilungsentscheid 1',
         self::SECOND_DECISION => 'Zuteilungsentscheid 2',
+        self::PERSONAL_DATA => 'Personaldaten',
     ];
 
     /** Angaben der Schule (Einstellungen), kein Teil des Stands eines Kindes. */

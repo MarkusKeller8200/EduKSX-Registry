@@ -162,8 +162,8 @@ final class ParentDecisionMailTest extends TestCase
             $this->assertMatchesRegularExpression('#/CFM\s*/AESV3#', $pdf);
             $this->assertStringNotContainsString($password, $pdf);
             $this->assertStringNotContainsString('Zuteilungsentscheid', $pdf);
-            // nur eine Seite: der Zuteilungsentscheid, nie die Rückseite
-            $this->assertSame(1, preg_match_all('#/Type\s*/Page[^s]#', $pdf));
+            // nur die zwei Seiten des Zuteilungsentscheids (V8), nie die Fördermassnahmen
+            $this->assertSame(2, preg_match_all('#/Type\s*/Page[^s]#', $pdf));
 
             return true;
         });

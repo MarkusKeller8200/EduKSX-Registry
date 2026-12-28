@@ -13,6 +13,7 @@ use App\Transition\ClassStatus;
 use App\Transition\Deadline;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormSteps;
+use App\Transition\Form\Output;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\TeacherCockpit;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -139,7 +140,7 @@ class ClassController extends Controller
             ->orderBy('family_name')->orderBy('given_name')->get();
         ReadLog::placementDecisions('pdf', $ids, $class->transition_round_id);
 
-        return $pdf->signatureSheets($students, fn (TransitionStudent $s): bool => ! Deadline::passed(Deadline::forStudent($s)));
+        return $pdf->signatureSheets($students, fn (TransitionStudent $s): bool => ! Deadline::passed(Deadline::forStudent($s)), Output::fromRequest($request));
     }
 
     /** Stände inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67). */

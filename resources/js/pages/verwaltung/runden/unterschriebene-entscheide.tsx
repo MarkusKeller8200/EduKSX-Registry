@@ -135,9 +135,10 @@ export default function SignedDecisions({
                 description={
                     <p>
                         Je Kind kommt der letzte Entscheid mit Unterschrift in
-                        die Datei. Der Entscheid der Schulpflege und die
-                        Rückseite sind nicht dabei. Kinder, die nicht in die
-                        Sekundarschule eintreten, stehen nicht in der Liste.
+                        die Datei. Der Entscheid der Schulpflege und die Beilage
+                        «Fördermassnahmen» sind nicht dabei. Kinder, die nicht
+                        in die Sekundarschule eintreten, stehen nicht in der
+                        Liste.
                     </p>
                 }
             >

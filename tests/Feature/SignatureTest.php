@@ -62,6 +62,8 @@ final class SignatureTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->createClassWithStudents();
+        // Formular der Sekundarschule mit Rückseite; Formulare V8: FormsV8Test
+        $this->useLegacyForms();
         // Rückseite wie bisher: Zusatzformular erforderlich (Z7, #202)
         $this->requireSpecialNeeds($this->student);
         $this->fake = new FakeSignatureService;
@@ -1134,10 +1136,10 @@ final class SignatureTest extends TestCase
     {
         return [
             'gültig' => ['gueltig', null],
-            'Rückseite auf Papier' => ['rueckseite_papier', 'form'],
+            'Beilage «Fördermassnahmen» auf Papier' => ['rueckseite_papier', 'form'],
             'Formular auf Papier' => ['formular_papier', 'special_needs'],
             'mehr als sieben Tage' => ['nach_sieben_tagen', null],
-            'Löschfrist der Rückseite vorbei' => ['loeschfrist_vorbei', 'form'],
+            'Löschfrist der Beilage «Fördermassnahmen» vorbei' => ['loeschfrist_vorbei', 'form'],
         ];
     }
 

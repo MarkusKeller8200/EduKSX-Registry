@@ -5,6 +5,7 @@ namespace App\Transition\Process;
 use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentDocx;
 use App\Documents\DocumentLogo;
+use App\Documents\DocumentPdf;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Documents\Letterhead;
@@ -40,7 +41,7 @@ final class BoardDecisionLetter
     /** Lücken, die erst in Word gefüllt werden: hervorgehoben, aber kein Grund für «ENTWURF». */
     private const IN_WORD = ['begruendung', 'eltern_adresse', 'waehrend_rekurs'];
 
-    public function __construct(private readonly DocumentDocx $docx = new DocumentDocx) {}
+    public function __construct(private readonly DocumentDocx $docx = new DocumentDocx, private readonly DocumentPdf $pdf = new DocumentPdf) {}
 
     /** Entscheid mit Abteilung erfasst und das Kind tritt ein. */
     public static function applies(TransitionStudent $student, ?PlacementDecision $board): bool
@@ -83,6 +84,17 @@ final class BoardDecisionLetter
     /** @throws ValidationException kein Entscheid erfasst oder das Kind tritt nicht ein */
     public function docx(TransitionStudent $student, TransitionGuardian $guardian): string
     {
+        return $this->render($student, $guardian, false);
+    }
+
+    /** Vorschau (#837): PDF, immer mit «ENTWURF» */
+    public function preview(TransitionStudent $student, TransitionGuardian $guardian): string
+    {
+        return $this->render($student, $guardian, true);
+    }
+
+    private function render(TransitionStudent $student, TransitionGuardian $guardian, bool $preview): string
+    {
         $student->loadMissing(['round', 'placementDecisions']);
         $board = BoardDecisionService::decision($student);
         if ($board === null || ! self::applies($student, $board)) {
@@ -92,11 +104,11 @@ final class BoardDecisionLetter
         $text = DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION);
         $gaps = array_diff(DocumentTemplates::missing($text, $values, false), self::IN_WORD);
         $title = 'Übertritt '.$values['schuljahr'];
-        $content = $this->docx->render(DocumentTemplates::blocks($text, $values, false), [
+        $content = ($preview ? $this->pdf : $this->docx)->render(DocumentTemplates::blocks($text, $values, false), [
             'title' => $title,
             'sender' => $values['schule'],
             'footer' => $title,
-            'draft' => $gaps !== [] || DocumentTemplates::openPoints($text) !== [] || ! SchoolApprovals::templateApproved(DocumentTemplateCatalog::BOARD_DECISION),
+            'draft' => $preview || $gaps !== [] || DocumentTemplates::openPoints($text) !== [] || ! SchoolApprovals::templateApproved(DocumentTemplateCatalog::BOARD_DECISION),
             'parties' => [],
             'logo' => DocumentLogo::current(),
             'paper' => Letterhead::current(),
@@ -104,7 +116,7 @@ final class BoardDecisionLetter
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
         SecurityLog::record('placement.board_letter', Organization::id(), [
             'student_id' => $student->id, 'guardian_id' => $guardian->id, 'round_id' => $student->transition_round_id,
-        ]);
+        ] + ($preview ? ['preview' => true] : []));
 
         return $content;
     }

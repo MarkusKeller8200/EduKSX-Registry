@@ -270,7 +270,9 @@ final class EscolaImportFileTest extends TestCase
     public function test_format_cmi_inhalt(): void
     {
         $this->signIn('admin');
+        SecondaryClass::query()->where('name', '1d')->sole()->forceFill(['teacher_name' => 'Beliebig Muster'])->save();
         $response = $this->get($this->url('cmi'))->assertOk()->assertDownload('cmi-import-sj-27-28.csv');
+        $this->assertStringNotContainsString('Beliebig Muster', (string) $this->get($this->url('escola'))->assertOk()->streamedContent());
         $rows = $this->parse($response);
         $this->assertSame(['Testerin', 'Bärtschi'], array_column($rows, 'S_Name'));
         $z = $rows[1];
@@ -293,7 +295,9 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame('Erfundenes Medikament', $z['Medikamente']);
         $this->assertSame('Erfundene K5-Bemerkung', $z['Bemerkungen']);
         $this->assertSame('', $z['A_Parentkey']);
-        $this->assertSame('', $z['LP']);
+        // vorgesehene Klassenlehrperson der Sek (#736); ohne erfasste Lehrperson leer
+        $this->assertSame('Beliebig Muster', $z['LP']);
+        $this->assertSame('', $rows[0]['LP']);
         $this->assertSame($this->student->id, $z['Registry-ID']);
         // Schutz vor Formeln auch in den Zusatzangaben
         $this->assertSame("'=SUMME(A1)", $z['Beschwerden']);

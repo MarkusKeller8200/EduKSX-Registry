@@ -107,7 +107,10 @@ final class DirectAccountTest extends TestCase
         $link = $this->confirmation(self::EMAIL)->link;
         auth()->logout();
         $this->flushSession();
-        $this->travel(73)->hours();
+        // 14 Tage gültig (#734)
+        $this->travel(13)->days();
+        $this->get($link)->assertOk();
+        $this->travel(25)->hours();
         $this->get($link)->assertForbidden();
 
         Mail::fake();

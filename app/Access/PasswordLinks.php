@@ -28,7 +28,7 @@ final class PasswordLinks
         $open = [];
         $events = DB::table(SecurityLog::table())
             ->whereIn('action', [...self::ISSUED, ...self::ISSUED_IF_MARKED, self::USED])
-            ->where('occurred_at', '>=', now()->utc()->subHours(AccountAdministration::invitationHours())->toDateTimeString())
+            ->where('occurred_at', '>=', now()->utc()->subHours(AccountAdministration::longestInvitationHours())->toDateTimeString())
             ->orderBy('id')->get(['action', 'actor_type', 'details', 'erasable_value']);
         foreach ($events as $event) {
             $details = json_decode((string) $event->details, true);

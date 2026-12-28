@@ -307,7 +307,7 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
     );
 }
 
-/** Termin mit den Eltern und Einladung an die Sekundarschule (#203). */
+/** Termin mit den Eltern und Einladung an Schulleitung Primar und Lehrperson Sek (#203). */
 function HearingPlan({
     row,
     places,
@@ -411,6 +411,20 @@ function HearingPlan({
                 <legend className="mb-2 font-semibold">
                     Einladung per E-Mail
                 </legend>
+                {row.hearing_wrong_head ? (
+                    <Alert variant="warning">
+                        Erfasst ist keine Adresse der Primarschule. Tragen Sie
+                        die Schulleitung der Primarschule ein und speichern Sie
+                        den Termin, bevor Sie einladen.
+                    </Alert>
+                ) : hearing === null && defaults?.school_head_email === '' ? (
+                    <Alert variant="info">
+                        Zum Schulhaus ist keine Schulleitung erfasst. Tragen Sie
+                        sie hier ein. Dauerhaft erfasst sie die Schulverwaltung
+                        der Primarschule oder die Schulverwaltung der
+                        Sekundarschule bei der Schulgemeinde.
+                    </Alert>
+                ) : null}
                 <Recipient
                     title={
                         <span className="flex items-center gap-2 font-medium">
@@ -418,10 +432,11 @@ function HearingPlan({
                                 className="size-5 text-success"
                                 aria-hidden
                             />
-                            Schulleitung
+                            Schulleitung Primarschule
                         </span>
                     }
-                    role="Schulleitung"
+                    startEditing={row.hearing_wrong_head === true}
+                    role="Schulleitung Primarschule"
                     name={form.data.school_head_name}
                     email={form.data.school_head_email}
                     nameError={errors.school_head_name}
@@ -502,6 +517,7 @@ function HearingPlan({
 function Recipient({
     title,
     active = true,
+    startEditing = false,
     role,
     name,
     email,
@@ -512,6 +528,7 @@ function Recipient({
 }: {
     title: ReactNode;
     active?: boolean;
+    startEditing?: boolean;
     role: string;
     name: string;
     email: string;
@@ -520,7 +537,9 @@ function Recipient({
     onName: (value: string) => void;
     onEmail: (value: string) => void;
 }) {
-    const [editing, setEditing] = useState(name === '' || email === '');
+    const [editing, setEditing] = useState(
+        startEditing || name === '' || email === '',
+    );
     const open = editing || nameError !== undefined || emailError !== undefined;
 
     return (

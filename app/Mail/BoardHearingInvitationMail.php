@@ -8,8 +8,8 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 
 /**
- * Einladung zum Anhörungstermin (#203, U45, Datenschutz-Auflage 638) an Schulleitung und Lehrperson der
- * Sekundarschule: Mail ohne Link; neutraler Betreff «Gesprächstermin Übertritt» ohne Namen; Kind nur als
+ * Einladung zum Anhörungstermin (#203, U45, Datenschutz-Auflage 638) an die Schulleitung der Primarschule und
+ * die Lehrperson der Sekundarschule: Mail ohne Link; neutraler Betreff «Gesprächstermin Übertritt» ohne Namen; Kind nur als
  * «Vorname N.», dazu Klasse, Schule, Termin, Ort und Teilnehmende. Weder die Behörde noch das Verfahren werden genannt
  * (keine Wörter «Schulpflege» oder «Rekurs»), keine Abteilung, Elternerklärung oder Elternnamen. Versand über den
  * Auftrag App\Jobs\SendBoardHearingInvitation, der vorher den Zustand prüft. Kein Versand an die Eltern.
@@ -23,7 +23,7 @@ final class BoardHearingInvitationMail extends Mailable
     public const SUBJECT = 'Gesprächstermin Übertritt';
 
     /**
-     * @param  list<string>  $participants  Schulleitung und Lehrperson Sek mit Funktion
+     * @param  list<string>  $participants  Schulleitung Primar und Lehrperson Sek mit Funktion
      */
     public function __construct(
         public readonly string $childLabel,

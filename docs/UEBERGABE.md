@@ -12,6 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
+| Alte Sitzung der Klassenlehrperson beim An- und Abmelden auf dem Server gelöscht (#808, Auflage 2176), wie bei den Eltern seit #804. Offen: Anmeldung mit einem Konto im selben Browser (#809, `triage`) | Im Test |
 | Rollen im Testmodus nach Umfang der Einsicht, neu mit Wahl von Schulhaus, Schulgemeinde und Elternteil (#804, AD23, Auflagen 2172–2175). Liste in `TestMode::PERSONAS`, Auswahl in `test-role-picker.tsx`. Primar-Schulleitung und Sek-Lehrperson haben keinen eigenen Zugang | Im Test |
 | Leiste «Testmodus» zuoberst und ganz einklappbar (#802, AD23). Rahmen mit Seitenleiste rechnen ihre Höhe über `--registry-bar-height` und `--registry-bar-visible` ein, gesetzt in `test-mode-bar.tsx` | Im Test |
 

@@ -81,6 +81,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Zugang der Klassenlehrperson (#808):** Nach dem An- und Abmelden wird die bisherige Sitzung auf dem Server gelöscht, ein altes Cookie öffnet
+  nichts mehr.
 - **Brief der Schulpflege nach dem Abschluss (#771):** Vermerke zum Elternzugang sind dann gelöscht. Statt des fehlenden Hinweises steht jetzt für alle
   Personen, dass vor dem Zustellen zu klären ist, wer den Entscheid erhält.
 - **Übertrittsformular überschreibt nichts mehr von anderen (#604):** Hat jemand das Formular inzwischen in einem anderen Fenster gespeichert,

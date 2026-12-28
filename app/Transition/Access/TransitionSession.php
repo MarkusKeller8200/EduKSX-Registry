@@ -37,7 +37,7 @@ final class TransitionSession
     {
         $now = now()->getTimestamp();
         $request->session()->forget(self::PENDING);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (#808, Auflage 2176)
         $request->session()->put(self::KEY, ['link_id' => $link->id, 'started_at' => $now, 'seen_at' => $now, 'code_at' => $now]);
     }
 
@@ -67,7 +67,7 @@ final class TransitionSession
     {
         // auch die Sicht aus dem Testmodus (KONZEPT-ADMIN AD23) endet
         $request->session()->forget([self::KEY, self::PENDING, 'testmode.transition']);
-        $request->session()->regenerate();
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (#808, Auflage 2176)
         // Browser-Historie der KLP-Seiten (verschlüsselt) beim nächsten Seitenaufruf leeren (#201, Auflage 648)
         Inertia::clearHistory();
     }

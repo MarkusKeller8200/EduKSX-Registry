@@ -96,6 +96,10 @@ export type AssignmentBoard = {
     show_wishes: boolean;
     /** Varianten, die der Abschluss löscht */
     variant_count: number;
+    /** Briefe an die Eltern (#739): Recht auf ihre Personalien und Einschulung noch nie abgeschlossen */
+    can_letters: boolean;
+    /** Klassenzuteilung im Elternzugang (#739): eingeschaltet und mit den nötigen Rechten */
+    can_announce: boolean;
 };
 
 /** Entwurf der Klasseneinteilung (#757), ohne Wirkung bis zur Übernahme */

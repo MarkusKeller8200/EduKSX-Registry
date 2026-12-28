@@ -88,6 +88,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   zurückziehen, bis zur Frist im Terminplan. Gesuche aus einer E-Mail erfasst die Verwaltung mit Herkunft, Datum und Grund aus einer Liste. Alle
   Wege führen in «Zuteilungswünsche». Nennen Eltern ein Kind, ordnet die Verwaltung den Namen zu. Die Eingabe im Elternzugang ist
   ausgeschaltet, bis die Schule sie in den Einstellungen erlaubt. **Vor dem Update:** eine Migration.
+- **Entscheide aus dem Schlusstest, sechster Teil (#739):** Nach dem Abschluss der Klasseneinteilung gibt es Briefe an die Eltern als PDF zum
+  Drucken, je Klasse oder für alle zusammen. Sie nennen Klasse, Schulhaus und Klassenlehrperson. Eltern an derselben Adresse erhalten
+  einen gemeinsamen Brief, sonst je einen eigenen. Wer keinen Brief erhält, steht vorher in der Liste, zum Beispiel bei einem offenen
+  Verfahren. Die Briefe tragen «ENTWURF», bis die Schule den Wortlaut der Vorlage bestätigt.
+  Mit einem neuen Schalter (Vorgabe aus) sehen die Eltern die Klasse auch im Elternzugang, 14 Tage lang ab einem Termin. Die E-Mails dazu
+  löst die Verwaltung selbst aus.
 - **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule
   ohne weiteren Klick eine Anfrage. Eine Nachricht dazu ist freiwillig. Die E-Mail an die zuständige Stelle geht nach zehn Minuten und nur,
   wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit

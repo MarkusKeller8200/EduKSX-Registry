@@ -860,6 +860,9 @@ final class ParentAccessTest extends TestCase
             $this->addToAssertionCount(1);
         }
         ParentAccess::query()->delete();
+        // Klassenzuteilung im Elternzugang (#739) baut auf den Erinnerungen auf: zuerst zurück
+        (require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php'))->down();
+        (require base_path('database/migrations/2026_12_28_000300_add_class_announcement_for_parents.php'))->down();
         // abhängige Tabellen zuerst zurück (PostgreSQL verweigert sonst das Löschen wegen der Fremdschlüssel)
         $dependents = array_map(fn (string $name): Migration => require base_path("database/migrations/{$name}.php"), [
             '2026_12_16_030800_add_student_unique_to_parent_accesses',
@@ -891,7 +894,6 @@ final class ParentAccessTest extends TestCase
         /** @var Migration $signatureReminders */
         $signatureReminders = require base_path('database/migrations/2026_12_20_010600_add_signature_reminder_to_email_dispatches.php');
         /** @var Migration $oneTimeCodes Einmalcode (#322) baut auf der Erinnerung auf */
-        (require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_27_016000_add_task_reminder_to_email_dispatches.php'))->down();
         $oneTimeCodes = require base_path('database/migrations/2026_12_21_010200_add_one_time_code_to_email_dispatches.php');
         $oneTimeCodes->down();

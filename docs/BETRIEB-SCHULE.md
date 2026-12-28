@@ -215,6 +215,12 @@ je Kategorie: `docs/DATENSCHUTZ.md` § 2.
   auf) und die Vorschau ansehen. Die Entscheide lädt die Administration je Klasse unter Abschluss und Datenübernahme ›
   Unterschriebene Entscheide als ZIP. Kinder ohne PDF stehen dort zuoberst, mit dem Grund. Der Entscheid der Schulpflege ist nicht dabei.
   Das ZIP nach der Ablage löschen.
+- **Briefe zur Klassenzuteilung:** Nach dem Abschluss der Einteilung unter Lernende einteilen › Briefe an die Eltern je Klasse als PDF
+  laden, drucken, zustellen und die Datei löschen. Das geht nur, bis die Einschulung abgeschlossen ist: Danach sind die Vermerke gelöscht,
+  wer keine Post erhalten darf.
+- **Klassenzuteilung im Elternzugang (Schalter, Vorgabe aus):** Unter Lernende einteilen › Im Elternzugang zeigen den Termin setzen. Ab
+  dann sehen die Eltern 14 Tage lang nur die Klasse. Danach je Klasse die Eltern benachrichtigen; wer keinen Zugang hat, erhält einen
+  Brief. Den Schalter erst nach der Ergänzung der Datenschutz-Folgenabschätzung einschalten, die Einschulung erst nach den 14 Tagen abschliessen.
 - **Zugänge der Primarschulen (Auflage 1630):** 30 Tage vor dem Ende (Vorgabe: Anfang Oktober) kündigt der Job per E-Mail an,
   dass der Zugang endet. Am 1. November löscht er die persönlichen Konten und setzt den Zugang der Schulgemeinde aus; das ist das
   Konto mit ihrer Funktions-E-Mail. Die Einladung zum nächsten Lieferauftrag an diese Adresse öffnet ihn wieder, mit neuem Passwort

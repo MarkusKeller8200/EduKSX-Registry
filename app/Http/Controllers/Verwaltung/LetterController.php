@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LetterTemplate;
 use App\Models\SchoolLogo;
 use App\Models\TransitionRound;
+use App\Support\Features;
 use App\Transition\CurrentRound;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -58,8 +59,9 @@ class LetterController extends Controller
             'letters' => $letters,
             // jede fehlende Angabe nur einmal, auch wenn sie in mehreren Vorlagen vorkommt
             'gaps' => $round === null ? [] : LetterGaps::group($round, array_values(array_unique($missing)), $settings),
-            // Entscheid der Schulpflege (#740): gehört zu einem Kind, hier nur der Stand der Vorlage
-            'board_letter' => ['open' => count(DocumentTemplates::openPoints(DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION)))],
+            // gehören zu einem Kind (#740, #739), hier nur der Stand der Vorlage
+            'board_letter' => ['open' => self::openPoints(DocumentTemplateCatalog::BOARD_DECISION)],
+            'class_letter' => Features::classAssignment() ? ['open' => self::openPoints(DocumentTemplateCatalog::CLASS_ASSIGNMENT)] : null,
             'can_edit_template' => $settings,
         ]);
     }
@@ -94,6 +96,11 @@ class LetterController extends Controller
             'Content-Disposition' => 'attachment; filename="'.Letters::filename($round, $key, $format).'"',
             'Cache-Control' => 'no-store, private',
         ]);
+    }
+
+    private static function openPoints(string $key): int
+    {
+        return count(DocumentTemplates::openPoints(DocumentTemplates::text($key)));
     }
 
     /** @return Collection<int, TransitionRound> */

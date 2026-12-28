@@ -37,7 +37,7 @@ final class OwnLetterTemplateTest extends TestCase
         $this->post(self::URL, ['label' => 'Einladung Infoabend', 'recipients' => 'Eltern'])->assertSessionHasNoErrors();
         $own = LetterTemplate::query()->sole();
         $key = $own->key();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->has('documents', 6)->where('documents.5.key', $key)->where('documents.5.own', true));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->has('documents', 7)->where('documents.6.key', $key)->where('documents.6.own', true));
         // leer angelegt: ein offener Punkt, also Entwurf
         $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->has('letters', 4)->where('letters.3.key', $key)->where('letters.3.open', 1));
 

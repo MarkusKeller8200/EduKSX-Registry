@@ -6,12 +6,15 @@ use App\Jobs\Middleware\InOrganization;
 use App\Mail\ParentAccessMail;
 use App\Mail\ParentAppointmentMail;
 use App\Mail\ParentBookingMail;
+use App\Mail\ParentClassMail;
 use App\Mail\ParentConfirmMail;
 use App\Mail\ParentInvitationMail;
 use App\Mail\ParentOneTimeCodeMail;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Support\MailRouting;
+use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
 use App\Transition\Parents\Access\ParentOneTimeCode;
@@ -47,6 +50,8 @@ use Throwable;
  * einen Code. Der Auftrag erzeugt den Code erst beim Senden und schreibt dessen HMAC, solange die Bestätigung noch die
  * aktuelle und nicht abgelaufen ist (sonst «stale»); ein Wiederholungslauf erzeugt einen neuen Code (Auflage 4). Nur an
  * eine bestätigte Adresse, nicht bei gesperrtem Zugang.
+ * Klassenzuteilung (#739, `parent_class`): wie der Zugangslink, nur solange sie im Elternzugang sichtbar und für dieses Kind nicht
+ * zurückgehalten ist (sonst «stale»).
  */
 final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 {
@@ -65,6 +70,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     /** Einmalcode je Anmeldung (#322, RO21 b) */
     public const ONE_TIME_CODE = 'parent_one_time_code';
+
+    /** Klassenzuteilung im Elternzugang (#739) */
+    public const CLASS_ANNOUNCEMENT = 'parent_class';
 
     /** Varianten der Buchungsmail */
     public const BOOKED = 'booked';
@@ -132,6 +140,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 AppointmentIcs::build($access->student->conversationAppointment->scheduled_at, AppointmentConfirmations::minutes($access->student), $access->student->conversationAppointment->place,
                     AppointmentConfirmations::uid($access), AppointmentConfirmations::sequence($access))),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes()),
+            self::CLASS_ANNOUNCEMENT => new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
         };
         // Signatur der Schulverwaltung Primar der Gemeinde des Kindes (#315)
@@ -150,6 +159,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
     {
         EmailDispatch::query()->inOrganization($this->organizationId)->whereKey($this->dispatchId)
             ->update(['status' => 'failed', 'error_code' => $exception !== null ? Str::limit(class_basename($exception), 60, '') : 'unknown']);
+        if ($this->type === self::CLASS_ANNOUNCEMENT) {
+            Organization::run($this->organizationId, fn () => ClassAnnouncement::notSent($this->accessId, $this->token));
+        }
     }
 
     /** Grund, warum nicht (mehr) gesendet werden darf; null = senden. */
@@ -201,8 +213,12 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return $access->email_hash !== null && hash_equals($access->email_hash, ParentAccessService::emailHash((string) $access->guardian->email))
                 ? null : 'address';
         }
-        if ($this->type === self::ACCESS_LINK || $this->type === self::INVITATION) {
+        if (in_array($this->type, [self::ACCESS_LINK, self::INVITATION, self::CLASS_ANNOUNCEMENT], true)) {
             if ($access->link_token_hash === null || ! hash_equals($access->link_token_hash, $hash)) {
+                return 'stale';
+            }
+            if ($this->type === self::CLASS_ANNOUNCEMENT
+                && (! ClassAnnouncement::open($access->student->round) || ClassAnnouncement::forParents($access->student) === null)) {
                 return 'stale';
             }
 
@@ -215,6 +231,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
     private function skip(EmailDispatch $dispatch, string $reason): void
     {
         $dispatch->forceFill(['status' => 'failed', 'error_code' => 'skipped_'.$reason])->save();
+        if ($this->type === self::CLASS_ANNOUNCEMENT) {
+            ClassAnnouncement::notSent($this->accessId, $this->token);
+        }
         SecurityLog::record('parent_access.mail_skipped', $this->organizationId, [
             'parent_access_id' => $this->accessId,
             'type' => $this->type,

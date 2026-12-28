@@ -202,7 +202,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_guardians' => [
-                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular der Sekundarschule); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235)',
+                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular der Sekundarschule); Name und Anschrift im Brief «Klassenzuteilung» (#739); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs), Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); sofort bei Nicht-Eintritt',
                 'proposal' => true,
@@ -368,7 +368,7 @@ final class Purposes
             ],
             // Elternzugang ohne Konto (#224, Paket E1, Entscheid U55, Auflagen 730–750)
             'parent_accesses' => [
-                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224)',
+                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224); Zeitpunkt der Mail zur Klassenzuteilung (#739)',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang und elektronische Kommunikation ZU PRÜFEN, Auflagen 732, 733)',
                 'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744); spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
@@ -461,13 +461,13 @@ final class Purposes
                 'proposal' => true,
             ],
             'secondary_classes' => [
-                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert; freiwillig die vorgesehene Klassenlehrperson, um den Wunsch «Bei Lehrperson» zu prüfen (#705), auch im automatischen Vorschlag (#742), und die Klassen zu planen; Plätze je Klasse und Übersicht der Auslastung (#710)',
+                'purpose' => 'Geplante 1.-Sek-Klassen einer Einschulung für die Klasseneinteilung (#31), befristet bis connect Klassen liefert; freiwillig die vorgesehene Klassenlehrperson, um den Wunsch «Bei Lehrperson» zu prüfen (#705), auch im automatischen Vorschlag (#742), und die Klassen zu planen; ihr Name im Brief «Klassenzuteilung» an die Eltern und, falls eingeschaltet, im Elternzugang (#739); Plätze je Klasse und Übersicht der Auslastung (#710)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'mit der Einschulung (Übertrittsdaten); die Klassenlehrperson Stichtag + 30 Tage (registry:loeschfristen), früher mit «Übertrittsdaten löschen» (Auflage 1923); die Schullaufbahn behält eine Abschrift des Klassennamens',
                 'proposal' => true,
             ],
             'secondary_class_assignments' => [
-                'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11)',
+                'purpose' => 'Einteilung der eintretenden Kinder in Sek-Schulhaus und Sek-Klasse (#31, Schritt 11) und Mitteilung an ihre Eltern im Brief «Klassenzuteilung» und, falls eingeschaltet, im Elternzugang (#739)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
                 'retention' => 'mit dem Kind bzw. den Übertrittsdaten der Einschulung (Stichtag + 3 Monate, Auflage 1628); sofort bei «nicht eintretend» (U31, Auflage 535)',
                 'proposal' => true,

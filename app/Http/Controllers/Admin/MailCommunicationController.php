@@ -64,6 +64,8 @@ class MailCommunicationController extends Controller
         // Zweitgespräch (#229, #230)
         'second_talk_request' => 'Anfrage Zweitgespräch',
         'second_talk_invite' => 'Einladung Eltern Zweitgespräch',
+        // Elternzugang (#739)
+        'parent_class' => 'Neue Angaben im Elternzugang',
     ];
 
     private const MAIL_STATUS = [

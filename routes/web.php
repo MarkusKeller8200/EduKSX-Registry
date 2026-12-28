@@ -28,6 +28,7 @@ use App\Http\Controllers\DemoController;
 use App\Http\Controllers\DemoTourController;
 use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
 use App\Http\Controllers\Eltern\BookingController as ParentBookingController;
+use App\Http\Controllers\Eltern\ClassController as ParentClassController;
 use App\Http\Controllers\Eltern\DetailsController as ParentDetailsController;
 use App\Http\Controllers\Eltern\OverviewController as ParentOverviewController;
 use App\Http\Controllers\Eltern\ResponseController as ParentResponseController;
@@ -75,7 +76,9 @@ use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerDeletionController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
+use App\Http\Controllers\Verwaltung\ClassAnnouncementController;
 use App\Http\Controllers\Verwaltung\ClassAssignmentController;
+use App\Http\Controllers\Verwaltung\ClassLettersController;
 use App\Http\Controllers\Verwaltung\ClassPeopleController;
 use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\DataTransferController;
@@ -872,6 +875,18 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::get('/einschulungen/{round}/klasseneinteilung', [ClassAssignmentController::class, 'index'])->whereUuid('round')->name('klasseneinteilung.index');
                 Route::get('/einschulungen/{round}/klasseneinteilung/planer', [ClassAssignmentController::class, 'planner'])->whereUuid('round')->name('klasseneinteilung.planner');
                 Route::get('/einschulungen/{round}/klasseneinteilung/varianten', [ClassAssignmentController::class, 'variants'])->whereUuid('round')->name('klasseneinteilung.variants');
+                // Briefe «Klassenzuteilung» an die Eltern (#739, Auflagen 2039–2043): dazu die Personalien der Eltern
+                Route::controller(ClassLettersController::class)->prefix('einschulungen/{round}/klasseneinteilung/briefe')->whereUuid('round')->middleware('can:transition_students.read_personal')->name('klasseneinteilung.letters')->group(function (): void {
+                    Route::get('/', 'index');
+                    Route::post('/', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.download');
+                });
+                // Klassenzuteilung im Elternzugang (#739, Auflagen 2044–2049): dazu die Elternzugänge
+                Route::controller(ClassAnnouncementController::class)->prefix('einschulungen/{round}/klasseneinteilung/elternzugang')->whereUuid('round')
+                    ->middleware([EnsureParentAccessEnabled::class, 'can:parent_access.write', 'can:transition_students.read_personal'])->name('klasseneinteilung.announcement')->group(function (): void {
+                        Route::get('/', 'index');
+                        Route::put('/', 'update')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.update');
+                        Route::post('/', 'send')->middleware(['two-factor.fresh', 'throttle:10,1'])->name('.send');
+                    });
                 Route::get('/sek-klassen/{class}/liste', [ClassAssignmentController::class, 'classList'])->whereUuid('class')->name('klasseneinteilung.class_list');
             });
         });
@@ -1165,6 +1180,8 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
 
     Route::middleware(EnsureParentSession::class)->group(function (): void {
         Route::get('/uebersicht', [ParentOverviewController::class, 'show'])->name('eltern.overview');
+        // Klassenzuteilung (#739): im Fenster die einzige Seite (EnsureParentSession)
+        Route::get('/klasse', ParentClassController::class)->name('eltern.class');
         // Angaben (#225 E2): bestätigen, Korrektur melden, zweite Person melden; Meldungen prüft das Sekretariat
         Route::get('/angaben', [ParentDetailsController::class, 'show'])->name('eltern.details');
         Route::middleware('throttle:30,1')->group(function (): void {

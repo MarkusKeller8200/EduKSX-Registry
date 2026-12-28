@@ -11,6 +11,7 @@ use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Verfahren vor der Schulpflege je Kind (#706, U92): Verlauf in festen Schritten von der Überweisung bis zum
@@ -43,12 +44,14 @@ final class BoardCases
     public static function forRound(TransitionRound $round, bool $hearings): array
     {
         $students = self::query($round)
-            ->with(['transitionClass.school', 'form', 'placementDecisions', ...($hearings ? ['boardHearing', 'secondTalkPlan'] : [])])
+            ->with(['transitionClass.school', 'form', 'placementDecisions', ...($hearings ? ['boardHearing', 'secondTalkPlan', 'guardians'] : [])])
             ->orderBy('family_name')->orderBy('given_name')->get()
             ->filter(fn (TransitionStudent $s): bool => StudentStage::of($s, true)->needsBoard())->values();
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
 
-        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings))->all());
+        $withoutAccess = $hearings ? BoardDecisionLetter::withoutAccess($students->pluck('id')->values()->all()) : collect();
+
+        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings, $withoutAccess))->all());
     }
 
     /** Anzahl Fälle mit offenem Schritt, ohne Namen (Menü). */
@@ -99,8 +102,11 @@ final class BoardCases
         ];
     }
 
-    /** @return array<string, mixed> */
-    private static function props(TransitionStudent $student, bool $hearings): array
+    /**
+     * @param  Collection<int, string>  $withoutAccess  Personen mit gesperrtem oder widerrufenem Elternzugang
+     * @return array<string, mixed>
+     */
+    private static function props(TransitionStudent $student, bool $hearings, Collection $withoutAccess): array
     {
         $stage = StudentStage::of($student, true);
         $board = BoardDecisionService::decision($student);
@@ -119,7 +125,9 @@ final class BoardCases
             // Stand nur zum Erfassen: Er steigt auch mit einer festgehaltenen Anhörung (Auflage 1932)
             'board' => $hearings ? self::values($board) : array_diff_key(self::values($board), ['lock_version' => 0]),
             'placement' => EffectivePlacement::of($student)?->label(),
-        ] + ($hearings ? self::hearingProps($student, $board) : []);
+        ] + ($hearings ? self::hearingProps($student, $board) + [
+            'decision_letters' => BoardDecisionLetter::recipients($student, $board, $withoutAccess),
+        ] : []);
     }
 
     /**

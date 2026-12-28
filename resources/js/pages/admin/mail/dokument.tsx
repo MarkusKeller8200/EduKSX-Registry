@@ -50,6 +50,8 @@ type Template = {
     open: string[];
     /** Brief (#579), sonst Vereinbarung */
     letter: boolean;
+    /** Registry versendet das Dokument selbst (Vereinbarung) */
+    sendable: boolean;
 };
 
 /**
@@ -167,7 +169,7 @@ export default function DocumentTemplateEdit({
                     <p className="mt-2">
                         Ersetzen Sie im Text jede Stelle «[OFFEN: …]». Bis dahin
                         entsteht nur ein Entwurf
-                        {template.letter ? '' : ', und senden ist gesperrt'}.
+                        {template.sendable ? ', und senden ist gesperrt' : ''}.
                         Der Vorgabetext ist keine Rechtsauskunft; lassen Sie ihn
                         vor dem ersten Versand von der zuständigen Stelle
                         prüfen.

@@ -6,6 +6,7 @@ use App\Documents\DocumentTemplates;
 use App\Documents\Letterhead;
 use App\Mail\MailGroup;
 use App\Mail\Templates\MailTemplates;
+use App\Signature\DigitalSignature;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
@@ -52,6 +53,9 @@ final class RegistrySettings
     /** Sek-Modell der Schule (KONZEPT-MANDANTEN § 5, M4, #124): Vorgabe für neue Einschulungen. */
     public const GROUP_MODEL = 'Abteilungen und Niveaus';
 
+    /** Rechtliche Bestätigung der Schule zur digitalen Unterschrift (#731) */
+    public const GROUP_SIGNATURE = 'Digitale Unterschrift';
+
     /** Einladung der Schulverwaltung einer Primarschulgemeinde (#157): Vorlage für Betreff und Text. */
     public const GROUP_INVITATION = 'Einladung Schulverwaltung Primar';
 
@@ -86,6 +90,9 @@ final class RegistrySettings
 
     /** Provisorische Zuteilung im Elternzugang (#294, Entscheid F1, Auflage 1110): erst mit Freigabe der KLP sichtbar. */
     public const PARENT_PROVISIONAL = 'parents.show_provisional';
+
+    /** Für welche Wege die digitale Unterschrift das Papier ersetzt (#731), App\Signature\DigitalSignature */
+    public const DIGITAL_SIGNATURE = 'signatures.digital_sufficient';
 
     public const INVITATION_SUBJECT = 'invitation.primary_subject';
 
@@ -441,6 +448,12 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'An: Unter «Schulgemeinde» stehen je Schulgemeinde in «Stammdaten bearbeiten» auch Plattform-ID und Reihenfolge. Aus: Die zwei Felder fehlen, gespeicherte Werte bleiben unverändert und wirken weiter.',
         ]);
+        // Digitale Unterschrift ohne Papier (#731, Entscheid E8): erst nach rechtlicher Bestätigung durch die Schule
+        $settings->define(self::DIGITAL_SIGNATURE, [
+            'type' => 'choice', 'label' => 'Digitale Unterschrift ersetzt das Papier', 'options' => DigitalSignature::CHOICES,
+            'default' => DigitalSignature::NONE, 'group' => self::GROUP_SIGNATURE,
+            'hint' => 'Erst umstellen, wenn die Schule rechtlich bestätigt hat, dass die digitale Unterschrift genügt. Gilt für das Übertrittsformular und die Zuteilungsentscheide 1 und 2, nicht für die Rückseite. Auf Papier unterschreiben bleibt immer möglich. Danach bitte den Terminplan und die Vorinformation der Klassenlehrpersonen unter «Korrespondenzvorlagen» und eigene Fassungen der Mail-Vorlage «Erinnerung fehlende Unterschriften» anpassen.',
+        ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [
             'type' => 'bool', 'label' => 'Provisorische Zuteilung im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
@@ -635,6 +648,18 @@ final class RegistrySettings
         $value = config($key, []);
 
         return TeacherEmailDomains::split(implode(',', array_map(fn (mixed $d): string => is_string($d) ? $d : '', is_array($value) ? $value : [])));
+    }
+
+    /** Für welche Wege die digitale Unterschrift das Papier ersetzt (#731); unlesbar oder unbekannt = keiner. */
+    public static function digitalSignature(): string
+    {
+        try {
+            $value = app(Settings::class)->string(self::DIGITAL_SIGNATURE);
+        } catch (Throwable) {
+            return DigitalSignature::NONE;
+        }
+
+        return array_key_exists($value, DigitalSignature::CHOICES) ? $value : DigitalSignature::NONE;
     }
 
     /** Systemschalter «Provisorische Zuteilung im Elternzugang» (#294, Auflage 1110); unlesbar = aus. */

@@ -57,4 +57,6 @@ export type ClosingEffects = {
     special_needs_deleted_on: string;
     personal_deleted_on: string;
     primary_access_ends_on: string;
+    /** so lange sehen Eltern die Klassenzuteilung noch (#739) */
+    class_announcement_until: string | null;
 };

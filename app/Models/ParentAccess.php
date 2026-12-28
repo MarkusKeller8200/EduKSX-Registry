@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $no_access_at
  * @property Carbon|null $personal_data_confirmed_at
  * @property Carbon|null $invited_at
+ * @property Carbon|null $class_announced_at zuletzt über die Klassenzuteilung benachrichtigt (#739)
  * @property Carbon|null $invited_for
  * @property Carbon|null $appointment_mail_at Terminbestätigung mit ICS ausgelöst (#292)
  * @property Carbon|null $appointment_mail_for Termin, für den die Bestätigung ausgelöst wurde
@@ -82,6 +83,7 @@ class ParentAccess extends Model
             'personal_data_confirmed_at' => 'datetime',
             'invited_at' => 'datetime',
             'invited_for' => 'datetime',
+            'class_announced_at' => 'datetime',
             'appointment_mail_at' => 'datetime',
             'appointment_mail_for' => 'datetime',
             'otp_expires_at' => 'datetime',

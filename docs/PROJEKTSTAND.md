@@ -31,6 +31,8 @@
 >
 > 2026-12-28: Entscheide aus dem Schlusstest, fünfter Teil: geplantes Datum des Standortgesprächs mit Freigabe für den Elternzugang (#744, U103, Auflagen 2035–2038). Eine Migration (2026_12_28_000200). Status: Im Test.
 >
+> 2026-12-28: Entscheide aus dem Schlusstest, sechster Teil: Klassenzuteilung den Eltern mitteilen (#739): Briefe als PDF je Sek-Klasse (U104, Auflagen 2039–2043) und Anzeige im Elternzugang mit Termin, Mail von Hand und Schalter, Vorgabe aus (U105, Auflagen 2044–2049). Eine Migration (2026_12_28_000300), Manifest unverändert. Status: Im Test.
+>
 > 2026-12-27: Automatische Anfrage für das Zweitgespräch bei Uneinigkeit im ZE1 und knappe Mitteilung an die Schulleitung Primar (#703, ändert U51, Auflagen 1915–1919). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-27: «Zweitgespräche & ZE2» als eine Seite mit fünf Registern, neun Bearbeitungsständen, Angaben zu den Lehrpersonen der Sek und Prüfliste für den ZE2 (#702, U90, Auflagen 1910–1914). Eine Migration, Manifest unverändert. Status: Im Test.

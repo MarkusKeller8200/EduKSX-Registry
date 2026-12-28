@@ -121,7 +121,7 @@ function detail(
                   ? 'Zuerst Abteilungen zuteilen.'
                   : point.state === 'open'
                     ? 'Alle Kinder haben eine Klasse. Die Einteilung ist noch nicht abgeschlossen.'
-                    : 'Die Klasseneinteilung ist abgeschlossen.';
+                    : 'Die Klasseneinteilung ist abgeschlossen. Briefe an die Eltern zur Klassenzuteilung vor dem Abschluss der Einschulung drucken, danach gibt es sie nicht mehr.';
         case 'signatures':
             return point.open > 0
                 ? `Bei ${point.open === 1 ? '1 Kind' : `${point.open} Kindern`} fehlt eine Unterschrift auf dem Formular (digital, vor Ort oder auf Papier).`
@@ -254,7 +254,12 @@ export function ClosingPanel({
                         {formatDate(effects.primary_access_ends_on)}, nach
                         Ankündigung
                     </li>
-                    <li>Zugänge der Eltern</li>
+                    <li>
+                        Zugänge der Eltern
+                        {effects.class_announcement_until !== null
+                            ? `, auch die Klassenzuteilung, die sie dort bis ${formatDate(effects.class_announcement_until)} sehen`
+                            : ''}
+                    </li>
                     <li>
                         Laufende digitale Unterschriften werden zurückgezogen,
                         fertig unterschriebene Dokumente bleiben

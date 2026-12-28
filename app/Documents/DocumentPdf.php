@@ -57,16 +57,29 @@ final class DocumentPdf
      */
     public function render(array $blocks, array $meta): string
     {
-        $this->build($blocks, $meta, 0);
-
-        return $this->build($blocks, $meta, $this->page)->Output('', 'S');
+        return $this->renderAll([$blocks], $meta);
     }
 
     /**
-     * @param  list<Block>  $blocks
+     * Mehrere Dokumente in einer Datei, z. B. Briefe zum Drucken (#739): Jedes beginnt auf einer neuen Seite und zählt seine Seiten selbst.
+     *
+     * @param  list<list<Block>>  $documents
      * @param  Meta  $meta
      */
-    private function build(array $blocks, array $meta, int $pages): TCPDF
+    public function renderAll(array $documents, array $meta): string
+    {
+        $pages = [];
+        $this->build($documents, $meta, $pages);
+
+        return $this->build($documents, $meta, $pages)->Output('', 'S');
+    }
+
+    /**
+     * @param  list<list<Block>>  $documents
+     * @param  Meta  $meta
+     * @param  array<int, int>  $counts  Seiten je Dokument; der erste Durchgang füllt sie
+     */
+    private function build(array $documents, array $meta, array &$counts): TCPDF
     {
         $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
         $pdf->setPrintHeader(false);
@@ -82,7 +95,21 @@ final class DocumentPdf
         $this->width = self::PAGE_WIDTH - $paper['left'] - $paper['right'];
         $this->top = (float) $paper['top'];
         $this->bottom = self::PAGE_HEIGHT - $paper['bottom'];
-        $this->page = 0;
+        foreach ($documents as $number => $blocks) {
+            $this->page = 0;
+            $this->blocks($pdf, $blocks, $meta, $counts[$number] ?? 0);
+            $counts[$number] = $this->page;
+        }
+
+        return $pdf;
+    }
+
+    /**
+     * @param  list<Block>  $blocks
+     * @param  Meta  $meta
+     */
+    private function blocks(TCPDF $pdf, array $blocks, array $meta, int $pages): void
+    {
         $this->newPage($pdf, $meta, $pages);
         foreach ($blocks as $index => $block) {
             match ($block['type']) {
@@ -98,8 +125,6 @@ final class DocumentPdf
                 default => $this->text($pdf, $block['runs'], $meta, $pages, 9.5, 0, 2.5),
             };
         }
-
-        return $pdf;
     }
 
     /** @param  Meta  $meta */

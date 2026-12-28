@@ -135,11 +135,10 @@ final class LetterPlaceholders
      */
     public static function values(TransitionRound $round): array
     {
-        $school = RegistrySettings::school();
         $year = $round->school_year_start;
         $values = [
             'schuljahr' => $year.'/'.substr((string) ($year + 1), -2),
-            'ort' => trim((string) preg_replace('/^\s*(?:[A-Z]{1,2}-)?\d{4,5}\s+/', '', $school['locality'])),
+            'ort' => RegistrySettings::schoolPlace(),
             'datum' => now('Europe/Zurich')->format('d.m.Y'),
             'demo_adresse' => RegistrySettings::demoAddress() ?? '',
         ];

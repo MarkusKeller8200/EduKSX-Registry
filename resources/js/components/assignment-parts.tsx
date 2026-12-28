@@ -12,6 +12,7 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { TextLink } from '@/components/text-link';
 import { FOCUS_RING } from '@/lib/focus';
 import { learners } from '@/lib/learners';
 import type {
@@ -263,7 +264,7 @@ export function NoHousesNotice({
 
 /** Leiste am Schluss der Liste: wie viele noch fehlen und «Einteilung abschliessen» */
 export function CompleteBar({ board }: { board: AssignmentBoard }) {
-    const { round, counts, variant_count } = board;
+    const { round, counts, variant_count, can_letters, can_announce } = board;
     const [open, setOpen] = useState(false);
     const missing = counts.house_only + counts.unassigned;
     const reason =
@@ -277,6 +278,24 @@ export function CompleteBar({ board }: { board: AssignmentBoard }) {
         return (
             <Alert variant="info">
                 {`Einteilung abgeschlossen am ${formatDate(round.completed_at)} durch ${round.completed_by ?? '–'}. Umteilungen bleiben möglich und werden als «nach Abschluss geändert» markiert.`}
+                {can_letters ? (
+                    <>
+                        {' '}
+                        <TextLink href={`${assignmentPath(round.id)}/briefe`}>
+                            Briefe an die Eltern drucken
+                        </TextLink>
+                    </>
+                ) : null}
+                {can_announce ? (
+                    <>
+                        {can_letters ? ' · ' : ' '}
+                        <TextLink
+                            href={`${assignmentPath(round.id)}/elternzugang`}
+                        >
+                            Im Elternzugang zeigen
+                        </TextLink>
+                    </>
+                ) : null}
             </Alert>
         );
     }

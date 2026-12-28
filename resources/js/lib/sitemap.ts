@@ -225,6 +225,18 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Stand der Einteilung › Klasse',
         },
+        {
+            path: `${ROUND}/klasseneinteilung/briefe`,
+            label: 'Briefe an die Eltern zur Klassenzuteilung',
+            reach: 'link',
+            via: 'Lernende einteilen, nach dem Abschluss der Einteilung',
+        },
+        {
+            path: `${ROUND}/klasseneinteilung/elternzugang`,
+            label: 'Klassenzuteilung im Elternzugang',
+            reach: 'link',
+            via: 'Lernende einteilen, nach dem Abschluss der Einteilung, nur mit dem Schalter in den Einstellungen',
+        },
     ],
     klassenplaner: [
         {
@@ -742,6 +754,12 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 path: '/eltern/gesuch',
                 label: 'Einteilungsgesuch',
                 reach: 'menu',
+            },
+            {
+                path: '/eltern/klasse',
+                label: 'Klassenzuteilung',
+                reach: 'flow',
+                via: 'nach der Anmeldung, solange die Schule die Klassenzuteilung zeigt',
             },
             {
                 path: '/eltern/abgemeldet',

@@ -93,6 +93,8 @@ final class RegistrySettings
 
     public const PARENT_WISHES = 'parents.placement_requests';
 
+    public const PARENT_CLASS_ANNOUNCEMENT = 'parents.class_announcement';
+
     /** Für welche Wege die digitale Unterschrift das Papier ersetzt (#731), App\Signature\DigitalSignature */
     public const DIGITAL_SIGNATURE = 'signatures.digital_sufficient';
 
@@ -468,6 +470,12 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um dieses Formular ergänzt hat. An: Eltern stellen ihr Gesuch (Schulhaus, mit oder nicht mit einem Kind, Lehrperson) im Elternzugang bis zur Frist «Einteilungsgesuche bis» im Terminplan; ohne Frist ist die Eingabe geschlossen. Aus: Eltern sehen die Seite nicht, eingegangene Gesuche bleiben unter «Zuteilungswünsche», zurückziehen lassen sie sich dann nur über die Verwaltung. Wirkt nur mit eingeschaltetem Elternzugang.',
         ]);
+        // Klassenzuteilung im Elternzugang (#739, U105): erst nach der Ergänzung der Datenschutz-Folgenabschätzung (Auflage 2044)
+        $settings->define(self::PARENT_CLASS_ANNOUNCEMENT, [
+            'type' => 'bool', 'label' => 'Klassenzuteilung im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
+            'default' => false,
+            'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese Mitteilung ergänzt hat, und nur, wenn sie nicht über ein anderes System läuft, z. B. Escola. An: Nach dem Abschluss der Einteilung sehen die Eltern 14 Tage lang nur Klasse, Schulhaus und Klassenlehrperson ihres Kindes. Den Termin und die E-Mails löst die Verwaltung unter «Lernende einteilen» aus. Wirkt nur mit eingeschaltetem Elternzugang und eingeschalteter Klasseneinteilung.',
+        ]);
         // Erscheinungsbild (#251, DS11): Vorgabe-Theme und wählbare Themes der Schule
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation
@@ -475,6 +483,12 @@ final class RegistrySettings
         // Dokumentvorlagen (#585): ebenfalls dort, Reiter «Dokumente»
         DocumentTemplates::define($settings);
         Letterhead::define($settings);
+    }
+
+    /** Ort der Schule für «Ort, Datum» in Briefen: aus «PLZ Ort», ohne PLZ. */
+    public static function schoolPlace(): string
+    {
+        return trim((string) preg_replace('/^\s*(?:[A-Z]{1,2}-)?\d{4,5}\s+/', '', self::school()['locality']));
     }
 
     /**
@@ -685,6 +699,16 @@ final class RegistrySettings
     {
         try {
             return app(Settings::class)->bool(self::PARENT_WISHES);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Systemschalter «Klassenzuteilung im Elternzugang» (#739, Auflage 2044); unlesbar = aus. */
+    public static function parentClassAnnouncement(): bool
+    {
+        try {
+            return app(Settings::class)->bool(self::PARENT_CLASS_ANNOUNCEMENT);
         } catch (Throwable) {
             return false;
         }

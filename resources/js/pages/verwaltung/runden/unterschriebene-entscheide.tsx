@@ -6,20 +6,19 @@ import {
     TableCell,
     TableRow,
     buttonClasses,
-    cn,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
-import { ArrowRight, Download } from '@eduksx/ui/lucide';
+import { Download } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
-import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { ClassChoice } from '@/components/class-choice';
+import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
 import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
-import { FOCUS_RING } from '@/lib/focus';
-import { kinder, kindern } from '@/lib/kinder';
+import { kindern } from '@/lib/kinder';
 import { postFile } from '@/lib/post-pdf';
 import { ensureStepUp } from '@/lib/step-up';
 
@@ -159,104 +158,19 @@ export default function SignedDecisions({
                         </ButtonRow>
                     </nav>
                 ) : null}
-                {classic ? (
-                    <ClassicTable
-                        title={GROUPINGS[grouping]}
-                        empty="Noch keine Kinder in dieser Einschulung."
-                        columns={[
-                            { label: 'Klasse', width: 'w-48' },
-                            { label: placeLabel },
-                            { label: 'Kinder', width: 'w-24', numeric: true },
-                            { label: 'Stand', width: 'w-64' },
-                            { label: 'Aktionen', width: ACTIONS_WIDTH[1] },
-                        ]}
-                    >
-                        {classes.map((row) => (
-                            <TableRow
-                                key={row.id}
-                                data-state={
-                                    row.id === selected?.id
-                                        ? 'selected'
-                                        : undefined
-                                }
-                            >
-                                <TableCell className="font-medium">
-                                    {row.name}
-                                </TableCell>
-                                <TableCell>{row.place || '–'}</TableCell>
-                                <TableCell numeric>{row.total}</TableCell>
-                                <TableCell>{stateText(row)}</TableCell>
-                                <TableCell>
-                                    <ButtonRow columns={1}>
-                                        <Link
-                                            href={url(grouping, row.id)}
-                                            preserveScroll
-                                            aria-current={
-                                                row.id === selected?.id
-                                                    ? 'true'
-                                                    : undefined
-                                            }
-                                            className={buttonClasses({
-                                                variant: 'outline',
-                                            })}
-                                        >
-                                            Ansehen
-                                            <span className="sr-only">
-                                                : {row.name} {row.place}
-                                            </span>
-                                        </Link>
-                                    </ButtonRow>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </ClassicTable>
-                ) : classes.length === 0 ? (
-                    <Alert variant="info">
-                        Noch keine Kinder in dieser Einschulung.
-                    </Alert>
-                ) : (
-                    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        {classes.map((row) => (
-                            <li key={row.id}>
-                                <Link
-                                    href={url(grouping, row.id)}
-                                    preserveScroll
-                                    aria-current={
-                                        row.id === selected?.id
-                                            ? 'true'
-                                            : undefined
-                                    }
-                                    className={cn(
-                                        'flex h-full items-center gap-3 rounded-xl border bg-card p-4 shadow-card hover:bg-muted',
-                                        row.id === selected?.id
-                                            ? 'border-2 border-foreground'
-                                            : 'border-border',
-                                        FOCUS_RING,
-                                    )}
-                                >
-                                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                                        <span className="font-title text-lg font-bold wrap-anywhere">
-                                            {row.name}
-                                        </span>
-                                        {row.place ? (
-                                            <span className="text-sm wrap-anywhere text-muted-foreground">
-                                                {row.place}
-                                            </span>
-                                        ) : null}
-                                        <span className="text-sm">
-                                            {kinder(row.total)},{' '}
-                                            {stateText(row)}
-                                        </span>
-                                    </span>
-                                    <ArrowRight
-                                        className="size-4 shrink-0"
-                                        aria-hidden
-                                    />
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                <ClassChoice
+                    classic={classic}
+                    title={GROUPINGS[grouping]}
+                    placeLabel={placeLabel}
+                    empty="Noch keine Kinder in dieser Einschulung."
+                    rows={classes.map((row) => ({
+                        ...row,
+                        children: row.total,
+                        state: stateText(row),
+                    }))}
+                    selected={selected?.id ?? null}
+                    href={(id) => url(grouping, id)}
+                />
             </PageSection>
             {selected !== null ? (
                 <ClassDecisions

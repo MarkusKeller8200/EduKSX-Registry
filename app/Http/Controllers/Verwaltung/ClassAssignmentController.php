@@ -12,9 +12,11 @@ use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
+use App\Transition\ClassAssignment\ClassLetters;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\Process\EffectivePlacement;
@@ -248,6 +250,10 @@ class ClassAssignmentController extends Controller
             'waiting_proceedings' => $waiting,
             // Der Abschluss löscht alle Varianten: Die Rückfrage nennt die Anzahl (Auflage 2057)
             'variant_count' => ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count(),
+            // Briefe an die Eltern (#739): nur anbieten, wenn es sie gibt
+            'can_letters' => ClassLetters::refusal($round) === null && AccountRights::granted($user, 'transition_students.read_personal'),
+            // Mitteilung im Elternzugang (#739)
+            'can_announce' => ClassAnnouncement::enabled() && ClassAnnouncement::refusal($round) === null && AccountRights::granted($user, 'parent_access.write', 'transition_students.read_personal'),
             // Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat (Auflage 1233)
             'not_placed' => ClassAssignmentOverview::notPlaced($round),
             'houses' => $this->houseOptions($houses, $round),

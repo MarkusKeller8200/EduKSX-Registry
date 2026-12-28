@@ -186,6 +186,8 @@ final class PlacementPlanningSchemaTest extends TestCase
         // Terminbestätigung (#292) baut auf dem CHECK des Elternzugangs auf: zuerst zurück
         // Erinnerung Unterschriften (#326) baut auf der Terminbestätigung auf: zuerst zurück
         // Einmalcode des Elternzugangs (#322) baut auf der Erinnerung auf: zuerst zurück
+        // Klassenzuteilung im Elternzugang (#739) baut auf den Erinnerungen auf: zuerst zurück
+        (require base_path('database/migrations/2026_12_28_000300_add_class_announcement_for_parents.php'))->down();
         (require base_path('database/migrations/2026_12_27_016000_add_task_reminder_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_21_010200_add_one_time_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_20_010600_add_signature_reminder_to_email_dispatches.php'))->down();

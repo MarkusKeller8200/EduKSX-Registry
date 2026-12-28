@@ -1441,6 +1441,7 @@ final class SubjectAccessReport
             'E-Mail-Adresse bestätigt am' => self::date($a->email_confirmed_at),
             'Eingeladen am' => self::date($a->invited_at),
             'Link versendet am' => self::date($a->link_sent_at),
+            'Über die Klassenzuteilung benachrichtigt am' => self::date($a->class_announced_at),
             'Code ausgestellt am' => self::date($a->code_issued_at),
             'Zuletzt benutzt am' => self::dateTime($a->last_used_at),
             'Gesperrt am' => self::date($a->locked_at),

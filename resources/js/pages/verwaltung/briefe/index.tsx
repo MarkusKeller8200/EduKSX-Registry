@@ -11,6 +11,7 @@ import {
 import { useStil } from '@eduksx/ui/experimental';
 import { Download, Eye, FileText, ListTodo, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
     type Letter,
     type LetterGap,
@@ -50,6 +51,7 @@ export default function Letters({
     letters,
     gaps,
     board_letter: boardLetter,
+    class_letter: classLetter,
     can_edit_template: canEdit,
 }: {
     rounds: LetterRound[];
@@ -58,6 +60,8 @@ export default function Letters({
     gaps: LetterGap[];
     /** Entscheid der Schulpflege (#740): nur der Stand der Vorlage, der Brief entsteht beim Kind */
     board_letter: { open: number };
+    /** Klassenzuteilung (#739): ebenso; null = die Klasseneinteilung läuft nicht über die Registry */
+    class_letter: { open: number } | null;
     /** darf eigene Vorlagen anlegen (#640) */
     can_edit_template: boolean;
 }) {
@@ -286,20 +290,56 @@ export default function Letters({
                 </>
             )}
             {round !== null ? (
-                <p className="text-sm">
-                    Der Brief «Entscheid der Schulpflege» entsteht beim Kind,
-                    unter «Schulpflege und Rekurse».{' '}
-                    {boardLetter.open > 0
-                        ? `Er trägt den Vermerk «ENTWURF», solange die Vorlage offene Punkte hat (${boardLetter.open}). `
-                        : null}
-                    {canEdit ? (
-                        <TextLink href="/admin/mail/dokumente/entscheid-schulpflege">
-                            Vorlage bearbeiten
-                        </TextLink>
+                <>
+                    <ChildLetterNote
+                        letterKey="entscheid-schulpflege"
+                        open={boardLetter.open}
+                        canEdit={canEdit}
+                    >
+                        Der Brief «Entscheid der Schulpflege» entsteht beim
+                        Kind, unter «Schulpflege und Rekurse».
+                    </ChildLetterNote>
+                    {classLetter !== null ? (
+                        <ChildLetterNote
+                            letterKey="klassenzuteilung-eltern"
+                            open={classLetter.open}
+                            canEdit={canEdit}
+                        >
+                            Der Brief «Klassenzuteilung» entsteht unter
+                            «Lernende einteilen», sobald die Einteilung
+                            abgeschlossen ist.
+                        </ChildLetterNote>
                     ) : null}
-                </p>
+                </>
             ) : null}
         </AdminLayout>
+    );
+}
+
+/** Vorlage mit Angaben zu einem Kind: Der Brief entsteht an anderer Stelle, hier steht nur der Stand der Vorlage. */
+function ChildLetterNote({
+    letterKey,
+    open,
+    canEdit,
+    children,
+}: {
+    letterKey: string;
+    open: number;
+    canEdit: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <p className="text-sm">
+            {children}{' '}
+            {open > 0
+                ? `Er trägt den Vermerk «ENTWURF», solange die Vorlage offene Punkte hat (${open}). `
+                : null}
+            {canEdit ? (
+                <TextLink href={`/admin/mail/dokumente/${letterKey}`}>
+                    Vorlage bearbeiten
+                </TextLink>
+            ) : null}
+        </p>
     );
 }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\ParentAccess;
+use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentSession;
 use Closure;
@@ -20,6 +21,8 @@ final class EnsureParentSession
 {
     /** Leerlauf oder Höchstdauer abgelaufen (ui-designer) */
     public const EXPIRED = 'Ihre Sitzung ist abgelaufen. Melden Sie sich mit Link und Code neu an.';
+
+    public const ONLY_CLASS = 'Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -42,6 +45,14 @@ final class EnsureParentSession
                     $data !== null => 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und geben Sie den Code ein.',
                     default => 'Bitte öffnen Sie den Link aus der E-Mail und geben Sie den Code vom Brief ein.',
                 });
+        }
+
+        // Klassenzuteilung (#739, Auflage 2044): In diesen Tagen gibt es nur diese Seite, auch in laufenden Sitzungen; sonst gibt es sie nicht
+        $announced = ClassAnnouncement::open($access->student->round);
+        if ($announced !== $request->routeIs('eltern.class')) {
+            $redirect = redirect($announced ? '/eltern/klasse' : '/eltern/uebersicht', 303);
+
+            return $announced && ! $request->isMethodSafe() ? $redirect->with('status', self::ONLY_CLASS) : $redirect;
         }
 
         $data['seen_at'] = now()->getTimestamp();

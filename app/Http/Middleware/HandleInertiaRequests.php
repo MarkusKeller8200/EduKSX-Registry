@@ -102,6 +102,8 @@ class HandleInertiaRequests extends Middleware
             // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die
             // Angabe ganz (Auflage 730)
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
+            // Menüpunkt «Einteilungsgesuch» im Elternzugang (#746): nur mit dem Systemschalter, sonst fehlt die Angabe ganz
+            ...($request->is('eltern/*') && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
         ];
     }
 

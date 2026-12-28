@@ -35,6 +35,9 @@ const PARENT_NAV = [
     { href: '/eltern/rueckmeldung', label: 'Rückmeldung' },
 ];
 
+/** nur mit dem Systemschalter «Einteilungsgesuche im Elternzugang» (#746) */
+const WISHES_NAV = { href: '/eltern/gesuch', label: 'Einteilungsgesuch' };
+
 /** Warnung so viele Sekunden vor dem Ablauf (WCAG 2.2.1) */
 const WARN_SECONDS = 120;
 
@@ -54,7 +57,8 @@ export default function ParentLayout({
     session?: ParentSessionTime;
 }) {
     const page = usePage<SharedProps>();
-    const { flash } = page.props;
+    const { flash, parentWishes } = page.props;
+    const nav = parentWishes ? [...PARENT_NAV, WISHES_NAV] : PARENT_NAV;
     const url = page.url.split('?')[0];
     const [view, setView] = useViewWidth();
     const widthClass = pageWidthClass(view, page.component);
@@ -71,7 +75,7 @@ export default function ParentLayout({
             >
                 <HeaderTools
                     pages={[
-                        ...(signedIn ? PARENT_NAV : []),
+                        ...(signedIn ? nav : []),
                         { label: 'Hilfe', href: '/hilfe' },
                     ]}
                     view={view}
@@ -99,7 +103,7 @@ export default function ParentLayout({
                             widthClass,
                         )}
                     >
-                        {PARENT_NAV.map((item) => {
+                        {nav.map((item) => {
                             const current = url === item.href;
 
                             return (
@@ -135,7 +139,7 @@ export default function ParentLayout({
             >
                 {/* Pfad (#302): nur nach der Anmeldung; Code und Adresse sind Anmeldeschritte */}
                 {signedIn ? (
-                    <PageTrail items={parentTrail(url, title, PARENT_NAV)} />
+                    <PageTrail items={parentTrail(url, title, nav)} />
                 ) : null}
                 <FocusMessage trigger={flash.status}>
                     <Alert variant="info" announce>

@@ -37,8 +37,16 @@ export type Wish = {
     secondary_school_house_id: string | null;
     target_student_id: string | null;
     teacher_name: string | null;
-    /** Verwaltung oder Klassenlehrperson */
+    /** school | class_teacher | parent | email */
+    source: string;
     source_label: string;
+    /** Gesuch aus dem Elternzugang (#746): nur das Kind zuordnen */
+    from_parents: boolean;
+    /** Name der Eltern, noch keinem Kind zugeordnet */
+    unassigned: boolean;
+    reason_code: string | null;
+    /** Grund des Gesuchs aus der festen Liste */
+    reason_label: string | null;
     received_on: string | null;
     outcome: string;
     outcome_label: string;
@@ -47,12 +55,22 @@ export type Wish = {
 };
 
 /** Anzeige des Wunsches; bisheriger Freitext ohne «Zuteilung lesen» nur als Hinweis (Auflage 642) */
-export function wishDetail(wish: Pick<Wish, 'detail'>): string {
+export function wishDetail(
+    wish: Pick<Wish, 'detail'> & { unassigned?: boolean },
+): string {
+    if (wish.unassigned) {
+        return `«${wish.detail}», noch keinem Kind zugeordnet`;
+    }
+
     return wish.detail ?? 'Bisheriger Freitext (nur mit «Zuteilung lesen»)';
 }
 
 /** Inhalt eines Wunsches; ein Schulhaus steht mit seiner Farbe (#709). */
-export function WishDetail({ wish }: { wish: Pick<Wish, 'kind' | 'detail'> }) {
+export function WishDetail({
+    wish,
+}: {
+    wish: Pick<Wish, 'kind' | 'detail'> & { unassigned?: boolean };
+}) {
     return wish.kind === 'school_house' && wish.detail !== null ? (
         <HouseLabel name={wish.detail} />
     ) : (
@@ -154,6 +172,72 @@ export function WishChoiceFields({
     );
 }
 
+/** Herkunft und Grund (#746): Grund nur zu einem Gesuch per E-Mail und nie zu «nicht mit Kind» */
+export type WishOrigin = { source: string; reason_code: string };
+
+export const wishOrigin = (wish: Wish | null): WishOrigin => ({
+    source: wish?.source ?? 'school',
+    reason_code: wish?.reason_code ?? '',
+});
+
+export function WishOriginFields({
+    data,
+    kind,
+    reasons,
+    errors,
+    onChange,
+    idPrefix,
+}: {
+    data: WishOrigin;
+    kind: string;
+    reasons: Option[];
+    errors: Record<string, string | undefined>;
+    onChange: (key: keyof WishOrigin, value: string) => void;
+    idPrefix: string;
+}) {
+    // der Wunsch aus dem Gespräch bleibt der Klassenlehrperson zugeordnet
+    if (data.source === 'class_teacher') {
+        return null;
+    }
+
+    return (
+        <>
+            <ChoiceGroup
+                legend="Herkunft"
+                name={`${idPrefix}-source`}
+                value={data.source}
+                options={[
+                    { value: 'school', label: 'Gespräch, Telefon oder Brief' },
+                    { value: 'email', label: 'E-Mail der Eltern' },
+                ]}
+                error={errors.source}
+                onChange={(v) => onChange('source', v)}
+            />
+            {data.source === 'email' && kind !== 'not_with_student' ? (
+                <Field
+                    label="Grund"
+                    hint="Nur wenn die Eltern ihn nennen. Die E-Mail selbst wird nicht gespeichert."
+                    error={errors.reason_code}
+                >
+                    <NativeSelect
+                        value={data.reason_code}
+                        onChange={(e) =>
+                            onChange('reason_code', e.target.value)
+                        }
+                    >
+                        <option value="">Kein Grund</option>
+                        {reasons.map((r) => (
+                            <option key={r.value} value={r.value}>
+                                {r.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Field>
+            ) : null}
+        </>
+    );
+}
+
 export function WishHouseField({
     value,
     houses,
@@ -243,7 +327,17 @@ export function ConflictAlert({
     ) : null;
 }
 
-/** Wunsch erfassen oder ändern: Art mit Auswahl, eingegangen am. */
+/** Hinweis beim Zuordnen eines Gesuchs aus dem Elternzugang (#746) */
+export const assignHint = (wish: Wish) =>
+    wish.unassigned
+        ? `Die Eltern haben «${wish.detail}» geschrieben. Wählen Sie das passende Kind; der geschriebene Name wird danach gelöscht.`
+        : 'Dieses Gesuch haben die Eltern gestellt. Sie können nur ein anderes Kind zuordnen.';
+
+/** Beschriftung zum Bearbeiten: Ein Gesuch der Eltern lässt sich nur zuordnen */
+export const editLabel = (wish: Pick<Wish, 'from_parents'>) =>
+    wish.from_parents ? 'Kind zuordnen' : 'Ändern';
+
+/** Wunsch erfassen oder ändern: Art mit Auswahl, Herkunft, eingegangen am. */
 export function WishDialog({
     title,
     url,
@@ -253,6 +347,7 @@ export function WishDialog({
     houses,
     students,
     teachers,
+    reasons,
     hint,
     onClose,
     onMissingTarget,
@@ -268,6 +363,7 @@ export function WishDialog({
     /** Kinder der Einschulung zur Auswahl (ohne das Kind selbst) */
     students: Option[];
     teachers?: string[];
+    reasons: Option[];
     hint: string;
     onClose: () => void;
     /** Speichern ohne gewähltes Kind (url null): Hinweis am Feld zeigen */
@@ -281,7 +377,9 @@ export function WishDialog({
         target_student_id: wish?.target_student_id ?? '',
         teacher_name: wish?.teacher_name ?? '',
         received_on: wish?.received_on ?? '',
+        ...wishOrigin(wish),
     });
+    const fromParents = wish?.from_parents ?? false;
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
@@ -317,7 +415,9 @@ export function WishDialog({
             <div className="flex flex-col gap-4">
                 <ConflictAlert errors={errors} />
                 {children}
-                <p className="text-sm">{hint}</p>
+                <p className="text-sm">
+                    {fromParents && wish ? assignHint(wish) : hint}
+                </p>
                 {wish?.legacy ? (
                     <Alert
                         variant="info"
@@ -334,21 +434,41 @@ export function WishDialog({
                     data={form.data}
                     setData={(key, value) => form.setData(key, value)}
                     errors={errors}
-                    kinds={kinds}
+                    kinds={
+                        fromParents
+                            ? kinds.filter((k) => k.value === wish?.kind)
+                            : kinds
+                    }
                     houses={houses}
                     students={students}
                     teachers={teachers}
                     idPrefix="wish"
                 />
-                <Field label="Eingegangen am" error={form.errors.received_on}>
-                    <Input
-                        type="date"
-                        value={form.data.received_on}
-                        onChange={(e) =>
-                            form.setData('received_on', e.target.value)
-                        }
-                    />
-                </Field>
+                {fromParents ? null : (
+                    <>
+                        <WishOriginFields
+                            data={form.data}
+                            kind={form.data.kind}
+                            reasons={reasons}
+                            errors={errors}
+                            onChange={(key, value) => form.setData(key, value)}
+                            idPrefix="wish"
+                        />
+                        <Field
+                            label="Eingegangen am"
+                            required={form.data.source === 'email'}
+                            error={form.errors.received_on}
+                        >
+                            <Input
+                                type="date"
+                                value={form.data.received_on}
+                                onChange={(e) =>
+                                    form.setData('received_on', e.target.value)
+                                }
+                            />
+                        </Field>
+                    </>
+                )}
             </div>
         </Dialog>
     );
@@ -512,6 +632,7 @@ export function WishesSection({
     kinds,
     houses,
     students,
+    reasons,
     outcomes,
     hint,
     readOnly,
@@ -523,6 +644,7 @@ export function WishesSection({
     kinds: Option[];
     houses: Option[];
     students: Option[];
+    reasons: Option[];
     outcomes: Option[];
     hint: string;
     readOnly: boolean;
@@ -564,7 +686,15 @@ export function WishesSection({
                                 <dd className="whitespace-pre-wrap">
                                     <WishDetail wish={w} />
                                 </dd>
-                                <dt className="font-medium">Erfasst von</dt>
+                                {w.reason_label ? (
+                                    <>
+                                        <dt className="font-medium">
+                                            Grund der Eltern
+                                        </dt>
+                                        <dd>{w.reason_label}</dd>
+                                    </>
+                                ) : null}
+                                <dt className="font-medium">Herkunft</dt>
                                 <dd>{w.source_label}</dd>
                                 <dt className="font-medium">Eingegangen am</dt>
                                 <dd>{formatDate(w.received_on)}</dd>
@@ -585,10 +715,10 @@ export function WishesSection({
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            aria-label={`Wunsch «${w.kind_label}» für ${studentName} ändern`}
+                                            aria-label={`${editLabel(w)}, Wunsch «${w.kind_label}» für ${studentName}`}
                                             onClick={() => setEditing(w)}
                                         >
-                                            Ändern
+                                            {editLabel(w)}
                                         </Button>
                                     ) : null}
                                     {sensitive ? (
@@ -634,19 +764,23 @@ export function WishesSection({
                     kinds={kinds}
                     houses={houses}
                     students={students}
+                    reasons={reasons}
                     hint={hint}
                     onClose={() => setCreating(false)}
                 />
             ) : null}
             {editing ? (
                 <WishDialog
-                    title="Wunsch ändern"
+                    title={
+                        editing.from_parents ? 'Kind zuordnen' : 'Wunsch ändern'
+                    }
                     url={`/verwaltung/wuensche/${editing.id}`}
                     method="put"
                     wish={editing}
                     kinds={kinds}
                     houses={houses}
                     students={students}
+                    reasons={reasons}
                     hint={hint}
                     onClose={() => setEditing(null)}
                 />

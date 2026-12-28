@@ -739,6 +739,11 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 reach: 'menu',
             },
             {
+                path: '/eltern/gesuch',
+                label: 'Einteilungsgesuch',
+                reach: 'menu',
+            },
+            {
                 path: '/eltern/abgemeldet',
                 label: 'Abgemeldet',
                 reach: 'flow',

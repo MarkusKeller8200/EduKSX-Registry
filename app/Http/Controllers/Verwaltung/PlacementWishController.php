@@ -10,11 +10,13 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RetentionDates;
 use App\Support\Features;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use App\Transition\Process\WishReason;
 use App\Transition\Process\WishRelations;
 use App\Transition\ReadLog;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -37,12 +39,16 @@ use Inertia\Response;
  *   (Auflage 642). Bisherige Freitext-Wünsche: Freitext nur mit read_sensitive lesbar, ohne das Recht nur Art und
  *   Ergebnis (Auflage 642); Ändern (überführt in die Auswahl, Freitext geleert) nur mit read_sensitive, ohne nur löschen.
  * - Freitext, Lehrperson und Grund verschlüsselt (Auflage 265). Sicherheitsprotokoll placement_wish.* nur mit IDs.
+ * - Gesuche aus dem Elternzugang (#746) bleiben, wie die Eltern sie gestellt haben: Die Verwaltung ordnet nur den Namen
+ *   einem Kind zu, der Name wird dabei geleert (Auflage 1998). Gesuche aus E-Mails erfasst sie mit Herkunft und Grund.
  * - Auch nach Abschluss der Einschulung möglich (Wünsche und Rekurse kommen bis zur Klasseneinteilung), nicht für Kinder
  *   «nicht eintretend».
  */
 class PlacementWishController extends Controller
 {
     public const STALE = 'Der Wunsch wurde inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
+
+    private const RECEIVED_MESSAGES = ['received_on.required_if' => 'Bitte eintragen, wann die E-Mail eingegangen ist.'];
 
     /** Hinweis am Formular (Auflagen 265, 640) */
     public const CONTENT_HINT = PlacementWishes::HINT;
@@ -98,7 +104,10 @@ class PlacementWishController extends Controller
             'houses' => PlacementWishes::houseOptions(),
             'teachers' => $teachers?->names() ?? [],
             'outcomes' => WishOutcome::options(),
+            'reasons' => WishReason::options(),
             'content_hint' => self::CONTENT_HINT,
+            // Gesuche ohne zugeordnetes Kind löscht der Lösch-Job an diesem Tag (#746, Auflage 1998)
+            'unassigned_deleted_on' => RetentionDates::unassignedWishesDue($round)->toDateString(),
             'assignment' => $placing && $wishes !== [] ? $this->assignment($round, $wishes) : null,
         ]);
     }
@@ -142,13 +151,15 @@ class PlacementWishController extends Controller
     {
         $this->assertEntering($student);
         $sensitive = AccountRights::granted($this->user($request), 'placement_decisions.read_sensitive');
-        $received = $request->validate($this->receivedRules());
+        $received = $request->validate($this->receivedRules(), self::RECEIVED_MESSAGES);
         $values = PlacementWishes::validated($request->all(), $student, $sensitive);
+        $source = (string) ($received['source'] ?? PlacementWish::SOURCE_SCHOOL);
         $wish = new PlacementWish;
         $wish->forceFill($values + [
             'transition_student_id' => $student->id,
             'received_on' => $received['received_on'] ?? null,
-            'source' => PlacementWish::SOURCE_SCHOOL,
+            'source' => $source,
+            'reason_code' => self::reason($received, $source, $values['kind']),
             'created_by_id' => $this->user($request)->id,
         ])->save();
         PlacementWishes::log('placement_wish.created', $wish, $student);
@@ -165,15 +176,37 @@ class PlacementWishController extends Controller
         }
         $student = $wish->student;
         $this->assertEntering($student);
-        $data = $request->validate($this->receivedRules() + ['lock_version' => ['required', 'integer', 'min:0']]);
+        if ($wish->source === PlacementWish::SOURCE_PARENT) {
+            return $this->assign($request, $wish, $student, $sensitive);
+        }
+        $data = $request->validate($this->receivedRules() + ['lock_version' => ['required', 'integer', 'min:0']], self::RECEIVED_MESSAGES);
         // bisherige Freitext-Wünsche werden beim Ändern in die Auswahl überführt (Freitext geleert)
         $values = PlacementWishes::validated($request->all(), $student, $sensitive);
+        // die Klassenlehrperson bleibt die Herkunft ihres Wunsches
+        $source = $wish->source === PlacementWish::SOURCE_CLASS_TEACHER ? $wish->source : (string) ($data['source'] ?? $wish->source);
         $this->write($wish, (int) $data['lock_version'], $values + [
             'received_on' => $data['received_on'] ?? null,
+            'source' => $source,
+            'reason_code' => self::reason($data, $source, $values['kind']),
         ], resetOutcomeOnNewContent: true);
         PlacementWishes::log('placement_wish.updated', $wish, $student);
 
         return back()->with('status', 'Wunsch geändert.');
+    }
+
+    /** Gesuch aus dem Elternzugang: nur das genannte Kind zuordnen, der Name der Eltern wird dabei geleert (Auflage 1998). */
+    private function assign(Request $request, PlacementWish $wish, TransitionStudent $student, bool $sensitive): RedirectResponse
+    {
+        if (WishKind::tryFrom($wish->kind)?->needsStudent() !== true) {
+            throw ValidationException::withMessages(['wish' => 'Dieses Gesuch haben die Eltern gestellt. Ändern können es nur sie selbst.']);
+        }
+        $version = (int) $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
+        $values = PlacementWishes::validated(['kind' => $wish->kind, 'target_student_id' => $request->input('target_student_id')], $student, $sensitive);
+        $this->write($wish, $version, ['target_student_id' => $values['target_student_id'], 'named_person' => null],
+            resetOutcomeOnNewContent: $wish->target_student_id !== null);
+        PlacementWishes::log('placement_wish.assigned', $wish, $student);
+
+        return back()->with('status', 'Kind zugeordnet.');
     }
 
     /** Ergebnis und Grund: nur mit placement_decisions.read_sensitive (Route, Auflage 266). */
@@ -258,11 +291,19 @@ class PlacementWishController extends Controller
             // Anzeige: Schulhaus, Kind, Lehrperson oder bisheriger Freitext (Freitext nur mit read_sensitive)
             'detail' => $freeText && ! $sensitive ? null : PlacementWishes::detail($wish),
             'legacy' => $freeText || (WishKind::tryFrom($wish->kind)?->isLegacy() ?? false),
-            'editable' => ! $freeText || $sensitive,
+            // ein Gesuch aus dem Elternzugang lässt sich nur einem Kind zuordnen (#746)
+            'editable' => $wish->source === PlacementWish::SOURCE_PARENT
+                ? WishKind::tryFrom($wish->kind)?->needsStudent() === true
+                : (! $freeText || $sensitive),
+            'from_parents' => $wish->source === PlacementWish::SOURCE_PARENT,
+            'unassigned' => $wish->isUnassigned(),
+            'reason_code' => $wish->reason_code,
+            'reason_label' => WishReason::tryFrom((string) $wish->reason_code)?->label(),
+            'source' => $wish->source,
             'secondary_school_house_id' => $wish->secondary_school_house_id,
             'target_student_id' => $wish->target_student_id,
             'teacher_name' => $wish->teacher_name,
-            'source_label' => $wish->source === PlacementWish::SOURCE_CLASS_TEACHER ? 'Klassenlehrperson' : 'Verwaltung',
+            'source_label' => PlacementWish::SOURCES[$wish->source] ?? $wish->source,
             'received_on' => $wish->received_on?->toDateString(),
             'outcome' => $wish->outcome,
             'outcome_label' => WishOutcome::tryFrom($wish->outcome)?->label() ?? $wish->outcome,
@@ -275,8 +316,21 @@ class PlacementWishController extends Controller
     private function receivedRules(): array
     {
         return [
-            'received_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'received_on' => ['nullable', 'required_if:source,'.PlacementWish::SOURCE_EMAIL, 'date_format:Y-m-d', 'before_or_equal:today'],
+            // Verwaltung (Gespräch, Telefon, Brief) oder E-Mail der Eltern (#746)
+            'source' => ['nullable', Rule::in([PlacementWish::SOURCE_SCHOOL, PlacementWish::SOURCE_EMAIL])],
+            'reason_code' => ['nullable', Rule::enum(WishReason::class)],
         ];
+    }
+
+    /**
+     * Grund aus der Liste nur zu einem Gesuch per E-Mail und nie zu «nicht mit Kind» (Auflage 1997).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function reason(array $data, string $source, string $kind): ?string
+    {
+        return $source === PlacementWish::SOURCE_EMAIL && $kind !== WishKind::NotWithStudent->value ? ($data['reason_code'] ?? null) : null;
     }
 
     /**

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReopening;
@@ -194,11 +193,11 @@ final class IdentReplacementTest extends TestCase
         $this->assertTrue(DB::table('data_changes')->where('subject_id', $previous->id)->where('changes', 'like', '%email%')->exists());
 
         // niemand öffnet das bisherige wieder, auch nicht über ein erneutes Sperren; es steht zur Prüfung an
-        app(AccountAdministration::class)->disable($this->second, $previous);
+        $this->lockAccount($this->second, $previous);
         $this->assertSame(IdentReturn::REPLACED, $previous->refresh()->lock_reason);
         $message = '';
         try {
-            app(AccountAdministration::class)->enable($this->second, $previous);
+            $this->unlockAccount($this->second, $previous);
         } catch (ValidationException $e) {
             $message = $e->getMessage();
         }
@@ -265,7 +264,7 @@ final class IdentReplacementTest extends TestCase
         $code = $this->requestCode();
         $base = $this->as($this->second);
         $this->post("{$base}/ident-entscheid", ['code' => $code, 'konto' => $right->id])->assertSessionHasNoErrors();
-        app(AccountAdministration::class)->disable($this->second, $right);
+        $this->lockAccount($this->second, $right);
         $this->assertDatabaseEmpty(LinkRequests::TABLE);
         $this->assertSame([null, null], array_values((array) DB::table(IdentityLinks::BLOCKS)->where('account_id', $this->previous->id)->first(['released_until', 'released_to_id'])));
 
@@ -371,7 +370,7 @@ final class IdentReplacementTest extends TestCase
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened_reviewed' && str_contains($mail->render(), $due->format('d.m.Y')));
 
         // eine irrtümliche Sperre bis zum Ende der Frist zurücknehmen: Die Mail verspricht kein weiteres Öffnen
-        $this->post("{$base}/sperren");
+        $this->post("{$base}/sperren", ['reason' => 'left'])->assertSessionHasNoErrors();
         $this->get($base)->assertInertia(fn (AssertableInertia $p) => $p->where('account.reopening', 'final'));
         $this->post("{$base}/entsperren", ['letztes' => true])->assertSessionHasNoErrors();
         Mail::assertNotQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened_last');
@@ -388,13 +387,13 @@ final class IdentReplacementTest extends TestCase
         $this->ready();
         $reason = fn (string $value): ?string => IdentReopening::blockReason($this->previous->refresh(), $value);
         $unlinked = fn () => FederationAudit::link('identity.unlinked', 'ident', $this->previous->id, new Actor('user', $this->first->id), 'management');
-        $locked = fn () => app(AccountAdministration::class)->disable($this->first, $this->previous->refresh());
+        $locked = fn () => $this->lockAccount($this->first, $this->previous->refresh());
         // eine Sperre der Schule vor dem letzten Öffnen zählt nicht
         $this->travelTo('2027-01-31 10:00:00');
         $locked();
         $this->travelTo('2027-02-01 10:00:00');   // letzte Frist bis 02.05.2027
         DB::table('users')->where('id', $this->previous->id)->update(['last_login_on' => '2025-01-10', 'ident_reopened_count' => 1]);
-        app(AccountAdministration::class)->enable($this->first, $this->previous->refresh(), true);
+        $this->unlockAccount($this->first, $this->previous->refresh(), true);
         $this->travelTo('2027-05-03 05:40:00');
         IdentReturn::expire();
         $this->assertNotNull($reason('locked_by_school'));
@@ -420,7 +419,7 @@ final class IdentReplacementTest extends TestCase
         foreach ([null, IdentReturn::ROLE_ENDED] as $lock) {
             DB::table('security_events')->whereIn('action', ['account.disabled', 'identity.unlinked'])->delete();
             $this->travelTo('2027-05-12 10:00:00');
-            DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_last_reopening' => true]);
+            DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'lock_cause' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_last_reopening' => true]);
             $locked();
             DB::table('users')->where('id', $this->previous->id)->update(['lock_reason' => $lock]);
             $this->travelTo('2027-06-02 05:40:00');
@@ -432,7 +431,7 @@ final class IdentReplacementTest extends TestCase
         // ohne Zuordnung selbst geöffnet und wieder gesperrt: zählt seit dem letzten Öffnen, auch nach dem Ende der Frist (#508)
         DB::table('security_events')->whereIn('action', ['account.disabled', 'identity.unlinked'])->delete();
         IdentTransitions::release(Organization::id());
-        app(AccountAdministration::class)->enable($this->first, $this->previous->refresh());
+        $this->unlockAccount($this->first, $this->previous->refresh());
         $this->travelTo('2027-09-01 10:00:00');
         $locked();
         IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
@@ -447,7 +446,7 @@ final class IdentReplacementTest extends TestCase
         }
 
         // nach dem Öffnen nach Prüfung braucht es die Ruhetage nicht mehr
-        DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_reviewed_reopening' => true]);
+        DB::table('users')->where('id', $this->previous->id)->update(['disabled_at' => null, 'lock_reason' => null, 'lock_cause' => null, 'ident_login_due_on' => '2027-06-01', 'ident_login_paused_days' => 30, 'ident_reviewed_reopening' => true]);
         IdentReturn::expire();
         $this->assertSame(['never', 0], [IdentReturn::lastUsed($this->previous->refresh()), $this->previous->ident_login_paused_days]);
         DB::table('users')->where('id', $this->previous->id)->update(['ident_reviewed_reopening' => false]);
@@ -467,7 +466,7 @@ final class IdentReplacementTest extends TestCase
         DB::table('users')->where('id', $this->previous->id)->update(['ident_reopened_count' => null, 'ident_last_reopening' => false, 'ident_held' => 'delete', 'ident_held_at' => now()]);
         $this->artisan('registry:konto-anlegen', ['email' => $this->previous->email, '--zuruecksetzen' => true])->expectsOutputToContain('als gelöscht gemeldet')->assertFailed();
         $this->expectExceptionMessage('als gelöscht gemeldet');
-        app(AccountAdministration::class)->enable($this->first, $this->previous->refresh());
+        $this->unlockAccount($this->first, $this->previous->refresh());
     }
 
     public function test_migration_des_sperrgrunds(): void

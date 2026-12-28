@@ -161,6 +161,7 @@ final class IdentLinks
             $target->hasProtectedRights() => 'Geschütztes Konto: Verknüpfung lösen und freigeben nur per Befehl mit Auftragsreferenz (registry:konto-anlegen, registry:ident-freigeben).',
             IdentAbsence::pauses($target) => 'Der Zugang ruht nach dem Bestandsabgleich mit EduKSX-Ident. Bitte zuerst klären, ob das Konto dort noch besteht; ein weiterer Abgleich hebt die Ruhe auf oder bestätigt sie.',
             $target->ident_held === IdentHeld::DELETE => 'EduKSX-Ident hat dieses Konto als gelöscht gemeldet. Bitte zuerst unter «Löschen» entscheiden.',
+            IdentReturn::lockedByIdent($target) => AccountAdministration::LOCKED_BY_IDENT,   // ohne Verknüpfung öffnete sie nie mehr
             default => TestMode::denial($manager, $target, 'two_factor'),
         };
     }

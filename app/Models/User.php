@@ -11,9 +11,11 @@ use App\Access\Ident\IdentHeld;
 use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Access\RegistryAccounts;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use Database\Factories\UserFactory;
+use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Federation\IdentityLinks;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +46,10 @@ use LogicException;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $confirmed_email letzte bestätigte Adresse, solange die neue nicht bestätigt ist (#593)
  * @property Carbon|null $email_changed_at letzte Änderung der Adresse eines benutzten Kontos (#593)
+ * @property Carbon|null $password_set_by_other_at Passwort zuletzt über einen Link per Mail oder von einer anderen Person gesetzt (#532)
+ * @property string|null $lock_cause Grund einer Sperre der Schule, Schlüssel aus RegistryAccounts::CAUSES oder RegistryAccounts::UNRECORDED (#532)
+ * @property Carbon|null $ident_locked_at Sperre aus EduKSX-Ident, auch neben einer der Schule (#532)
+ * @property string|null $locked_by_id wer ein geschütztes Konto nach einem Sicherheitsvorfall gesperrt hat (#532)
  * @property int|null $two_factor_last_step
  * @property Carbon|null $last_login_on
  * @property Carbon|null $disabled_at
@@ -177,10 +183,12 @@ class User extends Authenticatable
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_step' => 'integer',
+            'ident_locked_at' => 'datetime',
             'last_login_on' => 'date',
             'disabled_at' => 'datetime',
             'email_unconfirmed_since' => 'datetime',
             'email_changed_at' => 'datetime',
+            'password_set_by_other_at' => 'datetime',
             'role_changed_at' => 'datetime',
             'subject_access_at' => 'datetime',
             'protected_until' => 'datetime',
@@ -317,7 +325,7 @@ class User extends Authenticatable
     /**
      * Geschütztes Konto (Auflage 85): sensible Rolle oder Administration, dazu während der Schutzfrist nach dem Entzug
      * einer solchen Rolle (protected_until) oder eine Zuweisung mit erweiterten Rechten (#415, #322). Hier ändert
-     * die Administration weder E-Mail noch setzt sie Passwort oder zweiten Faktor zurück – nur per Befehl.
+     * die Administration weder E-Mail noch Passwort – nur per Befehl. Den zweiten Faktor setzen zwei Personen zurück ({@see AccountRank}, #532).
      */
     public function isProtectedAccount(): bool
     {
@@ -341,6 +349,16 @@ class User extends Authenticatable
         static::saving(function (User $user): void {
             if ($user->exists && $user->ident_only_at !== null && ($user->getRawOriginal('ident_only_at') === null || $user->isDirty(self::OWN_CREDENTIALS))) {
                 throw new LogicException('Dieses Konto meldet sich nur über EduKSX-Ident an. Umstellen: registry:ident-konto-umstellen.');
+            }
+        });
+        // Ein Passwort setzt immer eine andere Person oder ein Link per Mail (#532, ZF5 und PP6): Danach wäre das Postfach der einzige
+        // Faktor. Ein Weg, das eigene Passwort angemeldet zu ändern, müsste den Zeitpunkt auslassen
+        static::saving(function (User $user): void {
+            if ($user->isDirty('password') && ! $user->isIdentOnly() && ! $user->isEmergency()) {
+                $user->password_set_by_other_at = now();
+            }
+            if ($user->exists && $user->isDirty('email') && $user->last_login_on !== null) {
+                $user->email_changed_at = now();
             }
         });
         // Nur eine weggefallene Funktion kann der Bestandsabgleich nochmals wecken; bei jeder anderen Sperre endet seine Frist (1469).
@@ -370,7 +388,7 @@ class User extends Authenticatable
             }
             $user->ident_hold_only_on = null;   // gilt nur, solange das Konto offen ist (#508)
             if ($user->disabled_at === null) {
-                $user->forceFill(['lock_reason' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null, 'deletion_learner' => false,
+                $user->forceFill(['lock_reason' => null, 'lock_cause' => null, 'locked_by_id' => null, 'ident_locked_at' => null, 'ident_rested_at' => null, 'ident_ended_at' => null, 'ident_login_due_on' => null, 'deletion_requested_at' => null, 'deletion_requested_by_id' => null, 'deletion_reference' => null, 'deletion_learner' => false,
                     'ident_kept_at' => null, 'ident_kept_reason' => null, 'ident_login_paused_days' => 0, 'ident_login_paused_on' => null, 'reopening_requested_at' => null, 'reopening_requested_by_id' => null, 'reopening_reason' => null]);
 
                 return;
@@ -397,10 +415,14 @@ class User extends Authenticatable
                 $user->subjectAccessRevokedVia = $via;
             }
         });
-        static::deleted(fn (User $user): int => IdentityLinks::forgetAccount($user->id));   // Verknüpfung mit Ident (#430)
+        static::deleted(function (User $user): void {
+            IdentityLinks::forgetAccount($user->id);   // Verknüpfung mit Ident (#430)
+            AccountManagement::forgetAccount($user->id);   // Vorgänge zum zweiten Faktor (#532)
+        });
         static::saved(function (User $user): void {
             if ($user->wasChanged('disabled_at') && $user->disabled_at !== null) {
                 AuditHoldArea::lock($user);
+                RegistryAccounts::withdrawResets($user);
                 IdentLinks::withdrawRelease($user);
             }
             if (IdentLinks::outdated($user)) {

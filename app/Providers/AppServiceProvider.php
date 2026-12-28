@@ -8,6 +8,7 @@ use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentConnection;
 use App\Access\Ident\IdentHandover;
 use App\Access\Ident\IdentRoles;
+use App\Access\RegistryAccounts;
 use App\Access\RoleModel;
 use App\Access\RoleTakeover;
 use App\Data\RegistryDataClasses;
@@ -33,6 +34,7 @@ use App\Transition\RestoreHold;
 use Carbon\CarbonInterface;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use EduKSX\Core\Accounts\ManagedAccounts;
 use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
@@ -79,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
         // Meldet Ident eine Änderung, bevor die Schule zugeordnet ist, legte der Core einen Stand an und ordnete sie ohne
         // Bestätigung zu. Darum gilt die Meldung erst danach (#433); muss vor dem Listener des Core stehen.
         Event::listen('eduksx:'.AccessState::EVENT, fn (PlatformEventReceived $event): ?bool => ($event->data['context'] ?? null) === 'platform' || IdentHandover::led() ? null : false);
+        $this->app->bind(ManagedAccounts::class, RegistryAccounts::class);   // Sperren und zweiter Faktor (#532)
         $this->app->bind(RoleTakeoverSource::class, RoleTakeover::class);   // eduksx:rollen-uebernehmen (#322 M10)
 
         // Scheduler im Container (#441): Kanal für die Meldungen geplanter Befehle, gesetzt vom Startskript. Zur Laufzeit

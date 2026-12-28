@@ -5,6 +5,7 @@ namespace App\Access\Ident;
 use App\Access\AccountAdministration;
 use App\Access\AccountErasure;
 use App\Access\AccountLog;
+use App\Access\PrimaryStaff;
 use App\Access\RoleRequests;
 use App\Mail\AccountNoticeMail;
 use App\Models\User;
@@ -54,10 +55,20 @@ final class IdentReturn
     /** Angaben zum Öffnen von Hand, geleert mit der angenommenen Anmeldung oder 12 Monate nach dem Ende der Zuordnung; eine Prüfung ändert sie nicht (1472, #484, #508) */
     public const SETTLED = ['ident_reopened_count' => null, 'ident_last_reopening' => false, 'ident_reviewed_reopening' => false];
 
-    /** Hat die Registry das verknüpfte Konto selbst gesperrt? Dann öffnet es Ident; von Hand nur {@see reopenable()}. */
+    /**
+     * Sperre nach `ident.user.disabled` (ZF9, #532): Von Hand hebt sie niemand auf, solange sich das Konto über Ident anmelden kann, auch nicht nach
+     * einer Sperre der Schule. Beide gelten nebeneinander; die Anmeldung über Ident hebt nur jene aus Ident auf.
+     * Ohne Verknüpfung kommt keine Anmeldung mehr: Dann entscheidet die Schule. Lösen lässt sich die Verknüpfung während der Sperre nicht.
+     */
+    public static function lockedByIdent(User $user): bool
+    {
+        return ! $user->isActive() && $user->ident_locked_at !== null && IdentLogin::enabled() && IdentityLinks::isLinked($user->id);
+    }
+
+    /** Hat die Registry das verknüpfte Konto selbst gesperrt oder Ident ({@see lockedByIdent()})? Dann öffnet es Ident; von Hand nur {@see reopenable()}. */
     public static function onlyByLogin(User $user): bool
     {
-        return ! $user->isActive() && $user->lock_reason !== null && IdentRoles::leads() && IdentityLinks::isLinked($user->id);
+        return self::lockedByIdent($user) || (! $user->isActive() && $user->lock_reason !== null && IdentRoles::leads() && IdentityLinks::isLinked($user->id));
     }
 
     /**
@@ -66,7 +77,7 @@ final class IdentReturn
      */
     public static function reopenable(User $user): bool
     {
-        return ! $user->isActive() && in_array($user->lock_reason, [self::NOT_RETURNED, self::UNUSED], true) && ! self::exhausted($user) && IdentRoles::leads();
+        return ! $user->isActive() && in_array($user->lock_reason, [self::NOT_RETURNED, self::UNUSED], true) && ! self::lockedByIdent($user) && ! self::exhausted($user) && IdentRoles::leads();
     }
 
     /**
@@ -166,16 +177,31 @@ final class IdentReturn
     /** Vor der Prüfung des Core, ob das Konto gesperrt ist. Zweiter Faktor und Schule sind schon geprüft. */
     public static function unlock(Identity $identity, ?ModuleAssignment $assignment): void
     {
-        if (! IdentRoles::enabled() || ! IdentRoles::leads() || ! IdentNewAccounts::qualifies($assignment) || IdentReconciliation::restorePending()) {
+        if (IdentReconciliation::restorePending()) {
             return;
         }
+        $returns = IdentRoles::enabled() && IdentRoles::leads() && IdentNewAccounts::qualifies($assignment);
         $accountId = IdentityLinks::accountFor($identity);
         if ($accountId === null) {
             return;
         }
-        DB::transaction(function () use ($accountId): void {
+        DB::transaction(function () use ($accountId, $returns): void {
             $user = User::query()->lockForUpdate()->find($accountId);
-            if (! $user instanceof User || ! self::onlyByLogin($user) || $user->ident_held !== null || $user->isPrimaryOffice() || $user->is_test_persona || IdentAbsence::pauses($user)) {
+            if (! $user instanceof User || ! self::onlyByLogin($user) || $user->ident_held !== null || $user->is_test_persona || IdentAbsence::pauses($user)) {
+                return;
+            }
+            // Funktionen aus Ident zählen nur bei der Verwaltung Sek einer geführten Schule; sonst belegt die Anmeldung, dass Ident nicht mehr sperrt
+            if (! $returns && ($user->ident_locked_at === null || (IdentRoles::leads() && ! $user->isPrimaryOffice()))) {
+                return;
+            }
+            if ($user->isPrimaryOffice() && $user->ident_locked_at === null) {
+                return;
+            }
+            // die Sperre der Schule und ein ausgesetzter Zugang bleiben
+            if ($user->lock_cause !== null || PrimaryStaff::isPending($user) || $user->primary_access_paused_at !== null) {
+                $user->forceFill(['ident_locked_at' => null])->save();
+                AccountLog::log('account.ident_lock_ended', $user->organization_id, Actor::system(), ['user_id' => $user->id]);
+
                 return;
             }
             $reason = $user->lock_reason;
@@ -364,11 +390,17 @@ final class IdentReturn
         return DB::raw('case when disabled_at is not null and ident_last_reopening and not ident_reviewed_reopening then ident_login_paused_days else 0 end');
     }
 
-    /** Eine strengere Sperre geht vor: Danach entscheidet die Schule. */
+    /** Ident sperrt ein schon gesperrtes Konto: Die strengere Sperre geht vor, eine der Schule bleibt daneben. */
     public static function harden(User $user): void
     {
-        if (! $user->isActive() && $user->lock_reason !== null && $user->lock_reason !== self::REPLACED) {
-            $user->forceFill(['lock_reason' => null, 'ident_ended_at' => null] + self::keepsDeadline($user))->save();
+        if ($user->isActive() || $user->lock_reason === self::REPLACED) {
+            return;
+        }
+        $begins = $user->ident_locked_at === null;
+        $user->forceFill(['ident_locked_at' => $user->ident_locked_at ?? now()]
+            + ($user->lock_reason !== null ? ['lock_reason' => null, 'ident_ended_at' => null] + self::keepsDeadline($user) : []))->save();
+        if ($begins) {
+            AccountLog::log('account.ident_lock_added', $user->organization_id, Actor::system(), ['user_id' => $user->id]);
         }
     }
 }

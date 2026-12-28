@@ -7,6 +7,9 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117): Link statt neuem Einrichten beim
+> Anmelden, geschützte Konten zu zweit, Administration nur auf dem Server. Zwei Migrationen. Status: Im Test.
+>
 > 2026-12-28: «Lernende einteilen» mit Listenansicht, visueller Einteilung per Drag-and-drop und bis fünf Varianten, automatischer Vorschlag, «Stand der Einteilung» zum Drucken (#742, #754–#757, U98, Auflagen 2050–2067). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Fertige Core 0.13.0 übernommen (#540). Keine Migration, Manifest unverändert. Status: Im Test.

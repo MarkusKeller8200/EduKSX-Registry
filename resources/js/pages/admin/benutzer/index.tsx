@@ -51,6 +51,7 @@ export default function UsersIndex({
     users,
     openRequests,
     reopeningRequests,
+    factorResets,
     roles,
     assignmentsOnly,
     functionsHint,
@@ -63,6 +64,8 @@ export default function UsersIndex({
     openRequests: RoleRequestRow[];
     /** Öffnen nach Prüfung (#484), entschieden auf der Kontoseite */
     reopeningRequests: { id: string; name: string; expires_at: string }[];
+    /** Zweiter Faktor geschützter Konten (#532), entschieden auf der Kontoseite */
+    factorResets: { id: string; name: string; expires_at: string }[];
     roles: Option[];
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
@@ -155,6 +158,28 @@ export default function UsersIndex({
                     />
                 </TablePanel>
             </PageSection>
+
+            {factorResets.length > 0 ? (
+                <PageSection
+                    title="Zweiten Faktor zurücksetzen"
+                    columns={1}
+                    description="Bei einem geschützten Konto bestätigt eine zweite Person der Benutzerverwaltung auf der Seite des Kontos."
+                >
+                    <ul className="flex flex-col gap-2">
+                        {factorResets.map((row) => (
+                            <li key={row.id}>
+                                <Link
+                                    href={`/admin/benutzer/${row.id}`}
+                                    className="font-medium underline underline-offset-4"
+                                >
+                                    {row.name}
+                                </Link>
+                                {`, Antrag gilt bis ${row.expires_at} Uhr`}
+                            </li>
+                        ))}
+                    </ul>
+                </PageSection>
+            ) : null}
 
             {reopeningRequests.length > 0 ? (
                 <PageSection

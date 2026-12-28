@@ -156,7 +156,7 @@ final class PrimaryStaffTest extends TestCase
         // wartend: weder entsperren noch Einladung über die Administration
         $sek = User::factory()->role('admin')->create();
         $this->expectException(ValidationException::class);
-        app(AccountAdministration::class)->enable($sek, $user);
+        $this->unlockAccount($sek, $user);
     }
 
     public function test_nur_adressen_der_domain_der_gemeinde(): void

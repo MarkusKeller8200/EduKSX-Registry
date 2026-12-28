@@ -35,7 +35,6 @@ use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\FakeIdent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -310,7 +309,7 @@ final class IdentReconciliationTest extends TestCase
 
         $admin = $this->account('org_admin');
         $this->assertTrue(IdentReturn::reopenable($this->user));
-        app(AccountAdministration::class)->enable($admin, $this->user);
+        $this->unlockAccount($admin, $this->user);
         $this->assertSame([true, '2027-06-23'], [$this->user->refresh()->isActive(), $this->user->ident_login_due_on?->toDateString()]);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened' && str_contains($mail->render(), 'bis 23.06.2027'));
 
@@ -325,11 +324,11 @@ final class IdentReconciliationTest extends TestCase
         $this->travelTo('2027-06-26 05:40:00');
         $this->assertSame(1, IdentReturn::expire());
         DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
-        app(AccountAdministration::class)->enable($admin, $this->user->refresh());
+        $this->unlockAccount($admin, $this->user->refresh());
         $this->assertSame('2027-09-24', $this->user->refresh()->ident_login_due_on?->toDateString());
 
         // eine Sperre der Schule hält die Frist nicht an
-        app(AccountAdministration::class)->disable($admin, $this->user);
+        $this->lockAccount($admin, $this->user);
         $this->assertSame([null, '2027-09-24'], [$this->user->refresh()->lock_reason, $this->user->ident_login_due_on?->toDateString()]);
     }
 
@@ -360,14 +359,14 @@ final class IdentReconciliationTest extends TestCase
         $this->lapsed('2027-02-01');
         $accounts = app(AccountAdministration::class);
         $this->assertSame(['due' => '2027-06-22', 'last' => false], ['due' => IdentReturn::reopening($this->user)['due']->toDateString(), 'last' => IdentReturn::reopening($this->user)['last']]);
-        $accounts->enable($admin, $this->user);
+        $this->unlockAccount($admin, $this->user);
         $this->assertSame([$admin->id, 1, '2027-06-22'], [$this->opened()['actor'], $this->opened()['reopening'], $this->opened()['login_due_on']]);
         $this->assertArrayNotHasKey('last_reopening', $this->opened());
 
         // die Sperre der Schule umgeht weder Frist noch Zählung
         $this->travel(20)->days();
-        $accounts->disable($admin, $this->user->refresh());
-        $accounts->enable($admin, $this->user->refresh());
+        $this->lockAccount($admin, $this->user->refresh());
+        $this->unlockAccount($admin, $this->user->refresh());
         $this->assertSame([2, '2027-06-22'], [$this->user->refresh()->ident_reopened_count, $this->user->ident_login_due_on?->toDateString()]);
         $this->assertSame(2, $this->opened()['reopening']);
 
@@ -389,16 +388,16 @@ final class IdentReconciliationTest extends TestCase
                 $this->assertFalse($this->user->refresh()->isActive());
             }
         };
-        $refused(fn () => $accounts->enable($admin, $this->user));   // zuerst bestätigen, dass es das letzte Öffnen ist
-        $accounts->enable($admin, $this->user, true);
+        $refused(fn () => $this->unlockAccount($admin, $this->user));   // zuerst bestätigen, dass es das letzte Öffnen ist
+        $this->unlockAccount($admin, $this->user, true);
         $this->assertSame([true, '2027-06-22'], [$this->user->refresh()->ident_last_reopening, $this->user->ident_login_due_on?->toDateString()]);
         $this->assertTrue($this->opened()['last_reopening']);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'ident_reopened_last' && str_contains($mail->render(), 'bis 22.06.2027') && str_contains($mail->render(), 'nicht mehr öffnen'));
 
         // eine irrtümliche Sperre lässt sich bis zum Ende der Frist zurücknehmen, ohne sie zu verlängern
         $this->travel(10)->days();
-        $accounts->disable($admin, $this->user);
-        $accounts->enable($admin, $this->user->refresh(), true);
+        $this->lockAccount($admin, $this->user);
+        $this->unlockAccount($admin, $this->user->refresh(), true);
         $this->assertSame('2027-06-22', $this->user->refresh()->ident_login_due_on?->toDateString());
 
         // die Sperre nach 12 Monaten ruht bis dahin
@@ -412,11 +411,11 @@ final class IdentReconciliationTest extends TestCase
         $this->assertSame(1, IdentReturn::expire());
         $this->assertTrue(IdentReturn::exhausted($this->user->refresh()));
         $this->assertFalse(IdentReturn::reopenable($this->user));
-        $refused(fn () => $accounts->enable($admin, $this->user, true));
+        $refused(fn () => $this->unlockAccount($admin, $this->user, true));
         DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
-        $refused(fn () => $accounts->enable($admin, $this->user, true));
-        $accounts->disable($admin, $this->user);
-        $refused(fn () => $accounts->enable($admin, $this->user, true));
+        $refused(fn () => $this->unlockAccount($admin, $this->user, true));
+        $this->lockAccount($admin, $this->user);
+        $refused(fn () => $this->unlockAccount($admin, $this->user, true));
     }
 
     /** 1472, #484: «Behalten» ändert Zahl und Merkmal nicht und führt wieder zu einer Frist; auch das Ende der Zuordnung lässt sie stehen (EduKSX-Architektur #422). */
@@ -433,7 +432,7 @@ final class IdentReconciliationTest extends TestCase
         $this->assertFalse(AccountErasure::isOverdue($this->user));   // die Prüfung ist abgeschlossen
 
         DB::table('users')->where('id', $this->user->id)->update(['ident_reopened_count' => null, 'ident_last_reopening' => false, 'last_login_on' => today()->toDateString()]);
-        app(AccountAdministration::class)->enable($admin, $this->user->refresh());
+        $this->unlockAccount($admin, $this->user->refresh());
         $this->assertSame([1, today()->addDays(90)->toDateString(), null], [$this->user->refresh()->ident_reopened_count, $this->user->ident_login_due_on?->toDateString(), $this->user->ident_kept_at]);
 
         DB::table('users')->where('id', $this->user->id)->update($values + ['disabled_at' => now(), 'ident_login_due_on' => today()->addDay(), 'ident_login_paused_days' => 5, 'ident_kept_at' => now(), 'ident_kept_reason' => 'proceeding']);
@@ -441,7 +440,7 @@ final class IdentReconciliationTest extends TestCase
         // auch der Grund zum Behalten; die Frist gilt ohne Ident nicht
         $this->assertSame([2, true, 5, null, 'proceeding'], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_login_paused_days, $this->user->ident_login_due_on, $this->user->ident_kept_reason]);
         $this->assertFalse(IdentReturn::exhausted($this->user));
-        app(AccountAdministration::class)->enable($admin, $this->user);   // ohne Ident entscheidet die Schule frei
+        $this->unlockAccount($admin, $this->user);   // ohne Ident entscheidet die Schule frei
         $this->assertSame([true, 2, true, 0, null], [$this->user->refresh()->isActive(), $this->user->ident_reopened_count, $this->user->ident_last_reopening, $this->user->ident_login_paused_days, $this->user->ident_login_due_on]);
 
         // die Person sieht die Angaben weiterhin, auch ohne Verknüpfung und Anbindung
@@ -454,7 +453,7 @@ final class IdentReconciliationTest extends TestCase
 
         // erneut zugeordnet: «nur einmal» gilt weiter, bis zur angenommenen Anmeldung
         IdentTransitions::lead(Organization::id(), null, count(IdentTransitions::withoutIdent(Organization::id())));
-        app(AccountAdministration::class)->disable($admin, $this->user);
+        $this->lockAccount($admin, $this->user);
         $this->assertTrue(IdentReturn::exhausted($this->user->refresh()));
         IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['secretariat']));
         $this->assertSame([null, false], [$this->user->refresh()->ident_reopened_count, $this->user->ident_last_reopening]);
@@ -474,10 +473,9 @@ final class IdentReconciliationTest extends TestCase
         DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
         $this->travelTo('2027-07-01 03:00:00');
         $this->assertSame(1, (new UnusedStaffAccountCategory)->process(CarbonImmutable::now(), true)->deleted);
-        $accounts = app(AccountAdministration::class);
-        $accounts->disable($admin, $this->user->refresh());   // nimmt den Grund weg, nicht die Frist
+        $this->lockAccount($admin, $this->user->refresh());   // nimmt den Grund weg, nicht die Frist
         $this->assertSame([null, 'last'], [$this->user->refresh()->lock_reason, IdentReturn::manualHint($this->user)]);
-        $accounts->enable($admin, $this->user, true);
+        $this->unlockAccount($admin, $this->user, true);
         $this->assertSame([true, '2027-09-29'], [$this->user->refresh()->ident_last_reopening, $this->user->ident_login_due_on?->toDateString()]);
     }
 
@@ -526,8 +524,8 @@ final class IdentReconciliationTest extends TestCase
     {
         $admin = $this->account('org_admin');
         IdentReturn::arrived($this->user, new ModuleAssignment(Organization::id(), ['audit_hold']));
-        app(AccountAdministration::class)->disable($admin, $this->user->refresh());
-        app(AccountAdministration::class)->enable($admin, $this->user->refresh());
+        $this->lockAccount($admin, $this->user->refresh());
+        $this->unlockAccount($admin, $this->user->refresh());
         $this->assertSame([today()->addDays(90)->toDateString(), null, false], [$this->user->refresh()->ident_login_due_on?->toDateString(), $this->user->ident_hold_only_on, $this->user->isInUse()]);
 
         DB::table('users')->where('id', $this->user->id)->update(['ident_hold_only_on' => today()->toDateString(), 'ident_login_due_on' => today()->subDay()->toDateString(), 'ident_last_reopening' => true, 'ident_login_paused_days' => 7]);
@@ -635,15 +633,15 @@ final class IdentReconciliationTest extends TestCase
         $this->user->forceFill(['last_login_on' => '2026-12-20'])->save();
         $accounts = app(AccountAdministration::class);
         $this->travel(30)->days();
-        $accounts->disable($admin, $this->user);
-        $accounts->enable($admin, $this->user->refresh());
+        $this->lockAccount($admin, $this->user);
+        $this->unlockAccount($admin, $this->user->refresh());
         $this->assertSame([false, 1, '2027-03-23'], [$this->user->refresh()->isInUse(), $this->user->ident_reopened_count, $this->user->ident_login_due_on?->toDateString()]);
 
-        $accounts->disable($admin, $this->user);
+        $this->lockAccount($admin, $this->user);
         $this->travelTo('2027-03-24 05:40:00');
         $this->assertSame(0, IdentReturn::expire());
         $this->assertNull($this->user->refresh()->ident_login_due_on);   // 1480
-        $accounts->enable($admin, $this->user);
+        $this->unlockAccount($admin, $this->user);
         $this->assertSame('2027-06-22', $this->user->refresh()->ident_login_due_on?->toDateString());
     }
 
@@ -652,7 +650,7 @@ final class IdentReconciliationTest extends TestCase
     {
         $this->lapsed('2026-06-22');
         $admin = $this->account('org_admin');
-        app(AccountAdministration::class)->enable($admin, $this->user, true);
+        $this->unlockAccount($admin, $this->user, true);
         $this->user->refresh()->forceFill(['ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()])->save();
         app(AccountErasure::class)->keep($admin, $this->user, '2026-9', 'proceeding');
         $this->assertSame([null, '2027-06-22', 1, true], [$this->user->refresh()->ident_held, $this->user->ident_login_due_on?->toDateString(), $this->user->ident_reopened_count, $this->user->ident_last_reopening]);
@@ -665,7 +663,7 @@ final class IdentReconciliationTest extends TestCase
         DB::table(Federation::TABLE)->where('account_id', $this->user->id)->delete();
         $reset = ['email' => $this->user->email, '--zuruecksetzen' => true, '--auftrag' => '2026-9'];
         $this->artisan('registry:konto-anlegen', $reset)->expectsOutputToContain('Administration › Benutzer entsperren')->assertFailed();
-        app(AccountAdministration::class)->enable($this->account('org_admin'), $this->user, true);
+        $this->unlockAccount($this->account('org_admin'), $this->user, true);
         $this->travelTo('2027-06-23 05:40:00');
         $this->assertSame(1, IdentReturn::expire());
         $this->artisan('registry:konto-anlegen', $reset)->expectsOutputToContain('nicht mehr öffnen')->assertFailed();
@@ -678,7 +676,7 @@ final class IdentReconciliationTest extends TestCase
         $this->assertSame('last', IdentReturn::manualHint($this->user));
         // fiel die Funktion weg, öffnet nur Ident: kein Angebot zum Entsperren
         $this->assertNull(IdentReturn::manualHint($this->user->replicate()->forceFill(['id' => $this->user->id, 'lock_reason' => IdentReturn::ROLE_ENDED])));
-        app(AccountAdministration::class)->enable($this->account('org_admin'), $this->user, true);
+        $this->unlockAccount($this->account('org_admin'), $this->user, true);
         $this->assertNull(IdentReturn::manualHint($this->user->refresh()));
         $this->travelTo('2027-06-23 05:40:00');
         IdentReturn::expire();
@@ -694,9 +692,7 @@ final class IdentReconciliationTest extends TestCase
         $this->lapsed('2026-06-22');
         $admin = $this->account('org_admin');
         $enable = function (array $input) use ($admin): void {
-            $request = HttpRequest::create('/', 'POST', $input);
-            $request->setUserResolver(fn (): User => $admin);
-            app(UserController::class)->enable($request, $this->user->refresh());
+            $this->entitled($admin, fn () => app(UserController::class)->enable($this->requestOf($admin, $input), $this->user->refresh()));
         };
         try {
             $enable([]);

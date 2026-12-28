@@ -7,6 +7,7 @@ use App\Access\RoleModel;
 use App\Models\User;
 use App\Support\HomeRoute;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Auth\LocalLogin;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Events\IdentReconciliation;
@@ -92,7 +93,7 @@ final class IdentLogin
     public static function eligible(User $user): bool
     {
         // nach dem Zurückspielen einer Sicherung erst, wenn ein Abgleich gelungen ist (KONZEPT-BESTANDSABGLEICH §4.2)
-        return $user->mayEnter() && ! IdentReconciliation::restorePending() && ! $user->isEmergency() && ($user->isIdentOnly() ? IdentRoles::enabled() : $user->hasTwoFactor()) && ! $user->is_test_persona
+        return $user->mayEnter() && ! IdentReconciliation::restorePending() && ! $user->isEmergency() && ! AccountManagement::mustUseLink($user->id) && ($user->isIdentOnly() ? IdentRoles::enabled() : $user->hasTwoFactor()) && ! $user->is_test_persona
             && (! $user->isPrimaryOffice() || (RoleModel::withoutRealData() && MunicipalityDeliveries::municipalityOf($user) !== null && ! PrimaryStaff::isPending($user)));
     }
 

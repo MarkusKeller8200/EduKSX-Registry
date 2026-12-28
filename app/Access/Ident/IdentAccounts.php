@@ -447,7 +447,7 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
             if (! RoleModel::active() && $user->role === 'admin' && ! AccountAdministration::hasOtherAdministrator($rows, $user)) {
                 return false;
             }
-            $user->forceFill(['disabled_at' => now(), 'lock_reason' => $reason, 'ident_ended_at' => $reason !== null ? now() : null])->save();
+            $user->forceFill(['disabled_at' => now(), 'lock_reason' => $reason, 'ident_locked_at' => $reason === null ? now() : null, 'ident_ended_at' => $reason !== null ? now() : null])->save();
             app(AccountAdministration::class)->endSessions($user);
             RoleRequests::expireRequestedBy($user);
             AccountLog::log('account.disabled', $user->organization_id, Actor::system(), ['user_id' => $user->id, 'via' => IdentLogin::PROVIDER] + ($reason !== null ? ['lock_reason' => $reason] : []));

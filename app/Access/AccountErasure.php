@@ -280,6 +280,7 @@ final class AccountErasure
             }
             $locked->forceFill(['ident_held' => null, 'ident_held_at' => null] + ($locked->isActive() ? [] : ['ident_login_due_on' => null, 'ident_kept_at' => now(), 'ident_kept_reason' => $reason]))->save();   // gesperrt: die Prüfung ist abgeschlossen; Zahl und Merkmal zum Öffnen bleiben (GR11, #484)
             if ($reported) {
+                $locked->forceFill(['ident_locked_at' => null])->save();   // darüber hat die Schule eben entschieden (VK14 c)
                 IdentLinks::dissolve($locked, AccountAdministration::actor($actor), via: 'kept');
                 IdentReconciliation::forgetAccount($locked->id);   // sonst ruhte der Zugang weiter (#431)
             }

@@ -93,8 +93,9 @@ final class CreateAccountCommandTest extends TestCase
         $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => 'admin@example.org', '--rolle' => 'admin', '--zuruecksetzen' => true]));
         $user->refresh();
         $this->assertNotSame($oldHash, $user->password);
-        $this->assertFalse($user->hasTwoFactor());
-        $this->assertNull($user->two_factor_secret);
-        $this->assertTrue(DB::table('security_events')->where('action', 'mfa.reset')->exists());
+        $this->assertTrue($user->hasTwoFactor(), 'den zweiten Faktor setzt nur eduksx:zweiter-faktor zurück (#532)');
+        $this->assertNotNull($user->password_set_by_other_at);
+        $this->assertTrue(DB::table('security_events')->where('action', 'password.reset')->exists());
+        $this->assertFalse(DB::table('security_events')->where('action', 'mfa.reset')->exists());
     }
 }

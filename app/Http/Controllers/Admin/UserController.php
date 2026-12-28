@@ -6,7 +6,9 @@ use App\Access\AccountAdministration;
 use App\Access\AccountDisclosure;
 use App\Access\AccountErasure;
 use App\Access\AccountLog;
+use App\Access\AccountRank;
 use App\Access\AccountRights;
+use App\Access\AssignmentApproval;
 use App\Access\AuditHoldArea;
 use App\Access\Ident\IdentAbsence;
 use App\Access\Ident\IdentHeld;
@@ -14,6 +16,7 @@ use App\Access\Ident\IdentLinks;
 use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
+use App\Access\RegistryAccounts;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
@@ -22,6 +25,9 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +60,9 @@ class UserController extends Controller
         return Inertia::render('admin/benutzer/index', [
             'users' => $users,
             'openRequests' => $open,
+            // zweiter Faktor geschützter Konten: entschieden wird auf der Kontoseite (#532)
+            'factorResets' => ! AccountRights::has($this->actor($request), CoreAccountRights::RESET_FACTOR) ? [] : FactorReset::query()->where('organization_id', Organization::id())->where('status', 'pending')->where('expires_at', '>', now())->orderBy('expires_at')->get()
+                ->map(fn (FactorReset $reset): array => ['id' => $reset->account_id, 'name' => User::query()->whereKey($reset->account_id)->value('name') ?? '–', 'expires_at' => $reset->expires_at->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')])->values()->all(),
             // Öffnen nach Prüfung (#484): entschieden wird auf der Kontoseite
             'reopeningRequests' => User::query()->whereNotNull('reopening_requested_at')->orderBy('reopening_requested_at')->get()->filter(IdentReopening::isRequested(...))
                 ->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name, 'expires_at' => IdentReopening::expiresAt($user)?->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')])->values()->all(),
@@ -138,6 +147,7 @@ class UserController extends Controller
                     ? $user->protected_until->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i')
                     : null,
             ],
+            'access' => $this->accessProps($request, $user, $actor),
             'roleRequests' => $requests,
             'deletion' => $this->deletionProps($user, $actor),
             'reopeningReview' => $this->reopeningProps($user, $actor),
@@ -216,14 +226,15 @@ class UserController extends Controller
 
     public function disable(Request $request, User $user): RedirectResponse
     {
-        $this->accounts->disable($this->actor($request), $user);
+        $data = $request->validate(['reason' => ['required', 'string', Rule::in(array_keys(RegistryAccounts::CAUSES))]], ['reason.*' => 'Bitte einen Grund wählen.']);
+        $this->accounts->disable($request, $user, (string) $data['reason']);
 
         return back()->with('status', 'Konto gesperrt.');
     }
 
     public function enable(Request $request, User $user): RedirectResponse
     {
-        $this->accounts->enable($this->actor($request), $user, $request->boolean('letztes'));
+        $this->accounts->enable($request, $user, $request->boolean('letztes'));
 
         return back()->with('status', 'Konto entsperrt.');
     }
@@ -362,9 +373,82 @@ class UserController extends Controller
 
     public function resetTwoFactor(Request $request, User $user): RedirectResponse
     {
-        $this->accounts->resetTwoFactor($this->actor($request), $user);
+        $result = $this->accounts->resetTwoFactor($request, $user, $request->boolean('with_code'));
+        if ($result['status'] === 'pending') {
+            return back()->with('status', 'Antrag gestellt. Eine zweite Person der Benutzerverwaltung bestätigt ihn innert '.AccountManagement::CONFIRM_DAYS.' Tagen und erhält den Code für die Person.');
+        }
 
-        return back()->with('status', 'Zweiter Faktor zurückgesetzt. Die Person richtet ihn beim nächsten Anmelden neu ein.');
+        return $this->factorReset($user, $result['code']);
+    }
+
+    /** Als zweite Person bestätigen; der Code erscheint nur hier (#532, ZF10). */
+    public function confirmTwoFactorReset(Request $request, User $user): RedirectResponse
+    {
+        return $this->factorReset($user, $this->accounts->confirmReset($request, $this->pendingReset($user)));
+    }
+
+    public function rejectTwoFactorReset(Request $request, User $user): RedirectResponse
+    {
+        $this->accounts->rejectReset($request, $this->pendingReset($user));
+
+        return back()->with('status', 'Antrag abgelehnt bzw. zurückgezogen. Der zweite Faktor bleibt.');
+    }
+
+    private function pendingReset(User $user): FactorReset
+    {
+        return self::openReset($user) ?? throw ValidationException::withMessages(['account' => 'Der Antrag ist erledigt oder verfallen.']);
+    }
+
+    private static function openReset(User $user): ?FactorReset
+    {
+        return FactorReset::query()->where('account_id', $user->id)->where('status', 'pending')->where('expires_at', '>', now())->first();
+    }
+
+    private function factorReset(User $user, ?string $code): RedirectResponse
+    {
+        $response = back()->with('status', 'Zweiter Faktor zurückgesetzt. Die Person erhält einen Link und richtet ihn damit neu ein. Der Link gilt '.AccountManagement::LINK_MINUTES.' Minuten.');
+
+        // nur für die nächste Anzeige
+        return $code !== null ? $response->with('factorCode', ['account' => $user->id, 'code' => $code]) : $response;
+    }
+
+    /** @return array<string, mixed> Sperren und zweiter Faktor (#532); wer was darf, prüft der Server nochmals */
+    private function accessProps(Request $request, User $user, User $actor): array
+    {
+        $reset = self::openReset($user);
+        $shown = $request->session()->get('factorCode');
+        $code = is_array($shown) && ($shown['account'] ?? null) === $user->id ? (string) $shown['code'] : null;
+        if ($code !== null) {
+            Inertia::encryptHistory();
+        }
+        $mayReset = AccountRights::has($actor, CoreAccountRights::RESET_FACTOR);
+        // auch nach dem Zurücksetzen: Ist der Link verfallen, hilft nur ein neuer Vorgang
+        $waiting = AccountManagement::mustUseLink($user->id);
+        $resettable = $mayReset && $user->isActive() && ($user->hasTwoFactor() || $waiting) && ! $user->isIdentOnly();
+        $rank = AccountRank::of($user);
+
+        return [
+            'can_lock' => $canLock = AccountRights::has($actor, CoreAccountRights::LOCK),
+            'causes' => array_map(fn (string $value): array => ['value' => $value, 'label' => RegistryAccounts::CAUSES[$value]], array_keys(RegistryAccounts::CAUSES)),
+            // den Grund sieht nur, wer sperren darf
+            'cause' => $canLock && ! $user->isActive() ? RegistryAccounts::causeLabel($user) : null,
+            'locked_by_ident' => IdentReturn::lockedByIdent($user),
+            'unlock_problem' => AccountAdministration::unlockProblem($actor, $user),
+            'can_reset' => $resettable && $rank <= AccountRank::PROTECTED,
+            'on_server' => $resettable && $rank > AccountRank::PROTECTED,
+            'second_person' => $rank === AccountRank::PROTECTED,
+            // Passwort vor kurzem gesetzt: Das Postfach wäre sonst der einzige Faktor
+            'code_required' => $rank === AccountRank::PROTECTED || $user->password_set_by_other_at?->gt(now()->subDays(AccountManagement::MAIL_DAYS)) === true,
+            'contact_missing' => blank(config('eduksx.account_management.contact')),
+            'waiting' => $waiting,
+            'request' => $mayReset && $reset !== null ? [
+                'requester_name' => User::query()->whereKey($reset->requested_by_id)->value('name') ?? '–',
+                'expires_at' => $reset->expires_at->copy()->timezone('Europe/Zurich')->format('d.m.Y, H:i'),
+                'is_own' => $reset->requested_by_id === $actor->id,
+                'block_reason' => $reset->requested_by_id === $actor->id ? null : AssignmentApproval::managerBlockReason($actor, (string) $reset->requested_by_id),
+            ] : null,
+            'code' => $code,
+        ];
     }
 
     public function invitation(Request $request, User $user): RedirectResponse

@@ -5,6 +5,9 @@
 
 | Recht | Bezeichnung | Scope | Schutzklasse | `reader` | `editor` | `admin` | `school_head` | `special_needs` | `secretariat` | `primary_office` | `primary_office_admin` | `subject_access` | Super-Admin |
 | --- | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `accounts.lock` | Konten sperren und entsperren | `registry:accounts.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
+| `accounts.reset_factor` | Zweiten Faktor zurücksetzen | `registry:accounts.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
+| `accounts.view` | Konten der Schule ansehen | `registry:accounts.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `administration.access` | Administration öffnen (Übersicht) | `registry:administration.admin` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `career_events.admin` | Ereignisse der Schullaufbahn löschen | `registry:career_events.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `career_events.read` | Schullaufbahn lesen (ohne Abteilung und Bemerkungen) | `registry:career_events.read` | normal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |  |  | ✓ |

@@ -284,7 +284,7 @@ final class AuditHoldPagesTest extends TestCase
         $this->assertSame($password, $this->privacy->refresh()->password);
         $this->assertSame(0, Artisan::call('registry:konto-anlegen', $options + ['--auftrag' => 'SP-2026-7']), Artisan::output());
         $this->assertNotSame($password, $this->privacy->refresh()->password);
-        $this->assertStringContainsString('SP-2026-7', (string) DB::table('security_events')->where('action', 'mfa.reset')->value('reason'));
+        $this->assertStringContainsString('SP-2026-7', (string) DB::table('security_events')->where('action', 'password.reset')->value('reason'));
     }
 
     public function test_antrag_fuer_inzwischen_gesperrtes_konto(): void

@@ -115,7 +115,7 @@ final class AccountRightsTest extends TestCase
     public function test_gate_ausserhalb_der_seiten_nur_an_bekannten_stellen(): void
     {
         $allowed = [
-            'Access/AccountRights.php', 'Access/RoleModel.php', 'Providers/AppServiceProvider.php', 'Transition/Scan/PaperScans.php',
+            'Access/AccountAdministration.php', 'Access/AccountRights.php', 'Access/RoleModel.php', 'Providers/AppServiceProvider.php', 'Transition/Scan/PaperScans.php',
         ];
         $found = [];
         foreach (Finder::create()->files()->in(app_path())->notPath('Http/Controllers')->name('*.php') as $file) {
@@ -130,8 +130,8 @@ final class AccountRightsTest extends TestCase
     public function test_spalte_der_rolle_nur_an_wenigen_stellen(): void
     {
         $allowed = [
-            'Access/AccountDisclosure.php', 'Access/AccountAdministration.php', 'Access/AccountErasure.php', 'Access/AccountRights.php', 'Access/Ident/IdentAccounts.php',
-            'Access/PrimaryStaff.php', 'Access/RoleModel.php', 'Access/RoleRequests.php', 'Access/SubjectAccessRole.php', 'Console/Commands/CreateAccountCommand.php',
+            'Access/AccountDisclosure.php', 'Access/AccountAdministration.php', 'Access/AccountErasure.php', 'Access/AccountRank.php', 'Access/AccountRights.php', 'Access/Ident/IdentAccounts.php',
+            'Access/PrimaryStaff.php', 'Access/RegistryAccounts.php', 'Access/RoleModel.php', 'Access/RoleRequests.php', 'Access/SubjectAccessRole.php', 'Console/Commands/CreateAccountCommand.php',
             'Console/Commands/SubjectAccessRoleCommand.php', 'Http/Controllers/Admin/UserController.php', 'Http/Controllers/TestModeController.php',
             'Models/User.php',
         ];

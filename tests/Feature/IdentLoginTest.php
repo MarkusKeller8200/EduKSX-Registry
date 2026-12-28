@@ -11,6 +11,7 @@ use App\Mail\AccountNoticeMail;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use Database\Factories\UserFactory;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Federation\Events\IdentityLinkChanged;
 use EduKSX\Core\Federation\FederatedLogin;
 use EduKSX\Core\Federation\Federation;
@@ -512,11 +513,11 @@ final class IdentLoginTest extends TestCase
     /** Auflagen 1335, 1336 (#442, VK4): Nach dem Lösen durch die Verwaltung verknüpft die Person erst nach der Freigabe. */
     public function test_nach_dem_zuruecksetzen_erst_nach_freigabe_neu_verknuepfen(): void
     {
-        $lea = $this->person();
+        $lea = $this->person(role: 'reader');
         $this->linkIdent($lea);
         $this->signIn('admin');
         Mail::fake();
-        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen", ['with_code' => true])->assertSessionHasNoErrors();
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->get("/admin/benutzer/{$lea->id}")->assertInertia(fn (Assert $p) => $p->where('ident.linked_at', null)->where('ident.blocked_at', today()->toDateString())->where('ident.released_until', null)->where('ident.problem', null));
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $m): bool => $m->kind === 'ident_unlinked_by_admin' && $m->hasTo($lea->email));
@@ -524,6 +525,7 @@ final class IdentLoginTest extends TestCase
         // die Person richtet den Faktor neu ein; ohne Freigabe weist der Core ab und nennt den Grund
         $this->post('/abmelden');
         $secret = User::factory()->withTwoFactor()->make();
+        FactorReset::query()->update(['status' => 'used', 'token_hash' => null, 'code_hash' => null]);   // über den Link (AccountManagementTest)
         $lea->refresh()->forceFill(['two_factor_secret' => $secret->two_factor_secret, 'two_factor_confirmed_at' => now(), 'two_factor_last_step' => null])->save();
         $this->viaIdent()->assertRedirect(self::LINK);
         $this->confirmLink($lea);
@@ -594,11 +596,11 @@ final class IdentLoginTest extends TestCase
     /** VK14, Auflage 1442: Wer das Konto geändert hat, gibt die neue Verknüpfung nicht selbst frei. */
     public function test_wer_das_konto_aendert_gibt_nicht_selbst_frei(): void
     {
-        $lea = $this->person();
+        $lea = $this->person(role: 'reader');
         $this->linkIdent($lea);
         $other = $this->person('zweite.verwaltung@schule.example', 'admin');
         $admin = $this->signIn('admin');
-        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen", ['with_code' => true])->assertSessionHasNoErrors();
         $this->assertDatabaseEmpty(Federation::TABLE);
         $this->assertStringContainsString($admin->id, (string) DB::table(IdentityLinks::BLOCKS)->sole()->triggered_by_ids);
         $this->assertSame([$admin->id], json_decode((string) DB::table(IdentityLinks::BLOCKS)->sole()->involved_ids, true));   // entscheidet auch später nicht (VK4 b)
@@ -641,11 +643,14 @@ final class IdentLoginTest extends TestCase
         $release = fn (array $options = []) => $this->artisan('registry:ident-freigeben', ['email' => $lea->email, '--auftrag' => 'GR 2026-19'] + $options);
         $reset()->assertFailed();
         $reset(['--person' => $lea->email])->assertFailed();
-        $this->assertDatabaseCount(Federation::TABLE, 1);
+        // das Passwort allein löst nichts: Der zweite Faktor bleibt (#532)
         $reset(['--person' => $head->email])->assertSuccessful();
+        $this->assertDatabaseCount(Federation::TABLE, 1);
+        $this->artisan('eduksx:zweiter-faktor', ['konto' => $lea->id, '--organisation' => $lea->organization_id, '--auftrag' => 'GR-2026-19', '--no-interaction' => true])->assertSuccessful();
         $this->assertDatabaseEmpty(Federation::TABLE);
+        $reset()->assertFailed();
+        $reset(['--person' => $head->email])->assertSuccessful();
         $this->assertDatabaseHas(IdentityLinks::BLOCKED_IDENTITIES, ['account_id' => $lea->id]);
-        $this->assertSame($head->id, DB::table('security_events')->where('action', 'mfa.reset')->sole()->actor_id);
 
         $this->assertSame([], PasswordLinks::open());   // der Befehl setzt ein Passwort, er sendet keinen Link
 
@@ -661,11 +666,11 @@ final class IdentLoginTest extends TestCase
     /** VK14: Scheitert das Lösen, bleibt auch der zweite Faktor, wie er war. */
     public function test_aenderung_und_loesen_nur_gemeinsam(): void
     {
-        $lea = $this->person();
+        $lea = $this->person(role: 'reader');
         $this->linkIdent($lea);
         $this->signIn('admin');
         Schema::rename(IdentityLinks::BLOCKS, 'blocks_weg');
-        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen")->assertServerError();
+        $this->post("/admin/benutzer/{$lea->id}/zwei-faktor-zuruecksetzen", ['with_code' => true])->assertServerError();
         Schema::rename('blocks_weg', IdentityLinks::BLOCKS);
         $this->assertNotNull($lea->refresh()->two_factor_confirmed_at);
         $this->assertDatabaseCount(Federation::TABLE, 1);

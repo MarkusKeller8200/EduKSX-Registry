@@ -15,6 +15,8 @@ use App\Models\RoleRequest;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use Database\Factories\UserFactory;
+use EduKSX\Core\Accounts\AccountManagementMail;
+use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Auth\Totp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
@@ -163,7 +165,7 @@ final class AdminUsersTest extends TestCase
         $admin = $this->signIn('admin');
 
         $this->put('/admin/benutzer/'.$admin->id.'/rolle', ['role' => 'reader'])->assertSessionHasErrors('role');
-        $this->post('/admin/benutzer/'.$admin->id.'/sperren')->assertSessionHasErrors('account');
+        $this->post('/admin/benutzer/'.$admin->id.'/sperren', ['reason' => 'left'])->assertSessionHasErrors('account');
         $this->post('/admin/benutzer/'.$admin->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
         $this->put('/admin/benutzer/'.$admin->id, ['name' => 'Neu', 'email' => 'anders@example.org'])->assertSessionHasErrors('email');
         $admin->refresh();
@@ -216,7 +218,7 @@ final class AdminUsersTest extends TestCase
 
         $this->travel(11)->minutes();
         $this->post('/admin/benutzer', ['name' => 'Neu', 'email' => 'spaet@example.org', 'role' => 'reader'])->assertRedirect('/admin/bestaetigen');
-        $this->post('/admin/benutzer/'.$target->id.'/sperren')->assertRedirect('/admin/bestaetigen');
+        $this->post('/admin/benutzer/'.$target->id.'/sperren', ['reason' => 'left'])->assertRedirect('/admin/bestaetigen');
         $this->post('/admin/benutzer/'.$disabled->id.'/entsperren')->assertRedirect('/admin/bestaetigen');
         $this->post('/admin/benutzer/'.$disabled->id.'/rollenantrag', ['role' => 'special_needs', 'mandate_reference' => 'SB-2026-30'])->assertRedirect('/admin/bestaetigen');
         $this->post('/admin/rollenantraege/'.$request->id.'/ablehnen')->assertRedirect('/admin/bestaetigen');
@@ -236,7 +238,8 @@ final class AdminUsersTest extends TestCase
 
             $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'geaendert-'.$role.'@example.org'])
                 ->assertSessionHasErrors('email');
-            $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
+            $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen');   // Verwaltung: nur Server, sonst nur ein Antrag zu zweit (#532)
+            $this->assertSame($role === 'admin' ? 0 : 1, FactorReset::query()->where('account_id', $target->id)->where('status', 'pending')->count());
             $this->post('/admin/benutzer/'.$target->id.'/einladung')->assertSessionHasErrors('account');
 
             $fresh = $target->refresh();
@@ -251,13 +254,18 @@ final class AdminUsersTest extends TestCase
     public function test_2fa_reset_und_email_aenderung_informieren_bisherige_adresse(): void
     {
         $this->signIn('admin');
-        $target = User::factory()->role('editor')->withTwoFactor()->create(['email' => 'alt@example.org']);
+        $target = User::factory()->role('reader')->withTwoFactor()->create(['email' => 'alt@example.org']);
 
-        $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen')->assertRedirect();
+        $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen', ['with_code' => true])->assertSessionHasNoErrors();
         $this->assertFalse($target->refresh()->hasTwoFactor());
-        Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'mfa_reset' && $mail->hasTo('alt@example.org'));
+        Mail::assertQueued(AccountManagementMail::class, fn (AccountManagementMail $mail): bool => $mail->kind === 'reset' && $mail->hasTo('alt@example.org'));
 
-        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'neu-adresse@example.org'])->assertRedirect();
+        // wer zurückgesetzt hat, ändert die Adresse nicht (ZF6), eine andere Person schon
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'neu-adresse@example.org'])->assertSessionHasErrors('email');
+        $this->flushSession();
+        $this->signIn('admin');
+
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'neu-adresse@example.org'])->assertSessionHasNoErrors();
         $this->assertSame('neu-adresse@example.org', $target->refresh()->email);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'email_changed' && $mail->hasTo('alt@example.org'));
         $this->assertTrue(DB::table('security_events')->where('action', 'account.email_changed')->exists());
@@ -535,7 +543,7 @@ final class AdminUsersTest extends TestCase
         $first = $this->pendingRequest(User::factory()->role('editor')->create(), 'school_head', $requester);
         $second = $this->pendingRequest(User::factory()->role('editor')->create(), 'special_needs', $other);
 
-        $this->post('/admin/benutzer/'.$requester->id.'/sperren')->assertRedirect();
+        $this->post('/admin/benutzer/'.$requester->id.'/sperren', ['reason' => 'left'])->assertRedirect();
         $this->assertSame('expired', $first->refresh()->status);
 
         $this->put('/admin/benutzer/'.$other->id.'/rolle', ['role' => 'editor'])->assertRedirect();
@@ -572,8 +580,8 @@ final class AdminUsersTest extends TestCase
         $accounts = app(AccountAdministration::class);
 
         $actions = [
-            function () use ($accounts, $actor, $admin): void {
-                $accounts->disable($actor, $admin);
+            function () use ($actor, $admin): void {
+                $this->lockAccount($actor, $admin);
             },
             function () use ($accounts, $actor, $admin): void {
                 $accounts->changeRole($actor, $admin, 'editor');
@@ -593,7 +601,7 @@ final class AdminUsersTest extends TestCase
 
         // mit einem zweiten aktiven Admin-Konto geht es
         User::factory()->role('admin')->create();
-        $accounts->disable($actor, $admin);
+        $this->lockAccount($actor, $admin);
         $this->assertFalse($admin->refresh()->isActive());
     }
 
@@ -651,7 +659,7 @@ final class AdminUsersTest extends TestCase
         DB::table('users')->where('id', $foreign->id)->update(['organization_id' => '01937a00-0000-7000-8000-0000000000ff']);
 
         $this->get('/admin/benutzer/'.$foreign->id)->assertNotFound();
-        $this->post('/admin/benutzer/'.$foreign->id.'/sperren')->assertNotFound();
+        $this->post('/admin/benutzer/'.$foreign->id.'/sperren', ['reason' => 'left'])->assertNotFound();
         $this->put('/admin/benutzer/'.$foreign->id.'/rolle', ['role' => 'reader'])->assertNotFound();
         $this->get('/admin/benutzer')->assertInertia(fn (AssertableInertia $page) => $page->has('users', 1));
     }

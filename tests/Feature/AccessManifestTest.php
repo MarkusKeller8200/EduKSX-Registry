@@ -151,7 +151,7 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', ...$elevated, EmergencyAccounts::ABILITY], $where('audit', true));
         // die Benutzerverwaltung und die Genehmigung vergibt auch niemand allein (1325, 1368)
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm'], $where('approval', true));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm', 'accounts.view', 'accounts.lock', 'accounts.reset_factor'], $where('approval', true));
     }
 
     public function test_grundregeln_je_recht(): void

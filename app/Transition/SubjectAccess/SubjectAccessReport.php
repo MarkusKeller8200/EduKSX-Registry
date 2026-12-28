@@ -591,6 +591,8 @@ final class SubjectAccessReport
                 'Bemerkungen unterschrieben in' => $f->remarks_signed_place,
                 'Bemerkungen unterschrieben am' => self::date($f->remarks_signed_on),
                 'Gespräch voraussichtliche Zuteilung' => self::date($f->preliminary_talk_on),
+                'Standortgespräch geplant am' => self::date($f->preliminary_talk_planned_on),
+                'Datum für die Eltern freigegeben am' => self::date($f->preliminary_talk_shared_at),
                 'Mit den Eltern geprüft am' => self::date($f->data_checked_at),
                 'Abgeschlossen am' => self::date($f->submitted_at),
                 'Wieder geöffnet am' => self::date($f->reopened_at),

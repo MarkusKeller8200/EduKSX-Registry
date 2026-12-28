@@ -347,6 +347,9 @@ final class RetentionTest extends TestCase
         PlacementWish::factory()->create(['transition_student_id' => $b->id, 'kind' => 'with_student', 'content' => null, 'target_student_id' => $held->id, 'transition_round_id' => $this->round->id]);
         SecondTalkPlan::factory()->create(['transition_student_id' => $a->id]);
         ConversationAppointment::factory()->create(['transition_student_id' => $a->id]);
+        // geplantes Standortgespräch (#744), auch ohne Prüfstand
+        TransitionForm::query()->updateOrCreate(['transition_student_id' => $a->id])
+            ->forceFill(['preliminary_talk_planned_on' => '2027-02-10', 'preliminary_talk_shared_at' => '2027-01-20 10:00:00', 'reviewed_at' => null, 'reviewed_by_id' => null, 'review_cause' => null])->save();
         $done = new SecondTalkRequest;
         $done->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $a->id, 'message' => 'MERKWERT-ANFRAGE',
             'requested_at' => '2027-05-01 10:00:00', 'done_at' => '2027-06-01 10:00:00'])->save();
@@ -375,6 +378,8 @@ final class RetentionTest extends TestCase
         $this->assertNull(SecondTalkRequest::query()->find($open->id));
         $this->assertSame(0, SecondTalkPlan::query()->count());
         $this->assertSame(0, ConversationAppointment::query()->count());
+        $form = TransitionForm::query()->where('transition_student_id', $a->id)->sole();
+        $this->assertSame([null, null], [$form->preliminary_talk_planned_on, $form->preliminary_talk_shared_at]);
         // Wunsch, der ein Kind mit hängiger Stufe 3 nennt, bleibt (Auflage 915)
         $this->assertSame(1, PlacementWish::query()->count());
         $this->assertSame(1, $this->event('wishes')['deferred_appeal']);

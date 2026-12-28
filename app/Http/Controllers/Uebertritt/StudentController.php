@@ -142,6 +142,9 @@ class StudentController extends Controller
             ],
             // Prozess nach VSA (#66): Gespräch voraussichtliche Zuteilung (U34), Korrespondenzweg beim ZE1 (U35)
             'preliminary_talk_on' => $form?->preliminary_talk_on?->toDateString() ?? '',
+            // Standortgespräch (#744): geplantes Datum und Freigabe; die Freigabe gibt es nur mit Elternzugang
+            'preliminary_talk_planned_on' => $form?->preliminary_talk_planned_on?->toDateString() ?? '',
+            'preliminary_talk_shared' => $form?->preliminary_talk_shared_at !== null,
             'ze1' => $this->decisionProps($first) + [
                 'conversation_mode' => $first->conversation_mode ?? '',
                 // Abteilungswunsch der Eltern bei «nicht einverstanden» (#214, Auflage 674): nur hier, eigenes Kind
@@ -564,7 +567,7 @@ class StudentController extends Controller
             'remarks.remarks' => ['nullable', 'string', 'max:500'],
             'remarks.remarks_signed_place' => ['nullable', 'string', 'max:100'],
             'remarks.remarks_signed_on' => ['nullable', 'date_format:Y-m-d'],
-        ] : ['remarks' => ['prohibited']]) + $decision('ze1') + $decision('ze2') + ProcessFields::rules();
+        ] : ['remarks' => ['prohibited']]) + $decision('ze1') + $decision('ze2') + ProcessFields::rules($student->form);
     }
 
     /** Eigener Wert der Klassenlehrperson, sonst der Vorschlag aus der Planung (#114). */

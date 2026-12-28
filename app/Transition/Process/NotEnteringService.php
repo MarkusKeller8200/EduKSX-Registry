@@ -65,6 +65,7 @@ final class NotEnteringService
      */
     public const FORM_COLUMNS = [
         'remarks', 'remarks_signed_place', 'remarks_signed_on', 'reopen_reason', 'reopen_reason_category', 'preliminary_talk_on',
+        'preliminary_talk_planned_on', 'preliminary_talk_shared_at',
         'data_checked_at',
     ];
 

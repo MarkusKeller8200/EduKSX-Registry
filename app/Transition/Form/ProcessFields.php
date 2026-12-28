@@ -10,16 +10,32 @@ use Illuminate\Validation\Rule;
 /**
  * Felder des Prozesses nach VSA im Formular der Klassenlehrperson (#66):
  * - U34 Gespräch voraussichtliche Zuteilung: Datum je Kind (`preliminary_talk_on`, transition_forms)
+ * - U103 Geplantes Datum des Standortgesprächs (#744): nur das Datum, ohne Zeit, Ort und Beteiligte; mit Freigabe im
+ *   Elternzugang sichtbar. Leer, sobald das Gespräch stattgefunden hat.
  * - U35 Einigung auf dem Korrespondenzweg: `ze1.conversation_mode` statt Gesprächsdatum; beim Korrespondenzweg werden
  *   Gesprächsdatum und Ort nicht gespeichert und nicht verlangt.
  */
 final class ProcessFields
 {
     /** @return array<string, mixed> Regeln für Uebertritt\StudentController::rules() */
-    public static function rules(): array
+    public static function rules(?TransitionForm $form): array
     {
+        $planned = $form?->preliminary_talk_planned_on?->toDateString();
+
         return [
             'preliminary_talk_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'preliminary_talk_planned_on' => ['bail', 'nullable', 'date_format:Y-m-d', function (string $attribute, mixed $value, \Closure $fail) use ($planned): void {
+                // Hat das Gespräch stattgefunden, wird das geplante Datum ohnehin geleert. Ein vergangener Termin bleibt sonst stehen
+                if ($value === $planned || filled(request()->input('preliminary_talk_on'))) {
+                    return;
+                }
+                if ($value < now()->toDateString()) {
+                    $fail('Bitte ein Datum ab heute eintragen. Hat das Gespräch schon stattgefunden, tragen Sie es unter «Gespräch stattgefunden am» ein.');
+                } elseif ($value > now()->addYear()->toDateString()) {
+                    $fail('Bitte ein Datum innerhalb eines Jahres eintragen.');
+                }
+            }],
+            'preliminary_talk_shared' => ['nullable', 'boolean'],
             'ze1.conversation_mode' => ['nullable', Rule::enum(ConversationMode::class)],
         ];
     }
@@ -29,6 +45,19 @@ final class ProcessFields
     {
         if (array_key_exists('preliminary_talk_on', $data)) {
             $form->forceFill(['preliminary_talk_on' => $data['preliminary_talk_on'] !== null ? (string) $data['preliminary_talk_on'] : null]);
+        }
+        if (array_key_exists('preliminary_talk_planned_on', $data)) {
+            $form->forceFill(['preliminary_talk_planned_on' => $data['preliminary_talk_planned_on'] !== null ? (string) $data['preliminary_talk_planned_on'] : null]);
+        }
+        if (array_key_exists('preliminary_talk_shared', $data)) {
+            $form->forceFill(['preliminary_talk_shared_at' => (bool) $data['preliminary_talk_shared'] ? ($form->preliminary_talk_shared_at ?? now()) : null]);
+        }
+        // Zweck erfüllt (#744): das geplante Datum bleibt nicht neben dem durchgeführten stehen
+        if ($form->preliminary_talk_on !== null) {
+            $form->forceFill(['preliminary_talk_planned_on' => null]);
+        }
+        if ($form->preliminary_talk_planned_on === null) {
+            $form->forceFill(['preliminary_talk_shared_at' => null]);
         }
     }
 

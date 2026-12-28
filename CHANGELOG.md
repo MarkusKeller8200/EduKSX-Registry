@@ -57,6 +57,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
 - **Entscheide aus dem Schlusstest, dritter Teil (#732):** Unter «Abschluss und Datenübernahme» lädt die Administration die unterschriebenen
   Entscheide einer Klasse in einem Zug, ein PDF je Kind. Wählbar sind 6. Klassen und Sek-Klassen. Bei welchem Kind noch etwas fehlt und
   warum, steht vorher da.
+- **Entscheide aus dem Schlusstest, fünfter Teil (#744):** Klassenlehrpersonen planen das Datum des Standortgesprächs auf der Seite des
+  Kindes und können es den Eltern im Elternzugang zeigen. Gespeichert wird nur das Datum; es entfällt, sobald das Gespräch
+  stattgefunden hat. **Vor dem Update:** eine Migration.
 - **Entscheide aus dem Schlusstest, vierter Teil (#746):** Eltern können ihr Einteilungsgesuch im Elternzugang stellen, ersetzen und
   zurückziehen, bis zur Frist im Terminplan. Gesuche aus einer E-Mail erfasst die Verwaltung mit Herkunft, Datum und Grund aus einer Liste. Alle
   Wege führen in «Zuteilungswünsche». Nennen Eltern ein Kind, ordnet die Verwaltung den Namen zu. Die Eingabe im Elternzugang ist

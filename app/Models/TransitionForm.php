@@ -44,6 +44,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $reopen_reason früherer Freitext (verschlüsselt, seit #86 nicht mehr geschrieben, leer)
  * @property string|null $reopen_reason_category Grund des Wiederöffnens, Wert von ReopenReason (#86)
  * @property Carbon|null $preliminary_talk_on Gespräch voraussichtliche Zuteilung (#66, U34), nur Detailansicht
+ * @property Carbon|null $preliminary_talk_planned_on geplantes Datum des Standortgesprächs (#744, U103), nur Klassenlehrperson
+ * @property Carbon|null $preliminary_talk_shared_at Freigabe des geplanten Datums für den Elternzugang (#744)
  * @property Carbon|null $reviewed_at von der Sek-Verwaltung geprüft (#113); beim Wiederöffnen geleert
  * @property string|null $reviewed_by_id prüfende Person (#113)
  * @property ReviewCause|null $review_cause Anlass der erneuten Prüfung (#691); leer beim ersten Prüfen und nach der Prüfung
@@ -101,6 +103,8 @@ class TransitionForm extends Model
             'reopened_at' => 'datetime',
             'reopen_reason' => 'encrypted',
             'preliminary_talk_on' => 'date',
+            'preliminary_talk_planned_on' => 'date',
+            'preliminary_talk_shared_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'review_cause' => ReviewCause::class,
             'data_checked_at' => 'datetime',

@@ -316,7 +316,8 @@ final class TransitionFormService
             if ($missing !== []) {
                 throw ValidationException::withMessages($missing);
             }
-            $form->forceFill(['submitted_at' => now()])->save();
+            // geplantes Standortgespräch (#744): nach dem Abschluss könnte die Klassenlehrperson es nicht mehr zurückziehen
+            $form->forceFill(['submitted_at' => now(), 'preliminary_talk_planned_on' => null, 'preliminary_talk_shared_at' => null])->save();
             // nur ZE1 und ZE2; die Stufe 3 (Schulpflege, #66) bleibt unverändert
             PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'submitted', 'submitted_at' => now()])->save());

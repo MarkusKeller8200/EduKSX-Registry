@@ -352,10 +352,12 @@ final class TransitionProcessTest extends TestCase
 
         // Abschliessen: Formular künstlich offen, Stufe 3 bleibt unverändert
         $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail();
-        $form->forceFill(['submitted_at' => null])->save();
+        $form->forceFill(['submitted_at' => null, 'preliminary_talk_planned_on' => $this->day(10), 'preliminary_talk_shared_at' => now()])->save();
         // gültige erfundene AHV-Nummer: eine falsche Prüfziffer (Fixture) sperrt den Abschluss (#161)
         $this->student->forceFill(['personal_data_reviewed_at' => now(), 'social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber()])->save();
         app(TransitionFormService::class)->submit($this->student->refresh(), $form->refresh()->lock_version);
+        // geplantes Standortgespräch (#744): entfällt mit dem Abschluss
+        $this->assertSame([null, null], [$form->refresh()->preliminary_talk_planned_on, $form->preliminary_talk_shared_at]);
 
         $this->assertEquals($before, $board->refresh()->only(['status', 'submitted_at', 'lock_version', 'updated_at']));
         $this->assertSame(2, PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('status', 'submitted')->count());

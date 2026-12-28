@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
@@ -26,7 +27,7 @@ use Inertia\Response;
 class OverviewController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['child', 'person', 'other_person', 'appointment', 'provisional', 'sections', 'dates', 'session'];
+    public const PROPS = ['child', 'person', 'other_person', 'appointment', 'preliminary_talk', 'provisional', 'sections', 'dates', 'session'];
 
     public function show(Request $request): Response
     {
@@ -46,6 +47,8 @@ class OverviewController extends Controller
                 'time' => $at->format('H:i'),
                 'place' => $appointment->place,
             ] : null,
+            // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
+            'preliminary_talk' => self::preliminaryTalk($student),
             // Provisorische Zuteilung (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Systemschalter UND Freigabe der
             // KLP, nur Abteilung und Stufen, nie nach erfasstem ZE1
             'provisional' => ProvisionalPlacements::forParents($student),
@@ -74,6 +77,14 @@ class OverviewController extends Controller
             'dates' => self::dates($student->round),
             'session' => ParentSession::remaining($request),
         ]);
+    }
+
+    private static function preliminaryTalk(TransitionStudent $student): ?string
+    {
+        $form = $student->form;
+        $date = $form?->preliminary_talk_planned_on?->toDateString();
+
+        return $form?->preliminary_talk_shared_at !== null && $date >= now()->toDateString() ? $date : null;
     }
 
     /**

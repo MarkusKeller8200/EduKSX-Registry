@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
+use App\Models\ClassAssignmentVariant;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
@@ -13,6 +14,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\ClassAssignment\ClassAssignmentOverview;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\Process\EffectivePlacement;
@@ -26,6 +28,7 @@ use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,13 +46,66 @@ use Inertia\Response;
  *   und Ergebnis für alle mit Zugang zur Einteilungsseite; «nicht mit Kind» nur zusätzlich mit
  *   placement_decisions.read_sensitive (Auflage 642). Bisheriger Freitext nie hier, nur auf der Seite des Kindes
  *   (Auflage 523). Ob ein Wunsch erfüllt ist, prüft die Seite schon beim Wählen (resources/js/lib/wish-check.ts, #705).
+ * - Visuelle Einteilung und Varianten (#756, #757, U98) mit denselben Rechten; Varianten sind Entwürfe ohne Wirkung.
  * - Verfahren der Schulpflege als eigenes Kennzeichen, getrennt von den Wünschen (ProceedingMark, #705).
  */
 class ClassAssignmentController extends Controller
 {
-    public function __construct(private readonly ClassAssignmentService $service) {}
+    public function __construct(private readonly ClassAssignmentService $service, private readonly ClassAssignmentVariants $variants) {}
 
     public function index(Request $request, TransitionRound $round): Response
+    {
+        return Inertia::render('verwaltung/runden/klasseneinteilung', $this->board($request, $round) + [
+            'filters' => $this->filters($request),
+        ]);
+    }
+
+    /** Visuelle Einteilung (#756): gültige Einteilung oder mit ?variante= ein Entwurf (#757). */
+    public function planner(Request $request, TransitionRound $round): Response
+    {
+        $id = $request->query('variante');
+        $variant = null;
+        if (is_string($id) && $id !== '') {
+            abort_unless(Str::isUuid($id), 404);
+            /** @var ClassAssignmentVariant $variant */
+            $variant = ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->findOrFail($id);
+        }
+
+        return Inertia::render('verwaltung/runden/klasseneinteilung-planer', $this->board($request, $round, $variant) + [
+            'variant' => $variant === null ? null : self::variantProps($variant),
+            'variants' => array_values(ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get()
+                ->map(self::variantProps(...))->all()),
+        ]);
+    }
+
+    /** Varianten vergleichen (#757): gültige Einteilung und alle Entwürfe nebeneinander; gezählt wird auf der Seite. */
+    public function variants(Request $request, TransitionRound $round): Response
+    {
+        return Inertia::render('verwaltung/runden/klasseneinteilung-varianten', $this->board($request, $round) + [
+            'variants' => array_values(ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get()
+                ->map(fn (ClassAssignmentVariant $v): array => self::variantProps($v) + ['places' => (object) ClassAssignmentVariants::places($v)])->all()),
+        ]);
+    }
+
+    /** @return array{id: string, label: string, origin: string, created_at: string|null, lock_version: int} */
+    private static function variantProps(ClassAssignmentVariant $variant): array
+    {
+        return [
+            'id' => $variant->id,
+            'label' => $variant->label,
+            'origin' => $variant->origin,
+            'created_at' => $variant->created_at?->toIso8601String(),
+            'lock_version' => $variant->lock_version,
+        ];
+    }
+
+    /**
+     * Lernende mit Einteilung, Wünschen und Verfahren, gemeinsam für Liste, visuelle Einteilung und Vergleich; jede Auslieferung im
+     * Leseprotokoll (Auflagen 529, 2055). Mit $variant stehen Schulhaus und Klasse aus dem Entwurf in den Zeilen.
+     *
+     * @return array<string, mixed>
+     */
+    private function board(Request $request, TransitionRound $round, ?ClassAssignmentVariant $variant = null): array
     {
         $user = $this->user($request);
         $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
@@ -73,6 +129,8 @@ class ClassAssignmentController extends Controller
         $proceedings = ProceedingMark::for($round);
         $relations = WishRelations::of($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes));
 
+        $drafts = $variant !== null ? ClassAssignmentVariants::places($variant) : [];
+
         $waiting = 0;
         $rows = [];
         foreach ($students as $student) {
@@ -87,7 +145,12 @@ class ClassAssignmentController extends Controller
                 }
             }
             $assignment = $student->classAssignment;
-            $class = $assignment?->secondary_class_id !== null ? ($classNames[$assignment->secondary_class_id] ?? null) : null;
+            $place = $variant !== null
+                ? $drafts[$student->id] ?? ['house_id' => null, 'class_id' => null]
+                : ['house_id' => $assignment?->secondary_school_house_id, 'class_id' => $assignment?->secondary_class_id];
+            $class = $place['class_id'] !== null ? ($classNames[$place['class_id']] ?? null) : null;
+            // Regel für alle, damit die Seite Abweichungen zeigen kann (#756)
+            $rule = $suggest($student->transitionClass?->sending_school_id);
             $rows[] = [
                 'id' => $student->id,
                 'family_name' => $student->family_name,
@@ -95,16 +158,16 @@ class ClassAssignmentController extends Controller
                 'primary_school' => self::primarySchool($student),
                 'primary_class' => $student->className(),
                 'division' => $placement?->division->value,
-                'house_id' => $assignment?->secondary_school_house_id,
-                'class_id' => $assignment?->secondary_class_id,
-                'suggested_house_id' => $assignment === null && $placement !== null
-                    ? $suggest($student->transitionClass?->sending_school_id) : null,
+                'house_id' => $place['house_id'],
+                'class_id' => $place['class_id'],
+                'rule_house_id' => $rule,
+                'suggested_house_id' => $place['house_id'] === null && $placement !== null ? $rule : null,
                 'lock_version' => $assignment?->lock_version,
                 // Abteilung geändert seit Einteilung (K2.9)
-                'division_changed' => $assignment !== null && $assignment->division_at_assignment !== null
+                'division_changed' => $variant === null && $assignment !== null && $assignment->division_at_assignment !== null
                     && $assignment->division_at_assignment !== $placement?->division->value,
                 'division_mismatch' => $class?->division !== null && $placement !== null && $class->division !== $placement->division->value,
-                'changed_after_completion' => $assignment?->changed_after_completion_at !== null,
+                'changed_after_completion' => $variant === null && $assignment?->changed_after_completion_at !== null,
                 'eligible' => $placement !== null,
                 'proceeding' => $proceeding,
                 'wishes' => array_values($student->placementWishes->map(fn (PlacementWish $w): array => [
@@ -128,19 +191,20 @@ class ClassAssignmentController extends Controller
             ReadLog::classAssignments('list', $ids, $round->id);
         }
 
-        return Inertia::render('verwaltung/runden/klasseneinteilung', [
+        return [
             'round' => $this->roundProps($round),
             'students' => $rows,
             'counts' => $counts,
             // offene Verfahren von Kindern ohne massgebende Zuteilung: nur als Zahl (F4)
             'waiting_proceedings' => $waiting,
+            // Der Abschluss löscht alle Varianten: Die Rückfrage nennt die Anzahl (Auflage 2057)
+            'variant_count' => ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count(),
             // Eintritt an eine andere Schule (#324): nur Namen, nie das Resultat (Auflage 1233)
             'not_placed' => ClassAssignmentOverview::notPlaced($round),
             'houses' => $this->houseOptions($houses, $round),
             'divisions' => SchoolModel::fromRound($round)->divisionValues(),
             'show_wishes' => true,
-            'filters' => $this->filters($request),
-        ]);
+        ];
     }
 
     /**
@@ -177,7 +241,7 @@ class ClassAssignmentController extends Controller
             'house_id' => ['required', 'uuid'],
             'class_id' => ['nullable', 'uuid'],
         ], [
-            'versions.required' => 'Bitte mindestens ein Kind wählen.',
+            'versions.required' => 'Bitte mindestens eine Person wählen.',
             'house_id.required' => 'Bitte ein Schulhaus oder eine Klasse wählen.',
         ]);
         $result = $this->service->assign($round, $this->versions($data['versions']), (string) $data['house_id'], $data['class_id'] ?? null, $this->user($request));
@@ -185,17 +249,106 @@ class ClassAssignmentController extends Controller
         if ($result['changed'] === 0) {
             $message = 'Keine Änderung: Die Einteilung war bereits so gespeichert.';
         } else {
-            $message = $result['changed'] === 1 ? '1 Kind zugeteilt.' : $result['changed'].' Kinder zugeteilt.';
+            $message = self::learners($result['changed']).' eingeteilt.';
             if ($unchanged > 0) {
-                $message .= ' Bei '.($unchanged === 1 ? '1 Kind' : $unchanged.' Kindern').' war die Einteilung schon so gespeichert.';
+                $message .= ' Bei '.$unchanged.' Lernenden war die Einteilung schon so gespeichert.';
             }
         }
-        if ($result['division_mismatch'] > 0) {
-            $message .= ' Achtung: Bei '.($result['division_mismatch'] === 1 ? '1 Kind' : $result['division_mismatch'].' Kindern')
-                .' passt die Abteilung nicht zur Abteilung der Klasse (gespeichert).';
+
+        return back()->with('status', $message.self::mismatchText($result['division_mismatch']));
+    }
+
+    private static function learners(int $count): string
+    {
+        return $count === 1 ? '1 Lernende:r' : $count.' Lernende';
+    }
+
+    private static function mismatchText(int $count): string
+    {
+        return $count === 0 ? '' : ' Achtung: Bei '.$count.' Lernenden passt die Abteilung nicht zur Abteilung der Klasse (gespeichert).';
+    }
+
+    /** Verschiebungen der visuellen Einteilung zusammen speichern (#756): alles oder nichts. */
+    public function move(Request $request, TransitionRound $round): RedirectResponse
+    {
+        $moves = $this->moves($request);
+        $result = $this->service->move($round, $moves, array_map(fn (array $m): ?int => $m['version'], $moves), $this->user($request));
+
+        return back()->with('status', self::resultText($result));
+    }
+
+    public function storeVariant(Request $request, TransitionRound $round): RedirectResponse
+    {
+        $data = $request->validate(['origin' => ['required', Rule::in(ClassAssignmentVariant::ORIGINS)]]);
+        $variant = $this->variants->create($round, (string) $data['origin'], $this->user($request));
+
+        return redirect('/verwaltung/einschulungen/'.$round->id.'/klasseneinteilung/planer?variante='.$variant->id)
+            ->with('status', 'Variante '.$variant->label.' angelegt. Sie ist ein Entwurf: Es gilt weiterhin die aktuelle Einteilung.');
+    }
+
+    public function moveVariant(Request $request, ClassAssignmentVariant $variant): RedirectResponse
+    {
+        $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
+        $count = $this->variants->move($variant, (int) $data['lock_version'], $this->moves($request));
+
+        return back()->with('status', self::learners($count).' in Variante '.$variant->label.' verschoben. Die aktuelle Einteilung bleibt unverändert.');
+    }
+
+    /** Variante verbindlich übernehmen (#757): Danach gilt genau ihr Stand. */
+    public function adoptVariant(Request $request, ClassAssignmentVariant $variant): RedirectResponse
+    {
+        $data = $request->validate([
+            'lock_version' => ['required', 'integer', 'min:0'],
+            'versions' => ['present', 'array', 'max:2000'],
+            'versions.*' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $result = $this->variants->adopt($variant, (int) $data['lock_version'], $this->versions($data['versions']), $this->user($request));
+
+        return redirect('/verwaltung/einschulungen/'.$variant->transition_round_id.'/klasseneinteilung')
+            ->with('status', 'Variante '.$variant->label.' übernommen. '.self::resultText($result));
+    }
+
+    public function destroyVariant(ClassAssignmentVariant $variant): RedirectResponse
+    {
+        $this->variants->delete($variant);
+
+        return redirect('/verwaltung/einschulungen/'.$variant->transition_round_id.'/klasseneinteilung/varianten')
+            ->with('status', 'Variante '.$variant->label.' gelöscht.');
+    }
+
+    /** @param  array{assigned: int, changed: int, removed: int, division_mismatch: int}  $result */
+    private static function resultText(array $result): string
+    {
+        if ($result['changed'] + $result['removed'] === 0) {
+            return 'Keine Änderung: Die Einteilung war bereits so gespeichert.';
         }
 
-        return back()->with('status', $message);
+        return self::learners($result['changed']).' eingeteilt'.($result['removed'] > 0 ? ', bei '.$result['removed'].' Lernenden die Einteilung entfernt' : '').'.'
+            .self::mismatchText($result['division_mismatch']);
+    }
+
+    /** @return array<string, array{version: int|null, house_id: string|null, class_id: string|null}> Kind-ID → Ziel */
+    private function moves(Request $request): array
+    {
+        $data = $request->validate([
+            'moves' => ['required', 'array', 'min:1', 'max:1000'],
+            'moves.*.version' => ['nullable', 'integer', 'min:0'],
+            'moves.*.house_id' => ['nullable', 'uuid', 'required_with:moves.*.class_id'],
+            'moves.*.class_id' => ['nullable', 'uuid'],
+        ], ['moves.required' => 'Es gibt keine Verschiebung zum Speichern.']);
+        $moves = [];
+        foreach ($data['moves'] as $id => $move) {
+            if (! Str::isUuid((string) $id)) {
+                throw ValidationException::withMessages(['versions' => 'Ungültige Auswahl. Bitte die Seite neu laden.']);
+            }
+            $moves[(string) $id] = [
+                'version' => isset($move['version']) ? (int) $move['version'] : null,
+                'house_id' => $move['house_id'] ?? null,
+                'class_id' => $move['class_id'] ?? null,
+            ];
+        }
+
+        return $moves;
     }
 
     public function remove(Request $request, TransitionRound $round): RedirectResponse
@@ -203,10 +356,10 @@ class ClassAssignmentController extends Controller
         $data = $request->validate([
             'versions' => ['required', 'array', 'min:1', 'max:500'],
             'versions.*' => ['nullable', 'integer', 'min:0'],
-        ], ['versions.required' => 'Bitte mindestens ein Kind wählen.']);
+        ], ['versions.required' => 'Bitte mindestens eine Person wählen.']);
         $removed = $this->service->remove($round, $this->versions($data['versions']), $this->user($request));
 
-        return back()->with('status', $removed === 1 ? 'Einteilung von 1 Kind entfernt.' : 'Einteilung von '.$removed.' Kindern entfernt.');
+        return back()->with('status', 'Einteilung von '.$removed.' Lernenden entfernt.');
     }
 
     public function complete(Request $request, TransitionRound $round): RedirectResponse

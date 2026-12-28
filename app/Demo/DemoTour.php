@@ -183,10 +183,10 @@ final class DemoTour
             'title' => 'Schulhaus- und Klasseneinteilung',
             'role' => 'Schulleitung und Schulverwaltung Sekundarschule',
             'persona' => self::PERSONA_ALL,
-            'path' => '/verwaltung/einschulung/klasseneinteilung',
-            'text' => 'Steht die Abteilung fest, teilt die Sekundarschule die Kinder Schulhäusern und Klassen zu, unter Berücksichtigung von Regeln und Wünschen.',
+            'path' => '/verwaltung/einschulung/klassenplaner',
+            'text' => 'Steht die Abteilung fest, teilt die Sekundarschule die Lernenden Schulhäusern und Klassen zu, unter Berücksichtigung von Regeln und Wünschen.',
             'try' => [
-                'Ziehen Sie ein noch nicht eingeteiltes Kind in eine Klasse.',
+                'Ziehen Sie eine noch nicht eingeteilte Person in eine Klasse. Die Klassen zeigen sofort, ob sie passt.',
                 'Unter «Sek-Klassen» sehen Sie die Klassen der Schulhäuser.',
             ],
             'examples' => 'unassigned',

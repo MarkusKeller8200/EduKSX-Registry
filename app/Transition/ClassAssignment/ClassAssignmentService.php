@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Kinder einteilen, Einteilung entfernen und abschliessen (#31, K2, K7, Entscheide F4–F6, F8).
+ * Lernende einteilen, Einteilung entfernen und abschliessen (#31, K2, K7, Entscheide F4–F6, F8).
  *
  * - Jeder Auftrag (einzeln oder Sammelauftrag) läuft in einer Transaktion mit gesperrten Kindern und Einteilungen. Der
  *   Stand je Kind (lock_version der Einteilung, null = noch nicht eingeteilt) muss zum gelesenen Stand passen; sonst wird
@@ -42,30 +42,86 @@ final class ClassAssignmentService
      * Kinder einem Schulhaus und optional einer Klasse zuteilen.
      *
      * @param  array<string, int|null>  $versions  Kind-ID → gelesener Stand der Einteilung (null = nicht eingeteilt)
-     * @return array{assigned: int, changed: int, division_mismatch: int}
+     * @return array{assigned: int, changed: int, removed: int, division_mismatch: int}
      *
      * @throws ValidationException
      */
     public function assign(TransitionRound $round, array $versions, string $houseId, ?string $classId, User $user): array
     {
-        $this->target($round, $houseId, $classId);
+        $result = $this->apply($round, array_map(fn (): array => ['house_id' => $houseId, 'class_id' => $classId], $versions), $versions, $user);
+        if ($result['changed'] > 0) {
+            SecurityLog::record('class_assignment.assigned', Organization::id(), [
+                'round_id' => $round->id,
+                'house_id' => $houseId,
+                'class_id' => $classId,
+                'count' => $result['changed'],
+            ]);
+        }
 
-        $mismatch = 0;
-        $written = 0;
+        return $result;
+    }
+
+    /**
+     * Kinder in einem Auftrag je an ein eigenes Ziel verschieben (visuelle Einteilung, #756).
+     *
+     * @param  array<string, array{house_id: string|null, class_id: string|null}>  $targets  Kind-ID → Ziel, house_id null = nicht eingeteilt
+     * @param  array<string, int|null>  $versions
+     * @return array{assigned: int, changed: int, removed: int, division_mismatch: int}
+     *
+     * @throws ValidationException
+     */
+    public function move(TransitionRound $round, array $targets, array $versions, User $user): array
+    {
+        $result = $this->apply($round, $targets, $versions, $user);
+        SecurityLog::record('class_assignment.moved', Organization::id(), [
+            'round_id' => $round->id, 'count' => $result['changed'], 'removed' => $result['removed'],
+        ]);
+
+        return $result;
+    }
+
+    /**
+     * Ziele je Kind in einer Transaktion schreiben: alles oder nichts. Schreibt kein Sicherheitsprotokoll, das macht der Aufrufer.
+     *
+     * @param  array<string, array{house_id: string|null, class_id: string|null}>  $targets
+     * @param  array<string, int|null>  $versions
+     * @return array{assigned: int, changed: int, removed: int, division_mismatch: int}
+     *
+     * @throws ValidationException
+     */
+    public function apply(TransitionRound $round, array $targets, array $versions, User $user): array
+    {
+        $result = ['assigned' => 0, 'changed' => 0, 'removed' => 0, 'division_mismatch' => 0];
         try {
-            DB::transaction(function () use ($round, $versions, $houseId, $classId, $user, &$mismatch, &$written): void {
-                $students = $this->lockStudents($round, array_keys($versions));
-                // Schulhaus und Klasse erneut prüfen und gegen gleichzeitiges Löschen bzw. Archivieren sperren
-                [$house, $class] = $this->target($round, $houseId, $classId, lock: true);
+            DB::transaction(function () use ($round, $targets, $versions, $user, &$result): void {
+                $students = $this->lockStudents($round, array_keys($targets), array_keys(array_filter($targets, fn (array $t): bool => $t['house_id'] !== null)));
+                // Schulhaus und Klasse gegen gleichzeitiges Löschen bzw. Archivieren sperren, je Ziel einmal
+                $resolved = [];
+                foreach ($targets as $target) {
+                    if ($target['house_id'] !== null) {
+                        $resolved[$target['house_id'].'|'.$target['class_id']] ??= $this->target($round, $target['house_id'], $target['class_id']);
+                    }
+                }
                 $completed = TransitionRound::query()->whereKey($round->id)->value('placement_completed_at') !== null;
                 $begin = TransitionTakeover::schoolYearBegin($round)->toDateString();
                 foreach ($students as $student) {
-                    $placement = $this->placement($student);
-                    /** @var SecondaryClassAssignment|null $assignment */
                     $assignment = $student->classAssignment;
                     $this->assertVersion($assignment, $versions[$student->id] ?? null);
+                    $target = $targets[$student->id];
+                    if ($target['house_id'] === null) {
+                        if ($assignment !== null) {
+                            $assignment->delete();
+                            $result['removed']++;
+                            $this->syncCareer($student, null, null, $begin, $user);
+                        }
+
+                        continue;
+                    }
+                    [$house, $class] = $resolved[$target['house_id'].'|'.$target['class_id']];
+                    $result['assigned']++;
+                    $placement = $this->placement($student);
                     if ($class?->division !== null && $class->division !== $placement->division->value) {
-                        $mismatch++;
+                        $result['division_mismatch']++;
                     }
 
                     $assignment ??= new SecondaryClassAssignment;
@@ -90,7 +146,7 @@ final class ClassAssignmentService
                         $assignment->changed_after_completion_at = now();
                     }
                     $assignment->save();
-                    $written++;
+                    $result['changed']++;
                     if ($changed) {
                         $this->syncCareer($student, $house, $class, $begin, $user);
                     }
@@ -101,37 +157,26 @@ final class ClassAssignmentService
             throw ValidationException::withMessages(['versions' => self::STALE]);
         }
 
-        if ($written > 0) {
-            SecurityLog::record('class_assignment.assigned', Organization::id(), [
-                'round_id' => $round->id,
-                'house_id' => $houseId,
-                'class_id' => $classId,
-                'count' => $written,
-            ]);
-        }
-
-        return ['assigned' => count($versions), 'changed' => $written, 'division_mismatch' => $mismatch];
+        return $result;
     }
 
     /**
      * Ziel der Einteilung: aktives Schulhaus der Organisation, Klasse derselben Einschulung und desselben Schulhauses.
-     * Mit $lock in der Transaktion gesperrt (FOR SHARE), damit Löschen oder Archivieren nicht dazwischenkommt.
+     * In der Transaktion gesperrt (FOR SHARE), damit Löschen oder Archivieren nicht dazwischenkommt.
      *
      * @return array{0: SecondarySchoolHouse, 1: SecondaryClass|null}
      *
      * @throws ValidationException
      */
-    private function target(TransitionRound $round, string $houseId, ?string $classId, bool $lock = false): array
+    public function target(TransitionRound $round, string $houseId, ?string $classId): array
     {
-        $houses = SecondarySchoolHouse::query()->whereKey($houseId);
-        $house = ($lock ? $houses->sharedLock() : $houses)->first();
+        $house = SecondarySchoolHouse::query()->whereKey($houseId)->sharedLock()->first();
         if (! $house instanceof SecondarySchoolHouse || $house->archived_at !== null) {
             throw ValidationException::withMessages(['house_id' => 'Bitte ein Schulhaus wählen.']);
         }
         $class = null;
         if ($classId !== null) {
-            $classes = SecondaryClass::query()->where('transition_round_id', $round->id)->whereKey($classId);
-            $class = ($lock ? $classes->sharedLock() : $classes)->first();
+            $class = SecondaryClass::query()->where('transition_round_id', $round->id)->whereKey($classId)->sharedLock()->first();
             if (! $class instanceof SecondaryClass || $class->secondary_school_house_id !== $house->id) {
                 throw ValidationException::withMessages(['class_id' => 'Die Klasse gehört nicht zu diesem Schulhaus bzw. zu dieser Einschulung. Bitte die Seite neu laden.']);
             }
@@ -149,25 +194,7 @@ final class ClassAssignmentService
      */
     public function remove(TransitionRound $round, array $versions, User $user): int
     {
-        $removed = 0;
-        try {
-            DB::transaction(function () use ($round, $versions, $user, &$removed): void {
-                $students = $this->lockStudents($round, array_keys($versions), requirePlacement: false);
-                $begin = TransitionTakeover::schoolYearBegin($round)->toDateString();
-                foreach ($students as $student) {
-                    $assignment = $student->classAssignment;
-                    $this->assertVersion($assignment, $versions[$student->id] ?? null);
-                    if ($assignment === null) {
-                        continue;
-                    }
-                    $assignment->delete();
-                    $removed++;
-                    $this->syncCareer($student, null, null, $begin, $user);
-                }
-            });
-        } catch (StaleModel) {
-            throw ValidationException::withMessages(['versions' => self::STALE]);
-        }
+        $removed = $this->apply($round, array_map(fn (): array => ['house_id' => null, 'class_id' => null], $versions), $versions, $user)['removed'];
         SecurityLog::record('class_assignment.removed', Organization::id(), ['round_id' => $round->id, 'count' => $removed]);
 
         return $removed;
@@ -192,15 +219,17 @@ final class ClassAssignmentService
                 $missing = $counts['eligible'] - $counts['with_class'];
                 if ($missing > 0) {
                     throw ValidationException::withMessages(['complete' => $missing === 1
-                        ? '1 Kind hat noch keine Klasse. Bitte zuerst alle Kinder einer Klasse zuteilen.'
-                        : $missing.' Kinder haben noch keine Klasse. Bitte zuerst alle Kinder einer Klasse zuteilen.']);
+                        ? '1 Lernende:r hat noch keine Klasse. Bitte zuerst alle Lernenden in eine Klasse einteilen.'
+                        : $missing.' Lernende haben noch keine Klasse. Bitte zuerst alle Lernenden in eine Klasse einteilen.']);
                 }
                 if ($counts['eligible'] === 0) {
-                    throw ValidationException::withMessages(['complete' => 'Es ist noch kein Kind eingeteilt.']);
+                    throw ValidationException::withMessages(['complete' => 'Es sind noch keine Lernenden eingeteilt.']);
                 }
                 $fresh->forceFill(['placement_completed_at' => now(), 'placement_completed_by_id' => $user->id])->save();
                 $round->setRawAttributes($fresh->getAttributes(), true);
-                SecurityLog::record('class_assignment.completed', Organization::id(), ['round_id' => $round->id, 'count' => $counts['with_class']]);
+                // Entwürfe haben mit dem Abschluss ihren Zweck erfüllt (#757, Auflage 2057)
+                $variants = ClassAssignmentVariants::clear($round);
+                SecurityLog::record('class_assignment.completed', Organization::id(), ['round_id' => $round->id, 'count' => $counts['with_class'], 'variants_deleted' => $variants]);
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['complete' => 'Die Einschulung wurde inzwischen geändert. Bitte die Seite neu laden.']);
@@ -212,30 +241,32 @@ final class ClassAssignmentService
      * (beim Zuteilen) ohne massgebende Zuteilung, wird der ganze Auftrag abgelehnt.
      *
      * @param  list<string>  $ids
+     * @param  list<string>  $placing  Kinder, die eine massgebende Zuteilung brauchen
      * @return Collection<int, TransitionStudent>
      */
-    private function lockStudents(TransitionRound $round, array $ids, bool $requirePlacement = true): Collection
+    public function lockStudents(TransitionRound $round, array $ids, array $placing): Collection
     {
         if ($ids === []) {
-            throw ValidationException::withMessages(['student_ids' => 'Bitte mindestens ein Kind wählen.']);
+            throw ValidationException::withMessages(['student_ids' => 'Bitte mindestens eine Person wählen.']);
         }
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->whereIn('id', $ids)
             ->orderBy('id')->lockForUpdate()->get();
         SecondaryClassAssignment::query()->whereIn('transition_student_id', $ids)->orderBy('id')->lockForUpdate()->get();
         $students->load(['classAssignment', 'placementDecisions', 'form']);
         if ($students->count() !== count(array_unique($ids))) {
-            throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind gehört nicht zu dieser Einschulung. Bitte die Seite neu laden.']);
+            throw ValidationException::withMessages(['student_ids' => 'Eine gewählte Person gehört nicht zu dieser Einschulung. Bitte die Seite neu laden.']);
         }
+        $placing = array_flip($placing);
         foreach ($students as $student) {
             if ($student->not_entering_at !== null) {
-                throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind tritt nicht in die Sekundarschule ein. Bitte die Seite neu laden.']);
+                throw ValidationException::withMessages(['student_ids' => 'Eine gewählte Person tritt nicht in die Sekundarschule ein. Bitte die Seite neu laden.']);
             }
             // Eintritt an eine andere Schule (#324, U66): nicht einzuteilen
             if ($student->isNotPlaced()) {
-                throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind ist «nicht einzuteilen» (Eintritt an eine andere Schule). Bitte die Seite neu laden.']);
+                throw ValidationException::withMessages(['student_ids' => 'Eine gewählte Person ist «nicht einzuteilen» (Eintritt an eine andere Schule). Bitte die Seite neu laden.']);
             }
-            if ($requirePlacement && EffectivePlacement::of($student) === null) {
-                throw ValidationException::withMessages(['student_ids' => 'Ein gewähltes Kind hat noch keine massgebende Zuteilung und lässt sich nicht einteilen.']);
+            if (isset($placing[$student->id]) && EffectivePlacement::of($student) === null) {
+                throw ValidationException::withMessages(['student_ids' => 'Eine gewählte Person hat noch keine massgebende Zuteilung und lässt sich nicht einteilen.']);
             }
         }
 

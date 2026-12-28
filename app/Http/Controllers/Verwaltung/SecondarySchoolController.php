@@ -11,6 +11,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\HouseForecast;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\NameKey;
@@ -169,6 +170,7 @@ class SecondarySchoolController extends Controller
                     $fresh->forceFill(['archived_at' => now()])->save();
                     $archived = true;
                 } else {
+                    ClassAssignmentVariants::removePlaces('secondary_school_house_id', $fresh->id);
                     $fresh->delete();
                 }
             });
@@ -237,8 +239,9 @@ class SecondarySchoolController extends Controller
     public function destroyClass(Request $request, SecondaryClass $class): RedirectResponse
     {
         $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
-        $this->guarded(function () use ($class, $data): void {
-            DB::transaction(function () use ($class, $data): void {
+        $drafts = 0;
+        $this->guarded(function () use ($class, $data, &$drafts): void {
+            DB::transaction(function () use ($class, $data, &$drafts): void {
                 /** @var SecondaryClass $fresh */
                 $fresh = SecondaryClass::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($data['lock_version']);
@@ -249,12 +252,13 @@ class SecondarySchoolController extends Controller
                         ? 'Der Klasse ist 1 Kind zugeteilt. Bitte das Kind zuerst umteilen.'
                         : 'Der Klasse sind '.$assigned.' Kinder zugeteilt. Bitte die Kinder zuerst umteilen.']);
                 }
+                $drafts = ClassAssignmentVariants::removePlaces('secondary_class_id', $fresh->id);
                 $fresh->delete();
             });
         });
         SecurityLog::record('class_assignment.class_deleted', Organization::id(), ['round_id' => $class->transition_round_id, 'class_id' => $class->id]);
 
-        return back()->with('status', 'Klasse gelöscht.');
+        return back()->with('status', 'Klasse gelöscht.'.($drafts > 0 ? ' Wer in einer Variante der Klasseneinteilung dort eingeteilt war, ist es in der Variante nicht mehr.' : ''));
     }
 
     /** Klassen der letzten Einschulung übernehmen (K1.5): Namen, Abteilung, Kapazität, Reihenfolge; ohne Kinder und ohne Klassenlehrperson. */

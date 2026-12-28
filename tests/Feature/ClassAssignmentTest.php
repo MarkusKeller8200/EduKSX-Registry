@@ -21,7 +21,7 @@ use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
 
 /**
- * Kinder einteilen, Wünsche sehen, Übersicht, Klassenliste und Abschluss (#31, K2–K4, K7; Auflagen 521–530, 532, 535).
+ * Lernende einteilen, Wünsche sehen, Übersicht, Klassenliste und Abschluss (#31, K2–K4, K7; Auflagen 521–530, 532, 535).
  * Nur erfundene Daten.
  */
 final class ClassAssignmentTest extends TestCase
@@ -87,14 +87,14 @@ final class ClassAssignmentTest extends TestCase
     {
         $this->signIn('admin');
         // einzeln in eine Klasse: Schulhaus folgt aus der Klasse
-        $this->assign([$this->kids['Anna']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors()->assertSessionHas('status', '1 Kind zugeteilt.');
+        $this->assign([$this->kids['Anna']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors()->assertSessionHas('status', '1 Lernende:r eingeteilt.');
         $anna = SecondaryClassAssignment::query()->where('transition_student_id', $this->kids['Anna']->id)->firstOrFail();
         $this->assertSame([$this->houseA->id, $this->class1a->id, 'A'], [$anna->secondary_school_house_id, $anna->secondary_class_id, $anna->division_at_assignment]);
         $this->assertNotSame('A', DB::table('secondary_class_assignments')->where('id', $anna->id)->value('division_at_assignment'), 'Abteilung verschlüsselt');
 
         // fünf Kinder per Mehrfachauswahl (inkl. Umteilung von Anna)
         $five = [$this->kids['Anna'], $this->kids['Ben'], $this->kids['Cleo'], $this->kids['Dario'], $this->kids['Elin']];
-        $this->assign($five, $this->houseB->id, $this->class2a->id)->assertSessionHasNoErrors()->assertSessionHas('status', '5 Kinder zugeteilt.');
+        $this->assign($five, $this->houseB->id, $this->class2a->id)->assertSessionHasNoErrors()->assertSessionHas('status', '5 Lernende eingeteilt.');
         $this->assertSame(5, SecondaryClassAssignment::query()->where('secondary_class_id', $this->class2a->id)->count());
 
         // nur Schulhaus, Klasse offen (F5)
@@ -105,7 +105,7 @@ final class ClassAssignmentTest extends TestCase
 
         // entfernen
         $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$this->kids['Fynn'], $this->kids['Ben']])])
-            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Einteilung von 2 Kindern entfernt.');
+            ->assertSessionHasNoErrors()->assertSessionHas('status', 'Einteilung von 2 Lernenden entfernt.');
         $this->assertSame(4, SecondaryClassAssignment::query()->count());
 
         // Sicherheitsprotokoll nur IDs und Anzahl (Auflage 532)
@@ -152,7 +152,7 @@ final class ClassAssignmentTest extends TestCase
         $this->signIn('admin');
         // Klasse 1b ist eine A-Klasse; Ben hat B (F6: speichern und warnen)
         $this->assign([$this->kids['Ben'], $this->kids['Anna']], $this->houseA->id, $this->class1b->id)->assertSessionHasNoErrors()
-            ->assertSessionHas('status', '2 Kinder zugeteilt. Achtung: Bei 1 Kind passt die Abteilung nicht zur Abteilung der Klasse (gespeichert).');
+            ->assertSessionHas('status', '2 Lernende eingeteilt. Achtung: Bei 1 Lernenden passt die Abteilung nicht zur Abteilung der Klasse (gespeichert).');
 
         // Entscheid der Schulpflege ändert Annas Abteilung nach der Einteilung (K2.9)
         PlacementDecision::factory()->create(['transition_student_id' => $this->kids['Anna']->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'B'])
@@ -270,7 +270,7 @@ final class ClassAssignmentTest extends TestCase
         $this->assign(array_slice($all, 0, 5), $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors();
         $this->assign([$all[5]], $this->houseA->id, null)->assertSessionHasNoErrors();
         $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => $this->round->fresh()?->lock_version])
-            ->assertSessionHasErrors(['complete' => '1 Kind hat noch keine Klasse. Bitte zuerst alle Kinder einer Klasse zuteilen.']);
+            ->assertSessionHasErrors(['complete' => '1 Lernende:r hat noch keine Klasse. Bitte zuerst alle Lernenden in eine Klasse einteilen.']);
 
         $this->assign([$all[5]], $this->houseA->id, $this->class1b->id)->assertSessionHasNoErrors();
         $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => $this->round->fresh()?->lock_version])->assertSessionHasNoErrors();
@@ -394,7 +394,7 @@ final class ClassAssignmentTest extends TestCase
 
         // gemischter Sammelauftrag: nur das geänderte Kind wird geschrieben
         $this->assign([$this->kids['Anna'], $this->kids['Cleo']], $this->houseA->id, $this->class1a->id)->assertSessionHasNoErrors()
-            ->assertSessionHas('status', '1 Kind zugeteilt. Bei 1 Kind war die Einteilung schon so gespeichert.');
+            ->assertSessionHas('status', '1 Lernende:r eingeteilt. Bei 1 Lernenden war die Einteilung schon so gespeichert.');
         $this->assertSame(0, $this->kids['Anna']->classAssignment()->value('lock_version'));
     }
 

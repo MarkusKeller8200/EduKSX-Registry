@@ -325,9 +325,24 @@ export function sekNav(
                     'placement_decisions.read_sensitive',
                 ) && {
                     id: 'klasseneinteilung',
-                    label: 'Kinder einteilen',
+                    label: 'Lernende einteilen',
                     href: '/verwaltung/einschulung/klasseneinteilung',
-                    icon: icon(Grid3x3),
+                    icon: icon(Users),
+                    items: [
+                        {
+                            id: 'klasseneinteilung-liste',
+                            label: 'Listenansicht',
+                            href: '/verwaltung/einschulung/klasseneinteilung',
+                            icon: icon(List),
+                        },
+                        // Klassenplaner mit den Varianten (#756, #757)
+                        {
+                            id: 'klassenplaner',
+                            label: 'Visuelle Einteilung',
+                            href: '/verwaltung/einschulung/klassenplaner',
+                            icon: icon(Grid3x3),
+                        },
+                    ],
                 },
             classAssignment &&
                 has(can, 'transition_rounds.read') && {
@@ -652,13 +667,13 @@ export function teacherNav(parents: boolean): NavGroup[] {
 /**
  * Seiten ohne eigenen Menüeintrag, die fachlich unter einem Eintrag liegen (Pfad und markierter Eintrag, §2.17):
  * Klasse und Kind gehören zu «Klassen und Zugänge», Importe zu «Klassenlisten importieren», Klassenlisten der Sek zu
- * «Kinder einteilen».
+ * «Listenansicht».
  */
 const ALIASES: Record<string, string[]> = {
     vorbereitung: ['/verwaltung/einschulungen'],
     'zuteilung-klassen': ['/verwaltung/klassen', '/verwaltung/kinder'],
     import: ['/verwaltung/importe'],
-    klasseneinteilung: ['/verwaltung/sek-klassen'],
+    'klasseneinteilung-liste': ['/verwaltung/sek-klassen'],
     'primar-start': ['/primar/einschulungen'],
     'primar-liste': ['/primar/importe'],
     'klp-start': ['/uebertritt/kinder', '/uebertritt/unterschriften'],
@@ -682,8 +697,13 @@ const PATTERN_ALIASES: Record<string, RegExp[]> = {
     'zuteilung-wuensche': [new RegExp(`${ROUND_PAGE}zuteilungswuensche(/|$)`)],
     'sek-klassen': [new RegExp(`${ROUND_PAGE}sek-klassen(/|$)`)],
     'schulhaus-regeln': [new RegExp(`${ROUND_PAGE}schulhaus-regeln(/|$)`)],
-    // «Kinder einteilen» und «Stand der Einteilung»: der längere Treffer (…/uebersicht) gewinnt
-    klasseneinteilung: [new RegExp(`${ROUND_PAGE}klasseneinteilung(/|$)`)],
+    // Liste, Planer und «Stand der Einteilung»: der längere Treffer (…/planer, …/uebersicht) gewinnt
+    'klasseneinteilung-liste': [
+        new RegExp(`${ROUND_PAGE}klasseneinteilung(/|$)`),
+    ],
+    klassenplaner: [
+        new RegExp(`${ROUND_PAGE}klasseneinteilung/(planer|varianten)(/|$)`),
+    ],
     'einteilung-stand': [
         new RegExp(`${ROUND_PAGE}klasseneinteilung/uebersicht(/|$)`),
     ],

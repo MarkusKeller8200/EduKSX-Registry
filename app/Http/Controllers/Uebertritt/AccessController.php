@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\TransitionTeacherAccount;
 use App\Models\AccessLink;
+use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\InvitationService;
@@ -150,6 +152,10 @@ class AccessController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         TransitionSession::end($request);
+        $user = $request->user();
+        if ($user instanceof User && $user->isTransitionTeacher()) {
+            TransitionTeacherAccount::end($request);   // auch das Konto über EduKSX-Ident in derselben Sitzung (#510)
+        }
 
         return redirect('/uebertritt')->with('status', 'Sie sind abgemeldet.');
     }

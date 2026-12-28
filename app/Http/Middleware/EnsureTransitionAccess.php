@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\AccessLink;
+use App\Models\User;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherAccess;
+use App\Transition\Access\TeacherAccounts;
 use App\Transition\Access\TransitionSession;
 use Closure;
 use EduKSX\Core\Data\Actor;
@@ -15,13 +17,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Zugang der Klassenlehrperson nach Code (Auflage 7): gültiger Link, 30 Minuten Leerlauf, 4 Stunden absolut. Handelnde
- * Person in der Historie ist der Link (Actor «access_link»).
+ * Person in der Historie ist der Link (Actor «access_link»), mit einem Konto über EduKSX-Ident das Konto.
  */
 final class EnsureTransitionAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $user = $request->user();
         $data = TransitionSession::data($request);
+        if ($data === null && $user instanceof User && $user->isTransitionTeacher()) {
+            return $this->viaAccount($request, $user, $next);
+        }
         $link = $data !== null ? AccessLink::query()->find($data['link_id']) : null;
         $now = now()->getTimestamp();
         $expired = TransitionSession::expired($request);
@@ -40,7 +46,24 @@ final class EnsureTransitionAccess
 
         $data['seen_at'] = $now;
         $request->session()->put(TransitionSession::KEY, $data);
-        $access = TeacherAccess::byLink($link);
+
+        return $this->proceed($request, TeacherAccess::byLink($link), $next);
+    }
+
+    /** Mit Konto über EduKSX-Ident (#510 Paket 6g): Token und Bindung gelten bei jeder Anfrage neu. Die Dauer der Sitzung prüft {@see TransitionTeacherAccount}. */
+    private function viaAccount(Request $request, User $user, Closure $next): Response
+    {
+        $json = $request->expectsJson() && ! $request->header('X-Inertia');
+        $access = TeacherAccounts::access($request, $user);
+        if ($access === null) {
+            return $json ? response()->json(['message' => 'Kein Zugang zu einer Klasse.'], 403) : redirect()->route('ident.required')->setStatusCode(303);
+        }
+
+        return $this->proceed($request, $access, $next);
+    }
+
+    private function proceed(Request $request, TeacherAccess $access, Closure $next): Response
+    {
         $request->attributes->set(TransitionSession::ATTRIBUTE, $access);
 
         DataChanges::resolveActorUsing($access->actor(...));

@@ -37,7 +37,7 @@ final class IdentAbsence
      */
     public static function counts(User $user): bool
     {
-        return ! $user->isPrimaryOffice() && IdentRoles::leads();
+        return ! $user->isPrimaryOffice() && ! $user->isTransitionTeacher() && IdentRoles::leads();
     }
 
     /** Seit wann ruht das Konto? Ein Neubeginn der Bestätigung (`first_seen_at`) verschiebt den Beginn nicht. */

@@ -201,7 +201,7 @@ Festgelegt beim Bau (6f):
   ein Hinweis. Person (ID) und Zeit stehen im Sicherheitsprotokoll. Fällt eine Klasse oder Gemeinde weg, genügt die Meldung.
 - **Token:** je Zuweisung der Übertritt, genau ein weiterer Bereich und das Enddatum (Pflicht, sonst keine Rolle). Zuweisungen werden einzeln ausgewertet,
   nie zusammengefasst. Die Gemeinde einer Klasse nimmt die Registry aus dem eigenen
-  Bestand; heute verlangt `TransitionTokens` sie im Token (Anpassung in 6g).
+  Bestand; heute verlangt `TransitionTokens` sie im Token (angepasst in 6g).
 - Eigenes Token nur für `ident:transitions.assign`, getrennt von jenem der Meldung, höchstens 90 Tage gültig (UT3).
 - Vor dem Weiterverfolgen und Übergeben: Ident hat den aktuellen Stand samt Klasse bestätigt; Übertritt offen, nicht wiedergeöffnet, nicht gesperrt.
 - Enddatum ist das frühere aus letztem Zugangstag und 31. Juli.
@@ -220,6 +220,13 @@ Festgelegt beim Bau (6f):
 | Rolle der Leitung endet | Ihre unbestätigten Vorschläge gelöscht, samt Codes und wartenden Mails | Jene der Lehrpersonen bleiben | Im Test |
 | Sicherung zurückgespielt (1516), auch für Einladung und Bindung der Leitung | Alle offenen gelöscht, bevor die Sperre endet, auch nicht verfallene, samt Codes bei Ident und wartenden Mails. Codes, die nur noch Ident kennt, werden gelesen und gelöscht | Gesperrt, bis die Rechteverwaltung jede einzeln freigibt **und** Ident sie als gültig führt | Offen |
 
+Festgelegt beim Bau (6g):
+
+- Das Konto hat eine eigene Rolle, die für sich kein Recht gibt, und gehört zu keiner Auswahl der Schule. Ein bestehendes Konto der Schule erhält diesen
+  Zugang nie; wer beides ist, arbeitet mit dem persönlichen Link.
+- Hat EduKSX-Ident die Kennung der Zuweisung vor der ersten Anmeldung ausgetauscht, gibt es keinen Zugang; die Rechteverwaltung bestätigt neu.
+- Mehrere Klassen: Die Lehrperson wechselt sie im Menü. Rückseite samt Unterschrift dazu, AHV-Nummer und Kalenderabo gibt es nur mit dem Link.
+
 ## 9. Pull Requests
 
 | PR | Inhalt | Ident nötig | Manifest | Status |
@@ -230,7 +237,7 @@ Festgelegt beim Bau (6f):
 | 6d | Client, Codes, Abgleich gegen einen Ersatz | Gesamttest | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
 | 6e | Vorschlagen, prüfen, weiterverfolgen, Mail | Gesamttest | nein | Im Test |
 | 6f | Übergabe, Rückkehr, Bindung | Gesamttest | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
-| 6g | Konto und Anmeldung der Lehrperson | ja, evtl. Ergänzung im Core | nein | Offen |
+| 6g | Konto und Anmeldung der Lehrperson | ja; im Core war nichts zu ergänzen | nein | Im Test, mit EduKSX-Ident noch nicht erprobt |
 | 6h | Einladung, Bindung und Konto der Leitung; vor dem Einschalten von 6e | ja | nein | Offen |
 
 Alles bleibt hinter einem Schalter, ab Werk aus.
@@ -245,7 +252,7 @@ Hinweise aus der Prüfung von 6c und 6d für die folgenden Teile:
 | Eine in Ident bestätigte, hier noch nicht übernommene Zuweisung zählt bis zum nächsten Abgleich als «nur EduKSX-Ident kennt» | 6f | Im Test |
 | Nach dem Ausschalten auch bestehende Zugänge zählen, bevor das Token weg darf (2123) | 6f | Im Test |
 | Eine in Ident ausgesetzte Zuweisung fehlt in dessen Liste und beendet die Bindung endgültig; das gehört in die Bedienhilfe | 6f | Im Test |
-| Ident kann die Kennung einer Zuweisung im Token austauschen; sie nie ungeprüft mit der Bindung vergleichen | 6g | Offen |
+| Ident kann die Kennung einer Zuweisung im Token austauschen; sie nie ungeprüft mit der Bindung vergleichen | 6g | Im Test: verglichen nur beim ersten Mal, danach zählen Konto und Klasse (2136) |
 
 ## 10. Tests
 

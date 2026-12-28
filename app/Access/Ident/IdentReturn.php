@@ -190,11 +190,12 @@ final class IdentReturn
             if (! $user instanceof User || ! self::onlyByLogin($user) || $user->ident_held !== null || $user->is_test_persona || IdentAbsence::pauses($user)) {
                 return;
             }
-            // Funktionen aus Ident zählen nur bei der Verwaltung Sek einer geführten Schule; sonst belegt die Anmeldung, dass Ident nicht mehr sperrt
-            if (! $returns && ($user->ident_locked_at === null || (IdentRoles::leads() && ! $user->isPrimaryOffice()))) {
+            // Funktionen aus Ident zählen nur bei der Verwaltung Sek einer geführten Schule; sonst belegt die Anmeldung, dass Ident nicht mehr sperrt.
+            // Bei abgebenden Lehrpersonen (#510) gibt erst die Bindung den Zugang
+            if (! $returns && ($user->ident_locked_at === null || (IdentRoles::leads() && ! $user->isPrimaryOffice() && ! $user->isTransitionTeacher()))) {
                 return;
             }
-            if ($user->isPrimaryOffice() && $user->ident_locked_at === null) {
+            if (($user->isPrimaryOffice() || $user->isTransitionTeacher()) && $user->ident_locked_at === null) {
                 return;
             }
             // die Sperre der Schule und ein ausgesetzter Zugang bleiben

@@ -48,7 +48,30 @@ export default function TransitionLayout({
                 name: teacher.name,
                 detail: 'Klassenlehrperson',
                 organization: teacher.school,
-                logoutHref: '/uebertritt/abmelden',
+                logoutHref: teacher.account
+                    ? '/abmelden'
+                    : '/uebertritt/abmelden',
+                items: teacher.account
+                    ? [
+                          ...teacher.classes
+                              .filter((klass) => !klass.current)
+                              .map((klass) => ({
+                                  id: `klasse-${klass.id}`,
+                                  label: `Zur Klasse ${klass.name}`,
+                                  onSelect: () =>
+                                      router.post(
+                                          '/uebertritt/klasse/wechseln',
+                                          { class_id: klass.id },
+                                      ),
+                              })),
+                          {
+                              id: 'angaben',
+                              label: 'Meine Angaben',
+                              onSelect: () =>
+                                  router.visit('/uebertritt/meine-angaben'),
+                          },
+                      ]
+                    : undefined,
             }}
         >
             {children}

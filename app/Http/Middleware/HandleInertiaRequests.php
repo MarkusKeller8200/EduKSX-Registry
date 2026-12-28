@@ -14,6 +14,7 @@ use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\TransitionProposalController;
 use App\Models\SecondarySchoolHouse;
+use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
@@ -23,6 +24,7 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherAccess;
+use App\Transition\Access\TeacherAccounts;
 use App\Transition\Access\TransitionHandovers;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\Access\TransitionSession;
@@ -166,17 +168,23 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
-    /** @return array{name: string, school: string}|null */
+    /** @return array{name: string, school: string, account: bool, classes: list<array{id: string, name: string, current: bool}>}|null */
     private static function teacher(Request $request): ?array
     {
         $access = $request->attributes->get(TransitionSession::ATTRIBUTE);
         if (! $access instanceof TeacherAccess) {
             return null;
         }
+        $user = $request->user();
 
         return [
             'name' => trim($access->teacher()->given_name.' '.$access->teacher()->family_name),
             'school' => $access->transitionClass()->school->name,
+            // Konto über EduKSX-Ident (#510 Paket 6g): andere Abmeldung, «Meine Angaben» und die Wahl der Klasse, wenn es mehrere sind
+            'account' => $access->link() === null,
+            'classes' => $access->link() === null && $user instanceof User ? array_values(TeacherAccounts::bindings($user)->map(fn (TransitionAssignmentBinding $binding): array => [
+                'id' => $binding->transition_class_id, 'name' => $binding->transitionClass->name.' ('.$binding->transitionClass->school->name.')', 'current' => $binding->transition_class_id === $access->classId(),
+            ])->all()) : [],
         ];
     }
 

@@ -21,6 +21,9 @@ final class HomeRoute
         if ($user->isEmergency()) {
             return route('emergency.show');
         }
+        if ($user->isTransitionTeacher()) {
+            return route('uebertritt.class');
+        }
         if (AccountRights::has($user, 'transition_rounds.read')) {
             return route('verwaltung.runden.index');
         }

@@ -64,6 +64,7 @@ use App\Http\Controllers\Uebertritt\SignatureController as TransitionSignatureCo
 use App\Http\Controllers\Uebertritt\SlotController;
 use App\Http\Controllers\Uebertritt\SpecialNeedsController;
 use App\Http\Controllers\Uebertritt\StudentController;
+use App\Http\Controllers\Uebertritt\TeacherAccountController;
 use App\Http\Controllers\Uebertritt\WishController as TransitionWishController;
 use App\Http\Controllers\Verwaltung\AgreementController;
 use App\Http\Controllers\Verwaltung\AllocationController;
@@ -1073,6 +1074,8 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
     Route::post('/code/senden', [AccessController::class, 'sendCode'])->name('uebertritt.code.send');
     Route::post('/code', [AccessController::class, 'verify'])->name('uebertritt.code.verify');
     Route::post('/abmelden', [AccessController::class, 'logout'])->name('uebertritt.logout');
+    // Auskunft zum eigenen Konto über EduKSX-Ident (#510 Paket 6g), auch ohne Zugang zu einer Klasse; sonst 404
+    Route::get('/meine-angaben', [TeacherAccountController::class, 'show'])->middleware('throttle:20,1')->name('uebertritt.account');
 
     Route::middleware(EnsureTransitionAccess::class)->group(function (): void {
         // Startseite mit der Checkliste der eigenen Klasse und Stand der Unterschriften (#673)
@@ -1084,6 +1087,7 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/statistik', [UebertrittOverviewController::class, 'statistics'])->name('uebertritt.statistics');
         Route::get('/ablauf', [UebertrittOverviewController::class, 'workflow'])->name('uebertritt.workflow');
         Route::get('/terminplan', [UebertrittOverviewController::class, 'schedule'])->name('uebertritt.schedule');
+        Route::post('/klasse/wechseln', [TeacherAccountController::class, 'choose'])->name('uebertritt.class.choose');
         Route::post('/klasse/abschliessen', [ClassController::class, 'submit'])->name('uebertritt.class.submit');
         // Gespräche planen (#198, Z3): Termin des Zuteilungsgesprächs je Kind der eigenen Klasse, kein Versand an Eltern
         // Provisorische Zuteilung der Klasse (#288, Paket L2)

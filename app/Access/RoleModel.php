@@ -4,10 +4,13 @@ namespace App\Access;
 
 use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
+use App\Models\TransitionAssignmentBinding;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use App\Transition\Access\TeacherAccounts;
+use App\Transition\Access\TransitionAccesses;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\TransitionTokens;
 use Closure;
@@ -32,6 +35,7 @@ use EduKSX\Core\Access\RightsOverview;
 use EduKSX\Core\Access\RoleClaim;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -86,6 +90,9 @@ final class RoleModel
 
     /** Geltungsbereich «Übertritt» des Core */
     private const TRANSITION = 'transition';
+
+    /** Geltungsbereich «Klasse im Übertritt» des Core */
+    private const TRANSITION_CLASS = 'transition_class';
 
     private const MEMO = 'registry.role_model.marks';
 
@@ -574,7 +581,7 @@ final class RoleModel
      * ({@see AccessFunctions::problem()}), solche aus Ident erst hier: Ein Konto einer Primarschulgemeinde erhält nur deren
      * Rollen, nur für die eigene Gemeinde im offenen Übertritt, den die Zuweisung nennt, und höchstens bis zum Ende des Schuljahrs; alle anderen
      * Konten erhalten sie nie (KONZEPT-IDENT UT8, #510). Einzelne Rollen gibt es nur aus einer der beiden Quellen (Auflagen 1544, 1545);
-     * jene der abgebenden Lehrperson gilt erst mit ihrer Anmeldung (#510 Paket 6g).
+     * jene der abgebenden Lehrperson gilt nur für ihr eigenes Konto und Klassen, für die sie eine gültige Bindung hat (Auflage 2119).
      *
      * @return list<ClaimEntry>
      */
@@ -583,6 +590,12 @@ final class RoleModel
         $entries = self::fromSource($claim);
         if (AccessState::sourceOf($claim) === AccessState::LOCAL) {
             return $entries;
+        }
+        if ($user->isTransitionTeacher()) {
+            $bound = TeacherAccounts::boundClasses($user);
+
+            return array_values(array_filter($entries, fn (ClaimEntry $entry): bool => $entry->role === AccessFunctions::TEACHER_ROLE
+                && in_array(TransitionTokens::teacherClass($entry->scopes, $entry->validUntil)?->id, $bound, true)));
         }
         $entries = array_values(array_filter($entries, fn (ClaimEntry $entry): bool => $entry->role !== AccessFunctions::TEACHER_ROLE));
         $primary = $user->isPrimaryOffice();
@@ -655,18 +668,67 @@ final class RoleModel
      */
     private static function scopes(User $user, RoleClaim $claim): array
     {
-        if (! $user->isPrimaryOffice()) {
+        if (! $user->isPrimaryOffice() && ! $user->isTransitionTeacher()) {
             return [];
         }
         if (AccessState::sourceOf($claim) !== AccessState::LOCAL) {
             $entries = self::fitting($user, $claim);
             $ids = fn (string $type): array => array_values(array_unique(array_map(fn (ClaimEntry $entry): string => $entry->scopes[$type], $entries)));
+            if ($user->isTransitionTeacher()) {
+                return $entries === [] ? [] : [self::TRANSITION => $ids(self::TRANSITION), self::TRANSITION_CLASS => $ids(self::TRANSITION_CLASS)];
+            }
 
             return $entries === [] ? [] : [self::TRANSITION => $ids(self::TRANSITION), self::MUNICIPALITY => $ids(self::MUNICIPALITY)];
         }
         $id = MunicipalityDeliveries::municipalityOf($user)?->platform_id;
 
         return $id === null || $id === '' ? [] : [self::MUNICIPALITY => [$id]];
+    }
+
+    /**
+     * Einträge der abgebenden Lehrperson im Token der eigenen Sitzung, noch ohne Vergleich mit den Bindungen: nur, um sie nach der Anmeldung
+     * zuzuordnen ({@see TeacherAccounts::claim()}). Gibt nie ein Recht.
+     *
+     * @return list<ClaimEntry>
+     */
+    public static function teacherEntries(User $user): array
+    {
+        $claim = self::active() && $user->isTransitionTeacher() && self::viaIdent($user) ? self::claim($user, null) : null;
+
+        return $claim === null ? [] : array_values(array_filter(self::fromSource($claim), fn (ClaimEntry $entry): bool => $entry->role === AccessFunctions::TEACHER_ROLE && $entry->validAt(now())));
+    }
+
+    /**
+     * Gültige Bindungen der abgebenden Lehrperson, für die ihr Token das Recht zur eigenen Klasse trägt.
+     *
+     * @return Collection<int, TransitionAssignmentBinding>
+     */
+    public static function teacherBindings(User $user): Collection
+    {
+        if (! self::active() || ! $user->isTransitionTeacher() || ! self::viaIdent($user)) {
+            return new Collection;
+        }
+        $view = self::view($user);
+        $classes = [];
+        foreach ($view['entries'] as $entry) {
+            if (self::allows(['entries' => [$entry]] + $view, TeacherAccounts::RIGHT)) {
+                $classes[] = TransitionTokens::teacherClass($entry->scopes, $entry->validUntil)?->id;
+            }
+        }
+
+        return TransitionAccesses::usable(TransitionAssignmentBinding::query())->where('user_id', $user->id)
+            ->whereIn('transition_scope_class_id', array_filter($classes))->with(['transitionClass.school', 'teacher'])->get();
+    }
+
+    /** Nach dem Zuordnen in derselben Anfrage neu lesen. */
+    public static function forgetView(User $user): void
+    {
+        $request = self::page();
+        foreach ($request === null ? [] : $request->attributes->keys() as $key) {
+            if (str_starts_with($key, 'registry.role_view.'.$user->id.'.')) {
+                $request->attributes->remove($key);
+            }
+        }
     }
 
     /**

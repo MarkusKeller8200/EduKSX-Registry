@@ -7,6 +7,9 @@
 
 ## Umgesetzt
 
+> 2026-12-28: Übertritt an EduKSX-Ident, Teil 6g (#510): Konto und Anmeldung der abgebenden Klassenlehrperson, Seite «Meine Angaben», Wahl der Klasse. Hinter
+> dem Schalter, ab Werk aus; eine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.
+
 > 2026-12-28: Übertritt an EduKSX-Ident, Teil 6f (#510): Seite «Zugänge im Übertritt» der Rechteverwaltung, Übergabe an Ident, Rückkehr, Beenden und Freigabe
 > nach einer Sicherung. Hinter dem Schalter, ab Werk aus; keine Migration, Manifest unverändert. Mit echtem Ident nicht erprobt. Status: Im Test.
 

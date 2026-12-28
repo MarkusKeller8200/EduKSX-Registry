@@ -28,9 +28,9 @@ final class TeacherStatistics
     /**
      * @return TeacherNumbers
      */
-    public static function for(TransitionClass $class, TransitionFormService $forms): array
+    public static function for(TransitionClass $class, TransitionFormService $forms, bool $protected = true): array
     {
-        return self::of(self::students($class), $forms);
+        return self::of(self::students($class), $forms, $protected);
     }
 
     /**
@@ -57,17 +57,18 @@ final class TeacherStatistics
 
     /**
      * @param  Collection<int, TransitionStudent>  $all
+     * @param  bool  $protected  wie {@see TeacherChecklist::of()}
      * @return TeacherNumbers
      */
-    public static function of(Collection $all, TransitionFormService $forms): array
+    public static function of(Collection $all, TransitionFormService $forms, bool $protected = true): array
     {
         $entering = $all->whereNull('not_entering_at');
         $checklist = array_fill_keys(array_keys(TeacherChecklist::ITEMS), 0);
         $steps = array_fill_keys(array_keys(FormSteps::ITEMS), 0);
         $decisions = ['recommended' => 0, 'first' => 0, 'disagreed' => 0, 'second' => 0];
         $queries = 0;
-        $entering->each(function (TransitionStudent $student) use ($forms, &$checklist, &$steps, &$decisions, &$queries): void {
-            $done = TeacherChecklist::of($student, $forms);
+        $entering->each(function (TransitionStudent $student) use ($forms, $protected, &$checklist, &$steps, &$decisions, &$queries): void {
+            $done = TeacherChecklist::of($student, $forms, $protected);
             $queries += (int) $done['query'];
             // «nicht einzuteilen» braucht keine Unterschrift, wie in der Erinnerung (Auflage 1240)
             $done['signature'] = $done['signature'] && ! $student->isNotPlaced();

@@ -38,6 +38,7 @@ class OnsiteSignatureController extends Controller
             'typed_name' => ['required_if:method,typed', 'nullable', 'string', 'max:100'],
         ]);
         $document = (string) $data['document'];
+        abort_if($document === DocumentCodes::SPECIAL_NEEDS && ! TransitionSession::access($request)->protectedData(), 404);
         if ($document === DocumentCodes::SPECIAL_NEEDS && ! TransitionSession::specialNeedsAllowed($request)) {
             throw ValidationException::withMessages(['onsite' => 'Für die Rückseite brauchen Sie einen neuen Code.']);
         }
@@ -61,6 +62,7 @@ class OnsiteSignatureController extends Controller
     public function code(Request $request, TransitionStudent $student): RedirectResponse
     {
         StudentController::authorizeStudent($request, $student);
+        abort_unless(TransitionSession::access($request)->protectedData(), 404);
         if (TransitionSession::specialNeedsSessionExpired($request)) {
             TransitionSession::end($request);
 

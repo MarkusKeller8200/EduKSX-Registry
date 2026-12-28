@@ -32,7 +32,7 @@ class OverviewController extends Controller
     public function statistics(Request $request, TransitionFormService $forms): Response
     {
         $class = $this->class($request);
-        $own = $this->numbers($class, $forms);
+        $own = $this->numbers($request, $class, $forms);
         $sums = fn (array $labels, array $values): array => array_map(
             fn (string $key, string $label): array => ['label' => $label, 'value' => $values[$key]], array_keys($labels), $labels);
 
@@ -54,7 +54,7 @@ class OverviewController extends Controller
     public function workflow(Request $request, TransitionFormService $forms): Response
     {
         $class = $this->class($request);
-        $own = $this->numbers($class, $forms);
+        $own = $this->numbers($request, $class, $forms);
 
         return Inertia::render('uebertritt/ablauf', [
             'round' => $class->round->name,
@@ -68,6 +68,7 @@ class OverviewController extends Controller
     public function schedule(Request $request): Response
     {
         $class = $this->class($request);
+        $link = TransitionSession::access($request)->link();
 
         return Inertia::render('uebertritt/terminplan', [
             'round' => ['id' => $class->round->id, 'name' => $class->round->name],
@@ -81,8 +82,9 @@ class OverviewController extends Controller
             ...TeacherCalendar::for($class),
             // Kalenderabo dieses Zugangs (#677); die Adresse nur direkt nach dem Erstellen
             'subscription' => [
-                'offered' => ! DemoMode::enabled() && ! ScheduleSubscriptionController::testing($request),
-                'created_at' => TeacherSubscriptions::of(TransitionSession::access($request)->link())?->created_at->toIso8601String(),
+                // nur mit Link: Das Abo gälte ohne Anmeldung weiter (#510 Paket 6g)
+                'offered' => $link !== null && ! DemoMode::enabled() && ! ScheduleSubscriptionController::testing($request),
+                'created_at' => $link === null ? null : TeacherSubscriptions::of($link)?->created_at->toIso8601String(),
                 'url' => $request->session()->get(ScheduleSubscriptionController::FLASH),
             ],
         ]);
@@ -106,11 +108,11 @@ class OverviewController extends Controller
      *
      * @return TeacherNumbers
      */
-    private function numbers(TransitionClass $class, TransitionFormService $forms): array
+    private function numbers(Request $request, TransitionClass $class, TransitionFormService $forms): array
     {
         ReadLog::placementDecisions('list', $class->students()->entering()->pluck('id')->values()->all(), $class->transition_round_id);
 
-        return TeacherStatistics::for($class, $forms);
+        return TeacherStatistics::for($class, $forms, TransitionSession::access($request)->protectedData());
     }
 
     private function class(Request $request): TransitionClass

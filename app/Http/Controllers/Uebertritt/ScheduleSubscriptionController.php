@@ -18,15 +18,17 @@ class ScheduleSubscriptionController extends Controller
     public function store(Request $request): RedirectResponse
     {
         // Die Sicht aus dem Testmodus gehört nicht der Lehrperson (Auflage 1813)
-        abort_if(self::testing($request), 404);
+        $link = TransitionSession::access($request)->link();
+        abort_if($link === null || self::testing($request), 404);
 
-        return back()->with(self::FLASH, route('terminplan.kalender', TeacherSubscriptions::create(TransitionSession::access($request)->link())));
+        return back()->with(self::FLASH, route('terminplan.kalender', TeacherSubscriptions::create($link)));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
-        abort_if(self::testing($request), 404);
-        TeacherSubscriptions::end(TransitionSession::access($request)->link());
+        $link = TransitionSession::access($request)->link();
+        abort_if($link === null || self::testing($request), 404);
+        TeacherSubscriptions::end($link);
 
         return back()->with('status', 'Kalenderabo beendet.');
     }

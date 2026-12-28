@@ -3,22 +3,29 @@
 namespace App\Transition\Access;
 
 use App\Models\AccessLink;
+use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClass;
 use App\Models\TransitionTeacher;
+use App\Models\User;
 use EduKSX\Core\Data\Actor;
+use LogicException;
 
 /**
- * Zugang der Klassenlehrperson zu ihrer Klasse, unabhängig davon, womit sie sich angemeldet hat (#510, Paket 6a). Heute immer mit
- * einem Link; mit Paket 6g kommt der Zugang über EduKSX-Ident dazu. Die Seiten fragen nur nach Klasse, Lehrperson und handelnder
- * Person, nie nach dem Link.
+ * Zugang der Klassenlehrperson zu ihrer Klasse, unabhängig davon, womit sie sich angemeldet hat (#510): mit einem Link oder mit ihrem Konto
+ * über EduKSX-Ident ({@see TeacherAccounts}). Die Seiten fragen nur nach Klasse, Lehrperson und handelnder Person, nie nach dem Link.
  */
 final readonly class TeacherAccess
 {
-    private function __construct(private AccessLink $source) {}
+    private function __construct(private AccessLink|TransitionAssignmentBinding $source, private ?User $account = null) {}
 
     public static function byLink(AccessLink $link): self
     {
         return new self($link);
+    }
+
+    public static function byAccount(TransitionAssignmentBinding $binding, User $account): self
+    {
+        return new self($binding, $account);
     }
 
     public function classId(): string
@@ -44,12 +51,33 @@ final readonly class TeacherAccess
     /** Handelnde Person in Historie und Sicherheitsprotokoll. */
     public function actor(): Actor
     {
-        return new Actor('access_link', $this->source->id);
+        return $this->account !== null ? new Actor('user', $this->account->id) : new Actor('access_link', $this->source->id);
     }
 
-    /** Nur für das, was am Link selbst hängt: Kalenderabo, Auftrag zur Unterschrift. */
-    public function link(): AccessLink
+    /** Nur für das, was am Link selbst hängt (Kalenderabo); null = Zugang über EduKSX-Ident. */
+    public function link(): ?AccessLink
     {
-        return $this->source;
+        return $this->source instanceof AccessLink ? $this->source : null;
+    }
+
+    /** Auftraggebende Person einer digitalen Unterschrift */
+    public function initiator(): AccessLink|User
+    {
+        return $this->account ?? $this->link() ?? throw new LogicException('Zugang ohne Person.');
+    }
+
+    /** @return array<string, string> Kennung des Zugangs für das Sicherheitsprotokoll */
+    public function reference(): array
+    {
+        return [$this->source instanceof AccessLink ? 'access_link_id' : 'binding_id' => $this->source->id];
+    }
+
+    /**
+     * Rückseite «Sonderpädagogische Massnahmen» und AHV-Nummer gibt es nur mit einem Link, über EduKSX-Ident auch nicht als Stand, Zähler
+     * oder PDF (Auflage 1540).
+     */
+    public function protectedData(): bool
+    {
+        return $this->source instanceof AccessLink;
     }
 }

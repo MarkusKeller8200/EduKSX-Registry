@@ -16,6 +16,7 @@ use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\TestModeGuard;
 use App\Http\Middleware\ThrottleActions;
+use App\Http\Middleware\TransitionTeacherAccount;
 use App\Http\Middleware\UseDemoSandbox;
 use App\Support\DatabaseErrors;
 use EduKSX\Core\Http\Middleware\ResolveIdentClaims;
@@ -63,6 +64,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ResolveIdentClaims::class,
             // Testmodus (KONZEPT-ADMIN AD23, nur dev): Ausschalten wirkt sofort, Aktionen mit Tester-ID (Auflagen 107, 111)
             TestModeGuard::class,
+            // abgebende Klassenlehrperson mit eigenem Konto: nur die Seiten ihrer Klasse (#510); vor RequireIdentLogin, das die Zuordnung braucht
+            TransitionTeacherAccount::class,
             // ohne Anmeldung über EduKSX-Ident keine Rechte: Grund statt leerer Seiten (#432)
             RequireIdentLogin::class,
             // nur eine Funktion für den Halt: nur dessen Seiten (#508)

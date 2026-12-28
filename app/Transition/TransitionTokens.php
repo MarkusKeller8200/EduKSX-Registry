@@ -5,6 +5,7 @@ namespace App\Transition;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\TransitionScope;
+use App\Models\TransitionScopeClass;
 use App\Models\TransitionScopeMunicipality;
 use App\Retention\RetentionDates;
 use Carbon\CarbonImmutable;
@@ -22,6 +23,8 @@ final class TransitionTokens
 
     private const MUNICIPALITY = 'sending_organization';
 
+    private const CLASS_SCOPE = 'transition_class';
+
     /**
      * Einschulung, für die diese Geltungsbereiche gelten; sonst null.
      *
@@ -36,15 +39,39 @@ final class TransitionTokens
             || ! Str::isUuid($transition) || ! Str::isUuid($reference) || $until === null) {
             return null;
         }
-        $scope = TransitionScope::query()->where('reference', $transition)->where('state', TransitionScope::OPEN)->with('round')->first();
-        $round = $scope?->round;
-        if ($scope === null || $round === null || ! $round->isAccessible() || $round->isReopened()
-            || CarbonImmutable::instance($until)->greaterThan(self::endsAt($round))) {
+        $scope = self::open($transition, $until);
+
+        return $scope !== null && TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->where('reference', $reference)
+            ->where('sending_municipality_id', $municipality->id)->exists() ? $scope->round : null;
+    }
+
+    /**
+     * Klasse im Übertritt, für die diese Geltungsbereiche einer abgebenden Lehrperson gelten; sonst null. Die Gemeinde nennt das Token nicht,
+     * sie steht bei der Klasse in der Registry.
+     *
+     * @param  array<string, string>  $scopes
+     */
+    public static function teacherClass(array $scopes, ?DateTimeInterface $until): ?TransitionScopeClass
+    {
+        $transition = $scopes[self::TRANSITION] ?? '';
+        $reference = $scopes[self::CLASS_SCOPE] ?? '';
+        if (array_diff(array_keys($scopes), ['organization', self::TRANSITION, self::CLASS_SCOPE]) !== []
+            || ! Str::isUuid($transition) || ! Str::isUuid($reference) || $until === null) {
             return null;
         }
+        $scope = self::open($transition, $until);
 
-        return TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->where('reference', $reference)
-            ->where('sending_municipality_id', $municipality->id)->exists() ? $round : null;
+        return $scope === null ? null : TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->where('reference', $reference)->first();
+    }
+
+    /** Offener, nie wiedergeöffneter Übertritt, der mindestens bis zu diesem Ende läuft. */
+    private static function open(string $reference, DateTimeInterface $until): ?TransitionScope
+    {
+        $scope = TransitionScope::query()->where('reference', $reference)->where('state', TransitionScope::OPEN)->with('round')->first();
+        $round = $scope?->round;
+
+        return $round === null || ! $round->isAccessible() || $round->isReopened()
+            || CarbonImmutable::instance($until)->greaterThan(self::endsAt($round)) ? null : $scope;
     }
 
     /** Zuweisungen enden spätestens am 31. Juli (UT8), auch wenn die Registry einen späteren Stichtag führt (Auflage 1532). */

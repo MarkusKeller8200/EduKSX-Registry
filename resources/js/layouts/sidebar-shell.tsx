@@ -61,6 +61,8 @@ export default function SidebarShell({
         detail: string;
         organization: string;
         logoutHref: string;
+        /** weitere Einträge im Menü der Person, zwischen Hilfe und Abmelden */
+        items?: { id: string; label: string; onSelect: () => void }[];
     };
     children: ReactNode;
 }) {
@@ -155,6 +157,7 @@ export default function SidebarShell({
                                         label: 'Hilfe',
                                         onSelect: () => router.visit('/hilfe'),
                                     },
+                                    ...(guest.items ?? []),
                                     {
                                         id: 'abmelden',
                                         label: 'Abmelden',

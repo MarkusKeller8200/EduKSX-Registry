@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $transition_teacher_id
  * @property-read TransitionScopeClass|null $scopeClass
  * @property-read TransitionClass $transitionClass
+ * @property-read TransitionTeacher $teacher
  */
 class TransitionAssignmentBinding extends Model
 {
@@ -42,6 +43,12 @@ class TransitionAssignmentBinding extends Model
     public function transitionClass(): BelongsTo
     {
         return $this->belongsTo(TransitionClass::class, 'transition_class_id');
+    }
+
+    /** @return BelongsTo<TransitionTeacher, $this> */
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(TransitionTeacher::class, 'transition_teacher_id');
     }
 
     /** @return BelongsTo<TransitionScopeClass, $this> */

@@ -73,7 +73,7 @@ class IdentController extends Controller
         $reason = RequireIdentLogin::reason($request) ?? (RoleModel::unreleased($this->account($request)) ? 'unreleased' : null);
 
         return $reason === null ? redirect()->route('login.target')
-            : Inertia::render('auth/ident-noetig', ['reason' => $reason, 'available' => IdentRoles::loginOpen()]);
+            : Inertia::render('auth/ident-noetig', ['reason' => $reason, 'available' => IdentRoles::loginOpen(), 'teacher' => $this->account($request)->isTransitionTeacher()]);
     }
 
     /** Zur Anmeldung bei Ident wechseln: Die laufende Sitzung endet zuerst, eine angemeldete Sitzung wechselt nie die Quelle. */

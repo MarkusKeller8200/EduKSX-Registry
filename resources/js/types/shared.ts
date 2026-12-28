@@ -45,7 +45,14 @@ export type SharedProps = {
         active: boolean;
     }[];
     /** Klassenlehrperson nach dem Code (#673): eigener Name und eigenes Schulhaus für die Seitenleiste */
-    teacher?: { name: string; school: string } | null;
+    teacher?: {
+        name: string;
+        school: string;
+        /** Konto über EduKSX-Ident statt Link (#510) */
+        account: boolean;
+        /** Klassen dieses Kontos; leer mit einem Link */
+        classes: { id: string; name: string; current: boolean }[];
+    } | null;
     /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */
     parentAccess?: boolean;
     /** Einteilungsgesuche im Elternzugang erlaubt (#746): nur im Elternzugang, sonst fehlt die Angabe */

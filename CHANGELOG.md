@@ -18,10 +18,12 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     E-Mail-Adresse oder mit dem Ende der Rolle enden Vorschläge und Zugänge sofort.
   - Neue Seite «Zugänge im Übertritt» der Rechteverwaltung: Kennzeichen mit der Lehrperson vergleichen, den Zugang bei EduKSX-Ident bestätigen, Zugänge
     beenden und nach dem Zurückspielen einer Sicherung einzeln freigeben.
+  - Die Klassenlehrperson meldet sich mit EduKSX-Ident an und bearbeitet ihre Klasse wie mit dem Link, ohne Rückseite und AHV-Nummer. Ihr Konto entsteht erst
+    nach eigener Bestätigung und wird 30 Tage nach der letzten Anmeldung gelöscht, wenn kein Zugang mehr besteht. Neue Seite «Meine Angaben».
   - Neue Rechte und Rollen zum Vorschlagen, Prüfen und Vergeben. Rollen, die nur aus EduKSX-Ident kommen, lassen sich in der Registry nicht zuteilen.
   - Codes zum Einlösen lassen sich bei EduKSX-Ident hinterlegen und löschen; ein täglicher Abgleich beendet Zugänge, die Ident nicht mehr führt.
     Nach dem Zurückspielen einer Sicherung wird vor dem Bestätigen abgeglichen. Mit echten Daten bleibt alles gesperrt, bis die Rechtsfragen geklärt sind.
-  - **Vor dem Update:** zwei Migrationen. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
+  - **Vor dem Update:** drei Migrationen. Neue Einstellungen `REGISTRY_IDENT_TRANSITION_ACCESS` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`, beide freiwillig (siehe `DEPLOY.md`).
 - **Klasseneinteilung mit visuellem Planer (#742, #754–#757):** «Kinder einteilen» heisst neu «Lernende einteilen» und hat drei Ansichten.
   - Listenansicht: Kennzahlen filtern mit einem Klick, daneben ein Bereich zum Einteilen mit Vorschlag nach Schulhausregel, Wünschen und
     Hinweisen, bevor gespeichert wird.

@@ -6,6 +6,7 @@ use App\Access\AccountLog;
 use App\Access\RoleModel;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Access\TeacherAccounts;
 use Closure;
 use EduKSX\Core\Access\AccessSession;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ final class RequireIdentLogin
         return redirect()->route('ident.required')->setStatusCode(303);
     }
 
-    /** @return 'linked'|'renew'|'setup'|'municipality'|null null = kein Hinweis nötig */
+    /** @return 'linked'|'renew'|'setup'|'municipality'|'transition'|null null = kein Hinweis nötig */
     public static function reason(Request $request): ?string
     {
         $user = $request->user();
@@ -49,6 +50,10 @@ final class RequireIdentLogin
             return 'setup';   // Rollen aus Ident eingeschaltet, aber unvollständig (Auflage 1384)
         }
         $hint = AccessSession::hint($request);
+
+        if ($hint === null && $user instanceof User && $user->isTransitionTeacher()) {
+            return TeacherAccounts::bindings($user)->isEmpty() ? 'transition' : null;   // kein gültiger Zugang zu einer Klasse (#510)
+        }
 
         if ($hint === null && $user instanceof User && RoleModel::withoutMunicipality($user) !== null) {
             return 'municipality';   // keine Funktion für die eigene Gemeinde im Token (#433 P2)

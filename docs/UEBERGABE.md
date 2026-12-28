@@ -1,12 +1,24 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
-daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
+Stand: **2026-12-28 (Version 0.6.0)** – Release 0.6.0 vom 28.12.2026, nächste Version 0.7.0 (Meilenstein Nr. 12), danach 0.8.0 (Nr. 13),
+daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
 aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.17.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-28: Release 0.6.0
+
+Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest in 0.7.0. «Im Test» in den Nachträgen unten gilt für die geschlossenen Issues als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Am 28.12.2026 geschlossen und 0.6.0 zugeordnet: #510, #532, #540, #694, #696, #697, #719, #731, #733–#740, #742, #743, #747, #754–#758 | Erledigt (28.12.2026) |
+| Vor dem Update: Abschnitt «Vor dem Update» im CHANGELOG und `DEPLOY.md`, besonders `EDUKSX_ACCOUNT_CONTACT` setzen und gesperrte Konten durchsehen | Offen |
+| Nach 0.7.0 verschoben: #506 (Fristenlauf bei eingeschränkter Bearbeitung) sowie #732, #744 und #746, deren erste Fassung 0.6.0 enthält; die Erweiterung folgt | In Arbeit |
+| Ausgelagert nach #780 (`triage`, 0.7.0): Bestätigung der digitalen Unterschrift, Prüfung des Entscheidbriefs durch die Schulpflege, Wortlaut des Briefs «Klassenzuteilung» | Offen |
+| Demo (#242): steht im Meilenstein «Echtbetrieb» (Vertrag mit dem Hoster, Vorabkontrolle) | Offen |
 
 ## Nachtrag 2026-12-27: `@eduksx/ui` 0.17.0
 
@@ -64,7 +76,7 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Reihenfolge der Regeln im automatischen Vorschlag (#742): Schulhausregel vor den übrigen Wünschen, Entscheid vom 28.12.2026 | Erledigt |
 | Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117). Vor dem Ausrollen `EDUKSX_ACCOUNT_CONTACT` und die Schritte in `DEPLOY.md` | Im Test |
 | Core #532: Befehl ohne auftraggebende Person, 7 Tage und Meldung beim Sperren prüft vorerst die Registry oder der Betrieb; folgt mit #726, #728 (0.8.0) | Offen |
-| Noch offen in 0.6.0: #242, #506 | In Arbeit |
+| #242 nach «Echtbetrieb», #506 nach 0.7.0 verschoben (Entscheide vom 28.12.2026) | Erledigt |
 | Übertritt an Ident, Fall A und C (Pakete 7 und 8 aus #510, Entscheid vom 28.12.2026): #777 (`triage`, 0.8.0), wartet auf E4, eigenen Plan und rechtliche Prüfung (UT13) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0

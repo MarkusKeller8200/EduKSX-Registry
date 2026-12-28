@@ -35,6 +35,7 @@ import { TaskProgress, TaskStatusBadge } from '@/components/task-status';
 import { useTaskList } from '@/hooks/use-task-list';
 import { taskMeasure } from '@/lib/allocation';
 import { FOCUS_RING } from '@/lib/focus';
+import { deadlineText } from '@/lib/workflow';
 import type { AllocationPage, AllocationTask } from '@/types/allocation';
 import { formatDate } from '@/types/shared';
 
@@ -88,7 +89,7 @@ export function AllocationCockpit({
                     <span className="flex items-center gap-2">
                         <CalendarDays className="size-4" aria-hidden />
                         {signatures.due_on
-                            ? `Frist ${formatDate(signatures.due_on)}`
+                            ? `Frist ${formatDate(signatures.due_on)}, ${deadlineText(signatures.due_on)}`
                             : 'Keine Frist'}
                     </span>
                 }

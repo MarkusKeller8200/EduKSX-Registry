@@ -6,6 +6,7 @@ use App\Mail\SignatureReminderMail;
 use App\Mail\TaskReminderMail;
 use App\Models\EmailDispatch;
 use App\Models\PlacementDecision;
+use App\Models\TransitionClass;
 use App\Models\TransitionGuardian;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Mockery\MockInterface;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -206,11 +208,47 @@ final class TransitionFeedbackTest extends TestCase
         $this->getJson($url)->assertJsonCount(0, 'recipients')->assertJsonPath('excluded.0.reason', 'no_link')->assertJsonPath('excluded.0.name', null);
 
         $this->round->forceFill(['signatures_due_on' => now()->subDay()->toDateString()])->save();
+        $this->getJson($url)->assertJsonCount(0, 'recipients')->assertJsonCount(0, 'excluded');
         $this->post($url, ['expected' => $this->getJson($url)->json('key')])->assertSessionHasErrors('reminder');
         $this->get('/verwaltung/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('signatures.blocked', fn (string $text): bool => str_contains($text, 'vorbei'))
             ->has('signatures.classes', 2)->where('signatures.missing', 3)
             ->where('signatures.classes', fn (Collection $classes): bool => $classes->every(fn (array $c): bool => $c['signed'] === 0 && $c['missing'] === $c['total'] && $c['status'] === 'overdue')));
+    }
+
+    public function test_frist_geaendert_nach_der_vorschau_sendet_nichts(): void
+    {
+        $this->inviteTeacher();
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/erinnerungen-unterschriften';
+        $this->round->forceFill(['signatures_due_on' => now()->addDays(20)->toDateString()])->save();
+        $this->signIn('editor');
+        $key = $this->getJson($url)->json('key');
+        $this->round->forceFill(['signatures_due_on' => now()->addDays(30)->toDateString()])->save();
+        $this->post($url, ['expected' => $key])->assertSessionHasErrors('reminder');
+        Mail::assertNotSent(SignatureReminderMail::class);
+    }
+
+    public function test_unterschriften_je_klasse_nach_stand(): void
+    {
+        $this->round->forceFill(['signatures_due_on' => now()->addDays(40)->toDateString()])->save();
+        $this->mock(Reminders::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('missingSignatures')->andReturn([
+                $this->class->id => ['missing' => 1, 'total' => 8],
+                $this->otherClass()->id => ['missing' => 0, 'total' => 5],
+            ]);
+            $mock->shouldReceive('signaturesBlocked')->andReturn(null);
+        });
+        $this->signIn('reader');
+        $this->get('/verwaltung/zuteilung')->assertInertia(fn (AssertableInertia $page) => $page->where('signatures.missing', 1)
+            ->where('signatures.classes', fn (Collection $rows): bool => $rows->keyBy('id')->map(fn (array $r): array => [$r['signed'], $r['missing'], $r['status']])->all() == [
+                $this->class->id => [7, 1, 'running'],
+                $this->otherClass()->id => [5, 0, 'done'],
+            ]));
+    }
+
+    private function otherClass(): TransitionClass
+    {
+        return TransitionClass::query()->whereKeyNot($this->class->id)->firstOrFail();
     }
 
     // ── #327 beide Erziehungsberechtigten, «keine Zustellung» ──────────────────────────────────────────────────

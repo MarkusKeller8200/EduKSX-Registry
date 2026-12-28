@@ -24,6 +24,7 @@ import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { useTaskList } from '@/hooks/use-task-list';
 import { taskMeasure } from '@/lib/allocation';
+import { deadlineText } from '@/lib/workflow';
 import type { AllocationPage } from '@/types/allocation';
 import { formatDate } from '@/types/shared';
 
@@ -158,9 +159,7 @@ export function AllocationClassic({
                                                 list.toggle(task.key)
                                             }
                                         >
-                                            {open
-                                                ? 'Einzelheiten schliessen'
-                                                : 'Einzelheiten'}
+                                            Einzelheiten
                                         </TextButton>
                                     </TableCell>
                                     <TableCell>{task.office}</TableCell>
@@ -222,7 +221,7 @@ export function AllocationClassic({
                 description={
                     <p>
                         {signatures.due_on
-                            ? `Frist: ${formatDate(signatures.due_on)}. `
+                            ? `Frist: ${formatDate(signatures.due_on)}, ${deadlineText(signatures.due_on)}. `
                             : 'Noch keine Frist im Terminplan. '}
                         {COUNTED_NOTE}
                     </p>

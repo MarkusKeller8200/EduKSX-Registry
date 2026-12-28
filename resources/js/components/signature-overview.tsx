@@ -8,7 +8,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SignatureClass } from '@/types/allocation';
 
 export const COUNTED_NOTE =
-    'Gezählt werden bestätigte Papierblätter (ohne Rückseite) und, wo eingeschaltet, Unterschriften vor Ort und digitale Unterschriften.';
+    'Gezählt werden bestätigte Papierblätter (ohne Rückseite) und, wo eingeschaltet, Unterschriften vor Ort und digitale Unterschriften. Vor der Frist erhalten die Klassenlehrpersonen von selbst eine Erinnerung.';
 
 /** warum eine Klasse keine Zahlen hat */
 const emptyText = (c: SignatureClass): string =>

@@ -110,7 +110,12 @@ final class Reminders
             return 0;
         }
 
-        return $this->remindSignatures($round, null, $windowStart);
+        // dieselbe Sperre wie beim Versand von Hand, sonst gingen gleichzeitig zwei Erinnerungen hinaus (Auflage 2001)
+        return DB::transaction(function () use ($round, $windowStart): int {
+            TransitionRound::query()->whereKey($round->id)->lockForUpdate()->first();
+
+            return $this->remindSignatures($round, null, $windowStart);
+        });
     }
 
     /** Sofort an fehlende Unterschriften erinnern (Verwaltung), höchstens einmal am selben Tag je Klasse und Lehrperson. */
@@ -171,7 +176,9 @@ final class Reminders
         $excluded = [];
         $state = [];
         $mail = null;
-        foreach ($this->signatureClasses($round) as $class) {
+        // ohne möglichen Versand keine Namen und Adressen
+        $classes = $this->signaturesBlocked($round) === null ? $this->signatureClasses($round) : [];
+        foreach ($classes as $class) {
             $missing = $this->missingCount($class);
             if ($missing === 0) {
                 continue;
@@ -193,7 +200,7 @@ final class Reminders
         sort($state);
 
         return [
-            'key' => hash_hmac('sha256', 'signature-reminder|'.implode("\n", $state), HashKey::get()),
+            'key' => hash_hmac('sha256', 'signature-reminder|'.$round->signatures_due_on?->toDateString()."\n".implode("\n", $state), HashKey::get()),
             'recipients' => $recipients,
             'excluded' => $excluded,
             'mail' => $mail === null ? null : ['subject' => (string) $mail->envelope()->subject, 'body' => (string) ($mail->content()->with['body'] ?? '')],

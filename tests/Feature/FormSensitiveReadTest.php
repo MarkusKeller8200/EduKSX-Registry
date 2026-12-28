@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
+use App\Transition\Form\FormPdf;
 use App\Transition\Process\WishKind;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use Mockery\MockInterface;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -82,6 +85,32 @@ final class FormSensitiveReadTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/schulpflege')->assertForbidden();
         $this->put($this->url('/schulpflege'), [])->assertForbidden();
         $this->put($this->url('/rekurs'), [])->assertForbidden();
+    }
+
+    /** Auflage 607: Unterschriften vor Ort nur mit read_sensitive. */
+    public function test_formular_pdf_ohne_unterschriften_vor_ort(): void
+    {
+        $calls = [];
+        $this->partialMock(FormPdf::class, function (MockInterface $mock) use (&$calls): void {
+            $mock->shouldReceive('form')->andReturnUsing(function (mixed ...$arguments) use (&$calls): Response {
+                $calls[] = $arguments;
+
+                return response('');
+            });
+        });
+        foreach (['secretariat', 'school_head'] as $role) {
+            $this->signIn($role);
+            $this->get($this->url('/formular.pdf'))->assertOk();
+        }
+        // dritte Angabe: $withOnsite
+        $this->assertSame([false, true], array_column($calls, 2));
+    }
+
+    public function test_nicht_eintretend_keine_angaben_fuer_das_sekretariat(): void
+    {
+        $this->student->forceFill(['not_entering_at' => now()])->save();
+        $this->signIn('secretariat');
+        $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('decisions', null));
     }
 
     public function test_bearbeiten_und_fachstelle_sehen_beides_nicht(): void

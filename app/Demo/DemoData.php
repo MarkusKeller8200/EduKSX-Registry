@@ -447,7 +447,7 @@ final class DemoData
                     'scheduled_at' => $this->today->copy()->addDays(8)->setTime(16, 0),
                     'place' => 'Sitzungszimmer 1',
                     'school_head_name' => 'Erika Muster',
-                    'school_head_email' => 'erika.muster@sek-beispiel.example',
+                    'school_head_email' => 'erika.muster@'.$student->municipality->domain,
                     'secondary_teacher_name' => 'Paul Muster',
                     'secondary_teacher_email' => 'paul.muster@sek-beispiel.example',
                 ]);

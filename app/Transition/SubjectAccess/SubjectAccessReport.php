@@ -252,7 +252,7 @@ final class SubjectAccessReport
         'teacher' => 'Klassenlehrperson',
         'guardian' => 'Erziehungsberechtigte Person',
         'secondary_teacher' => 'Lehrperson der Sekundarschule',
-        'school_head' => 'Schulleitung Primarschule',
+        'school_head' => 'Schulleitung',
     ];
 
     private const KIND_LABELS = [
@@ -654,7 +654,7 @@ final class SubjectAccessReport
                     'Erklärung der Eltern in' => $d->parents_declared_place,
                     'Entscheid am' => self::date($d->decided_on),
                     'Entscheid in' => $d->decided_place,
-                    'Schulleitung Primarschule' => $d->school_head_name,
+                    'Schulleitung' => $d->school_head_name,
                     'Lehrperson der Sekundarschule' => $d->secondary_teacher_name,
                     'Erfasst am' => self::date($d->submitted_at),
                     'Unterschriebenes Blatt erhalten am' => self::date($d->signed_form_received_on),

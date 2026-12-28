@@ -21,6 +21,7 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
 use App\Transition\ParentConsent;
+use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -219,6 +220,12 @@ final class SignatureWorkflow
 
                         continue;
                     }
+                    // früher war hier auch die Schulleitung Sek möglich (#735, Auflage 1984)
+                    if ($role === 'school_head' && ! PrimarySchoolHeads::allowsSecondTalk($student, $email)) {
+                        $problems[] = 'Im Zuteilungsentscheid 2 steht keine dienstliche Adresse der Schulleitung der Primarschule.';
+
+                        continue;
+                    }
                     $recipients[] = ['role' => $role, 'role_label' => SignatureSignee::roleLabel($role), 'name' => (string) $second->getAttribute($nameColumn), 'email' => $email];
                 }
             }
@@ -343,7 +350,7 @@ final class SignatureWorkflow
         $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage, $schoolForm);
         $inputs = [];
         foreach ($signees->values() as $index => $signee) {
-            $email = $this->emailFor($signee, $second);
+            $email = $this->emailFor($signee, $second, $student);
             if ($email === null) {
                 $this->fail($request, 'recipient_missing');
 
@@ -1092,7 +1099,7 @@ final class SignatureWorkflow
         }
     }
 
-    private function emailFor(SignatureSignee $signee, ?PlacementDecision $second): ?string
+    private function emailFor(SignatureSignee $signee, ?PlacementDecision $second, TransitionStudent $student): ?string
     {
         $email = match ($signee->role) {
             'teacher' => $signee->teacher?->email,
@@ -1102,6 +1109,10 @@ final class SignatureWorkflow
             default => null,
         };
         $email = trim((string) $email);
+        // auch unmittelbar vor dem Versand: nie an die Schulleitung Sek (#735, Auflage 1984)
+        if ($signee->role === 'school_head' && ! PrimarySchoolHeads::allowsSecondTalk($student, $email)) {
+            return null;
+        }
 
         return $email !== '' ? $email : null;
     }

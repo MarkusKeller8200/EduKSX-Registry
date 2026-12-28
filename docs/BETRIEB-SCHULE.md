@@ -318,7 +318,7 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Mitteilungen einer weiteren geprüften Verbindung zuordnen (Einladungen und Erinnerungen in Produktion erst nach
    Auflage 286); je Absenderpostfach «Gesendete Elemente» regeln (Auflage 558).
 7. **Primarschulgemeinden** unter Übertritt › Schulgemeinde anlegen und je Gemeinde die Domain und die **E-Mail-Domains der
-   Lehrpersonen** eintragen: nur Adressen dieser Domains (und der Domain der Funktions-E-Mail) gelten für
+   Lehrpersonen** eintragen (ohne sie lässt sich keine Anhörung mit der Schulleitung der Primarschule planen): nur Adressen dieser Domains (und der Domain der Funktions-E-Mail) gelten für
    Klassenlehrpersonen der Gemeinde (Mitteilungen, Adressänderung, Prüfliste der Einladungen). Schulhäuser, 6. Klassen,
    Klassenlehrpersonen und Schulleitungen legt der Import bzw. die Primarschule an, oder man erfasst sie dort von Hand.
 8. **Vereinbarung mit den Primarschulgemeinden** (#585): unter Einstellungen › Kontakt und Anschrift Sekundarschule die «Beigezogenen Dritten»

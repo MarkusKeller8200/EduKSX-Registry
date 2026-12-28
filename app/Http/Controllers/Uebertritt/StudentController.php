@@ -550,9 +550,10 @@ class StudentController extends Controller
             // ZE2 über Deepsign (E3): Adressen für die Einladung zur Unterschrift
             'ze2.secondary_teacher_email' => ['nullable', 'email', 'max:254'],
             'ze2.school_head_email' => ['nullable', 'email', 'max:254', function (string $attribute, mixed $value, \Closure $fail) use ($student): void {
-                // immer die Schulleitung der Primarschule (#735): nie eine Adresse der Sekundarschule
-                if (is_string($value) && SecondTalkPlanning::allowsSecondaryEmail($value) && ! PrimarySchoolHeads::allowsEmail($student, $value)) {
-                    $fail('Das ist eine Adresse der Sekundarschule. Bitte die Schulleitung der Primarschule eintragen.');
+                // immer die Schulleitung der Primarschule (#735): nur Adressen ihrer Schulgemeinde
+                if (is_string($value) && trim($value) !== '' && ! PrimarySchoolHeads::allowsSecondTalk($student, $value)) {
+                    $domains = PrimarySchoolHeads::domains($student);
+                    $fail('Bitte die dienstliche Adresse der Schulleitung der Primarschule eintragen.'.($domains !== [] ? ' Erlaubt: '.implode(', ', $domains).'.' : ''));
                 }
             }],
             // Aktennotiz zum Zweitgespräch (#325, U68, Auflage 1234): höchstens 1000 Zeichen

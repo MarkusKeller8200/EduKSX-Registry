@@ -352,7 +352,8 @@ class TransitionClassController extends Controller
             ? Deadline::forStudent($student)
             : Deadline::forClass($student->transitionClass);
         // Zuteilung und Elternerklärung erst nach dem Abschluss durch die Klassenlehrperson
-        if ($formSensitive && $student->form?->submitted_at !== null) {
+        // bei «nicht eintretend» gibt es nichts mehr zu prüfen: dann nur mit read_sensitive (#747)
+        if (($sensitive || ($formSensitive && $student->not_entering_at === null)) && $student->form?->submitted_at !== null) {
             ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
             $decisions = $student->placementDecisions->whereIn('stage', [1, 2])->sortBy('stage')->map(fn (PlacementDecision $d): array => [
                 'stage' => $d->stage,
@@ -569,8 +570,10 @@ class TransitionClassController extends Controller
             && AccountRights::grantedOrFail($user, 'transition_students.read_protected', [$student->id]);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        // Unterschriften vor Ort (#201, Auflage 607) nur mit denselben Rechten wie die Personalien im PDF
-        return $pdf->form($student, $withPersonal, $withPersonal, true, $withProtected);
+        // Unterschriften vor Ort (#201, Auflage 607) nur mit read_sensitive und den Personalien im PDF, nie fürs Sekretariat (#747)
+        $withOnsite = $withPersonal && AccountRights::granted($user, 'placement_decisions.read_sensitive');
+
+        return $pdf->form($student, $withPersonal, $withOnsite, true, $withProtected);
     }
 
     /**

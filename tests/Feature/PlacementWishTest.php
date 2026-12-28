@@ -149,7 +149,7 @@ final class PlacementWishTest extends TestCase
             ->where('cases.0.id', $this->student->id)
             ->where('cases.0.status', 'board_decided')
             ->where('cases.0.placement', 'Abteilung C – Entscheid der Schulpflege'));
-        $event = DB::table('security_events')->where('action', ReadLog::ACTION)->orderByDesc('occurred_at')->first();
+        $event = DB::table('security_events')->where('action', ReadLog::ACTION)->orderByDesc('id')->first();
         $this->assertNotNull($event);
         $this->assertStringContainsString('"context":"list"', (string) $event->details);
     }

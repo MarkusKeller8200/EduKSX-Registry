@@ -31,7 +31,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     früheren Anhörungstermin noch die Schulleitung der Sekundarschule, muss er vor der Einladung geändert werden.
   - Die Datei «Einteilung» enthält je Niveaufach die Anforderungsstufe, die CMI-Datei in der Spalte «LP» die Klassenlehrperson der Sek-Klasse.
   - Die Statistik zählt einen Rekurs, der die Abteilung geändert hat, mit der neuen Abteilung.
-  - Einladungen an Schulverwaltungen der Primarschulen und Bestätigungen neuer E-Mail-Adressen gelten 14 Tage statt 3.
+  - Einladungen an Schulverwaltungen der Primarschulen und die Bestätigung neu angelegter Konten gelten 14 Tage statt 3.
   - Der Brief an die Klassenlehrpersonen nennt die Adresse der öffentlichen Demo; sie lässt sich in den Einstellungen ändern.
   - Die Betriebsanleitung beschreibt, wie die ersten zwei Personen entstehen.
 - **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule

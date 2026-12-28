@@ -241,7 +241,7 @@ const STEPS: Step[] = [
             'Anforderungsstufen übernehmen',
             'Klassenlisten prüfen und freigeben',
         ],
-        registry: 'Klasseneinteilung: Kinder einteilen, Stand der Einteilung',
+        registry: 'Klasseneinteilung: Lernende einteilen, Stand der Einteilung',
         note: 'Schulraum-, Personal- und Stundenplanung sind nicht Teil von EduKSX.',
     },
     {

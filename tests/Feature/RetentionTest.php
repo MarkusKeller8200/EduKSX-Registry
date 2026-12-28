@@ -6,6 +6,7 @@ use App\Data\Purposes;
 use App\Documents\DocumentTemplates;
 use App\Mail\AccountNoticeMail;
 use App\Models\AccessLink;
+use App\Models\ClassAssignmentVariant;
 use App\Models\ConversationAppointment;
 use App\Models\EmailDispatch;
 use App\Models\ImportRun;
@@ -353,6 +354,9 @@ final class RetentionTest extends TestCase
         $open->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $b->id, 'message' => 'Erfunden',
             'requested_at' => '2027-05-01 10:00:00'])->save();
 
+        $variant = new ClassAssignmentVariant;
+        $variant->forceFill(['transition_round_id' => $this->round->id, 'label' => 'A', 'origin' => ClassAssignmentVariant::FROM_EMPTY])->save();
+
         // 30 Tage nach «erledigt» (A6)
         $this->at('2027-07-01 10:00:01');
         $this->run_();
@@ -360,8 +364,14 @@ final class RetentionTest extends TestCase
         $this->assertNotNull(SecondTalkRequest::query()->find($open->id));
         $this->assertSame(2, PlacementWish::query()->count());
 
+        $this->at('2027-08-30 23:59:59');
+        $this->run_();
+        $this->assertSame(1, ClassAssignmentVariant::query()->count());
+
         $this->at('2027-08-31 00:00:00');
         $this->run_();
+        // Varianten der Klasseneinteilung (Auflage 2056)
+        $this->assertSame(0, ClassAssignmentVariant::query()->count());
         $this->assertNull(SecondTalkRequest::query()->find($open->id));
         $this->assertSame(0, SecondTalkPlan::query()->count());
         $this->assertSame(0, ConversationAppointment::query()->count());

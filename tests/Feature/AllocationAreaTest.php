@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
 use App\Models\SendingMunicipality;
+use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Transition\RoundStatus;
@@ -37,7 +38,7 @@ final class AllocationAreaTest extends TestCase
         $this->signIn('reader');
         $this->get('/verwaltung/zuteilung')->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/zuteilung/index')
-                ->where('round', null)->has('rounds', 0)->has('steps', 0));
+                ->where('round', null)->has('rounds', 0)->has('tasks', 0));
         $this->get('/verwaltung/zuteilung/ze1')->assertRedirect('/verwaltung/zuteilung');
     }
 
@@ -50,9 +51,10 @@ final class AllocationAreaTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->where('round.id', $open->id)
                 // vorbereitete Einschulungen nur, wenn keine offen ist
                 ->has('rounds', 1)
-                ->has('steps', 7)
-                ->where('steps.0.key', 'invite_teachers')
-                ->where('steps.6.key', 'school_assignment'));
+                ->has('tasks', 7)
+                ->where('tasks.0.key', 'invite_teachers')->where('tasks.0.current', true)->where('tasks.0.status', 'pending')->where('tasks.0.status_label', 'Ausstehend')
+                ->where('tasks.0.measure', ['done' => 0, 'total' => 0, 'text' => '0 von 0 Klassen eingeladen'])
+                ->where('tasks.6.key', 'school_assignment')->where('tasks.6.current', false));
     }
 
     public function test_auswahl_gilt_fuer_die_sitzung_und_die_menueadressen(): void
@@ -86,6 +88,7 @@ final class AllocationAreaTest extends TestCase
         $this->get('/verwaltung/einschulung/import')->assertRedirect($base.'/import');
         $this->get('/verwaltung/einschulung/sek-klassen')->assertRedirect($base.'/sek-klassen');
         $this->get('/verwaltung/einschulung/klasseneinteilung')->assertRedirect($base.'/klasseneinteilung');
+        $this->get('/verwaltung/einschulung/klassenplaner')->assertRedirect($base.'/klasseneinteilung/planer');
         $this->get('/verwaltung/einschulung/einteilung-stand')->assertRedirect($base.'/klasseneinteilung/uebersicht');
         $this->get('/verwaltung/einschulung/escola-sammellauf')->assertRedirect('/verwaltung/escola/einschulungen/'.$open->id.'/sammellauf');
         $this->get('/verwaltung/einschulung/unbekannt')->assertNotFound();
@@ -107,5 +110,52 @@ final class AllocationAreaTest extends TestCase
         $user->forceFill(['sending_municipality_id' => SendingMunicipality::factory()->create()->id])->save();
         $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->get('/verwaltung/zuteilung')->assertForbidden();
+    }
+
+    // ── Cockpit (#758) ──────────────────────────────────────────────────────────────────────────────────────────
+
+    /** @return array<string, array<string, mixed>> Aufgaben nach Schlüssel */
+    private function tasks(string $role): array
+    {
+        $this->signIn($role);
+        $tasks = [];
+        $this->get('/verwaltung/zuteilung')->assertOk()->assertInertia(function (AssertableInertia $page) use (&$tasks): void {
+            $tasks = $page->toArray()['props']['tasks'];
+        });
+
+        return array_column($tasks, null, 'key');
+    }
+
+    public function test_stand_nach_frist_und_fehlenden_angaben(): void
+    {
+        $round = $this->round('Einschulung offen', 2027, RoundStatus::Open);
+        TransitionClass::factory()->create(['transition_round_id' => $round->id]);
+        $task = $this->tasks('reader')['invite_teachers'];
+        $this->assertSame(['attention', 'Handlungsbedarf', '1 Klasse ohne Klassenlehrperson'], [$task['status'], $task['status_label'], $task['reason']]);
+
+        $round->forceFill(['placement_from_on' => now()->addDays(10)->toDateString()])->save();
+        $task = $this->tasks('reader')['review_forms'];
+        $this->assertSame(['attention', 'Frist nähert sich'], [$task['status'], $task['reason']]);
+
+        $round->forceFill(['placement_from_on' => now()->subDay()->toDateString()])->save();
+        $task = $this->tasks('reader')['review_forms'];
+        $this->assertSame(['overdue', 'Überfällig', null], [$task['status'], $task['status_label'], $task['reason']]);
+    }
+
+    public function test_ohne_recht_keine_zahlen_und_links_zu_ze2_schulpflege_und_einteilung(): void
+    {
+        // Auflagen 242, 527, 2003
+        $this->round('Einschulung offen', 2027, RoundStatus::Open)->forceFill(['second_submission_due_on' => now()->subDay()->toDateString()])->save();
+        $tasks = $this->tasks('reader');
+        foreach (['plan_second_decision', 'school_assignment', 'appeals_and_requests'] as $key) {
+            $this->assertNull($tasks[$key]['measure'], $key);
+            $this->assertNull($tasks[$key]['reason'], $key);
+            $this->assertSame([], $tasks[$key]['links'], $key);
+        }
+        $this->assertSame(['pending', null], [$tasks['plan_second_decision']['status'], $tasks['plan_second_decision']['deadline']]);
+
+        $tasks = $this->tasks('admin');
+        $this->assertSame('0 Fälle', $tasks['plan_second_decision']['measure']['text']);
+        $this->assertSame(['Zuteilungswünsche', 'Schulpflege und Rekurse'], array_column($tasks['appeals_and_requests']['links'], 'label'));
     }
 }

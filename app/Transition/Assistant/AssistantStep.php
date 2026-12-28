@@ -43,4 +43,22 @@ interface AssistantStep
 
     /** Kurzer Hinweis, z. B. was mit einem späteren Paket folgt. */
     public function note(RoundSnapshot $snapshot): ?string;
+
+    /**
+     * Fortschritt zum Rechnen, für den Balken im Cockpit «Zuteilung» (#758): nur Zahlen, die `progress()` derselben Person auch nennt
+     * (Auflagen 242, 527); null = keine Zahl.
+     *
+     * @return array{done: int, total: int, text: string}|null
+     */
+    public function measure(RoundSnapshot $snapshot): ?array;
+
+    /** Was fehlt oder geklärt werden muss («3 Rückfragen offen»), nur Zahlen; null = nichts. */
+    public function attention(RoundSnapshot $snapshot): ?string;
+
+    /**
+     * Alle Seiten zum Schritt, je nur mit dem Recht der Zielseite; meist nur `link()`.
+     *
+     * @return list<array{href: string, label: string}>
+     */
+    public function links(RoundSnapshot $snapshot): array;
 }

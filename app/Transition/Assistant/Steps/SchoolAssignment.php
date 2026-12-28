@@ -31,7 +31,7 @@ final class SchoolAssignment extends BaseStep
 
     public function label(): string
     {
-        return 'Schulhäuser und Klassen einteilen';
+        return 'Lernende einteilen';
     }
 
     public function office(): string
@@ -104,6 +104,24 @@ final class SchoolAssignment extends BaseStep
         $basic = $snapshot->remember('class_assignment_basic', fn (): array => ClassAssignmentOverview::basicCounts($snapshot->round));
 
         return self::nominative($basic['with_class']).' mit Klasse, '.$basic['house_only'].' nur mit Schulhaus';
+    }
+
+    /** Nur mit read_sensitive: Die Zahl der einteilbaren Kinder verriete sonst offene Zuteilungen (Auflage 527). */
+    public function measure(RoundSnapshot $snapshot): ?array
+    {
+        if (! $snapshot->sensitive()) {
+            return null;
+        }
+        $counts = $this->sensitiveCounts($snapshot);
+
+        return ['done' => $counts['with_class'], 'total' => $counts['eligible'], 'text' => $counts['with_class'].' von '.self::children($counts['eligible']).' eingeteilt'];
+    }
+
+    public function attention(RoundSnapshot $snapshot): ?string
+    {
+        $changed = $snapshot->round->placement_completed_at === null ? 0 : $this->divisionChanged($snapshot);
+
+        return $changed > 0 ? self::nominative($changed).' wegen geänderter Abteilung neu einteilen' : null;
     }
 
     public function link(RoundSnapshot $snapshot): ?array

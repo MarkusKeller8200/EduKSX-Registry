@@ -2,7 +2,7 @@
 
 Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.17.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.17.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -46,6 +46,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Kalenderabo für Klassenlehrpersonen (#677, Auflagen 1811–1813, eine Migration). Gebunden an den Zugang (`access_links`), derselbe Abruf wie #667. Dass Gespräche nur als belegte Zeit erscheinen, ist ein Vorschlag aus Datenschutzgründen. Echtes Outlook und Apple Kalender noch nicht geprüft. Offene Punkte: #708 (`triage`) | Im Test |
 | Gespräche planen (#684, U86, AD76, Auflagen 1870–1872, 1874–1878, eine Migration). Von der Klassenlehrperson belegte Fenster tragen `by_teacher`; ob Eltern gebucht haben, sagt nur `ConversationAppointment::bookedOnline()`. Neue Funktionen im gemeinsamen `appointment-form.tsx` ergänzen, dann gelten sie in beiden Stilen. Wer einen Termin speichert oder löscht, sendet `lock_version` und `appointment_id` (#697) | Im Test |
 | Dokumenteneingang mit Registern «Papier zuordnen» und «Scan einlesen» (#707, U93, Auflagen 1940–1949). Stapel und Papier leben in `use-scan-stack.ts` und `use-paper-code.ts`, die Status in `IntakeState`. Kamera nur auf `?kamera=1` (`CameraPermission`). Noch zu prüfen: echter Handscanner und Kamera auf iPad und Smartphone; Einscannen durch das Sekretariat mit rund 100 Blättern. Ausnahme für die Rückseite bestätigt (#719, 632) | Im Test |
+| Zuteilung als Cockpit (#758, U97, Auflagen 2000–2003). Stand nur in `TaskStatus`, Zahlen je Schritt in `AssistantStep::measure`, `attention` und `links`; Darstellung `allocation-cockpit.tsx` und `allocation-classic.tsx`, Sortierung und Filter in `use-task-list.ts`. Erinnerung nur über `Reminders::sendSignaturesExpected` | Im Test |
 | Direkte Schnittstellen zu CMI und Escola (#646, `triage`) | Offen |
 
 ## Nachtrag 2026-12-28: Issues im Test abgeschlossen
@@ -58,6 +59,8 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Geschlossen: #255, #550, #564, #568, #569, #571, #572, #573, #574, #577, #578, #579, #580, #581, #584, #585, #587, #590, #591, #592, #593, #596, #598, #607, #611, #612, #615, #618, #619, #620, #621, #626, #627, #630, #632, #633, #634, #635, #638, #639, #640, #641, #642, #644, #645, #649, #653, #654, #655, #656, #658, #662, #663, #664, #665, #666, #667, #668, #673, #674, #676, #677, #678, #679, #680, #682, #684, #685, #690, #691, #702, #703, #704, #705, #706, #707, #709, #710, #721 | Erledigt (28.12.2026) |
 | Archivpflicht der Zuteilungsentscheide durch die zuständige Stelle bestätigen lassen: aus der Testliste von #255 nach #749 (`triage`, 0.7.0) | Offen |
 | Alle Issues von 0.6.0 am 28.12.2026 freigegeben. #694, #696, #697, #719 umgesetzt | Im Test |
+| Klasseneinteilung mit visuellem Planer, Varianten und Vorschlag (#742, #754–#757, U98, Auflagen 2050–2067, eine Migration `2026_12_28_050000`). Prüfung einer Einteilung nur in `lib/placement-check.ts`, Wünsche in `lib/wish-check.ts`; Varianten nur über `ClassAssignmentVariants`, Vorschlag in `AssignmentSuggestion`. Plan: `docs/plan/PLAN-756-KLASSENEINTEILUNG-PLANER-2026-12.md` | Im Test |
+| Reihenfolge der Regeln im automatischen Vorschlag bestätigen (#742); umgesetzt ist die Schulhausregel vor den übrigen Wünschen. Rechtsgrundlage für das Geschlecht bei der Klassenbildung (2066, #45) | Offen |
 | Noch offen in 0.6.0: #242, #506, #510, #532, #540 | In Arbeit |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0
@@ -96,7 +99,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |
-| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
+| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
 | «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
@@ -117,7 +120,7 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 | Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
 | Übertritt an EduKSX-Ident melden (#510): bleibt offen, Pakete 6 bis 8 fehlen | In Arbeit |
 | Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
-| Fertige Core-Version 0.13.0 übernehmen (#540, `triage`, 0.6.0) | Offen |
+| Fertige Core-Version 0.13.0 übernehmen (#540, 0.6.0). `assignable_roles` und `overview_roles` erst, wenn EduKSX-Ident mit Core 0.13.0 veröffentlicht und im Einsatz ist (1548) | Im Test |
 | Schulleitung sieht nur ihr Schulhaus: aus der Testliste von #322 nach #439 (`triage`) | Offen |
 
 ## Nachtrag 2026-12-24: Stand geprüft

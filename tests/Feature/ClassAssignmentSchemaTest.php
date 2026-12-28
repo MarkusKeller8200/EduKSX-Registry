@@ -255,6 +255,10 @@ final class ClassAssignmentSchemaTest extends TestCase
             $migrations[$name] = require base_path('database/migrations/2026_12_12_'.$name.'.php');
         }
         $tables = ['secondary_school_houses', 'secondary_classes', 'secondary_class_assignments', 'career_class_assignments'];
+        // Varianten (#757) verweisen auf Schulhäuser, Klassen und Kinder: zuerst zurück
+        /** @var Migration $variants */
+        $variants = require base_path('database/migrations/2026_12_28_050000_create_class_assignment_variants.php');
+        $variants->down();
         // Zuteilungswünsche mit Auswahl (#204) verweisen auf Schulhäuser und den Index der Einschulung: zuerst zurück
         /** @var Migration $parentRequests Gesuche der Eltern (#746) liegen darüber */
         $parentRequests = require base_path('database/migrations/2026_12_28_000100_add_parent_requests_to_placement_wishes.php');
@@ -301,6 +305,8 @@ final class ClassAssignmentSchemaTest extends TestCase
         /** @var Migration $color Farbe der Schulhäuser (#709), mit der Tabelle weggefallen */
         $color = require base_path('database/migrations/2026_12_27_014000_add_color_to_secondary_school_houses.php');
         $color->up();
+        $variants->up();
+        $this->assertTrue(Schema::hasTable('class_assignment_variant_places'));
 
         // nach dem Aufbau wieder nutzbar, Fremdschlüssel greifen
         $round = TransitionRound::factory()->create();

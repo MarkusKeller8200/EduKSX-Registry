@@ -1,8 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Badge,
     Button,
+    Card,
     PrintHeader,
+    Progress,
     Table,
     TableBody,
     TableCaption,
@@ -12,18 +14,38 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    buttonClasses,
 } from '@eduksx/ui';
-import { PageBand } from '@/components/page-layout';
+import { useStil } from '@eduksx/ui/experimental';
+import {
+    ArrowRight,
+    Lock,
+    Printer,
+    School,
+    TriangleAlert,
+} from '@eduksx/ui/lucide';
+import {
+    AssignmentFigures,
+    assignmentPath,
+} from '@/components/assignment-parts';
+import { SeatsBar } from '@/components/house-class-parts';
 import { HouseLabel } from '@/components/house-label';
+import { PictureHero } from '@/components/picture-hero';
 import AdminLayout from '@/layouts/admin-layout';
-import { kinder } from '@/lib/kinder';
+import { houseMark } from '@/lib/house-colors';
+import type { HouseColor } from '@/lib/house-colors';
+import { classCount } from '@/lib/house-seats';
+import { learners } from '@/lib/learners';
 import { formatDate } from '@/types/shared';
+import type { SharedProps } from '@/types/shared';
 
 type ClassRow = {
     id: string;
     name: string;
     division: string | null;
     count: number;
+    /** Plätze; null ohne «Zuteilung lesen» (Auflage 2065) oder nicht festgelegt */
+    seats: number | null;
     by_division: Record<string, number> | null;
 };
 
@@ -61,96 +83,85 @@ type Props = {
 };
 
 /**
- * Übersicht je Schulhaus und Klasse (#31, K4): Kinderzahlen für alle mit «Einschulungen lesen»; Verteilung nach
- * Abteilung, Abteilung der Klasse und «Zuteilung offen» nur mit «Zuteilung lesen» (Server liefert sonst null,
- * Auflagen 524, 527). Klassenlisten mit Namen nur mit «Einteilen» (Auflage 525). Druckansicht über den Browser.
+ * Stand der Einteilung (#31, K4, #755): Anzahlen für alle mit «Einschulungen lesen»; Verteilung nach Abteilung, Plätze,
+ * Fortschritt und «Zuteilung offen» nur mit «Zuteilung lesen» (Server liefert sonst null, Auflagen 524, 527, 2065).
+ * Klassenlisten mit Namen nur mit «Einteilen» (Auflage 525). Druckansicht über den Browser.
  */
-export default function ClassAssignmentOverview({
-    round,
-    houses,
-    divisions,
-    totals,
-    can_list,
-}: Props) {
-    const columns = 2 + (divisions?.length ?? 0);
+export default function ClassAssignmentOverview(props: Props) {
+    const { round, houses, totals, can_list } = props;
+    const classic = useStil() === 'klassisch';
+    const path = assignmentPath(round.id);
+    const total =
+        totals.unassigned === null
+            ? null
+            : totals.with_class + totals.house_only + totals.unassigned;
+    const percent = total ? Math.floor((totals.with_class / total) * 100) : 0;
 
     return (
         <AdminLayout>
-            <Head title={`Übersicht Klasseneinteilung – ${round.name}`} />
+            <Head title={`Stand der Einteilung – ${round.name}`} />
             <PrintHeader
-                title={`Übersicht Klasseneinteilung – ${round.name} (vertraulich)`}
+                title={`Stand der Einteilung – ${round.name} (vertraulich)`}
             />
-            {/* Kopfband nur am Bildschirm; im Druck steht der PrintHeader */}
+            {/* Kopf nur am Bildschirm; im Druck steht der PrintHeader */}
             <div data-print="hide" className="contents">
-                <PageBand
-                    title="Übersicht je Schulhaus und Klasse"
+                <PictureHero
+                    eyebrow={round.name}
+                    title="Stand der Einteilung"
+                    picture="school"
                     back={{
                         href: `/verwaltung/einschulungen/${round.id}`,
-                        label: round.name,
+                        label: 'Zur Einschulung',
                     }}
-                    badges={
-                        <Badge variant="outline">
-                            {round.completed_at
-                                ? 'Einteilung abgeschlossen'
-                                : 'Einteilung offen'}
-                        </Badge>
-                    }
-                    actions={
-                        <Button
-                            variant="outline"
-                            onClick={() => window.print()}
-                        >
-                            Drucken
-                        </Button>
-                    }
                 />
             </div>
-            <p className="text-sm">
-                Vertraulich – nur für den internen Gebrauch.
-            </p>
-            {round.completed_at ? (
-                <p>{`Einteilung abgeschlossen am ${formatDate(round.completed_at)} durch ${round.completed_by ?? '–'}.`}</p>
-            ) : (
-                <p>Die Einteilung ist noch nicht abgeschlossen.</p>
-            )}
-
+            <AssignmentFigures
+                counts={totals}
+                path={can_list ? path : undefined}
+            />
             <section
-                aria-labelledby="totals-heading"
-                className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
+                aria-label="Fortschritt"
+                className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-4 py-4 text-card-foreground shadow-card sm:px-6"
             >
-                <h2 id="totals-heading" className="text-lg font-semibold">
-                    Gesamt
-                </h2>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                    {totals.entering !== null ? (
-                        <>
-                            <dt>Eintretende Kinder</dt>
-                            <dd className="font-semibold">{totals.entering}</dd>
-                        </>
+                {total ? (
+                    <Progress
+                        className="min-w-60 flex-1"
+                        label={
+                            <span className="text-base font-semibold">
+                                {`${percent} % mit Klasse`}
+                            </span>
+                        }
+                        value={totals.with_class}
+                        max={total}
+                        showValue={false}
+                    />
+                ) : null}
+                <div className="mr-auto">
+                    <Badge variant="outline">
+                        {round.completed_at
+                            ? 'Einteilung abgeschlossen'
+                            : 'Einteilung offen'}
+                    </Badge>
+                    {round.completed_at ? (
+                        <p className="mt-1 text-sm">
+                            {`am ${formatDate(round.completed_at)} durch ${round.completed_by ?? '–'}`}
+                        </p>
                     ) : null}
-                    <dt>Mit Klasse eingeteilt</dt>
-                    <dd className="font-semibold">{totals.with_class}</dd>
-                    <dt>Nur Schulhaus, Klasse noch offen</dt>
-                    <dd className="font-semibold">{totals.house_only}</dd>
-                    {totals.unassigned !== null ? (
-                        <>
-                            <dt>Noch nicht eingeteilt</dt>
-                            <dd className="font-semibold">
-                                {totals.unassigned}
-                            </dd>
-                        </>
-                    ) : null}
-                    {totals.placement_open !== null ? (
-                        <>
-                            <dt>Zuteilung noch offen</dt>
-                            <dd className="font-semibold">
-                                {totals.placement_open}
-                            </dd>
-                        </>
-                    ) : null}
-                </dl>
+                </div>
+                <Button
+                    variant="outline"
+                    data-print="hide"
+                    onClick={() => window.print()}
+                >
+                    <Printer className="size-4" aria-hidden />
+                    Drucken
+                </Button>
             </section>
-
+            {totals.placement_open ? (
+                <p className="text-sm">
+                    {`Zuteilung noch offen: ${learners(totals.placement_open)}. Sie sind in den Zahlen oben nicht enthalten.`}
+                </p>
+            ) : null}
             {houses.length === 0 ? (
                 <p>
                     Noch keine Schulhäuser der Sek erfasst.
@@ -167,11 +178,207 @@ export default function ClassAssignmentOverview({
                         </>
                     ) : null}
                 </p>
+            ) : classic ? (
+                <HouseTables {...props} />
+            ) : (
+                <HouseCards {...props} />
+            )}
+            {totals.unassigned ? (
+                <section
+                    aria-label="Ohne Schulhaus"
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-value-amber-border bg-value-amber-soft px-4 py-4 text-foreground sm:px-6"
+                >
+                    <TriangleAlert
+                        className="size-6 shrink-0 text-value-amber-foreground"
+                        aria-hidden
+                    />
+                    <p className="mr-auto text-lg font-semibold">
+                        {`${learners(totals.unassigned)} ohne Schulhaus`}
+                    </p>
+                    {can_list ? (
+                        <Link
+                            href={`${path}?state=unassigned`}
+                            data-print="hide"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Lernende einteilen
+                            <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                    ) : null}
+                </section>
             ) : null}
+            <p className="flex items-center gap-2 border-t border-border pt-4 text-sm text-muted-foreground">
+                <Lock className="size-4 shrink-0" aria-hidden />
+                Vertraulich · Nur für den internen Gebrauch
+            </p>
+        </AdminLayout>
+    );
+}
+
+/** Farbe eines Schulhauses aus den gemeinsamen Angaben */
+function useHouseColor(): (id: string) => HouseColor {
+    const { secondaryHouses } = usePage<SharedProps>().props;
+
+    return (id) => secondaryHouses?.find((h) => h.id === id)?.color ?? 'teal';
+}
+
+function ClassName({ row, link }: { row: ClassRow; link: boolean }) {
+    return link ? (
+        <Link
+            href={`/verwaltung/sek-klassen/${row.id}/liste`}
+            className="underline underline-offset-4"
+        >
+            {row.name}
+        </Link>
+    ) : (
+        row.name
+    );
+}
+
+/** Verteilung «A 12, B 3», nur wenn sie mehr sagt als die Abteilung der Klasse */
+function mix(row: ClassRow): string | null {
+    const parts = Object.entries(row.by_division ?? {}).filter(
+        ([, n]) => n > 0,
+    );
+
+    return parts.length === 0 ||
+        (parts.length === 1 && parts[0][0] === row.division)
+        ? null
+        : parts.map(([d, n]) => `${d} ${n}`).join(', ');
+}
+
+/** Stil «Campus»: je Schulhaus eine Karte in seiner Farbe */
+function HouseCards({ houses, divisions, can_list }: Props) {
+    const colorOf = useHouseColor();
+    const largest = Math.max(
+        1,
+        ...houses.flatMap((h) => h.classes.map((c) => c.count)),
+    );
+
+    return (
+        // Balken auch auf Papier in Farbe
+        <div className="grid items-start gap-6 lg:grid-cols-2 print:grid-cols-1 print:[print-color-adjust:exact]">
+            {houses.map((house) => (
+                <Card
+                    key={house.id}
+                    role="group"
+                    aria-labelledby={`stand-${house.id}`}
+                    className="flex min-w-0 break-inside-avoid flex-col gap-4 p-4 sm:p-5"
+                >
+                    <div className="flex items-center gap-4">
+                        <School
+                            className="size-12 shrink-0"
+                            strokeWidth={1.5}
+                            style={{ color: houseMark(colorOf(house.id)) }}
+                            aria-hidden
+                        />
+                        <div className="min-w-0">
+                            <h2
+                                id={`stand-${house.id}`}
+                                className="font-title text-2xl font-bold wrap-anywhere"
+                            >
+                                {house.name}
+                            </h2>
+                            <p>
+                                {`${house.with_class} mit Klasse · ${house.house_only} ohne Klasse`}
+                                {house.archived ? ' · archiviert' : ''}
+                            </p>
+                        </div>
+                    </div>
+                    {house.classes.length === 0 ? (
+                        <p className="text-sm">
+                            Keine Klassen in dieser Einschulung.
+                        </p>
+                    ) : (
+                        <Table scrollLabel={`Klassen – ${house.name}`}>
+                            <TableCaption className="sr-only">{`Lernende je Klasse – ${house.name}`}</TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead scope="col">Klasse</TableHead>
+                                    {divisions ? (
+                                        <TableHead scope="col">
+                                            Abteilung
+                                        </TableHead>
+                                    ) : null}
+                                    <TableHead scope="col" numeric>
+                                        Lernende
+                                    </TableHead>
+                                    <TableHead scope="col" className="w-1/2">
+                                        {divisions ? (
+                                            'Plätze'
+                                        ) : (
+                                            <span className="sr-only">
+                                                Vergleich
+                                            </span>
+                                        )}
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {house.classes.map((c) => (
+                                    <TableRow key={c.id}>
+                                        <TableHead scope="row">
+                                            <ClassName
+                                                row={c}
+                                                link={can_list}
+                                            />
+                                        </TableHead>
+                                        {divisions ? (
+                                            <TableCell>
+                                                {c.division ?? 'gemischt'}
+                                                {mix(c) ? (
+                                                    <span className="block text-sm text-muted-foreground">
+                                                        {mix(c)}
+                                                    </span>
+                                                ) : null}
+                                            </TableCell>
+                                        ) : null}
+                                        <TableCell numeric>{c.count}</TableCell>
+                                        <TableCell>
+                                            {divisions ? (
+                                                <SeatsBar
+                                                    assigned={c.count}
+                                                    seats={c.seats}
+                                                    color={colorOf(house.id)}
+                                                />
+                                            ) : (
+                                                <span
+                                                    aria-hidden
+                                                    className="block h-2.5 rounded-full"
+                                                    style={{
+                                                        width: `${(c.count / largest) * 100}%`,
+                                                        backgroundColor:
+                                                            houseMark(
+                                                                colorOf(
+                                                                    house.id,
+                                                                ),
+                                                            ),
+                                                    }}
+                                                />
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    )}
+                </Card>
+            ))}
+        </div>
+    );
+}
+
+/** Stil «Klassisch»: je Schulhaus eine Tabelle mit allen Abteilungen */
+function HouseTables({ houses, divisions, can_list }: Props) {
+    const colorOf = useHouseColor();
+    const columns = 2 + (divisions ? divisions.length + 1 : 0);
+
+    return (
+        <>
             {houses.map((house) => (
                 <section
                     key={house.id}
-                    className="flex break-inside-avoid flex-col gap-2 rounded-lg border border-border bg-card p-4"
+                    className="flex min-w-0 break-inside-avoid flex-col gap-2 rounded-lg border border-border bg-card p-4"
                     aria-labelledby={`overview-${house.id}`}
                 >
                     <h2
@@ -184,16 +391,19 @@ export default function ClassAssignmentOverview({
                         ) : null}
                     </h2>
                     <p className="text-sm">
-                        {`${house.class_count === 1 ? '1 Klasse' : `${house.class_count} Klassen`}, ${kinder(house.with_class)} mit Klasse, ${house.house_only} nur Schulhaus (Klasse noch offen)`}
+                        {`${classCount(house.class_count)}, ${learners(house.with_class)} mit Klasse, ${house.house_only} nur Schulhaus (Klasse noch offen)`}
                     </p>
                     <Table scrollLabel={`Übersicht – ${house.name}`}>
-                        <TableCaption>{`Kinder je Klasse – ${house.name}`}</TableCaption>
+                        <TableCaption>{`Lernende je Klasse – ${house.name}`}</TableCaption>
                         <TableHeader>
                             <TableRow>
                                 <TableHead scope="col">Klasse</TableHead>
                                 <TableHead scope="col" numeric>
-                                    Kinder
+                                    Lernende
                                 </TableHead>
+                                {divisions ? (
+                                    <TableHead scope="col">Plätze</TableHead>
+                                ) : null}
                                 {divisions?.map((d) => (
                                     <TableHead key={d} scope="col" numeric>
                                         {`Abteilung ${d}`}
@@ -210,16 +420,10 @@ export default function ClassAssignmentOverview({
                                 house.classes.map((c) => (
                                     <TableRow key={c.id}>
                                         <TableHead scope="row">
-                                            {can_list ? (
-                                                <Link
-                                                    href={`/verwaltung/sek-klassen/${c.id}/liste`}
-                                                    className="underline underline-offset-4"
-                                                >
-                                                    {c.name}
-                                                </Link>
-                                            ) : (
-                                                c.name
-                                            )}
+                                            <ClassName
+                                                row={c}
+                                                link={can_list}
+                                            />
                                             {c.division ? (
                                                 <span className="block text-xs text-muted-foreground">
                                                     {`Klasse der Abteilung ${c.division}`}
@@ -227,6 +431,15 @@ export default function ClassAssignmentOverview({
                                             ) : null}
                                         </TableHead>
                                         <TableCell numeric>{c.count}</TableCell>
+                                        {divisions ? (
+                                            <TableCell>
+                                                <SeatsBar
+                                                    assigned={c.count}
+                                                    seats={c.seats}
+                                                    color={colorOf(house.id)}
+                                                />
+                                            </TableCell>
+                                        ) : null}
                                         {divisions?.map((d) => (
                                             <TableCell key={d} numeric>
                                                 {c.by_division?.[d] ?? 0}
@@ -245,6 +458,7 @@ export default function ClassAssignmentOverview({
                                     <TableCell numeric>
                                         {house.with_class}
                                     </TableCell>
+                                    {divisions ? <TableCell /> : null}
                                     {divisions?.map((d) => (
                                         <TableCell key={d} numeric>
                                             {house.classes.reduce(
@@ -261,6 +475,6 @@ export default function ClassAssignmentOverview({
                     </Table>
                 </section>
             ))}
-        </AdminLayout>
+        </>
     );
 }

@@ -135,7 +135,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             path: '/verwaltung/kinder/{student}',
             label: 'Kind (Unterschriften, PDFs, Scans)',
             reach: 'link',
-            via: 'Klasse, Zuteilungsentscheide, Wünsche, Papier, Scan oder Kinder einteilen › Kind',
+            via: 'Klasse, Zuteilungsentscheide, Wünsche, Papier, Scan oder Lernende einteilen › Kind',
         },
         {
             path: '/verwaltung/kinder/{student}/auskunft',
@@ -213,10 +213,10 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'menu',
         },
     ],
-    klasseneinteilung: [
+    'klasseneinteilung-liste': [
         {
             path: `${ROUND}/klasseneinteilung`,
-            label: 'Kinder einteilen',
+            label: 'Lernende einteilen: Listenansicht',
             reach: 'menu',
         },
         {
@@ -224,6 +224,19 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             label: 'Klassenliste einer Klasse der Sekundarschule',
             reach: 'link',
             via: 'Stand der Einteilung › Klasse',
+        },
+    ],
+    klassenplaner: [
+        {
+            path: `${ROUND}/klasseneinteilung/planer`,
+            label: 'Lernende einteilen: Visuelle Einteilung',
+            reach: 'menu',
+        },
+        {
+            path: `${ROUND}/klasseneinteilung/varianten`,
+            label: 'Varianten der Klasseneinteilung vergleichen',
+            reach: 'link',
+            via: 'Lernende einteilen › Varianten',
         },
     ],
     'einteilung-stand': [

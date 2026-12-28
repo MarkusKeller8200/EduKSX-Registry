@@ -65,6 +65,7 @@ final class FeatureSwitchTest extends TestCase
         $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$anna])])->assertNotFound();
         $this->post($this->assignmentUrl('/abschliessen'), ['lock_version' => 0])->assertNotFound();
         $this->get('/verwaltung/einschulung/klasseneinteilung')->assertNotFound();
+        $this->get('/verwaltung/einschulung/klassenplaner')->assertNotFound();
         $this->get('/verwaltung/einschulung/einteilung-stand')->assertNotFound();
         // die Übersicht genügte sonst dem Leserecht
         $this->flushSession();
@@ -86,7 +87,7 @@ final class FeatureSwitchTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()
             ->assertInertia(function (AssertableInertia $page): void {
                 $labels = array_column((array) $page->toArray()['props']['steps'], 'label');
-                $this->assertNotContains('Schulhäuser und Klassen einteilen', $labels);
+                $this->assertNotContains('Lernende einteilen', $labels);
                 $this->assertCount(11, $labels);
             });
     }

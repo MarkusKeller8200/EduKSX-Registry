@@ -55,11 +55,11 @@ final class RetentionCatalog
                 'source' => 'U14 (2026-12-04), A2',
             ],
             'round_work' => [
-                'label' => 'Planung Zweitgespräch, Termine, Prüfstand, Quittungen, Hinweise je Termin, verantwortliche Personen und vorgesehene Klassenlehrpersonen',
-                'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations', 'secondary_classes'],
+                'label' => 'Planung Zweitgespräch, Termine, Prüfstand, Quittungen, Hinweise je Termin, verantwortliche Personen, vorgesehene Klassenlehrpersonen und Varianten der Klasseneinteilung',
+                'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations', 'secondary_classes', 'class_assignment_variants', 'class_assignment_variant_places'],
                 'retention' => 'Stichtag + 30 Tage',
                 'status' => 'vorschlag',
-                'source' => 'Auflagen 247, 268, 1570, 1577, 1923',
+                'source' => 'Auflagen 247, 268, 1570, 1577, 1923, 2056',
             ],
             'wishes' => [
                 'label' => 'Zuteilungswünsche',

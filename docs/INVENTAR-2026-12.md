@@ -99,7 +99,7 @@ die Wiederaufnahme ist eine Variable in der Server-Umgebung.
 
 | Bereich | Schalter | Aus heisst | Bleibt |
 |---|---|---|---|
-| Klasseneinteilung Sek (#344) | `REGISTRY_CLASS_ASSIGNMENT` | Kinder einteilen, Stand der Einteilung und Klassenlisten 404; kein Schritt 11 im Ablauf | Schulhäuser, Schulleitungen, Klassen, Regel Schulhäuser (Zweitgespräche und Wünsche brauchen sie); CSV-Dateien sofort, Klassenspalten leer |
+| Klasseneinteilung Sek (#344) | `REGISTRY_CLASS_ASSIGNMENT` | Lernende einteilen (Liste, visuelle Einteilung, Varianten), Stand der Einteilung und Klassenlisten 404; kein Schritt 11 im Ablauf | Schulhäuser, Schulleitungen, Klassen, Regel Schulhäuser (Zweitgespräche und Wünsche brauchen sie); CSV-Dateien sofort, Klassenspalten leer |
 | Schullaufbahn (#345) | `REGISTRY_CAREER` | Übersicht, Person, Übernahme, Massnahmen, Löschvorschlag 404; kein Menüpunkt | Auskunft nach § 20 IDG (Kind und Person der Schullaufbahn) liest die Tabellen weiter |
 | Direkte Übertragung an Escola (#346) | `REGISTRY_ESCOLA_TRANSFER` | Escola-Übersicht und Sammellauf 404; kein Menüpunkt | CSV «Für CMI» und «Für Escola»; Protokoll der Übertragungen für Auskunft und Löschfristen |
 

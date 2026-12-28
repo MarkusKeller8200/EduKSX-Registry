@@ -125,7 +125,7 @@ Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola ve
 ## 3. Zugang der Klassenlehrperson
 
 - Einladung je Klasse und KLP: 256 Bit Zufall, nur SHA-256-Hash gespeichert, an Klasse und dienstliche E-Mail gebunden,
-  Ablauf (laut Terminplan, höchstens 150 Tage; OFFEN: Entscheid nach dem Schlusstest), Widerruf, «neu senden» macht den alten Link ungültig.
+  Ablauf (laut Terminplan, höchstens 150 Tage; Entscheid vom 28.12.2026), Widerruf, «neu senden» macht den alten Link ungültig.
 - Token im **URL-Fragment** (`/uebertritt#t=…`): nicht in Server-, Proxy-Logs oder Referrer. Vor der Code-Eingabe
   keine Personendaten auf der Seite.
 - Code erst per Knopf «Code senden» (Linkprüfer verbrauchen nichts), nur an die gebundene Adresse; 6 Ziffern, HMAC,

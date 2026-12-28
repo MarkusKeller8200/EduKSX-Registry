@@ -92,8 +92,18 @@ final class PrimaryDeliveryTest extends TestCase
 
     public function test_angemeldete_personen_landen_von_der_anmeldeseite_auf_ihrer_startseite(): void
     {
-        $this->withSession(['two_factor_passed' => true])->actingAs($this->office)->get('/anmelden')->assertRedirect('/anmelden/ziel');
+        $this->get('/anmelden')->assertRedirect('/anmelden/ziel');
         $this->assertSame(route('primar.index'), HomeRoute::for($this->office));
+        $this->get('/anmelden/ziel')->assertRedirect(route('primar.index'));
+    }
+
+    public function test_ohne_zweiten_faktor_endet_die_weiterleitung_auf_dem_anmeldeformular(): void
+    {
+        session()->forget(TwoFactor::SESSION_CONFIRMED);
+        $this->get('/anmelden')->assertRedirect('/anmelden/ziel');
+        $this->get('/anmelden/ziel')->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->get('/anmelden')->assertOk();
     }
 
     public function test_liste_zeigt_nur_kinder_der_eigenen_gemeinde_ohne_werte(): void

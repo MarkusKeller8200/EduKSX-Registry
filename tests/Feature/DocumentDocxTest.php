@@ -68,7 +68,7 @@ final class DocumentDocxTest extends TestCase
         $blocks = DocumentMarkup::parse("# Titel\n## Kopf\nA & B <script> \"x\" \x01\x0B Ende\nzweite\n- Punkt\n| l | r |\n---\n{unterschriften}");
         $png = (string) base64_decode(self::PNG, true);
         $parts = $this->parts((new DocumentDocx)->render($blocks, $this->meta([
-            'draft' => true, 'logo' => ['bytes' => $png, 'mime' => 'image/png', 'width' => 600, 'height' => 180],
+            'draft' => true, 'logo' => ['bytes' => $png, 'mime' => 'image/png', 'width' => 600, 'height' => 180, 'placement' => 'right'],
         ])));
         $document = $parts['word/document.xml'];
         foreach (['w:val="Title"', 'w:val="Heading1"', 'w:val="ListBullet"', '<w:tbl>', 'w:type="page"', '<w:br/>', 'A &amp; B &lt;script&gt; &quot;x&quot;  Ende', 'A &amp; B', 'Ort, Datum'] as $expected) {

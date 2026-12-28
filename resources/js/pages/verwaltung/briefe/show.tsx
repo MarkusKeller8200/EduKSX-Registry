@@ -75,6 +75,7 @@ export default function LetterShow({
     sender: {
         name: string;
         logo: string | null;
+        logo_placement: 'right' | 'full';
         /** Absenderzeile und Fusszeile des Briefpapiers (#641), sonst leer */
         line: string;
         footer: string[];
@@ -94,23 +95,32 @@ export default function LetterShow({
             : 'Ohne Angabe der Empfänger';
     const paper = (
         <div className="mx-auto flex max-w-[52rem] flex-col gap-6 border border-border bg-card p-5 text-card-foreground shadow-card sm:p-10">
-            <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
-                {sender.logo !== null ? (
-                    <img
-                        src={sender.logo}
-                        alt={`Logo ${sender.name}`}
-                        className="max-h-11 max-w-60 object-contain"
-                    />
-                ) : (
+            {sender.logo !== null && sender.logo_placement === 'full' ? (
+                // Band über die ganze Seitenbreite: bis an den Rand des Blatts (#812)
+                <img
+                    src={sender.logo}
+                    alt={`Logo ${sender.name}`}
+                    className="-mx-5 -mt-5 max-h-40 w-[calc(100%+2.5rem)] max-w-none bg-white object-contain sm:-mx-10 sm:-mt-10 sm:w-[calc(100%+5rem)]"
+                />
+            ) : null}
+            <div className="flex min-h-6 items-end justify-between gap-4 border-b border-border pb-3 empty:hidden">
+                {sender.logo === null ? (
                     <span className="text-sm text-muted-foreground">
                         {sender.name}
                     </span>
-                )}
+                ) : null}
                 {ready ? null : (
                     <strong className="text-sm text-destructive-foreground">
                         ENTWURF
                     </strong>
                 )}
+                {sender.logo !== null && sender.logo_placement === 'right' ? (
+                    <img
+                        src={sender.logo}
+                        alt={`Logo ${sender.name}`}
+                        className="ml-auto max-h-14 max-w-60 rounded-sm bg-white object-contain"
+                    />
+                ) : null}
             </div>
             {sender.line !== '' ? (
                 <p className="-mt-4 text-xs text-muted-foreground">

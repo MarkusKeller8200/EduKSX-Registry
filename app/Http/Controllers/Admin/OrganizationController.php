@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\SendingMunicipalityImage;
+use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -84,6 +85,9 @@ class OrganizationController extends Controller
             ],
             // Eigenes Bild im Seitenkopf (#621); null = gezeichnete Schullandschaft
             'image_url' => SendingMunicipalityImage::url($municipality),
+            // Logos für Briefe und Mail-Signatur (#812)
+            'logos' => SendingMunicipalityLogo::describe($municipality->id, route('verwaltung.schulen.show', $municipality, false)),
+            'has_signature' => trim((string) $municipality->mail_signature) !== '',
             'show_details' => RegistrySettings::municipalityDetails(),
             // Vereinbarung aus der Vorlage (#585): was fehlt, und wann sie zuletzt versendet wurde
             'agreement' => MunicipalityAgreement::problems($municipality) + [

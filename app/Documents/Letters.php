@@ -74,10 +74,10 @@ final class Letters
         return $this->render($key, self::values($round), $problems['missing'] !== [] || $problems['open'] !== [], $format);
     }
 
-    /** Vorschau der gespeicherten Vorlage mit Beispielwerten, immer als Entwurf. */
-    public function example(string $key): string
+    /** Vorschau der gespeicherten Vorlage mit Beispielwerten, immer als Entwurf; das Logo nur im Muster des Briefpapiers. */
+    public function example(string $key, bool $logo = false): string
     {
-        return $this->render($key, DocumentTemplates::exampleValues($key), true, 'pdf', example: true);
+        return $this->render($key, DocumentTemplates::exampleValues($key), true, 'pdf', example: true, logo: $logo);
     }
 
     public static function filename(TransitionRound $round, string $key, string $format): string
@@ -88,7 +88,7 @@ final class Letters
     }
 
     /** @param  array<string, string>  $values */
-    private function render(string $key, array $values, bool $draft, string $format, bool $example = false): string
+    private function render(string $key, array $values, bool $draft, string $format, bool $example = false, bool $logo = false): string
     {
         $label = DocumentTemplateCatalog::get($key)['label'] ?? '';
         $blocks = DocumentTemplates::blocks(DocumentTemplates::text($key), $values, false);
@@ -99,7 +99,7 @@ final class Letters
             'footer' => $footer,
             'draft' => $draft,
             'parties' => [],
-            'logo' => $example ? null : DocumentLogo::current(),
+            'logo' => $example && ! $logo ? null : DocumentLogo::current(),
             'paper' => Letterhead::current($example ? $values : null),
         ];
 

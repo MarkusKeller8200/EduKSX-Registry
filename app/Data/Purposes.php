@@ -497,11 +497,18 @@ final class Purposes
                 'retention' => 'Rückseite am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
-            // Logo der Sekundarschule (#578)
+            // Logos der Sekundarschule (#578, #812)
             'school_logos' => [
-                'purpose' => 'Logo der Sekundarschule für den Kopf der Terminliste und später der Korrespondenz; öffentlich lesbar, keine Personendaten',
+                'purpose' => 'Logos der Sekundarschule für Briefe, PDF und die Signatur der Mails; keine Personendaten',
                 'legal_basis' => 'keine Personendaten',
                 'retention' => 'bis zum Ersetzen oder Entfernen unter Administration › Einstellungen',
+                'proposal' => true,
+            ],
+            // Logos einer Primarschulgemeinde (#812)
+            'sending_municipality_logos' => [
+                'purpose' => 'Logos einer Primarschulgemeinde für Elternbriefe und die eigene Signatur der Mails; keine Personendaten',
+                'legal_basis' => 'keine Personendaten',
+                'retention' => 'bis zum Ersetzen oder Entfernen, spätestens mit der Schulgemeinde',
                 'proposal' => true,
             ],
             // Bild einer Primarschulgemeinde (#621, Auflage 1660)

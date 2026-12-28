@@ -11,6 +11,7 @@ import { formatDate } from '@/types/shared';
 export type ScheduleSheetHead = {
     school: string;
     logo: string | null;
+    logo_placement: 'right' | 'full';
     school_year: string;
 };
 
@@ -152,7 +153,11 @@ export function ScheduleSheet({
                 <img
                     src={head.logo}
                     alt={head.school}
-                    className="mb-2 h-auto max-h-[20mm] w-auto max-w-[80mm]"
+                    className={
+                        head.logo_placement === 'full'
+                            ? 'mb-3 h-auto max-h-[35mm] w-full object-contain'
+                            : 'mb-2 ml-auto h-auto max-h-[20mm] w-auto max-w-[80mm]'
+                    }
                 />
             )}
             <h1 className="text-[16pt] font-semibold">

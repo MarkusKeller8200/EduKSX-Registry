@@ -2,71 +2,59 @@
 
 namespace App\Http\Controllers;
 
+use App\Documents\LogoPlacement;
+use App\Documents\LogoPurpose;
+use App\Http\Controllers\Concerns\HandlesLogos;
 use App\Models\SchoolLogo;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 
 /**
- * Logo der Sekundarschule (#578). Ausliefern ist öffentlich (kein Personenbezug); es gibt nur das eine Logo der
- * Organisation, keine Angabe aus der Anfrage bestimmt, was gelesen wird. Hochladen und Entfernen unter Administration ›
- * Einstellungen (Recht `settings.write`, frischer zweiter Faktor), im Sicherheitsprotokoll ohne Bildinhalt.
+ * Logos der Sekundarschule (#578, #812). Öffentlich ausgeliefert wird nur das für Briefe (kein Personenbezug), das der
+ * Mail-Signatur nur unter Administration › Einstellungen. Hochladen und Entfernen dort (Recht `settings.write`, frischer
+ * zweiter Faktor), im Sicherheitsprotokoll ohne Bildinhalt.
  */
 class SchoolLogoController extends Controller
 {
+    use HandlesLogos;
+
     public function show(Request $request): Response
     {
-        $logo = SchoolLogo::current();
-        abort_if($logo === null, 404);
-        // lange zwischenspeichern nur unter der Adresse mit dem aktuellen Stand
-        $current = $request->query('v') === SchoolLogo::version($logo->sha256);
-
-        return response($logo->bytes(), 200, [
-            'Content-Type' => $logo->mime,
-            'Content-Disposition' => 'inline',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => $current ? 'private, max-age=31536000, immutable' : 'private, no-cache',
-        ]);
+        return self::showLogo($request, SchoolLogo::current());
     }
 
-    public function update(Request $request): RedirectResponse
+    public function preview(Request $request, LogoPurpose $purpose): Response
     {
-        $request->validate(['logo' => ['required', 'file', 'max:'.SchoolLogo::MAX_KILOBYTES]], [
-            'logo.required' => 'Bitte eine Datei wählen.',
-            'logo.file' => 'Bitte eine Datei wählen.',
-            'logo.uploaded' => 'Das Hochladen ist fehlgeschlagen; die Datei darf höchstens 1 MB gross sein.',
-            'logo.max' => 'Die Datei darf höchstens 1 MB gross sein.',
-        ]);
-        /** @var UploadedFile $file */
-        $file = $request->file('logo');
-        try {
-            SchoolLogo::store((string) $file->get());
-        } catch (InvalidArgumentException $e) {
-            throw ValidationException::withMessages(['logo' => $e->getMessage()]);
+        return self::showLogo($request, SchoolLogo::current($purpose));
+    }
+
+    public function update(Request $request, LogoPurpose $purpose): RedirectResponse
+    {
+        $changed = self::saveLogo($request, SchoolLogo::current($purpose),
+            fn (string $upload, ?LogoPlacement $placement) => SchoolLogo::store($upload, $purpose, $placement));
+        if ($changed) {
+            $this->record($purpose, 'changed');
         }
-        $this->record('changed');
 
-        return redirect()->route('admin.einstellungen')->with('status', 'Logo gespeichert.');
+        return redirect()->route('admin.einstellungen')->with('status', $changed ? 'Logo gespeichert.' : 'Keine Änderung.');
     }
 
-    public function destroy(): RedirectResponse
+    public function destroy(LogoPurpose $purpose): RedirectResponse
     {
-        $logo = SchoolLogo::current();
+        $logo = SchoolLogo::current($purpose);
         if ($logo !== null) {
             $logo->delete();
-            $this->record('removed');
+            $this->record($purpose, 'removed');
         }
 
         return redirect()->route('admin.einstellungen')->with('status', 'Logo entfernt.');
     }
 
-    private function record(string $change): void
+    private function record(LogoPurpose $purpose, string $change): void
     {
-        SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['school.logo'], 'logo' => $change]);
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['school.logo.'.$purpose->value], 'logo' => $change]);
     }
 }

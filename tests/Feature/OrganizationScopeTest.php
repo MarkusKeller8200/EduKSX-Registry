@@ -43,7 +43,7 @@ final class OrganizationScopeTest extends TestCase
         'Console/Commands/PruneImportStagingCommand.php' => 'Aufräumen nach Frist über alle Schulen',
         'Console/Commands/PruneRoleRequestsCommand.php' => 'Aufräumen nach Frist über alle Schulen',
         'Http/Controllers/Webhooks/DeepsignWebhookController.php' => 'Suche über das geheime Webhook-Token; die Organisation geht erst daraus hervor',
-        'Mail/Templates/MailSignatures.php' => 'Nachschlagen der Gemeinde über die ID aus dem bereits gefilterten Datensatz der Mail; nur die Signatur wird gelesen. Soll auf inOrganization() wechseln, sobald die Mail die Organisation mitgibt',
+        'Mail/Templates/MailSignatures.php' => 'Nachschlagen der Gemeinde über die ID aus dem bereits gefilterten Datensatz der Mail; gelesen werden Signatur, Name und Organisation, das Logo danach über inOrganization(). Soll auf inOrganization() wechseln, sobald die Mail die Organisation mitgibt',
         'Models/Concerns/BelongsToOrganization.php' => 'Definition',
     ];
 

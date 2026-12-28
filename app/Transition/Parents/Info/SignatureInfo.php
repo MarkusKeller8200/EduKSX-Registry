@@ -2,6 +2,8 @@
 
 namespace App\Transition\Parents\Info;
 
+use App\Documents\DocumentLogo;
+use App\Documents\LogoHead;
 use App\Signature\DigitalSignature;
 use App\Support\Features;
 use App\Support\RegistrySettings;
@@ -139,7 +141,9 @@ class SignatureInfo
         $pdf->AddPage();
 
         $school = RegistrySettings::schoolContact();
-        $y = 20.0;
+        $logo = DocumentLogo::current();
+        LogoHead::draw($pdf, $logo, 25);
+        $y = max(20.0, LogoHead::band($logo) + 4);
         if ($school['name'] !== '') {
             $y = $this->text($pdf, $y, $school['name'], 9, '', 4);
         }

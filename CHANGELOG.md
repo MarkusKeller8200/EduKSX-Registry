@@ -21,6 +21,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Löschfristen bei eingeschränkter Bearbeitung (#506):** Vorbereitet ist, dass Angaben nicht gelöscht werden, solange ihre Bearbeitung eingeschränkt ist, und
   danach noch 30 Tage bleiben. Ohne Wirkung, weil sich eine Einschränkung in der Registry noch nicht setzen lässt. Neu nennen die Knöpfe zum Löschen der
   Übertrittsdaten die zurückgestellten Kinder als eine Zahl. Eine Migration.
+- **Logos für Briefe und Mail-Signatur (#812):** Die Sekundarschule und jede Schulgemeinde können je ein Logo für Briefe und PDF und eines für die
+  Signatur der Mails hinterlegen, als SVG, PNG oder JPG. Auf Briefen steht es rechts oben oder über die ganze Seitenbreite. Das bisherige Logo der
+  Schule steht neu rechts oben statt links. **Vor dem Update:** eine Migration.
 - **Bild je Schulhaus (#720):** Unter «Schulhäuser und Sek-Klassen» lässt sich je Schulhaus ein eigenes Bild hochladen, ersetzen und entfernen (PNG oder
   JPEG). Aufnahmeort und weitere Bildangaben entfernt Registry. Ohne Bild bleibt die Zeichnung. **Vor dem Update:** eine Migration.
 - **Administration › System über den Core (#388):** Die Seite zeigt zusätzlich Prüfungen der Einstellungen, die Versionen der Bausteine und welche Werte

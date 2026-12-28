@@ -23,6 +23,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Listen, die man Eintrag für Eintrag abarbeitet, mit `SplitPane` (Trennlinie, Breite je Seite im Browser) | Im Test |
 | Gemeinsame Bausteine in EduKSX-UI#468 und EduKSX-UI#469 (`triage`); nach deren Release die eigenen Fassungen ersetzen | Offen |
 
+## Nachtrag 2026-12-28: Logos für Briefe und Mail-Signatur
+
+| Punkt | Status |
+| --- | --- |
+| Neue Briefe und PDF zeichnen das Logo mit `LogoHead::draw` und beginnen den Text unter `LogoHead::band` (#812, AD89). Absenderin Schulgemeinde: `DocumentLogo::ofMunicipality`, sonst `DocumentLogo::current` | Im Test |
+| Das bisherige Logo der Schule steht nach dem Update rechts oben statt links | Im Test |
+
 ## Nachtrag 2026-12-28: Testmodus: Leiste einklappen, Rollen neu geordnet
 
 | Punkt | Status |

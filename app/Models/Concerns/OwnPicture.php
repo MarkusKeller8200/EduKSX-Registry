@@ -38,13 +38,14 @@ trait OwnPicture
     /**
      * Hochgeladenes Bild prüfen, neu schreiben und speichern (ersetzt ein bestehendes).
      *
-     * @param  array<string, string>  $owner  Fremdschlüssel des Datensatzes
+     * @param  array<string, string>  $owner  Merkmale des Datensatzes, zu dem es höchstens ein Bild gibt
+     * @param  array<string, string>  $extra  weitere Felder neben dem Bild
      *
      * @throws InvalidArgumentException Meldung für die Oberfläche
      */
-    private static function storeFor(array $owner, string $upload): self
+    private static function storeFor(array $owner, string $upload, array $extra = []): self
     {
-        $picture = UploadedPicture::clean($upload, self::MAX_SIDE, 2 * self::MAX_KILOBYTES * 1024);
+        $picture = UploadedPicture::clean($upload, self::MAX_SIDE, 2 * self::MAX_KILOBYTES * 1024) + $extra;
         $image = self::query()->where($owner)->first()
             ?? self::query()->createOrFirst($owner, $picture);   // zwei gleichzeitige Uploads
         $image->fill($picture)->save();

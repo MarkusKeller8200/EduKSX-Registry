@@ -12,7 +12,6 @@ use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\Templates\MailTemplates;
 use App\Support\Organization;
-use App\Support\RegistrySettings;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -46,7 +45,7 @@ class LetterheadController extends Controller
 
                 return ['name' => $name, 'label' => $label, 'example' => $example, 'required' => false, 'bodyOnly' => false, 'group' => 'Schule'];
             }, DocumentTemplateCatalog::COMMON),
-            'logo_url' => route('admin.einstellungen', [], false).'#'.RegistrySettings::groupAnchor(RegistrySettings::GROUP_SCHOOL),
+            'logo_url' => route('admin.einstellungen', [], false).'#logos',
             'step_up_fresh' => TwoFactor::isFresh($request, max(1, (int) config('registry.accounts.step_up_minutes', 10))),
             'step_up_url' => route('admin.mail.step-up', ['zurueck' => 'briefpapier'], absolute: false),
         ]);
@@ -101,10 +100,10 @@ class LetterheadController extends Controller
         return redirect()->route('admin.mail.briefpapier')->with('status', $changed === [] ? 'Keine Änderung.' : 'Briefpapier gespeichert.');
     }
 
-    /** Muster mit dem gespeicherten Briefpapier und erfundenen Angaben. */
+    /** Muster mit dem gespeicherten Briefpapier samt Logo und erfundenen Angaben. */
     public function sample(Letters $letters): HttpResponse
     {
-        return response($letters->example('terminplan'), 200, [
+        return response($letters->example('terminplan', logo: true), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="muster-briefpapier.pdf"',
             'Cache-Control' => 'no-store, private',

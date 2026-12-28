@@ -8,7 +8,7 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
     AgreementClassic,
     agreementNeedsAction,
@@ -77,6 +77,7 @@ export function MunicipalityClassic({
     showDetails,
     agreement,
     agreementError,
+    logos,
     school_classes: { schools, rounds },
     people,
     actions,
@@ -86,6 +87,8 @@ export function MunicipalityClassic({
     showDetails: boolean;
     agreement: Agreement;
     agreementError?: string;
+    /** Logos der Schulgemeinde (#812), für sich gespeichert */
+    logos: ReactNode;
     school_classes: SchoolClasses;
     people: Record<string, People> | null;
     actions: MunicipalityActions;
@@ -271,8 +274,12 @@ export function MunicipalityClassic({
                 </div>
             </form>
 
+            <PageSection number={5} id="logos" title="Logos" columns={1}>
+                {logos}
+            </PageSection>
+
             <PageSection
-                number={5}
+                number={6}
                 id="schulhaeuser"
                 className="border-t pt-6"
                 title="Schulhäuser und 6. Klassen"
@@ -358,7 +365,7 @@ export function MunicipalityClassic({
             </PageSection>
 
             <PageSection
-                number={6}
+                number={7}
                 id="loeschen"
                 title="Löschen"
                 description={

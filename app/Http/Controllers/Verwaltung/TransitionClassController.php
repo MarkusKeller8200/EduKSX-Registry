@@ -390,6 +390,8 @@ class TransitionClassController extends Controller
 
         return Inertia::render('verwaltung/kinder/show', [
             'student' => $view,
+            // «Kontaktangaben geschützt» (#841): nur mit Personalien
+            'contact_protected' => isset($view['personal']) ? $student->contact_protected_at !== null : null,
             // AHV-Nummer erfassen, korrigieren, löschen (RS11): nur mit Schreibrecht; Hinweise nur mit Leserecht
             'social_security_number' => SocialSecurityNumberController::props($user, $student, isset($view['social_security_number'])),
             'status' => $stage->value,

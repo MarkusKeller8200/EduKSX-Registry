@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Eltern;
 
 use App\Http\Controllers\Controller;
-use App\Models\ParentAccess;
+use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
-use App\Transition\Parents\Access\LoginWithoutLetter;
+use App\Support\CodeNames;
 use App\Transition\Parents\Access\ParentSession;
-use App\Transition\Parents\ChildAddress;
+use App\Transition\Parents\Details\DetailFields;
+use App\Transition\Parents\Details\DetailPage;
+use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\RelationshipType;
@@ -18,118 +20,97 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Angaben im Elternzugang (#225, Paket E2): Personalien des Kindes und die eigenen Angaben der angemeldeten Person,
- * ohne AHV-Nummer, Rückseite, besondere Angaben und Abteilung (Auflage 737); von der anderen Person nur «erfasst
- * ja/nein» (Auflage 738). «Angaben stimmen» speichert nur den Zeitpunkt; Korrekturen und eine zweite Person gehen als
- * Meldung an das Sekretariat (ParentReports). Kind und Zugang nur aus der Sitzung. Die Adresse des Kindes erscheint nur
- * bei gleicher Adresse der Person (Auflage 751, ChildAddress).
+ * Angaben im Elternzugang (#225, #841, U121): die Felder der Vorlage V8 in Bereichen, je nach Berechtigung der Person (DetailRights),
+ * nie AHV-Nummer, Rückseite, besondere Angaben und Abteilung (Auflage 737). «Angaben stimmen» speichert nur den Zeitpunkt;
+ * Korrekturen und eine zweite Person gehen als Meldung an das Sekretariat (ParentReports). Kind und Zugang nur aus der Sitzung.
  */
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'child', 'person', 'other_person', 'confirmed_on', 'reports', 'can_report_second', 'fields', 'relationships', 'session', 'address_hidden', 'limited'];
+    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'relationships', 'suggestions', 'office', 'session', 'limited'];
 
     public function show(Request $request): Response
     {
         $access = ParentSession::access($request);
-        if (LoginWithoutLetter::applies($access)) {
-            return self::limited($request, $access);
-        }
-        $student = $access->student;
-        $guardian = $access->guardian;
-        $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
-            ->where('id', '!=', $guardian->id)->exists();
-        $address = ChildAddress::visibleTo($guardian, $student);
+        $rights = new DetailRights($access);
+        $page = new DetailPage($access, $rights);
+        $limited = $rights->limited;
+        $other = $limited ? null : TransitionGuardian::query()->where('transition_student_id', $access->transition_student_id)
+            ->where('id', '!=', $access->transition_guardian_id)->first();
 
         return Inertia::render('eltern/angaben', [
             'portal' => ParentPortal::header($access),
-            'child' => [
-                'family_name' => $student->family_name,
-                'given_name' => $student->given_name,
-                'born_on' => $student->born_on->toDateString(),
-                'street_address' => $address ? $student->street_address : null,
-                'postal_code' => $address ? $student->postal_code : null,
-                'locality' => $address ? $student->locality : null,
-                // Telefon des Haushalts wie die Adresse (Auflage 1247)
-                'phone' => $address ? $student->phone : null,
-            ],
-            'person' => [
-                'last_name' => $guardian->last_name,
-                'first_name' => $guardian->first_name,
-                'relationship_type' => $guardian->relationship_type->label(),
-                'email' => $guardian->email,
-                'mobile_phone' => $guardian->mobile_phone,
-            ],
-            'other_person' => ['recorded' => $other],
+            'areas' => $page->areas(),
+            // entschiedene Meldungen: nur Feld und Stand, der Wert ist gelöscht
+            'decided' => array_values(array_map(fn (array $r): array => ['id' => $r['id'], 'label' => $r['label'], 'status' => $r['status']],
+                array_filter($page->reports, fn (array $r): bool => $r['status'] !== ParentReportItem::OPEN))),
+            'other_person' => $limited ? null : self::other($rights, $other),
+            'sharing' => $limited ? null : $access->contact_shared_at !== null,
             'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-            // offene Meldungen zu Adresse und Telefon des Kindes nie an eine Person, die sie nicht sieht (Auflagen 751, 1247)
-            'reports' => array_values(array_filter(ParentReports::forParent($access), fn (array $report): bool => $address
-                || $report['target'] !== ParentReports::STUDENT || ! in_array($report['field'], ChildAddress::FIELDS, true))),
-            'can_report_second' => ! $other && ParentReports::canReportSecond($student),
-            'fields' => ['student' => ParentReports::STUDENT_FIELDS, 'guardian' => ParentReports::GUARDIAN_FIELDS],
-            'relationships' => array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
+            'can_report_second' => ! $limited && $other === null && ParentReports::canReportSecond($access->student),
+            'relationships' => $limited ? [] : array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
+            'suggestions' => $limited ? null : ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
+            'office' => $limited ? null : DetailPage::office(),
             'session' => ParentSession::remaining($request),
-            'address_hidden' => ! $address,
-            'limited' => false,
+            'limited' => $limited,
         ]);
     }
 
-    /** Ohne Brief (#745): nur Namen und eigene Kontaktangaben, die Mobilnummer gekürzt; nichts über die andere Person. */
-    private static function limited(Request $request, ParentAccess $access): Response
+    /**
+     * Andere Person: erfasst ja/nein, Name und E-Mail-Adresse nur nach DetailRights (Auflagen 738, 2216). Fehlen sie, bleibt offen warum.
+     *
+     * @return array{recorded: bool, name: string|null, email: string|null}
+     */
+    private static function other(DetailRights $rights, ?TransitionGuardian $other): array
     {
-        $guardian = $access->guardian;
-        $fields = LoginWithoutLetter::FIELDS;
-        $reports = array_filter(ParentReports::forParent($access), fn (array $r): bool => in_array($r['field'], $fields[$r['target']] ?? [], true));
+        $visible = $other !== null && $rights->otherVisible($other);
 
-        return Inertia::render('eltern/angaben', [
-            'portal' => ParentPortal::header($access),
-            'child' => ['family_name' => $access->student->family_name, 'given_name' => $access->student->given_name],
-            'person' => [
-                'last_name' => $guardian->last_name,
-                'first_name' => $guardian->first_name,
-                'email' => $guardian->email,
-                'mobile_phone' => LoginWithoutLetter::maskedPhone($guardian->mobile_phone),
-            ],
-            'other_person' => null,
-            'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-            'reports' => array_values(array_map(fn (array $r): array => $r['field'] === 'mobile_phone' ? ['value' => LoginWithoutLetter::maskedPhone($r['value'])] + $r : $r, $reports)),
-            'can_report_second' => false,
-            'fields' => [
-                'student' => array_intersect_key(ParentReports::STUDENT_FIELDS, array_flip($fields['student'])),
-                'guardian' => array_intersect_key(ParentReports::GUARDIAN_FIELDS, array_flip($fields['guardian'])),
-            ],
-            'relationships' => [],
-            'session' => ParentSession::remaining($request),
-            'address_hidden' => false,
-            'limited' => true,
-        ]);
+        return [
+            'recorded' => $other !== null,
+            'name' => $visible ? trim(($other->first_name ?? '').' '.$other->last_name) : null,
+            'email' => $visible ? $other->email : null,
+        ];
     }
 
+    /** Einen Bereich oder alle gezeigten Angaben bestätigen. */
     public function confirm(Request $request, ParentReports $reports): RedirectResponse
     {
-        $reports->confirm(ParentSession::access($request));
+        $area = $request->validate(['area' => ['nullable', 'string', Rule::in(array_keys(DetailFields::AREAS))]])['area'] ?? null;
+        $access = ParentSession::access($request);
+        $areas = DetailPage::confirmable(new DetailRights($access));
+        abort_if($area !== null && ! in_array($area, $areas, true), 404);
+        $reports->confirm($access, $area === null ? $areas : [$area], $area === null);
 
-        return back()->with('status', 'Vielen Dank. Sie haben bestätigt, dass die Angaben stimmen.');
+        return back()->with('status', $area === null
+            ? 'Vielen Dank. Sie haben bestätigt, dass die Angaben stimmen.'
+            : '«'.DetailFields::AREAS[$area].'» ist geprüft.');
     }
 
     public function report(Request $request, ParentReports $reports): RedirectResponse
     {
         $data = $request->validate([
             'target' => ['required', Rule::in([ParentReports::STUDENT, ParentReports::GUARDIAN])],
-            'field' => ['required', 'string', 'max:40'],
-            'value' => ['nullable', 'string', 'max:300'],
-        ]);
-        $access = ParentSession::access($request);
-        // ohne Brief (#745): nur zu den gezeigten Feldern
-        abort_if(LoginWithoutLetter::applies($access) && ! in_array($data['field'], LoginWithoutLetter::FIELDS[$data['target']], true), 404);
-        // Adresse und Telefon des Kindes: Korrektur nur, wenn die Person sie auch sieht (Auflagen 751, 1247)
-        if ($data['target'] === ParentReports::STUDENT && in_array($data['field'], ChildAddress::FIELDS, true)
-            && ! ChildAddress::visibleTo($access->guardian, $access->student)) {
-            abort(404);
+            'values' => ['required', 'array', 'max:40'],
+            'values.*' => ['nullable', 'string', 'max:300'],
+        ], ['values.*.max' => 'Die Angabe ist zu lang (höchstens 300 Zeichen).']);
+        $values = [];
+        foreach ($data['values'] as $field => $value) {
+            $values[(string) $field] = (string) $value;
         }
-        $reports->report($access, $data['target'], $data['field'], (string) ($data['value'] ?? ''));
+        $count = $reports->report(ParentSession::access($request), $data['target'], $values);
 
-        return back()->with('status', 'Ihre Korrektur ist eingegangen. Die Schule prüft sie.');
+        return back()->with('status', $count === 1 ? 'Ihre Meldung ist eingegangen. Die Schule prüft sie.' : 'Ihre Meldungen sind eingegangen. Die Schule prüft sie.');
+    }
+
+    /** Eigenen Namen und eigene E-Mail-Adresse der anderen Person zeigen (Auflage 2216). */
+    public function share(Request $request, ParentReports $reports): RedirectResponse
+    {
+        $share = (bool) $request->validate(['share' => ['required', 'boolean']])['share'];
+        $reports->share(ParentSession::access($request), $share);
+
+        return back()->with('status', $share
+            ? 'Die andere erziehungsberechtigte Person darf Ihren Namen und Ihre E-Mail-Adresse sehen.'
+            : 'Ihre Freigabe ist aufgehoben.');
     }
 
     public function second(Request $request, ParentReports $reports): RedirectResponse

@@ -91,7 +91,7 @@ final class LoginWithoutLetter
      */
     public static function reset(ParentAccess $access): array
     {
-        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null] + (self::applies($access) ? ['personal_data_confirmed_at' => null] : []);
+        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null] + (self::applies($access) ? ['personal_data_confirmed_at' => null, 'confirmed_areas' => null] : []);
     }
 
     /** Warum sich die Anmeldung ohne Brief nicht einrichten lässt; null = möglich. */

@@ -331,14 +331,18 @@ final class ParentLoginWithoutLetterTest extends TestCase
 
         $details = $this->get('/eltern/angaben')->viewData('page')['props'];
         $this->assertSame([], array_diff(DetailsController::PROPS, array_keys($details)));
-        $this->assertSame(['family_name', 'given_name'], array_keys($details['child']));
-        $this->assertSame(['last_name', 'first_name', 'email', 'mobile_phone'], array_keys($details['person']));
-        $this->assertSame('… 01', $details['person']['mobile_phone']);
+        $rows = collect($details['areas'])->flatMap(fn (array $a): array => $a['rows']);
+        $this->assertSame(['family_name', 'given_name', 'last_name', 'first_name', 'email', 'mobile_phone'], $rows->pluck('field')->all());
+        $this->assertSame('… 01', $rows->firstWhere('field', 'mobile_phone')['value']);
+        foreach (['sharing', 'office', 'suggestions'] as $prop) {
+            $this->assertNull($details[$prop], $prop);
+        }
+        $this->post('/eltern/angaben/bestaetigen', ['area' => 'school'])->assertNotFound();
         $this->assertNull($details['other_person']);
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'field' => 'born_on', 'value' => '2015-03-12'])->assertNotFound();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'field' => 'mobile_phone', 'value' => '079 000 00 77'])->assertSessionHasNoErrors();
-        $reports = $this->get('/eltern/angaben')->viewData('page')['props']['reports'];
-        $this->assertSame('… 77', $reports[0]['value']);
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['born_on' => '2015-03-12']])->assertNotFound();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['mobile_phone' => '079 000 00 77']])->assertSessionHasNoErrors();
+        $rows = collect($this->get('/eltern/angaben')->viewData('page')['props']['areas'])->flatMap(fn (array $a): array => $a['rows']);
+        $this->assertSame('… 77', $rows->firstWhere('field', 'mobile_phone')['reported']);
         $this->get('/eltern/termin')->assertOk();
     }
 

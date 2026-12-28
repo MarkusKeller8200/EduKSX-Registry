@@ -87,6 +87,7 @@ use App\Http\Controllers\Verwaltung\ClassAssignmentController;
 use App\Http\Controllers\Verwaltung\ClassLettersController;
 use App\Http\Controllers\Verwaltung\ClassPeopleController;
 use App\Http\Controllers\Verwaltung\ClassReviewController;
+use App\Http\Controllers\Verwaltung\ContactProtectionController;
 use App\Http\Controllers\Verwaltung\DataTransferController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
 use App\Http\Controllers\Verwaltung\DocumentIntakeController;
@@ -657,6 +658,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Vermerk «keine Zustellung» je erziehungsberechtigte Person (#327, U70)
         Route::put('/kinder/{student}/eltern/{position}/zustellung', [GuardianDeliveryController::class, 'update'])->whereUuid('student')->whereIn('position', ['1', '2'])
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.no-delivery');
+        // Vermerk «Kontaktangaben geschützt» je Kind (#841)
+        Route::put('/kinder/{student}/kontaktschutz', [ContactProtectionController::class, 'update'])->whereUuid('student')
+            ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.contact-protection');
         // AHV-Nummer erfassen, korrigieren, löschen (RS11): Schulverwaltung für Lernende
         Route::put('/kinder/{student}/ahv-nummer', [SocialSecurityNumberController::class, 'update'])->whereUuid('student')
             ->middleware(['can:transition_students.write_ahv_sensitive', 'throttle:30,1'])->name('kinder.ssn');
@@ -1288,6 +1292,7 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
         Route::middleware('throttle:30,1')->group(function (): void {
             Route::post('/angaben/bestaetigen', [ParentDetailsController::class, 'confirm'])->name('eltern.details.confirm');
             Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
+            Route::put('/angaben/freigabe', [ParentDetailsController::class, 'share'])->name('eltern.details.share');
             Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
         });
         // Gesprächstermin (#227 E4): freie Fenster der eigenen Klasse buchen, umbuchen, absagen (bis 48 h vorher)

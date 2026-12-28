@@ -3,7 +3,7 @@ export type ParentMessage = {
     id: string;
     /** IDs der enthaltenen Felder; der Server entscheidet nur, was angezeigt war */
     items: string[];
-    kind: 'person' | 'address' | 'phone' | 'email' | 'second_guardian';
+    kind: 'person' | 'address' | 'phone' | 'email' | 'note' | 'second_guardian';
     /** Adresse ohne «/uebernehmen» bzw. «/verwerfen» */
     url: string;
     student_id: string;

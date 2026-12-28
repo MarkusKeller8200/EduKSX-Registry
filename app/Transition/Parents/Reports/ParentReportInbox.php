@@ -2,11 +2,15 @@
 
 namespace App\Transition\Parents\Reports;
 
+use App\Access\AccountRights;
 use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
+use App\Models\User;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Details\DetailFields;
+use App\Transition\ReadLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -33,18 +37,19 @@ final class ParentReportInbox
     ];
 
     /** @return list<Message> älteste zuerst, Meldungen zum gleichen Kind nacheinander */
-    public static function open(TransitionRound $round): array
+    public static function open(TransitionRound $round, User $user): array
     {
-        $items = self::items($round)->where('status', ParentReportItem::OPEN)->with('student.guardians')->orderBy('created_at')->orderBy('id')->get()->toBase();
-        $addresses = $items->filter(fn (ParentReportItem $i): bool => self::isAddress($i))->groupBy('transition_student_id');
+        $items = self::items($round)->where('status', ParentReportItem::OPEN)->with(['student.guardians', 'student.details'])->orderBy('created_at')->orderBy('id')->get()->toBase();
+        $addresses = $items->filter(fn (ParentReportItem $i): bool => self::isAddress($i))->groupBy(self::addressKey(...));
+        $locked = self::locked($items, $user);
 
-        return array_values(self::grouped($items->groupBy('transition_student_id')->flatten(1))->map(function (Collection $group) use ($addresses): array {
+        return array_values(self::grouped($items->groupBy('transition_student_id')->flatten(1))->map(function (Collection $group) use ($addresses, $locked): array {
             /** @var ParentReportItem $first */
             $first = $group->first();
             $second = $first->target === ParentReports::SECOND_GUARDIAN;
             $student = $first->student;
             $related = self::isAddress($first)
-                ? $addresses->get($student->id, collect())->reject(fn (ParentReportItem $i): bool => $i->id === $first->id)->map(fn (ParentReportItem $i): string => self::label($i))->values()->all()
+                ? $addresses->get(self::addressKey($first), collect())->reject(fn (ParentReportItem $i): bool => $i->id === $first->id)->map(fn (ParentReportItem $i): string => self::label($i))->values()->all()
                 : [];
 
             return [
@@ -52,8 +57,10 @@ final class ParentReportInbox
                 'items' => array_values($group->map(fn (ParentReportItem $i): string => $i->id)->all()),
                 'kind' => match (true) {
                     $second => 'second_guardian',
+                    DetailFields::isNote($first->target, $first->field) => 'note',
+                    $first->target === ParentReports::STUDENT && $first->field === 'email', $first->field === 'work_email' => 'person',
                     self::isAddress($first) => 'address',
-                    in_array($first->field, ['email', 'phone', 'mobile_phone'], true) => $first->field === 'email' ? 'email' : 'phone',
+                    in_array($first->field, ['email', 'phone', 'mobile_phone', 'work_phone'], true) => $first->field === 'email' ? 'email' : 'phone',
                     default => 'person',
                 },
                 'url' => $second ? "/verwaltung/kinder/{$student->id}/elternmeldungen/zweite-person" : "/verwaltung/elternmeldungen/{$first->id}",
@@ -61,14 +68,14 @@ final class ParentReportInbox
                 'reported_on' => $first->created_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
                 // Zweite Person nicht mehr erfassbar: Übernehmen ginge nicht (ParentReports::apply)
                 'blocked' => $second && $first->transition_guardian_id === null && $student->guardians->count() >= TransitionGuardian::MAX
-                    ? 'Für dieses Kind sind inzwischen zwei erziehungsberechtigte Personen erfasst. Übernehmen ist nicht mehr möglich.' : null,
+                    ? 'Für dieses Kind sind inzwischen zwei erziehungsberechtigte Personen erfasst. Übernehmen ist nicht mehr möglich.' : (isset($locked[$first->id]) ? ParentReports::NO_RIGHT : null),
                 'related' => array_values($related),
                 'changes' => array_values($group->sortBy(fn (ParentReportItem $i): int => (int) array_search($i->field, array_keys(ParentReports::fields($i->target)), true))
                     ->map(fn (ParentReportItem $i): array => [
                         'field' => $i->field,
                         'label' => ParentReports::fields($i->target)[$i->field] ?? $i->field,
-                        'current' => ParentReports::currentValue($i),
-                        'reported' => ParentReports::display($i->field, $i->new_value),
+                        'current' => isset($locked[$i->id]) ? null : ParentReports::currentValue($i),
+                        'reported' => isset($locked[$i->id]) ? 'gemeldet' : ParentReports::display($i, $i->new_value),
                     ])->all()),
                 'relation' => $first->target === ParentReports::GUARDIAN ? $first->guardian?->relationship_type->label() : null,
             ] + self::subject($first);
@@ -136,14 +143,55 @@ final class ParentReportInbox
 
     private static function label(ParentReportItem $item): string
     {
+        // E-Mail-Adresse und Telefon des Kindes nicht mit jenen einer Person verwechseln
+        $child = $item->target === ParentReports::STUDENT && in_array($item->field, ['email', 'mobile_phone'], true) ? ' des Kindes' : '';
+        if ($item->target === ParentReports::GUARDIAN && ! array_key_exists($item->field, ParentReports::SECOND_FIELDS)) {
+            return ParentReports::fields($item->target)[$item->field] ?? $item->field;
+        }
+
         return $item->target === ParentReports::SECOND_GUARDIAN
             ? 'Zweite erziehungsberechtigte Person'
-            : self::LABELS[$item->field] ?? ParentReports::fields($item->target)[$item->field] ?? $item->field;
+            : (self::LABELS[$item->field] ?? ParentReports::fields($item->target)[$item->field] ?? $item->field).$child;
     }
 
     private static function isAddress(ParentReportItem $item): bool
     {
-        return $item->target === ParentReports::STUDENT && in_array($item->field, self::ADDRESS, true);
+        return $item->target !== ParentReports::SECOND_GUARDIAN && in_array($item->field, self::ADDRESS, true);
+    }
+
+    /** Zusammengehörende Adresse: jene des Kindes oder jene einer Person. */
+    private static function addressKey(ParentReportItem $item): string
+    {
+        return $item->transition_student_id.'|'.$item->transition_guardian_id;
+    }
+
+    /**
+     * Meldungen, deren Wert diese Person nicht sieht und nicht übernimmt (Auflage 2215). Gezeigte AHV-Nummern kommen ins
+     * Leseprotokoll.
+     *
+     * @param  Collection<int, ParentReportItem>  $items
+     * @return array<string, true>
+     */
+    private static function locked(Collection $items, User $user): array
+    {
+        $locked = [];
+        $numbers = [];
+        foreach ($items as $item) {
+            $rights = DetailFields::rights($item->target, $item->field);
+            if ($rights === null) {
+                continue;
+            }
+            if (! AccountRights::has($user, $rights[1]) || ! AccountRights::grantedFor($user, $rights[0], [$item->transition_student_id])) {
+                $locked[$item->id] = true;
+            } elseif ($item->field === DetailFields::SOCIAL_SECURITY_NUMBER) {
+                $numbers[] = $item->transition_student_id;
+            }
+        }
+        if ($numbers !== []) {
+            ReadLog::socialSecurityNumbers('list', array_values(array_unique($numbers)), $items->first()?->transition_round_id);
+        }
+
+        return $locked;
     }
 
     private static function isAcceptedEmail(ParentReportItem $item): bool

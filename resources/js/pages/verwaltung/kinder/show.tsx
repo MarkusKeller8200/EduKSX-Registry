@@ -192,6 +192,8 @@ type SocialSecurityNumberProps = {
 
 type Props = {
     student: StudentView;
+    /** null ohne Personalien */
+    contact_protected: boolean | null;
     social_security_number: SocialSecurityNumberProps;
     round_id: string;
     status_label: string;
@@ -369,6 +371,72 @@ const CONSENT: Record<string, string> = {
     agreed: 'einverstanden',
     disagreed: 'nicht einverstanden',
 };
+
+/**
+ * «Kontaktangaben schützen» (#841, Auflage 2214): Der Elternzugang zeigt dann keiner Person Adresse, Telefon und Notfallkontakte des
+ * Kindes oder Angaben der anderen Person. Ohne Grund.
+ */
+function ContactProtectionToggle({
+    studentId,
+    active,
+}: {
+    studentId: string;
+    active: boolean;
+}) {
+    const [confirming, setConfirming] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const submit = () =>
+        router.put(
+            `/verwaltung/kinder/${studentId}/kontaktschutz`,
+            { protected: !active },
+            {
+                preserveScroll: true,
+                onSuccess: () => setError(null),
+                onError: (errors) =>
+                    setError(
+                        Object.values(errors)[0] ??
+                            'Der Schutz liess sich nicht speichern.',
+                    ),
+                onFinish: () => setConfirming(false),
+            },
+        );
+
+    return (
+        <>
+            <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2"
+                onClick={() => setConfirming(true)}
+            >
+                {active
+                    ? 'Schutz der Kontaktangaben aufheben'
+                    : 'Kontaktangaben schützen'}
+            </Button>
+            {error ? (
+                <span role="alert" className="block text-sm text-destructive">
+                    {error}
+                </span>
+            ) : null}
+            <AlertDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title={
+                    active
+                        ? 'Schutz der Kontaktangaben aufheben?'
+                        : 'Kontaktangaben schützen?'
+                }
+                description={
+                    active
+                        ? 'Erziehungsberechtigte an der gleichen Anschrift sehen danach im Elternzugang wieder Anschrift, Telefon und Notfallkontakte des Kindes und die andere Person.'
+                        : 'Im Elternzugang sieht danach niemand mehr Anschrift, Telefon und Notfallkontakte des Kindes oder Angaben der anderen erziehungsberechtigten Person. Bitte keinen Grund notieren.'
+                }
+                confirmLabel={active ? 'Schutz aufheben' : 'Schützen'}
+                onConfirm={submit}
+            />
+        </>
+    );
+}
 
 /** Kind im Detail nach Kategorie (K1–K4, StudentView); Rückseite erst nach Abschluss und Bestätigung. */
 /**
@@ -873,6 +941,23 @@ function StudentPage(props: Props) {
                                 {student.personal.street_address ?? '–'},{' '}
                                 {student.personal.postal_code ?? ''}{' '}
                                 {student.personal.locality ?? ''}
+                                {props.contact_protected === true ? (
+                                    <>
+                                        {' '}
+                                        <Badge variant="outline">
+                                            Kontaktangaben geschützt
+                                        </Badge>
+                                    </>
+                                ) : null}
+                                {auth?.can['transition_rounds.write'] ===
+                                    true && !props.round_closed ? (
+                                    <ContactProtectionToggle
+                                        studentId={student.id}
+                                        active={
+                                            props.contact_protected === true
+                                        }
+                                    />
+                                ) : null}
                             </dd>
                             <dt className="font-medium">Telefon</dt>
                             <dd>{student.personal.phone ?? '–'}</dd>

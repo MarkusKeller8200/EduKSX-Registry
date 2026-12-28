@@ -49,6 +49,7 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Import\ImportFields;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\ConversationMode;
@@ -1476,6 +1477,8 @@ final class SubjectAccessReport
             'Gesperrt am' => self::date($a->locked_at),
             'Widerrufen am' => self::date($a->revoked_at),
             'Personalien bestätigt am' => self::date($a->personal_data_confirmed_at),
+            'Einzelne Bereiche geprüft' => ($a->confirmed_areas ?? []) === [] ? null : implode(', ', array_intersect_key(DetailFields::AREAS, $a->confirmed_areas)),
+            'Name und E-Mail-Adresse für die andere Person freigegeben am' => self::date($a->contact_shared_at),
         ]);
     }
 
@@ -1515,7 +1518,12 @@ final class SubjectAccessReport
                 'Zugeordnete erziehungsberechtigte Person' => $self === null ? $this->guardianLabel($position) : null,
                 'Betrifft' => ParentReports::TARGET_LABELS[$item->target] ?? $item->target,
                 'Feld' => ParentReports::fields($item->target)[$item->field] ?? $item->field,
-                'Gemeldeter Wert' => $withValue ? $item->new_value : null,
+                // AHV-Nummer, Herkunft und Sprache haben eigene Rechte: hier nur «erfasst» (Auflage 2215)
+                'Gemeldeter Wert' => match (true) {
+                    ! $withValue || $item->new_value === null => null,
+                    DetailFields::rights($item->target, $item->field) !== null => self::RECORDED,
+                    default => ParentReports::display($item, $item->new_value),
+                },
                 'Stand' => match ($item->status) {
                     ParentReportItem::OPEN => 'offen', ParentReportItem::ACCEPTED => 'übernommen', ParentReportItem::REJECTED => 'abgelehnt', default => $item->status,
                 },

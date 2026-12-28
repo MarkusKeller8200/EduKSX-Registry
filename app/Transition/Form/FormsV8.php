@@ -12,6 +12,7 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\MeasureType;
 use App\Transition\Parents\ChildAddress;
+use App\Transition\Parents\ContactProtection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -183,7 +184,7 @@ final class FormsV8
 
     /**
      * Blatt für eine erziehungsberechtigte Person (Auflage 2192): ohne die andere Person, Notfallkontakte und interne Angaben;
-     * Adresse und Telefon des Kindes nur bei gleicher Adresse (Auflage 751).
+     * Adresse und Telefon des Kindes nur bei gleicher Adresse (Auflage 751) und ohne Schutz der Kontaktangaben (Auflage 2214).
      *
      * @param  array<string, string|bool|null>  $values
      * @return array<string, string|bool|null>
@@ -192,7 +193,7 @@ final class FormsV8
     {
         $guardian = $student->guardians->firstWhere('position', $position);
         $hidden = ['external_ref', 'email', 'mobile_phone', 'emergency1_person', 'emergency1_phone', 'emergency2_person', 'emergency2_phone'];
-        if ($guardian === null || ! ChildAddress::visibleTo($guardian, $student)) {
+        if ($guardian === null || ContactProtection::applies($student) || ! ChildAddress::visibleTo($guardian, $student)) {
             $hidden = [...$hidden, ...ChildAddress::FIELDS, 'address_type', 'country', 'moved_in_on'];
         }
         $other = 'guardian_'.($position === 1 ? 2 : 1).'_';

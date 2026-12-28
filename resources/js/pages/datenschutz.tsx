@@ -176,8 +176,14 @@ export default function Datenschutz({ school, notice }: Props) {
                         wenige Rollen.
                     </li>
                     <li>
-                        Eltern sehen nur Angaben zum eigenen Kind sowie Name und
-                        dienstliche E-Mail-Adresse der Klassenlehrperson.
+                        Eltern sehen nur Angaben zum eigenen Kind, ihre eigenen
+                        Angaben sowie Name und dienstliche E-Mail-Adresse der
+                        Klassenlehrperson. Adresse, Telefon und Notfallkontakte
+                        des Kindes sehen sie nur, wenn sie an der gleichen
+                        Adresse wohnen. Name und E-Mail-Adresse der anderen
+                        erziehungsberechtigten Person sehen sie, wenn beide an
+                        der gleichen Adresse wohnen oder die andere Person es
+                        freigibt.
                     </li>
                 </ul>
             </InfoSection>

@@ -36,6 +36,18 @@ final class CodeNames
         'th' => 'Thailändisch', 'ti' => 'Tigrinya', 'tl' => 'Tagalog', 'tr' => 'Türkisch', 'uk' => 'Ukrainisch', 'ur' => 'Urdu', 'vi' => 'Vietnamesisch', 'zh' => 'Chinesisch',
     ];
 
+    /** @return list<string> Vorschläge für die Eingabe */
+    public static function countries(): array
+    {
+        return array_values(self::COUNTRIES);
+    }
+
+    /** @return list<string> Vorschläge für die Eingabe */
+    public static function languages(): array
+    {
+        return array_values(self::LANGUAGES);
+    }
+
     public static function country(?string $code): ?string
     {
         return $code === null ? null : (self::COUNTRIES[strtoupper(trim($code))] ?? $code);

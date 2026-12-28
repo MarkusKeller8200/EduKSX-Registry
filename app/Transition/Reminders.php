@@ -17,6 +17,7 @@ use App\Transition\Form\ReviewState;
 use App\Transition\Process\RoundSchedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Erinnerungen an Klassenlehrpersonen mit offenen Formularen (Story G2, #20).
@@ -209,7 +210,7 @@ final class Reminders
             foreach ($near as $field => $due) {
                 $open = $class->students->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && ! self::taskDone($s, $field))->count();
                 if ($open > 0) {
-                    $lines[] = '- '.$due->format('d.m.Y').': '.RoundSchedule::FIELDS[$field].' (offen: '.($open === 1 ? '1 Kind' : $open.' Kinder').')';
+                    $lines[] = '- '.$due->format('d.m.Y').': '.Str::chopEnd(RoundSchedule::FIELDS[$field], ' bis').' (offen: '.($open === 1 ? '1 Kind' : $open.' Kinder').')';
                 }
             }
             if ($lines !== []) {

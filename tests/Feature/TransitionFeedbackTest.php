@@ -133,7 +133,7 @@ final class TransitionFeedbackTest extends TestCase
 
         $this->assertSame(1, $reminders->sendTasksDue($this->round->refresh()));
         Mail::assertSent(TaskReminderMail::class, function (TaskReminderMail $mail): bool {
-            $this->assertSame('- '.now()->addDays(3)->format('d.m.Y').': Gespräch voraussichtliche Zuteilung bis (offen: 2 Kinder)', $mail->deadlines);
+            $this->assertSame('- '.now()->addDays(3)->format('d.m.Y').': Gespräch voraussichtliche Zuteilung (offen: 2 Kinder)', $mail->deadlines);
             $this->assertStringNotContainsString('Bärtschi', $mail->render());
             $this->assertStringNotContainsString('Zoë', $mail->render());
 

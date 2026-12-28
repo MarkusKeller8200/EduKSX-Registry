@@ -61,12 +61,12 @@ return new class extends Migration
                 $sql = SqliteSchemaEdit::replaceOnce($sql, 'check ('.self::SOURCE_OLD.')', 'check ('.self::SOURCE_NEW.')');
                 $sql = SqliteSchemaEdit::replaceOnce($sql, 'check ('.self::DETAIL_OLD.')', 'check ('.self::DETAIL_NEW.')');
 
-                return SqliteSchemaEdit::appendConstraint($sql, 'constraint "placement_wishes_reason_check" check ('.self::REASON.')');
+                return SqliteSchemaEdit::appendConstraint($sql, 'constraint "placement_wishes_reason_code_check" check ('.self::REASON.')');
             });
         } else {
             $this->replaceCheck($db, 'placement_wishes_source_check', self::SOURCE_NEW);
             $this->replaceCheck($db, 'placement_wishes_detail_check', self::DETAIL_NEW);
-            $db->statement('alter table "placement_wishes" add constraint "placement_wishes_reason_check" check ('.self::REASON.')');
+            $db->statement('alter table "placement_wishes" add constraint "placement_wishes_reason_code_check" check ('.self::REASON.')');
         }
         $db->statement('create unique index "placement_wishes_guardian_kind_unique" on "placement_wishes" ("submitted_by_guardian_id", "kind") where "submitted_by_guardian_id" is not null');
     }
@@ -82,7 +82,7 @@ return new class extends Migration
         $db = Schema::getConnection();
         if ($db->getDriverName() === 'sqlite') {
             SqliteSchemaEdit::edit('placement_wishes', function (string $sql): string {
-                $sql = SqliteSchemaEdit::replaceOnce($sql, ', constraint "placement_wishes_reason_check" check ('.self::REASON.')', '');
+                $sql = SqliteSchemaEdit::replaceOnce($sql, ', constraint "placement_wishes_reason_code_check" check ('.self::REASON.')', '');
                 $sql = SqliteSchemaEdit::replaceOnce($sql, 'check ('.self::DETAIL_NEW.')', 'check ('.self::DETAIL_OLD.')');
                 $sql = SqliteSchemaEdit::replaceOnce($sql, 'check ('.self::SOURCE_NEW.')', 'check ('.self::SOURCE_OLD.')');
 
@@ -90,7 +90,7 @@ return new class extends Migration
                 return SqliteSchemaEdit::replaceOnce($sql, '"submitted_by_guardian_id" TEXT references "transition_guardians"("id") on delete set null', '"submitted_by_guardian_id" TEXT');
             });
         } else {
-            $db->statement('alter table "placement_wishes" drop constraint "placement_wishes_reason_check"');
+            $db->statement('alter table "placement_wishes" drop constraint "placement_wishes_reason_code_check"');
             $this->replaceCheck($db, 'placement_wishes_detail_check', self::DETAIL_OLD);
             $this->replaceCheck($db, 'placement_wishes_source_check', self::SOURCE_OLD);
             $db->statement('alter table "placement_wishes" drop constraint "placement_wishes_submitted_by_guardian_id_foreign"');

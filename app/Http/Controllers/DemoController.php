@@ -15,6 +15,7 @@ use App\Signature\SignatureWorkflow;
 use App\Support\HomeRoute;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use App\Transition\Parents\Access\ParentSession;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -92,7 +93,8 @@ final class DemoController extends Controller
             throw ValidationException::withMessages(['demo' => self::BUSY_MESSAGE]);
         }
 
-        $request->session()->forget(['url.intended']);
+        // auch eine offene Sicht der Eltern endet mit der bisherigen Spielwiese (Auflage 2173)
+        $request->session()->forget(['url.intended', TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE]);
         Auth::guard('web')->login($visitor);
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();

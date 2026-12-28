@@ -15,6 +15,7 @@ use App\Http\Controllers\Verwaltung\AllocationController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
 use App\Http\Controllers\Verwaltung\TransitionProposalController;
 use App\Models\SecondarySchoolHouse;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
@@ -67,7 +68,8 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user();
+        // Elternseiten nennen nie Konto, Menü und Hinweise der Verwaltung, auch wenn im selben Browser jemand angemeldet ist (Auflage 2173)
+        $user = $request->is('eltern', 'eltern/*') ? null : $request->user();
 
         return [
             ...parent::share($request),
@@ -283,7 +285,8 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * Angaben für das Banner «Testmodus»: Tester:in, aktive Testperson, Testpersonen und Klassen offener Einschulungen
-     * (für die Sicht der Klassenlehrperson). Nur Namen der Testpersonen, Klassen und Schulhäuser, keine Kinderdaten.
+     * (für die Sicht der Klassenlehrperson und der Eltern), Schulhäuser und Schulgemeinden zur Wahl. Nur Namen der Testpersonen,
+     * Klassen, Schulhäuser und Gemeinden, keine Kinderdaten: Die Eltern einer Klasse lädt erst die Wahl der Klasse (#804).
      *
      * @return array<string, mixed>|null
      */
@@ -298,12 +301,13 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'tester' => $tester->name,
-            'persona' => $persona !== null ? ['id' => $persona->id, 'name' => $persona->name, 'role' => AccountRights::label($persona)] : null,
+            'persona' => $persona !== null ? ['id' => $persona->id, 'name' => $persona->name, 'role' => AccountRights::label($persona), 'scope' => TestMode::scopeLabel($persona)] : null,
             'personas' => array_map(fn (User $p): array => [
                 'id' => $p->id,
                 'name' => $p->name,
                 'role' => AccountRights::label($p),
                 'active' => $p->isActive(),
+                ...TestMode::choice($p),
             ], TestMode::existingPersonas()),
             'classes' => TransitionClass::query()
                 ->with(['school', 'round'])
@@ -311,6 +315,13 @@ class HandleInertiaRequests extends Middleware
                 ->orderBy('name')->limit(100)->get()
                 ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'label' => $c->name.' – '.$c->school->name.' ('.$c->round->name.')'])
                 ->values()->all(),
+            'houses' => SecondarySchoolHouse::query()->whereNull('archived_at')->orderBy('name')->get(['id', 'name'])
+                ->map(fn (SecondarySchoolHouse $h): array => ['id' => $h->id, 'label' => $h->name])->values()->all(),
+            'municipalities' => SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
+                ->map(fn (SendingMunicipality $m): array => ['id' => $m->id, 'label' => $m->name])->values()->all(),
+            // Sicht der Eltern (#804): nur mit eingeschaltetem Elternzugang
+            'parents' => ParentAccessService::enabled(),
+            'parent' => TestMode::parentAccessId($request) !== null,
             'transition' => is_string($request->session()->get(TestMode::SESSION_TRANSITION)),
             'demo' => DemoMode::enabled(),
         ];

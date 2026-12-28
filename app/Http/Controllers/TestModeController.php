@@ -8,7 +8,9 @@ use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Demo\DemoMode;
 use App\Models\AccessLink;
+use App\Models\ParentAccess;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\User;
 use App\Support\HomeRoute;
 use App\Support\Organization;
@@ -16,18 +18,25 @@ use App\Testing\TestMode;
 use App\Transition\Access\AccessToken;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentSession;
+use App\Transition\RoundLock;
 use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\FederatedSessions;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Testmodus (KONZEPT-ADMIN AD23, nur dev): Testperson wechseln, zurück zum eigenen Konto, Sicht der Klassenlehrperson öffnen,
+ * Testmodus (KONZEPT-ADMIN AD23, nur dev): Testperson wechseln, zurück zum eigenen Konto, Sicht der Klassenlehrperson oder der Eltern öffnen,
  * Testpersonen zurücksetzen. Nur für festgelegte Tester:innen (REGISTRY_TEST_MODE_TESTERS) nach echter Anmeldung mit
  * TOTP; Ziel immer eine Testperson der reservierten Domain. Jede Aktion steht im Sicherheitsprotokoll (nur IDs).
  * Die Middleware EnsureTestMode sperrt alles mit 404, wenn der Testmodus aus ist.
@@ -41,8 +50,17 @@ final class TestModeController extends Controller
             SecurityLog::record('testmode.denied', $tester->organization_id, ['tester_id' => $tester->id, 'target_id' => $user->id], null, new Actor('user', $tester->id));
             abort(404);
         }
+        // Schulhaus bzw. Schulgemeinde (#804, Auflage 2175): nur bei der passenden Testperson, sonst weder Änderung noch Wechsel
+        $house = $request->input('schulhaus');
+        $municipality = $request->input('gemeinde');
+        $valid = array_all([$house, $municipality], fn (mixed $id): bool => $id === null || (is_string($id) && Str::isUuid($id)));
+        $placed = $valid ? TestMode::place($user, $house, $municipality) : null;
+        if ($placed === null) {
+            SecurityLog::record('testmode.denied', $tester->organization_id, ['tester_id' => $tester->id, 'target_id' => $user->id], null, new Actor('user', $tester->id));
+            abort(404);
+        }
         $this->loginAs($request, $user, $tester);
-        SecurityLog::record('testmode.switch', $tester->organization_id, ['tester_id' => $tester->id, 'persona_id' => $user->id, 'role' => $user->role], null, new Actor('user', $tester->id));
+        SecurityLog::record('testmode.switch', $tester->organization_id, ['tester_id' => $tester->id, 'persona_id' => $user->id, 'role' => $user->role] + $placed, null, new Actor('user', $tester->id));
 
         $target = $this->keepPage($request, $user);
 
@@ -67,7 +85,7 @@ final class TestModeController extends Controller
         }
         $only = (string) parse_url($path, PHP_URL_PATH);
         if (preg_match('#(^|/)\\.\\.?(/|$)#', $only) === 1 || preg_match('#\\.[a-z0-9]{2,5}$#i', $only) === 1
-            || str_starts_with($only, '/testmodus') || str_starts_with($only, '/uebertritt')) {
+            || str_starts_with($only, '/testmodus') || str_starts_with($only, '/uebertritt') || str_starts_with($only, '/eltern')) {
             return null;
         }
         try {
@@ -131,6 +149,7 @@ final class TestModeController extends Controller
                 return back()->with('status', 'Testmodus: Die Einschulung ist nicht offen; die Sicht der Klassenlehrperson ist erst dann möglich.');
             }
         }
+        $this->endParents($request);
         TransitionSession::start($request, $link);
         // Rückseite erst nach Bestätigung mit dem TOTP der Tester:in (Auflage 113): Code gilt als nicht frisch
         $data = TransitionSession::data($request);
@@ -144,8 +163,77 @@ final class TestModeController extends Controller
         return redirect('/uebertritt/uebersicht')->with('status', 'Testmodus: Sicht der Klassenlehrperson der Klasse '.$class->name.'.');
     }
 
+    /**
+     * Erziehungsberechtigte einer Klasse zur Wahl (#804, Auflage 2174): erst nach der Wahl der Klasse geladen, damit Kindernamen nicht in den
+     * gemeinsamen Angaben jeder Seite stehen. Nur ID und Bezeichnung, kein Stand des Zugangs.
+     */
+    public function guardians(Request $request, TransitionClass $class): JsonResponse
+    {
+        $this->tester($request);
+        if (! ParentAccessService::enabled() || ! $class->round->isAccessible()) {
+            abort(404);
+        }
+        $guardians = TransitionGuardian::query()
+            ->whereIn('transition_student_id', $class->students()->whereNull('not_entering_at')->select('id'))
+            ->with('student')->get()
+            ->sortBy(fn (TransitionGuardian $g): array => [$g->student->family_name, $g->student->given_name, $g->position])
+            ->map(fn (TransitionGuardian $g): array => [
+                'id' => $g->id,
+                'label' => $g->student->family_name.' '.$g->student->given_name.': '.trim($g->first_name.' '.$g->last_name).' ('.$g->relationship_type->label().')',
+            ])->values()->all();
+
+        return response()->json(['guardians' => $guardians])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Sicht einer erziehungsberechtigten Person ohne Mail und Code (#804, Auflagen 2172, 2173). Link, Code und bestätigte Adresse bleiben, wie
+     * sie sind: Die Sitzung gilt nur wegen des Merkers ({@see TestMode::parentView()}). Was den Zugang ausschliesst, schliesst auch die Sicht aus.
+     */
+    public function parents(Request $request, TransitionGuardian $guardian): RedirectResponse
+    {
+        $tester = $this->tester($request);
+        if (! ParentAccessService::enabled()) {
+            abort(404);
+        }
+        $access = ParentAccessService::find($guardian);
+        if (! ParentAccessService::viewable($access, $guardian)) {
+            SecurityLog::record('testmode.denied', $tester->organization_id, ['tester_id' => $tester->id, 'guardian_id' => $guardian->id], null, new Actor('user', $tester->id));
+
+            return back()->with('status', 'Testmodus: Für diese Person gibt es keinen Elternzugang (ohne E-Mail-Adresse, gesperrt, widerrufen, «kein Elternzugang», «keine Zustellung» oder Einschulung nicht offen).');
+        }
+        $created = $access === null;
+        if ($access === null) {
+            $access = DB::transaction(function () use ($guardian): ParentAccess {
+                RoundLock::assertAccessible($guardian->student->transition_round_id, 'parent_access');
+
+                return app(ParentAccessService::class)->accessFor($guardian);
+            });
+        }
+        $access->refresh();   // Vorgaben der Datenbank, z. B. session_version
+        $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
+        Inertia::clearHistory();
+        ParentSession::start($request, $access);
+        $request->session()->regenerateToken();
+        $request->session()->put(TestMode::SESSION_PARENT, $access->id);
+        SecurityLog::record('testmode.parent_access', Organization::id(), ['tester_id' => $tester->id, 'parent_access_id' => $access->id, 'guardian_id' => $guardian->id, 'created' => $created], null, new Actor('user', $tester->id));
+
+        return redirect('/eltern/uebersicht')->with('status', 'Testmodus: Sicht der Eltern.');
+    }
+
+    /** Elternsitzung beenden, bevor eine andere Sicht beginnt (Auflage 2173). */
+    private function endParents(Request $request): void
+    {
+        if ($request->session()->hasAny([ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE])) {
+            ParentSession::end($request);
+        }
+    }
+
     public function reset(Request $request): RedirectResponse
     {
+        // In der Demo stellt «Demo neu starten» den Ausgangszustand her; hier gingen die Schulhäuser der Testpersonen verloren
+        if (DemoMode::enabled()) {
+            abort(404);
+        }
         $tester = $this->tester($request);
         TestMode::resetPersonas();
         SecurityLog::record('testmode.reset', $tester->organization_id, ['tester_id' => $tester->id], null, new Actor('user', $tester->id));
@@ -170,7 +258,7 @@ final class TestModeController extends Controller
         $request->session()->put(TestMode::SESSION_TESTER, $tester->id);
     }
 
-    /** Konto wechseln: KLP-Sitzung und Rücksprungadresse weg, Bestätigung (Step-up) nicht übernehmen. */
+    /** Konto wechseln: Sitzung der KLP und der Eltern und Rücksprungadresse weg, Bestätigung (Step-up) nicht übernehmen. */
     private function switchSession(Request $request, User $user): void
     {
         if (IdentRoles::session($request)) {
@@ -182,6 +270,7 @@ final class TestModeController extends Controller
                 $request->session()->put(FederatedSessions::SESSION, $mark);   // eine Abmeldung bei Ident beendet auch diese Sitzung (#434)
             }
         }
+        $this->endParents($request);
         $confirmed = $request->session()->get(TwoFactor::SESSION_CONFIRMED);
         $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
         Auth::guard('web')->login($user);

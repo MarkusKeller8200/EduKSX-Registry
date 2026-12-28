@@ -6,6 +6,7 @@ use App\Demo\DemoMode;
 use App\Models\User;
 use App\Testing\TestMode;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Parents\Access\ParentSession;
 use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\Federation;
@@ -51,11 +52,20 @@ final class TestModeGuard
 
             return redirect('/uebertritt')->with('status', 'Der Testmodus ist beendet.');
         }
-        if (($persona || $transition) && $tester !== null && ! $request->isMethodSafe()) {
+        // Sicht der Eltern aus dem Testmodus (#804, Auflage 2173): ebenso; der Merker gilt nur für den Zugang der laufenden Sitzung
+        $parent = TestMode::parentAccessId($request);
+        $tester ??= $parent !== null ? TestMode::tester($request) : null;
+        if ($parent !== null && $tester === null) {
+            ParentSession::end($request);
+
+            return redirect('/eltern/abgemeldet')->with('status', 'Der Testmodus ist beendet.');
+        }
+        if (($persona || $transition || $parent !== null) && $tester !== null && ! $request->isMethodSafe()) {
             SecurityLog::record('testmode.action', $tester->organization_id, [
                 'tester_id' => $tester->id,
                 'persona_id' => $user instanceof User && $persona ? $user->id : null,
                 'transition' => $transition,
+                'parent_access_id' => $parent,
                 'route' => $request->route()?->getName() ?? $request->path(),
             ], null, new Actor('user', $tester->id));
         }

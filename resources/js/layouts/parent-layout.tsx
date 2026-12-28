@@ -15,6 +15,7 @@ import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
 import RegistryFooter from '@/components/registry-footer';
+import TestModeBar from '@/components/test-mode-bar';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
@@ -75,6 +76,8 @@ export default function ParentLayout({
 
     return (
         <div className="flex min-h-screen flex-col">
+            {/* nur im Testmodus und in der Demo (#804), sonst leer */}
+            <TestModeBar />
             <AppHeader
                 product="Übertritt"
                 currentModule="registry"

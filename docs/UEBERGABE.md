@@ -8,10 +8,11 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
-## Nachtrag 2026-12-28: Leiste «Testmodus» einklappen
+## Nachtrag 2026-12-28: Testmodus: Leiste einklappen, Rollen neu geordnet
 
 | Punkt | Status |
 | --- | --- |
+| Rollen im Testmodus nach Umfang der Einsicht, neu mit Wahl von Schulhaus, Schulgemeinde und Elternteil (#804, AD23, Auflagen 2172–2175). Liste in `TestMode::PERSONAS`, Auswahl in `test-role-picker.tsx`. Primar-Schulleitung und Sek-Lehrperson haben keinen eigenen Zugang | Im Test |
 | Leiste «Testmodus» zuoberst und ganz einklappbar (#802, AD23). Rahmen mit Seitenleiste rechnen ihre Höhe über `--registry-bar-height` und `--registry-bar-visible` ein, gesetzt in `test-mode-bar.tsx` | Im Test |
 
 ## Nachtrag 2026-12-28: Sitemap mit Einstiegsseiten

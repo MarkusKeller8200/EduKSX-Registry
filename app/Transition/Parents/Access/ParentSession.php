@@ -4,6 +4,7 @@ namespace App\Transition\Parents\Access;
 
 use App\Models\ParentAccess;
 use App\Models\TransitionStudent;
+use App\Testing\TestMode;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -85,8 +86,8 @@ final class ParentSession
     public static function start(Request $request, ParentAccess $access): void
     {
         $now = now()->getTimestamp();
-        $request->session()->forget([self::PENDING, self::CHALLENGE]);
-        $request->session()->regenerate();
+        $request->session()->forget([self::PENDING, self::CHALLENGE, TestMode::SESSION_PARENT]);
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2173)
         $request->session()->put(self::KEY, [
             'access_id' => $access->id,
             'version' => $access->session_version,
@@ -97,8 +98,8 @@ final class ParentSession
 
     public static function end(Request $request): void
     {
-        $request->session()->forget([self::KEY, self::PENDING, self::CHALLENGE]);
-        $request->session()->regenerate();
+        $request->session()->forget([self::KEY, self::PENDING, self::CHALLENGE, TestMode::SESSION_PARENT]);
+        $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2173)
         // Browser-Historie der Elternseiten (verschlüsselt) beim nächsten Seitenaufruf leeren (Auflage 736)
         Inertia::clearHistory();
     }

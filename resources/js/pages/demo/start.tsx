@@ -189,7 +189,7 @@ export default function DemoStart({
             <InfoSection id="so-gehts" title="So funktioniert die Demo">
                 <ul className="list-disc space-y-1 pl-5">
                     <li>
-                        Sie starten als «Test Alle Rollen» und wechseln über das
+                        Sie starten als «Alle Rollen» und wechseln über das
                         Banner in jede Rolle, auch in die Sicht einer
                         Klassenlehrperson oder der Primarschulverwaltung.
                     </li>

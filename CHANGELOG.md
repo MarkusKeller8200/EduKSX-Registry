@@ -57,6 +57,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Rollen im Testmodus (#804):** Die Rollen stehen neu nach Umfang der Einsicht, von «Entwickler» (bisher «Alle Rollen») bis «Eltern». Zur
+  Schulleitung lässt sich das Schulhaus wählen, zur Primarschule Verwaltung die Schulgemeinde, zur Lehrperson die Klasse und neu zu den Eltern ein
+  Elternteil. Zugänge der Eltern ändern sich dadurch nicht, und es geht keine E-Mail weg.
 - **Testmodus (#802):** Die gelbe Leiste steht neu zuoberst, über Seitenleiste und Kopfzeile, und lässt sich für Bildschirmfotos ganz einklappen. Zurück
   kommt sie mit der Maus oben in der Mitte des Fensters oder über «Testmodus einblenden» im Menü der Person. Die Demo behält ihre Leisten immer.
 - **Sitemap (#796):** Seiten ohne eigene feste Adresse, zum Beispiel ein Kind oder eine Schulgemeinde, haben neu auch einen Link. Er führt auf die

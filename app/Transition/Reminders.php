@@ -291,7 +291,7 @@ final class Reminders
         foreach ($latest->isEmpty() ? [] : $this->classes($round) as $class) {
             $at = $latest->get($class->id);
             if ($at instanceof Carbon) {
-                $sent += $this->remind($class, $round->submission_due_on, $at, type: 'parent_address_notice');
+                $sent += $this->remind($class, $round->submission_due_on, $at, type: 'parent_new_address');
             }
         }
 
@@ -408,7 +408,7 @@ final class Reminders
                 $invitedOn = self::invitedOn($link);
                 $mail = match ($type) {
                     'query_notice' => new QueryNoticeMail($name, $invitedOn),
-                    'parent_address_notice' => new ParentAddressNoticeMail($name, $invitedOn),
+                    'parent_new_address' => new ParentAddressNoticeMail($name, $invitedOn),
                     'task_reminder' => new TaskReminderMail($name, $class->name, $class->school->name, $tasks, $invitedOn),
                     'signature_reminder' => $this->signatureMail($class, $link, $deadline, (int) $missing),
                     default => new ReminderMail($name, $class->name, $class->school->name, $deadline->format('d.m.Y'), $invitedOn),

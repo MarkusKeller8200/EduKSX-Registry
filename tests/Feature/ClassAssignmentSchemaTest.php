@@ -255,6 +255,10 @@ final class ClassAssignmentSchemaTest extends TestCase
             $migrations[$name] = require base_path('database/migrations/2026_12_12_'.$name.'.php');
         }
         $tables = ['secondary_school_houses', 'secondary_classes', 'secondary_class_assignments', 'career_class_assignments'];
+        // Bilder der Schulhäuser (#720) verweisen auf die Schulhäuser: zuerst zurück
+        /** @var Migration $images */
+        $images = require base_path('database/migrations/2026_12_28_100300_create_secondary_school_house_images.php');
+        $images->down();
         // Varianten (#757) verweisen auf Schulhäuser, Klassen und Kinder: zuerst zurück
         /** @var Migration $variants */
         $variants = require base_path('database/migrations/2026_12_28_050000_create_class_assignment_variants.php');
@@ -302,6 +306,7 @@ final class ClassAssignmentSchemaTest extends TestCase
         $this->assertTrue(Schema::hasIndex('transition_students', 'transition_students_round_id_unique'));
         $wishes->up();
         $parentRequests->up();
+        $images->up();
         $heads->up();
         $rules->up();
         $talkTeachers->up();

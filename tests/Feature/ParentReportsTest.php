@@ -289,7 +289,7 @@ final class ParentReportsTest extends TestCase
 
             return $mail->hasTo($this->teacher->email);
         });
-        $this->assertSame('parent_address_notice', EmailDispatch::query()->latest('created_at')->orderByDesc('id')->where('recipient_email', $this->teacher->email)->where('message_type', '<>', 'access_link')->value('message_type'));
+        $this->assertSame('parent_new_address', EmailDispatch::query()->latest('created_at')->orderByDesc('id')->where('recipient_email', $this->teacher->email)->where('message_type', '<>', 'access_link')->value('message_type'));
         // einmal je Stand
         $this->travel(1)->days();
         $this->assertSame(0, $reminders->sendParentAddressesDue($this->round));

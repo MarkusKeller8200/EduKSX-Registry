@@ -187,7 +187,7 @@ final class PlacementPlanningSchemaTest extends TestCase
         // Erinnerung Unterschriften (#326) baut auf der Terminbestätigung auf: zuerst zurück
         // Einmalcode des Elternzugangs (#322) baut auf der Erinnerung auf: zuerst zurück
         // Hinweis auf neue Elternadressen (#723) baut darauf auf: zuerst zurück
-        (require base_path('database/migrations/2026_12_28_100500_add_parent_address_notice_to_email_dispatches.php'))->down();
+        (require base_path('database/migrations/2026_12_28_100500_add_parent_new_address_to_email_dispatches.php'))->down();
         // Mails zum Standortgespräch (#744) bauen darauf auf: zuerst zurück
         (require base_path('database/migrations/2026_12_28_100100_add_talk_date_mails.php'))->down();
         (require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php'))->down();

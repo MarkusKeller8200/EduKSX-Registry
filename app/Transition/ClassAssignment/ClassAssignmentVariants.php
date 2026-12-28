@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
 use App\Models\SecondaryClass;
@@ -78,7 +79,7 @@ final class ClassAssignmentVariants
         return $this->guarded(function () use ($variant, $lockVersion, $targets): int {
             $round = $this->lockRound($variant->round);
             $placing = array_filter($targets, fn (array $t): bool => $t['house_id'] !== null);
-            $this->service->lockStudents($round, array_keys($targets), array_keys($placing));
+            $this->service->lockStudents($round, array_keys($targets), array_keys($placing), HouseSight::everyone());
             foreach (array_unique($placing, SORT_REGULAR) as $target) {
                 $this->service->target($round, (string) $target['house_id'], $target['class_id']);
             }
@@ -113,7 +114,7 @@ final class ClassAssignmentVariants
             $fresh = $this->lock($variant, $lockVersion);
             $places = self::places($fresh);
             $targets = [];
-            $students = ClassAssignmentOverview::students($round)->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null);
+            $students = ClassAssignmentOverview::students($round, HouseSight::everyone())->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null);
             // Seit der Vorschau ist eine Zuteilung massgebend geworden oder weggefallen: Bestätigt ist nur, was die Seite gezeigt hat
             $now = $students->modelKeys();
             if (array_diff($now, $eligible) !== [] || array_diff($eligible, $now) !== []) {

@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Access\AccountRights;
 use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Auth\TwoFactor;
 use App\Http\Middleware\OwnSchoolHouse;
 use App\Models\CareerEvent;
+use App\Models\ClassAssignmentVariant;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
+use App\Models\SecondaryClass;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
@@ -17,9 +20,16 @@ use App\Models\SecondTalkRequest;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\RegistrySettings;
+use App\Transition\ClassAssignment\ClassAnnouncement;
+use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\ClassAssignment\ClassAssignmentVariants;
+use App\Transition\ClassAssignment\ClassLetters;
+use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Process\WishKind;
 use App\Transition\Scan\PaperScans;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -44,15 +54,27 @@ final class HousePagesTest extends TestCase
         'GET verwaltung/einschulungen/{round}/schulhaus-regeln', 'GET verwaltung/einschulungen/{round}/schulpflege', 'GET verwaltung/einschulungen/{round}/sek-klassen',
         'GET verwaltung/einschulungen/{round}/unterschriebene-entscheide', 'GET verwaltung/einschulungen/{round}/ze2',
         'GET verwaltung/einschulungen/{round}/zuteilungswuensche',
+        'GET verwaltung/einschulungen/{round}/klasseneinteilung', 'GET verwaltung/einschulungen/{round}/klasseneinteilung/planer',
+        'GET verwaltung/einschulungen/{round}/klasseneinteilung/uebersicht', 'GET verwaltung/einschulungen/{round}/klasseneinteilung/briefe',
     ];
 
     /** IDs im Formular oder Sammelaktion: der Dienst wirkt nur auf sichtbare Kinder */
     private const COLLECTIVE = [
         'POST verwaltung/einschulungen/{round}/ze2/mitteilungen', 'POST verwaltung/einschulungen/{round}/unterschriebene-entscheide',
+        'POST verwaltung/einschulungen/{round}/klasseneinteilung', 'POST verwaltung/einschulungen/{round}/klasseneinteilung/entfernen',
+        'POST verwaltung/einschulungen/{round}/klasseneinteilung/verschieben', 'POST verwaltung/einschulungen/{round}/klasseneinteilung/briefe',
+        // Klassenliste: nur Klassen des eigenen Schulhauses
+        'GET verwaltung/sek-klassen/{class}/liste',
     ];
 
-    /** Klasseneinteilung (Paket 5c) und Schullaufbahn (Paket 5d) ruhen bis dahin */
-    private const LATER = '#^\w+ verwaltung/(einschulungen/\{round\}/klasseneinteilung|klassenvarianten|schullaufbahn|sek-klassen/\{class\}/liste)#';
+    /** Varianten teilen alle Kinder ein: für eine beschränkte Schulleitung gesperrt (403) */
+    private const WHOLE_SCHOOL = [
+        'GET verwaltung/einschulungen/{round}/klasseneinteilung/varianten', 'POST verwaltung/einschulungen/{round}/klasseneinteilung/varianten',
+        'POST verwaltung/klassenvarianten/{variant}/verschieben', 'POST verwaltung/klassenvarianten/{variant}/uebernehmen', 'DELETE verwaltung/klassenvarianten/{variant}',
+    ];
+
+    /** Schullaufbahn (Paket 5d) ruht bis dahin */
+    private const LATER = '#^\w+ verwaltung/schullaufbahn#';
 
     /** Rollen und Rechte aus dem Core mit eigener Prüfung: Konten, keine Kinder */
     private const RIGHTS = '#^\w+ verwaltung/rechte(/|$)#';
@@ -126,7 +148,7 @@ final class HousePagesTest extends TestCase
 
     public function test_jede_adresse_ist_eingetragen(): void
     {
-        $listed = [...self::FILTERED, ...self::COLLECTIVE, ...self::WITHOUT_CHILDREN];
+        $listed = [...self::FILTERED, ...self::COLLECTIVE, ...self::WHOLE_SCHOOL, ...self::WITHOUT_CHILDREN];
         $missing = [];
         $routes = $this->reachable($this->schoolHead());
         foreach ($routes as $key => $route) {
@@ -272,6 +294,167 @@ final class HousePagesTest extends TestCase
         $this->get($url)->assertInertia($open(0))->assertInertia(fn (AssertableInertia $page) => $page->where('elsewhere', [$this->houseB->id => ['open' => 1, 'assigned' => 0]]));
     }
 
+    /** ohne Zweitgespräch: beide Kinder mit massgebender Zuteilung */
+    private function settle(): void
+    {
+        PlacementDecision::query()->where('stage', 2)->delete();
+        PlacementDecision::query()->get()->each(fn (PlacementDecision $d) => $d->forceFill(['parent_consent' => 'agreed'])->save());
+    }
+
+    /** @param  list<TransitionStudent>  $students */
+    private function place(array $students, SecondarySchoolHouse $house, ?SecondaryClass $class): void
+    {
+        app(ClassAssignmentService::class)->assign($this->round, $this->versionsOf($students), $house->id, $class?->id, User::factory()->role('admin')->create());
+    }
+
+    public function test_einteilen_nur_sichtbare_kinder(): void
+    {
+        $this->settle();
+        $this->place([$this->foreign], $this->houseB, $this->class2a);
+        $this->place([$this->kids['Ben'], $this->kids['Cleo']], $this->houseA, $this->class1a);
+        $this->withoutVite()->schoolHead();
+        $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page->has('students', 6)->where('counts.eligible', 6)
+            ->where('can_remove', false)->where('can_variants', false)->where('can_complete', false)->where('variant_count', 0)
+            ->where('houses.0.elsewhere', null)->has('houses.0.classes', 2)->where('houses.1.elsewhere', 1)->where('houses.1.classes', []));
+
+        // fremdes Kind: dieselbe Meldung wie eine unbekannte ID, auch wenn der Rest des Auftrags stimmt
+        $unknown = ['student_ids' => 'Eine gewählte Person gehört nicht zu dieser Einschulung. Bitte die Seite neu laden.'];
+        foreach ([$this->foreign->id => $this->versionsOf([$this->foreign])[$this->foreign->id], '01999999-9999-7999-8999-999999999999' => null] as $id => $version) {
+            $versions = $this->versionsOf([$this->own]) + [$id => $version];
+            $this->post($this->assignmentUrl(), ['versions' => $versions, 'house_id' => $this->houseA->id])->assertSessionHasErrors($unknown);
+            $this->post($this->assignmentUrl('/entfernen'), ['versions' => [$id => $version]])->assertSessionHasErrors($unknown);
+            $this->post($this->assignmentUrl('/verschieben'), ['moves' => [$id => ['version' => $version, 'house_id' => $this->houseA->id, 'class_id' => null]]])->assertSessionHasErrors($unknown);
+        }
+        $logged = DB::table('security_events')->where('action', 'access.foreign_house')->pluck('details');
+        $this->assertCount(3, $logged);
+        $this->assertStringContainsString($this->foreign->id, (string) $logged->first());
+        $this->assertStringNotContainsString($this->own->id, (string) $logged->first());
+        // auch ein fremdes Kind, das nicht eintritt, verrät das nicht
+        $this->foreign->forceFill(['not_entering_at' => now()])->save();
+        $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$this->foreign])])->assertSessionHasErrors($unknown);
+        $this->assertNull($this->own->classAssignment()->first());
+
+        // eigenes Kind: Einteilung nicht entfernbar, fremde Klasse nicht wählbar, Wechsel in das andere Schulhaus möglich
+        $ben = $this->kids['Ben'];
+        $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$ben])])->assertSessionHasErrors(['versions' => ClassAssignmentService::REMOVE]);
+        $this->post($this->assignmentUrl('/verschieben'), ['moves' => [$ben->id => ['version' => $this->versionsOf([$ben])[$ben->id], 'house_id' => null, 'class_id' => null]]])
+            ->assertSessionHasErrors(['versions' => ClassAssignmentService::REMOVE]);
+        $target = ['versions' => $this->versionsOf([$ben]), 'house_id' => $this->houseB->id];
+        $this->post($this->assignmentUrl(), $target + ['class_id' => $this->class2a->id])->assertSessionHasErrors('class_id');
+        $this->assertSame($this->class1a->id, $ben->classAssignment()->sole()->secondary_class_id);
+        $this->post($this->assignmentUrl(), $target)->assertSessionHasNoErrors();
+        $this->assertSame([$this->houseB->id, null], [$ben->classAssignment()->sole()->secondary_school_house_id, $ben->classAssignment()->sole()->secondary_class_id]);
+        $this->get('/verwaltung/kinder/'.$ben->id)->assertNotFound();
+        $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page->has('students', 5));
+
+        $this->signIn('admin');
+        $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$ben])])->assertSessionHasNoErrors();
+        $this->assertNull($ben->classAssignment()->first());
+    }
+
+    public function test_uebersicht_und_klassenliste_nur_eigenes_schulhaus(): void
+    {
+        $this->settle();
+        $this->place([$this->foreign], $this->houseB, $this->class2a);
+        $this->place([$this->own], $this->houseA, $this->class1a);
+        $this->withoutVite()->schoolHead();
+        $overview = $this->get($this->assignmentUrl('/uebersicht'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('totals.with_class', 1)->where('totals.entering', 7)->where('houses.0.with_class', 1)->where('houses.0.can_list', true)
+            ->where('houses.1.elsewhere', 1)->where('houses.1.classes', [])->where('houses.1.with_class', 0)->where('houses.1.by_division', null)->where('houses.1.can_list', false));
+        $this->assertStringNotContainsString($this->class2a->id, (string) $overview->getContent());
+        $this->get('/verwaltung/sek-klassen/'.$this->class1a->id.'/liste')->assertInertia(fn (AssertableInertia $page) => $page->has('students', 1));
+        $this->get('/verwaltung/sek-klassen/'.$this->class2a->id.'/liste')->assertNotFound();
+        $this->assertSame(1, DB::table('security_events')->where('action', 'access.foreign_house')->where('details->class_id', $this->class2a->id)->count());
+
+        // Ablauf und Klassenbriefe zählen dieselben Kinder
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertSee('1 von 6 Kindern eingeteilt', false);
+        $this->round->forceFill(['placement_completed_at' => now()])->save();
+        $this->get($this->assignmentUrl('/briefe'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('classes', fn ($classes): bool => ! collect($classes)->pluck('id')->contains($this->class2a->id) && collect($classes)->pluck('id')->contains($this->class1a->id)));
+        $this->get($this->assignmentUrl('/briefe?klasse='.$this->class2a->id))->assertInertia(fn (AssertableInertia $page) => $page->where('selected', null));
+        $this->post($this->assignmentUrl('/briefe'), ['klasse' => $this->class2a->id, 'stand' => str_repeat('a', 64), 'geprueft' => true])->assertNotFound();
+        $limited = new HouseSight([$this->houseA->id]);
+        foreach ([ClassAnnouncement::classes($this->round, $limited), ClassLetters::classes($this->round, $limited)] as $classes) {
+            $this->assertArrayHasKey($this->class1a->id, $classes);
+            $this->assertArrayNotHasKey($this->class2a->id, $classes);
+        }
+    }
+
+    public function test_varianten_nur_fuer_die_ganze_schule(): void
+    {
+        $variant = app(ClassAssignmentVariants::class)->create($this->round, 'empty', User::factory()->role('admin')->create());
+        $this->withoutVite()->schoolHead();
+        $url = '/verwaltung/klassenvarianten/'.$variant->id;
+        $this->get($this->assignmentUrl('/varianten'))->assertForbidden();
+        $this->get($this->assignmentUrl('/planer?variante='.$variant->id))->assertForbidden();
+        $this->post($this->assignmentUrl('/varianten'), ['origin' => 'empty'])->assertForbidden();
+        $this->post($url.'/verschieben')->assertForbidden();
+        $this->post($url.'/uebernehmen')->assertForbidden();
+        $this->delete($url)->assertForbidden();
+        $this->get($this->assignmentUrl('/planer'))->assertInertia(fn (AssertableInertia $page) => $page->where('variants', [])->where('variant', null));
+        $this->assertSame(1, ClassAssignmentVariant::query()->count());
+    }
+
+    public function test_wunsch_mit_fremdem_kind_beim_einteilen(): void
+    {
+        $this->settle();
+        (new PlacementWish)->forceFill(['transition_student_id' => $this->own->id, 'kind' => WishKind::WithStudent->value, 'target_student_id' => $this->foreign->id, 'source' => PlacementWish::SOURCE_SCHOOL])->save();
+        $this->withoutVite()->schoolHead();
+        foreach (['', '/planer'] as $page) {
+            $response = $this->get($this->assignmentUrl($page))->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('students.0.wishes.0.detail', 'Frieda Fremdenkind')->where('students.0.wishes.0.target_student_id', null));
+            $this->assertStringNotContainsString($this->foreign->id, (string) $response->getContent());
+        }
+    }
+
+    public function test_wunsch_nach_lehrperson_eines_anderen_schulhauses(): void
+    {
+        $this->settle();
+        $this->class2a->forceFill(['teacher_name' => 'Robin Beispiel'])->save();
+        (new PlacementWish)->forceFill(['transition_student_id' => $this->own->id, 'kind' => WishKind::WithTeacher->value, 'teacher_name' => 'Robin Beispiel', 'source' => PlacementWish::SOURCE_SCHOOL])->save();
+        $this->withoutVite()->schoolHead();
+        $response = $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.wishes.0.teacher_classes', [ClassTeachers::ELSEWHERE]));
+        $this->assertStringNotContainsString($this->class2a->id, (string) $response->getContent());
+        $this->assertStringNotContainsString($this->class2a->id, (string) $this->get('/verwaltung/einschulungen/'.$this->round->id.'/zuteilungswuensche')->getContent());
+        $this->signIn('admin');
+        $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.wishes.0.teacher_classes', [$this->class2a->id]));
+    }
+
+    public function test_nur_ein_schulhaus_klasseneinteilung_wie_bisher(): void
+    {
+        $this->settle();
+        SecondaryHouseRule::query()->delete();
+        $this->class2a->delete();
+        $this->houseB->delete();
+        $this->withoutVite()->signIn('school_head');
+        $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page->has('students', 7)->where('can_remove', true)->where('can_variants', true));
+        $this->post($this->assignmentUrl(), ['versions' => $this->versionsOf([$this->own]), 'house_id' => $this->houseA->id, 'class_id' => $this->class1a->id])->assertSessionHasNoErrors();
+        $this->get('/verwaltung/sek-klassen/'.$this->class1a->id.'/liste')->assertInertia(fn (AssertableInertia $page) => $page->has('students', 1));
+        $this->post($this->assignmentUrl('/varianten'), ['origin' => 'current'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ClassAssignmentVariant::query()->count());
+        $this->post($this->assignmentUrl('/entfernen'), ['versions' => $this->versionsOf([$this->own])])->assertSessionHasNoErrors();
+        $this->assertNull($this->own->classAssignment()->first());
+    }
+
+    /** Schulleitung mit zweiter Rolle: Der Termin gilt für die ganze Schule (Auflage 2171) */
+    public function test_termin_im_elternzugang_nicht_mit_eigenem_schulhaus(): void
+    {
+        config(['registry.parents.enabled' => true]);
+        app(Settings::class)->set([RegistrySettings::PARENT_CLASS_ANNOUNCEMENT => 'true'], null);
+        $this->withoutVite();
+        // zweite Rolle mit Zugang zum Elternzugang, wie das Sekretariat im Rollenmodell aus dem Core
+        config(['eduksx.access.roles.subject_access' => [...(array) config('eduksx.access.roles.subject_access'), 'parent_access.write', 'transition_students.read_personal']]);
+        $user = User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create();
+        $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $this->houseA->id, 'user_id' => $user->id])->save();
+        $url = $this->assignmentUrl('/elternzugang');
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('can_schedule', false));
+        $this->put($url, ['date' => null])->assertForbidden();
+        $this->signIn('admin');
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('can_schedule', true));
+        $this->put($url, ['date' => null])->assertRedirect();
+    }
+
     public function test_protokoll_zu_schulleitungen_fuenf_jahre_zu_kindern_ein_jahr(): void
     {
         $categories = (array) config('eduksx.security_log.categories');
@@ -285,7 +468,7 @@ final class HousePagesTest extends TestCase
     public function test_abfragen_wachsen_nicht_mit_der_zahl_der_kinder(): void
     {
         $this->withoutVite()->schoolHead();
-        $urls = array_map(fn (string $page): string => '/verwaltung/einschulungen/'.$this->round->id.'/'.$page, ['klassen', 'pruefstand', 'ze2', 'zuteilungswuensche']);
+        $urls = array_map(fn (string $page): string => '/verwaltung/einschulungen/'.$this->round->id.'/'.$page, ['klassen', 'pruefstand', 'ze2', 'zuteilungswuensche', 'klasseneinteilung', 'klasseneinteilung/uebersicht']);
         $queries = function (string $url): int {
             DB::enableQueryLog();
             DB::flushQueryLog();

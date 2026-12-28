@@ -51,7 +51,7 @@ final class FeatureSwitchTest extends TestCase
     public function test_klasseneinteilung_aus_ist_fuer_niemanden_erreichbar(): void
     {
         $anna = $this->kids['Anna'];
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->post($this->assignmentUrl(), ['versions' => $this->versionsOf([$anna]), 'house_id' => $this->houseA->id, 'class_id' => $this->class1a->id])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, SecondaryClassAssignment::query()->count());

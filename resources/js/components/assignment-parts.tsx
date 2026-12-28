@@ -170,31 +170,38 @@ const VIEWS = [
 export function AssignmentViews({
     roundId,
     current,
+    variants,
 }: {
     roundId: string;
+    /** ohne Zugang zu den Varianten fehlt der Verweis */
+    variants: boolean;
     current: (typeof VIEWS)[number]['id'];
 }) {
     return (
         <nav aria-label="Ansichten von «Lernende einteilen»">
             <ul className="grid w-fit max-w-full gap-1 rounded-lg border border-border bg-card p-1 sm:auto-cols-fr sm:grid-flow-col">
-                {VIEWS.map(({ id, label, icon: Icon, suffix }) => (
-                    <li key={id}>
-                        <Link
-                            href={`${assignmentPath(roundId)}${suffix}`}
-                            aria-current={id === current ? 'page' : undefined}
-                            className={cn(
-                                'flex min-h-9 items-center justify-center gap-2 px-3 py-1.5 font-medium',
-                                id === current
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'hover:bg-muted',
-                                FOCUS_RING,
-                            )}
-                        >
-                            <Icon className="size-4 shrink-0" aria-hidden />
-                            {label}
-                        </Link>
-                    </li>
-                ))}
+                {VIEWS.filter((v) => variants || v.id !== 'variants').map(
+                    ({ id, label, icon: Icon, suffix }) => (
+                        <li key={id}>
+                            <Link
+                                href={`${assignmentPath(roundId)}${suffix}`}
+                                aria-current={
+                                    id === current ? 'page' : undefined
+                                }
+                                className={cn(
+                                    'flex min-h-9 items-center justify-center gap-2 px-3 py-1.5 font-medium',
+                                    id === current
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'hover:bg-muted',
+                                    FOCUS_RING,
+                                )}
+                            >
+                                <Icon className="size-4 shrink-0" aria-hidden />
+                                {label}
+                            </Link>
+                        </li>
+                    ),
+                )}
             </ul>
         </nav>
     );
@@ -202,13 +209,21 @@ export function AssignmentViews({
 
 /** Lernende, die (noch) nicht einzuteilen sind, und Verfahren */
 export function AssignmentNotes({ board }: { board: AssignmentBoard }) {
-    const { counts, waiting_proceedings, not_placed = [] } = board;
-    if (counts.placement_open === 0 && not_placed.length === 0) {
+    const { counts, waiting_proceedings, not_placed = [], can_remove } = board;
+    if (counts.placement_open === 0 && not_placed.length === 0 && can_remove) {
         return null;
     }
 
     return (
         <div className="flex flex-col gap-1 text-sm">
+            {can_remove ? null : (
+                <p>
+                    Sie sehen die Lernenden Ihres Schulhauses und jene ohne
+                    Schulhaus. In ein anderes Schulhaus wechseln ist möglich,
+                    die Klasse wählt danach dessen Schulleitung. Eine Einteilung
+                    ganz entfernen kann nur die Verwaltung.
+                </p>
+            )}
             {counts.placement_open > 0 ? (
                 <p>
                     {`Zuteilung noch offen: ${learners(counts.placement_open)}. Sie erscheinen hier, sobald die Zuteilung massgebend ist.`}
@@ -276,7 +291,9 @@ export function CompleteBar({ board }: { board: AssignmentBoard }) {
               ? 'Es sind noch keine Lernenden eingeteilt.'
               : board.can_complete
                 ? null
-                : 'Die Verwaltung schliesst die Einteilung ab.';
+                : board.can_remove
+                  ? 'Die Verwaltung schliesst die Einteilung ab.'
+                  : 'Die Verwaltung schliesst ab, sobald alle Schulhäuser fertig sind.';
 
     if (round.completed_at) {
         return (
@@ -315,7 +332,9 @@ export function CompleteBar({ board }: { board: AssignmentBoard }) {
                     <span className="block text-lg font-semibold">
                         {missing > 0
                             ? `${learners(missing)} ohne Klasse`
-                            : 'Alle Lernenden haben eine Klasse'}
+                            : board.can_remove
+                              ? 'Alle Lernenden haben eine Klasse'
+                              : 'Alle Lernenden, die Sie sehen, haben eine Klasse'}
                     </span>
                     {reason ? (
                         <span

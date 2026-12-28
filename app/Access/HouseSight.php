@@ -143,6 +143,12 @@ final class HouseSight
         return array_fill_keys($ids, true);
     }
 
+    /** Eigenes Schulhaus oder keine Beschränkung */
+    public function includesHouse(string $houseId): bool
+    {
+        return $this->houses === null || in_array($houseId, $this->houses, true);
+    }
+
     public function includesClass(TransitionClass $class): bool
     {
         return $this->houses === null || $this->classes(TransitionClass::query()->whereKey($class->id))->exists();

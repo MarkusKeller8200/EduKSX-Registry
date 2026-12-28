@@ -37,7 +37,11 @@ export default function ClassAssignmentPlanner({
                 }}
             />
             <div className="flex flex-wrap items-end justify-between gap-4">
-                <AssignmentViews roundId={round.id} current="board" />
+                <AssignmentViews
+                    roundId={round.id}
+                    current="board"
+                    variants={board.can_variants}
+                />
                 {variants.length > 0 ? (
                     <Field label="Bearbeitet wird">
                         <NativeSelect

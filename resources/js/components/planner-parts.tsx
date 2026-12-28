@@ -178,6 +178,7 @@ export function PlannerColumn({
     houseId,
     count,
     shown,
+    elsewhere = null,
     seats,
     verdict,
     target,
@@ -197,6 +198,8 @@ export function PlannerColumn({
     count: number;
     /** davon angezeigt (Filter) */
     shown: number;
+    /** Spalte eines anderen Schulhauses: nur Gesamtzahl und eigene Verschiebungen (#439) */
+    elsewhere?: number | null;
     /** undefined = Spalte ohne Plätze */
     seats?: number | null;
     /** Urteil für die gezogenen bzw. ausgewählten Lernenden; null = nichts gewählt */
@@ -314,9 +317,15 @@ export function PlannerColumn({
             <ul className="flex max-h-112 min-h-24 flex-col gap-1.5 overflow-y-auto p-1">
                 {children}
             </ul>
-            {shown < count ? (
+            {elsewhere !== null ? (
                 <p className="px-1 text-sm text-foreground">
-                    {`${learners(count - shown)} durch Filter ausgeblendet`}
+                    Lernende dieses Schulhauses sieht dessen Schulleitung, hier
+                    steht nur die Gesamtzahl.
+                </p>
+            ) : null}
+            {shown < count - (elsewhere ?? 0) ? (
+                <p className="px-1 text-sm text-foreground">
+                    {`${learners(count - (elsewhere ?? 0) - shown)} durch Filter ausgeblendet`}
                 </p>
             ) : null}
         </section>

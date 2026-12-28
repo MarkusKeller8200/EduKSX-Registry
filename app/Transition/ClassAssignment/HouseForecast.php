@@ -153,7 +153,7 @@ final class HouseForecast
         }
         $suggest = SecondaryHouseRules::suggester($round);
         $children = [];
-        foreach (ClassAssignmentOverview::students($round) as $student) {
+        foreach (ClassAssignmentOverview::students($round, HouseSight::everyone()) as $student) {
             $division = EffectivePlacement::of($student)?->division->value;
             $house = $student->classAssignment !== null ? $student->classAssignment->secondary_school_house_id
                 : $suggest($student->transitionClass?->sending_school_id);

@@ -2,6 +2,7 @@
 
 namespace App\Transition\ClassAssignment;
 
+use App\Access\HouseSight;
 use App\Models\SecondaryClass;
 use App\Models\TransitionRound;
 use App\Transition\NameKey;
@@ -15,19 +16,29 @@ final class ClassTeachers
 {
     private const TITLES = ['herr', 'herrn', 'frau', 'hr', 'fr', 'dr'];
 
-    /** @param  array<string, string>  $names  Klassen-ID → Name */
-    private function __construct(private readonly array $names) {}
+    /** Statt der Kennung einer Klasse eines anderen Schulhauses (#439): Der Wunsch bleibt prüfbar, die Klasse ungenannt. */
+    public const ELSEWHERE = 'elsewhere';
 
-    public static function of(TransitionRound $round): self
+    /**
+     * @param  array<string, string>  $names  Klassen-ID → Name
+     * @param  array<string, true>  $foreign  Klassen anderer Schulhäuser
+     */
+    private function __construct(private readonly array $names, private readonly array $foreign) {}
+
+    public static function of(TransitionRound $round, HouseSight $sight = new HouseSight(null)): self
     {
         $names = [];
+        $foreign = [];
         foreach (SecondaryClass::query()->where('transition_round_id', $round->id)->ordered()->get() as $class) {
             if ($class->teacher_name !== null) {
                 $names[$class->id] = $class->teacher_name;
+                if (! $sight->includesHouse($class->secondary_school_house_id)) {
+                    $foreign[$class->id] = true;
+                }
             }
         }
 
-        return new self($names);
+        return new self($names, $foreign);
     }
 
     /** Löschfrist und «Übertrittsdaten löschen» (Auflage 1923); über das Modell, damit die Historie den Vorgang kennt. */
@@ -63,10 +74,19 @@ final class ClassTeachers
         $full = implode(' ', $wanted);
         // Vor- und Nachname genau gleich: ein weiterer Vorname bei einer anderen Klasse macht den Wunsch nicht mehrdeutig
         if (count($wanted) > 1 && isset($matches[$full])) {
-            return $matches[$full];
+            return $this->shown($matches[$full]);
         }
 
-        return count($matches) === 1 ? array_values($matches)[0] : [];
+        return count($matches) === 1 ? $this->shown(array_values($matches)[0]) : [];
+    }
+
+    /**
+     * @param  list<string>  $classes
+     * @return list<string>
+     */
+    private function shown(array $classes): array
+    {
+        return array_values(array_unique(array_map(fn (string $id): string => isset($this->foreign[$id]) ? self::ELSEWHERE : $id, $classes)));
     }
 
     /** Gleiche Person, soweit die zwei Namen es zeigen. */

@@ -46,6 +46,8 @@ export type HouseOption = {
     id: string;
     name: string;
     archived: boolean;
+    /** Schulhaus einer anderen Schulleitung (#439): nur Gesamtzahl, keine Klassen; null = eigenes bzw. ganze Schule */
+    elsewhere: number | null;
     classes: SekClassOption[];
 };
 
@@ -96,6 +98,10 @@ export type AssignmentBoard = {
     show_wishes: boolean;
     /** Varianten, die der Abschluss löscht */
     variant_count: number;
+    /** Varianten umfassen alle Schulhäuser: nur für die Verwaltung (#439) */
+    can_variants: boolean;
+    /** Einteilung entfernen nur für die Verwaltung (#439) */
+    can_remove: boolean;
     /** «Einteilung abschliessen» nur für die Verwaltung (#439) */
     can_complete: boolean;
     /** Briefe an die Eltern (#739): Recht auf ihre Personalien und Einschulung noch nie abgeschlossen */

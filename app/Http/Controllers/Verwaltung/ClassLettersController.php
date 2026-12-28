@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\HouseScope;
+use App\Access\HouseSight;
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassLetters;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -26,7 +29,7 @@ class ClassLettersController extends Controller
     public function index(Request $request, TransitionRound $round): Response
     {
         $refusal = ClassLetters::refusal($round);
-        $classes = $refusal === null ? ClassLetters::classes($round) : [];
+        $classes = $refusal === null ? ClassLetters::classes($round, self::sight($request)) : [];
         $id = $request->query('klasse');
         $selected = is_string($id) ? ClassLetters::select($classes, $id) : null;
         if ($selected !== null) {
@@ -70,6 +73,15 @@ class ClassLettersController extends Controller
         ]);
     }
 
+    /** Kinder, deren Brief das Konto drucken darf: mit allen Rechten dieser Adressen (#439) */
+    private static function sight(Request $request): HouseSight
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive', 'transition_students.read_personal');
+    }
+
     public function download(Request $request, TransitionRound $round, ClassLetters $letters): HttpResponse
     {
         $refusal = ClassLetters::refusal($round);
@@ -79,7 +91,7 @@ class ClassLettersController extends Controller
             'stand' => ['required', 'string', 'size:64'],
             'geprueft' => ParentAccessService::enabled() ? ['nullable', 'boolean'] : ['accepted'],
         ], ['geprueft.accepted' => 'Bitte zuerst bestätigen, dass die Zustellung geprüft ist.']);
-        $selected = ClassLetters::select(ClassLetters::classes($round), $data['klasse']);
+        $selected = ClassLetters::select(ClassLetters::classes($round, self::sight($request)), $data['klasse']);
         abort_if($selected === null, 404);
         abort_unless(hash_equals(ClassLetters::version($selected), $data['stand']), 409, 'Der Stand hat sich geändert. Bitte die Seite neu laden, die Liste nochmals prüfen und dann herunterladen.');
         $count = ClassLetters::count($selected);

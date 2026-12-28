@@ -84,7 +84,7 @@ class PlacementWishController extends Controller
         $targets = $sight->only($students->flatMap(fn (TransitionStudent $s) => $s->placementWishes->map(fn (PlacementWish $w) => $w->target))->filter());
         $placing = $sensitive && Features::classAssignment() && AccountRights::granted($user, 'class_assignments.write');
         // Namen der Klassenlehrpersonen nur mit den Rechten der Klasseneinteilung (Auflage 1926)
-        $teachers = $placing ? ClassTeachers::of($round) : null;
+        $teachers = $placing ? ClassTeachers::of($round, $sight) : null;
 
         $wishes = [];
         foreach ($students as $student) {

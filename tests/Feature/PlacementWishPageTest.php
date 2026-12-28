@@ -355,7 +355,7 @@ final class PlacementWishPageTest extends TestCase
             'transition_student_id' => $this->kids['Anna']->id, 'stage' => 3, 'status' => 'submitted', 'division' => 'B',
             'referred_on' => '2027-01-02', 'decided_on' => '2027-01-04', 'notified_on' => '2027-01-05', 'appeal_filed_on' => '2027-01-10',
         ])->save();
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.given_name', 'Anna')->where('students.0.proceeding.open', 'Rekurs hängig'));
         $this->post($this->assignmentUrl(), ['versions' => $this->versionsOf([$this->kids['Anna']]), 'house_id' => $this->houseA->id, 'class_id' => $this->class1a->id])
@@ -419,7 +419,7 @@ final class PlacementWishPageTest extends TestCase
 
     public function test_klassenlehrpersonen_nur_mit_rechten_der_einteilung(): void
     {
-        $this->signIn('school_head');
+        $this->signIn('admin');
         $this->class1a->update(['teacher_name' => 'Erika Muster']);
         $wish = $this->wish('Anna', 'with_teacher', ['teacher_name' => 'Erika Muster']);
         $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('teachers', ['Erika Muster']));

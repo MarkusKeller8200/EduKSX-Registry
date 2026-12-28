@@ -686,6 +686,7 @@ const ALIASES: Record<string, string[]> = {
 const ROUND_PAGE = '^/verwaltung/einschulungen/[0-9a-f-]{36}/';
 const PATTERN_ALIASES: Record<string, RegExp[]> = {
     ablauf: [new RegExp(`${ROUND_PAGE}ablauf(/|$)`)],
+    abschluss: [new RegExp(`${ROUND_PAGE}unterschriebene-entscheide(/|$)`)],
     import: [new RegExp(`${ROUND_PAGE}import(/|$)`)],
     'zuteilung-klassen': [new RegExp(`${ROUND_PAGE}klassen(/|$)`)],
     'zuteilung-pruefliste': [new RegExp(`${ROUND_PAGE}pruefliste(/|$)`)],

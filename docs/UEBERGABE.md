@@ -2,7 +2,7 @@
 
 Stand: **2026-12-25 (Version 0.5.0, Arbeit an 0.6.0)** – Release 0.5.0 vom 18.12.2026, nächste Version 0.6.0 (Meilenstein Nr. 11),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Seit 0.5.0 auf `main`: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0-beta.1, `@eduksx/ui` 0.17.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.17.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -13,7 +13,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Schlusstest über alle Rollen (#721, Auflagen 1970–1979, eine Migration `2026_12_27_016000`): alle vier Durchgänge abgeschlossen, der letzte ohne Fehler der Registry. Befundliste, Bilder je Rolle, Drehbuch und Testumgebung liegen in den Projektdateien unter `schlusstest/`. Alle Entscheide (E1–E25) und Bestätigungen zu den Auflagen sind am 28.12.2026 gefallen, siehe nächste Zeile | Im Test |
-| Umsetzung der Entscheide aus dem Schlusstest: #730 bis #748, alle am 28.12.2026 freigegeben. Umgesetzt: #733–#738, #743, #747 (Auflagen 1980–1984) sowie #731 und #740 (1985–1989). #742 baut der Thread zur Klasseneinteilung. Neues Leserecht `placement_decisions.read_form_sensitive`: Nur Abteilung und Elternerklärung hängen daran, alles Weitere zur Zuteilung bleibt bei `read_sensitive`. #739: Zugang der Eltern 14 Tage neu öffnen, als Schalter, Vorgabe aus (läuft vermutlich über Escola); #745: Code nur an bestätigte Adressen. Warten auf andere: rechtliche Prüfung durch Schule und Schulpflege (#730, #731, #740, #741, #748). Bei Personendaten zuerst Datenschutzprüfung am Plan; #732 braucht den Zugang zu Escola | Offen |
+| Umsetzung der Entscheide aus dem Schlusstest: #730 bis #748, alle am 28.12.2026 freigegeben. Umgesetzt: #733–#738, #743, #747 (Auflagen 1980–1984) sowie #731 und #740 (1985–1989) und #732 (1990–1995). #742 baut der Thread zur Klasseneinteilung. Neues Leserecht `placement_decisions.read_form_sensitive`: Nur Abteilung und Elternerklärung hängen daran, alles Weitere zur Zuteilung bleibt bei `read_sensitive`. #739: Zugang der Eltern 14 Tage neu öffnen, als Schalter, Vorgabe aus (läuft vermutlich über Escola); #745: Code nur an bestätigte Adressen. Warten auf andere: rechtliche Prüfung durch Schule und Schulpflege (#730, #731, #740, #741, #748). Bei Personendaten zuerst Datenschutzprüfung am Plan. #732: vorerst lädt nur die Administration (Recht `transition_students.export`); ob auch die Schulleitung, ist OFFEN. Zweiter Weg über Escola nach der Prüfung am Testkonto (#729) | Offen |
 | `@eduksx/ui` 0.17.0: Ansicht ohne «Mobil», Modul-Icon in Kopfzeile und Seitenleiste, Kurzwörter der eingeklappten Seitenleiste. Mit axe in allen drei Stilen geprüft | Im Test |
 | Gerätevorschau für Entwickler (#550), Recht `system.develop`, nur local, staging und testing. In Layouts mit Seitenleiste steht sie in der Pfad-Leiste und überdeckt die Seitenleiste | Im Test |
 | Elternzugänge neu gestaltet (#635, AD59): Leerzustand, Suche, Filter, Status vom Server. Bilder der Seitenköpfe erzeugt `scripts/sekundarschule-bilder.py` | Im Test |
@@ -98,7 +98,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Text der Vereinbarung: «Beigezogene Dritte» in den Einstellungen erfassen, Text prüfen lassen, Genehmigung der Behörden (Auflage 1624), durch Projektverantwortliche:r | Offen |
 | Vereinbarung mit DeepSign unterschreiben (#586, `triage`, 0.7.0) | Offen |
 | Benutzerverwaltung über den Core (#532): Plan `docs/plan/PLAN-532-BENUTZERVERWALTUNG-CORE-2026-12.md`; wartet auf EduKSX-Architektur #459 (Vergleich der Rechte) | Offen |
-| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #540 (Core 0.13.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
+| Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #506 (Baustein im Core), #510 Paket 6 (EduKSX-Ident #37) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
 | «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
@@ -119,7 +119,7 @@ Entscheid Projektverantwortliche:r vom 25.12.2026: Alle Issues im Beta-Test sind
 | Meilenstein heisst «0.6.0 – Anmeldung mit EduKSX-Ident» | Erledigt (25.12.2026) |
 | Übertritt an EduKSX-Ident melden (#510): bleibt offen, Pakete 6 bis 8 fehlen | In Arbeit |
 | Anbindung mit echtem EduKSX-Ident auf registry-test erproben (#539, `triage`, Echtbetrieb); bis dahin bleiben die Schalter aus | Offen |
-| Fertige Core-Version 0.13.0 übernehmen (#540, `triage`, 0.6.0) | Offen |
+| Fertige Core-Version 0.13.0 übernehmen (#540, 0.6.0). `assignable_roles` und `overview_roles` erst, wenn EduKSX-Ident mit Core 0.13.0 veröffentlicht und im Einsatz ist (1548) | Im Test |
 | Schulleitung sieht nur ihr Schulhaus: aus der Testliste von #322 nach #439 (`triage`) | Offen |
 
 ## Nachtrag 2026-12-24: Stand geprüft

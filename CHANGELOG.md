@@ -48,6 +48,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
     Bestätigung bleibt alles wie bisher. Die Rückseite braucht weiterhin Papier oder eine eigene digitale Unterschrift.
   - Nach dem Entscheid der Schulpflege gibt es je Elternteil einen Brief als Word. Entscheid und Rechtsmittel stehen darin, die Begründung
     schreibt die Schule in Word. Der Brief trägt «ENTWURF», bis die Schulpflege die Vorlage geprüft hat.
+- **Entscheide aus dem Schlusstest, dritter Teil (#732):** Unter «Abschluss und Datenübernahme» lädt die Administration die unterschriebenen
+  Entscheide einer Klasse in einem Zug, ein PDF je Kind. Wählbar sind 6. Klassen und Sek-Klassen. Bei welchem Kind noch etwas fehlt und
+  warum, steht vorher da.
 - **Automatische Anfrage für das Zweitgespräch (#703):** Speichert die Klassenlehrperson im ZE1 «nicht einverstanden», erhält die Sekundarschule
   ohne weiteren Klick eine Anfrage. Eine Nachricht dazu ist freiwillig. Die E-Mail an die zuständige Stelle geht nach zehn Minuten und nur,
   wenn die Uneinigkeit dann noch gilt; stimmen die Eltern später zu, entfällt die Anfrage. Die Schulleitung des Primarschulhauses erhält mit
@@ -385,6 +388,9 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/), Versione
   gemeinsamen, ruhigeren Stil; auf dem Handy öffnen ihre Links mit einem Knopf. Der Mail-Client kommt aus `@eduksx/ui/core`. Dazu Inertia 3.12, TypeScript 7.1 und
   `vite-plus` 1.11.1 mit passender `vite`-Version 8.4.4001. Mit 0.16.0 bleibt die Schrift auf dem Hauptknopf beim Darüberfahren und Drücken gut
   lesbar, lange Umschalter brechen auf dem Handy um und die Fusszeile passt dort in eine Zeile.
+- **Fertige Core 0.13.0 übernommen (#540):** Statt der Vorabversion beta.1. Notfallkonten erhalten im Core nun auch ohne EduKSX-Ident nie eine
+  gewöhnliche Rolle; in der Registry war das schon so. Keine Migration, Rechte-Manifest unverändert. «Rollen vergeben» bleibt zu, bis
+  EduKSX-Ident mit Core 0.13.0 im Einsatz ist. Dazu `nesbot/carbon` 3.17.0 (zwei Meldungen, mittel und tief).
 - **Core 0.13.0-beta.1 übernommen (#529):** Keine Migration, Rechte-Manifest unverändert. Die neue Seite «Rollen vergeben» bleibt zu (404), bis
   EduKSX-Ident auf Core 0.13.0 läuft; auch die neuen Notfallkonten und die Benutzerverwaltung des Core nutzt die Registry nicht. `off` und
   `no` gelten für die Schalter `EDUKSX_…` in `config/eduksx.php` neu als aus; bisher schalteten sie ein ([DEPLOY.md](DEPLOY.md)). Sind die Einstellungen nicht lesbar, bleiben öffentliche Seiten für

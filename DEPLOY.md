@@ -366,11 +366,11 @@ erlaubter Sperrgrund. Konten, die der Bestandsabgleich vorher geöffnet hat, erh
 `registry:ident-geloeschte-melden` (täglich 05:40). Haben Sie unter Einstellungen › Mail den Text «Entsperrt, weil EduKSX-Ident die
 Funktion wieder nennt» geändert, ergänzen Sie den Platzhalter `{frist}`; fehlt er, hängt die Registry das Datum am Schluss an.
 
-## Update auf `eduksx/core` 0.13.0-beta.1 (#529)
+## Update auf `eduksx/core` 0.13.0 (#529, #540)
 
 Status: Im Test.
 
-Keine Migration. Vor dem Update in der `.env` jeder Instanz nach Schaltern mit `off`, `no` oder unbekannten Werten suchen:
+Keine Migration. Von 0.13.0-beta.1 auf 0.13.0 ist nichts zu tun. Vor dem Update in der `.env` jeder Instanz nach Schaltern mit `off`, `no` oder unbekannten Werten suchen:
 
 - `EDUKSX_…` aus `config/eduksx.php`: `off` und `no` schalten neu aus, bisher schalteten sie ein. Mit `EDUKSX_MAIL_ENVIRONMENT=off` gilt danach
   die Mailverbindung aus der Oberfläche.

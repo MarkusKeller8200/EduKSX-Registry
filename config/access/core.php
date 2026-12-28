@@ -105,7 +105,7 @@ return [
         'placement_decisions.board_write' => $sensitive('Überweisung und Entscheid der Schulpflege erfassen'),
 
         // Weitergabe und Auswertung
-        'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola herunterladen (mit besonderen Angaben)', 'privileged'),
+        'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola (mit besonderen Angaben) sowie unterschriebene Entscheide je Klasse herunterladen', 'privileged'),
         // Die Importdateien enthalten auch die AHV-Nummer und verlangen darum zusätzlich dieses Recht (SE1)
         'transition_students.export_ahv_sensitive' => $sensitive('AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'privileged'),
         'transition_students.export_special_details' => $sensitive('Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'privileged'),

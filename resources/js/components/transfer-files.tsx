@@ -11,6 +11,7 @@ import {
     ArrowRight,
     Database,
     Download,
+    FileCheck2,
     ShieldAlert,
     Table2,
 } from '@eduksx/ui/lucide';
@@ -49,16 +50,21 @@ const FILE_PATHS: Record<FileKind, string> = {
     escola: 'escola-import.csv',
 };
 
+const DECISIONS_TEXT =
+    'Je Klasse eine ZIP-Datei mit einem PDF je Kind für das Schülerdossier. Was fehlt, steht vor dem Herunterladen.';
+
 /** Symbol einer Datei auf farbiger Fläche, rein schmückend. */
-export function FileIcon({ kind }: { kind: 'list' | 'import' }) {
-    const Icon = kind === 'list' ? Table2 : Database;
+export function FileIcon({ kind }: { kind: 'list' | 'import' | 'documents' }) {
+    const Icon = { list: Table2, import: Database, documents: FileCheck2 }[
+        kind
+    ];
 
     return (
         <span
             aria-hidden
             className={cn(
                 'flex size-14 shrink-0 items-center justify-center rounded-xl sm:size-20',
-                kind === 'list'
+                kind !== 'import'
                     ? 'bg-secondary text-secondary-foreground'
                     : 'bg-(--value-violet-soft) text-(--value-violet-foreground)',
             )}
@@ -171,7 +177,7 @@ function FileRow({
     children,
     action,
 }: {
-    icon: 'list' | 'import';
+    icon: 'list' | 'import' | 'documents';
     title: string;
     children: ReactNode;
     action: ReactNode;
@@ -213,6 +219,7 @@ export function TransferFiles({
     transfer,
     classAssignment,
     compareUrl,
+    signedDecisions,
 }: {
     round: ClosingRound;
     counts: ExportCounts | null;
@@ -223,11 +230,14 @@ export function TransferFiles({
     classAssignment: boolean;
     /** Ansicht «Dateien vergleichen» */
     compareUrl: string;
+    /** Seite «Unterschriebene Entscheide» (#732) */
+    signedDecisions: boolean;
 }) {
     const id = useId();
     const placed = counts !== null && counts.exportable > 0;
     const importReady = placed && importFiles?.available === true;
     const base = `/verwaltung/einschulungen/${round.id}`;
+    const decisionsUrl = `${base}/unterschriebene-entscheide`;
     const missing = [
         classAssignment && counts && counts.without_house > 0
             ? `${kinder(counts.without_house)} ohne Schulhaus`
@@ -380,6 +390,42 @@ export function TransferFiles({
                         </TableRow>
                     ))}
                 </ClassicTable>
+                {signedDecisions ? (
+                    <ClassicTable
+                        title="Dokumente (PDF)"
+                        empty=""
+                        columns={[
+                            { label: 'Dokumente', width: 'w-48' },
+                            { label: 'Inhalt' },
+                            { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                        ]}
+                    >
+                        {[
+                            <TableRow key="entscheide">
+                                <TableCell className="font-medium">
+                                    Unterschriebene Entscheide
+                                </TableCell>
+                                <TableCell>{DECISIONS_TEXT}</TableCell>
+                                <TableCell>
+                                    <ButtonRow columns={2}>
+                                        <Link
+                                            href={decisionsUrl}
+                                            className={buttonClasses({
+                                                variant: 'outline',
+                                                className: 'col-start-2',
+                                            })}
+                                        >
+                                            Öffnen
+                                            <span className="sr-only">
+                                                : Unterschriebene Entscheide
+                                            </span>
+                                        </Link>
+                                    </ButtonRow>
+                                </TableCell>
+                            </TableRow>,
+                        ]}
+                    </ClassicTable>
+                ) : null}
             </PageSection>
         );
     }
@@ -505,6 +551,25 @@ export function TransferFiles({
                             Zur Klasseneinteilung
                         </NextLink>
                     )}
+                </FileRow>
+            ) : null}
+            {signedDecisions ? (
+                <FileRow
+                    icon="documents"
+                    title="Unterschriebene Entscheide"
+                    action={
+                        <Link
+                            href={decisionsUrl}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Klasse wählen
+                            <ArrowRight className="size-4" aria-hidden />
+                        </Link>
+                    }
+                >
+                    <p className="text-sm text-muted-foreground">
+                        {DECISIONS_TEXT}
+                    </p>
                 </FileRow>
             ) : null}
             <div className="flex flex-col gap-3 p-4 sm:p-6">

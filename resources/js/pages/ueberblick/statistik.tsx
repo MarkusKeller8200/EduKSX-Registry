@@ -17,6 +17,9 @@ import { TablePanel } from '@/components/page-layout';
 import { PictureBand } from '@/components/picture-band';
 import { PrimaryStatistics } from '@/components/primary-statistics';
 import type { PrimarySummary } from '@/components/primary-statistics';
+import { TeacherStatistics } from '@/components/teacher-statistics';
+import type { TeacherProgress } from '@/components/teacher-statistics';
+import type { CockpitClass } from '@/types/cockpit';
 import { FOCUS_RING } from '@/lib/focus';
 
 /**
@@ -31,6 +34,8 @@ export default function OwnStatistics({
     tables,
     summary = null,
     municipality = null,
+    progress = null,
+    class: klass,
 }: {
     area: OverviewArea;
     rounds: OverviewRound[];
@@ -38,11 +43,14 @@ export default function OwnStatistics({
     note: string;
     tables: {
         caption: string;
-        rows: { label: string; value: number; href?: string }[];
+        rows: { label: string; value: number | string; href?: string | null }[];
     }[];
     /** nur Schulverwaltung Primar: Karten und Ring in «Campus»; «Klassisch» zeigt dieselben Zahlen als Tabelle */
     summary?: PrimarySummary | null;
     municipality?: string | null;
+    /** nur Klassenlehrperson: Fortschritt der eigenen Klasse in «Campus» */
+    progress?: TeacherProgress | null;
+    class?: CockpitClass;
 }) {
     const classic = useStil() === 'klassisch';
     if (summary !== null && round !== null && !classic) {
@@ -55,6 +63,15 @@ export default function OwnStatistics({
                     summary={summary}
                     municipality={municipality}
                 />
+            </OverviewLayout>
+        );
+    }
+
+    if (progress !== null && klass !== undefined && !classic) {
+        return (
+            <OverviewLayout area={area}>
+                <Head title="Statistik" />
+                <TeacherStatistics class={klass} progress={progress} />
             </OverviewLayout>
         );
     }

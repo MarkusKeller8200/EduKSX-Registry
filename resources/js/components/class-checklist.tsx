@@ -50,6 +50,10 @@ const FILTERS = {
         label: 'Rückfrage der Verwaltung',
         test: (s) => s.checklist?.query === true,
     },
+    ohne_eintritt: {
+        label: 'Ohne Eintritt in die Sekundarschule',
+        test: (s) => s.checklist === null,
+    },
     rueckmeldung: {
         label: 'Neue Elternrückmeldung',
         test: (s) => s.preinfo_given === true,

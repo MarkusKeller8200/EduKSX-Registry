@@ -217,8 +217,15 @@ final class OverviewTest extends TestCase
             ->where('tables.0.rows.0.value', 2)
             ->has('tables', 3)
             ->has('tables.1.rows', 4)
-            ->has('tables.2.rows', 3));
-        $props = (string) json_encode($response->viewData('page')['props']['tables']);
+            ->has('tables.2.rows', 3)
+            ->where('progress.students', 2)
+            ->has('progress.checklist', 4)
+            ->where('progress.checklist.0.href', '/uebertritt/uebersicht#filter=gespraech')
+            // keine Liste nach Zuteilungsentscheid (Auflagen 601, 1830)
+            ->where('progress.steps.1.key', 'allocation')
+            ->where('progress.steps.1.href', null));
+        $all = $response->viewData('page')['props'];
+        $props = (string) json_encode([$all['tables'], $all['progress'], $all['class']]);
         foreach (['Bärtschi', 'Fremdklasse', 'Beilage «Fördermassnahmen»', 'Sonderp', '%'] as $never) {
             $this->assertStringNotContainsString($never, $props);
         }

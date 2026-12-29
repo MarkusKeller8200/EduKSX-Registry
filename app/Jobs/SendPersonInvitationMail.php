@@ -11,6 +11,7 @@ use App\Support\MailRouting;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
 use App\Transition\Parents\Access\ParentOneTimeCode;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Second\PersonInvitations;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -69,7 +70,7 @@ final class SendPersonInvitationMail implements ShouldBeEncrypted, ShouldQueue
         $mail = $invite
             ? new ParentPersonInvitationMail(url('/eltern/einladung').'#t='.$this->token, $validUntil)
             : new ParentPersonCodeMail($guardian->first_name, ParentOneTimeCode::format((string) $invitation->code), $validUntil);
-        $mail->signedBy($invitation->student->sending_municipality_id);
+        $mail->signedBy(ContactProtection::applies($invitation->student) ? null : $invitation->student->sending_municipality_id);
         $sent = Mail::to($invite ? (string) ($invitation->person['email'] ?? '') : trim((string) $guardian->email))->send($mail);
         $dispatch->forceFill([
             'status' => 'sent',

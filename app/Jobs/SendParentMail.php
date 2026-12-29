@@ -20,6 +20,7 @@ use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
 use App\Transition\Parents\Access\ParentOneTimeCode;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
@@ -157,7 +158,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter),
         };
         // Signatur der Schulverwaltung Primar der Gemeinde des Kindes (#315)
-        $mail->signedBy($access->student->sending_municipality_id);
+        $mail->signedBy(ContactProtection::applies($access->student) ? null : $access->student->sending_municipality_id);
         $sent = Mail::to($email)->send($mail);
         $dispatch->forceFill([
             'status' => 'sent',

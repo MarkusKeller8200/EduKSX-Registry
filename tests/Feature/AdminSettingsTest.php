@@ -64,7 +64,7 @@ final class AdminSettingsTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/einstellungen/index')
-            ->has('groups', 11)
+            ->has('groups', 12)
             // Rubrik «Stufenübertritt», Tage als TT.MM. (#313)
             ->where('groups.0.label', 'Stufenübertritt')
             ->where('groups.0.settings.0.key', 'school_year.cutoff')

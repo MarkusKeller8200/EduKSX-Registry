@@ -172,6 +172,13 @@ final class ClassLettersTest extends TestCase
 
         TransitionGuardian::query()->where('transition_student_id', $this->kids['Fynn']->id)->delete();
         $this->assertSame(ClassLetters::CLARIFY, $this->entry('Fynn')['state']);
+
+        // geschützte Kontaktangaben (#884): kein Brief mit Klasse und Schulhaus an eine andere Adresse
+        $this->kids['Anna']->guardians()->where('position', 2)->delete();
+        $this->guardian($this->kids['Anna'], 2, 'Karl', ['street_address' => 'Fernweg 3', 'postal_code' => '9000', 'locality' => 'Fernhausen']);
+        $this->assertSame([ClassLetters::READY, 2], [$this->entry('Anna')['state'], count($this->entry('Anna')['letters'])]);
+        $this->kids['Anna']->forceFill(['contact_protected_at' => now()])->save();
+        $this->assertSame([ClassLetters::PARTLY, 1], [$this->entry('Anna')['state'], count($this->entry('Anna')['letters'])]);
     }
 
     public function test_vermerk_gilt_auch_bei_unklarer_oder_aehnlicher_adresse(): void

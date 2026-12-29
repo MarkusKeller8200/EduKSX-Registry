@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\OnsiteSignature;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionForm;
@@ -244,10 +245,73 @@ final class AttendanceTest extends TestCase
         $this->post($this->url('/unterschrift'));
         $this->assertSame(0, SignatureRequest::query()->count());
 
-        // unbekannt: wie bisher genügt eine erreichbare Person
+        // unbekannt: wie vor Ort braucht es beide, nicht nur die erreichbare Person (#887)
         PlacementDecision::query()->sole()->forceFill(['guardians_present' => null])->save();
         $plan = app(SignatureWorkflow::class)->plan($this->fresh(), $this->teacher)[SignatureRequest::KIND_FORM];
-        $this->assertSame([], $plan['problems']);
+        $this->assertSame([SignatureWorkflow::GUARDIAN_UNREACHABLE], $plan['problems']);
+        $student->guardians->firstWhere('position', 2)->forceFill(['no_delivery_at' => null])->save();
+        $this->assertSame([], app(SignatureWorkflow::class)->plan($this->fresh(), $this->teacher)[SignatureRequest::KIND_FORM]['problems']);
+    }
+
+    /** Eine Unterschrift gilt nur für die Person, die unterschrieben hat (#887, Auflage 2250). */
+    public function test_ersetzte_person_muss_selbst_unterschreiben_namenskorrektur_nicht(): void
+    {
+        $student = $this->submitted('1,2');
+        $this->signInTeacher();
+        foreach (['guardian_1', 'guardian_2', 'teacher'] as $role) {
+            $this->signOnsite($role)->assertSessionHasNoErrors();
+        }
+        $done = fn (): bool => OnsiteSignatures::completedAt($this->fresh(), 'ze1') !== null;
+        $this->assertTrue($done());
+        $second = $student->guardians->firstWhere('position', 2);
+        $second->fill(['last_name' => 'Neuname'])->save();
+        $this->assertTrue($done(), 'Korrektur');
+        $second->fill(['first_name' => 'Emill', 'relationship_type' => 'mother'])->save();
+        $this->assertFalse($done(), 'mit dem Namen auch die Beziehung geändert');
+        $this->signOnsite('guardian_2')->assertSessionHasNoErrors();
+        $second->fill(['first_name' => 'Konrad'])->save();
+        $this->assertFalse($done(), 'andere Person');
+        $this->assertSame(['guardian_1', 'teacher'], OnsiteSignature::query()->orderBy('signer_role')->pluck('signer_role')->all());
+
+        $this->signOnsite('guardian_2')->assertSessionHasNoErrors();
+        $this->assertTrue($done());
+        $second->delete();
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 2, 'last_name' => 'Muster', 'first_name' => 'Emil']);
+        $this->assertFalse($done(), 'entfernt und neu erfasst');
+        // niemand erfasst: nie vollständig
+        TransitionGuardian::query()->where('transition_student_id', $student->id)->get()->each->delete();
+        $this->assertFalse($done());
+        $this->assertSame(['teacher'], OnsiteSignature::query()->pluck('signer_role')->all());
+    }
+
+    #[DataProvider('names')]
+    public function test_andere_person_oder_korrektur(string $first, string $last, string $newFirst, string $newLast, bool $other): void
+    {
+        $this->assertSame($other, OnsiteSignatures::otherPerson($first, $last, $newFirst, $newLast));
+    }
+
+    /** @return array<string, array{string, string, string, string, bool}> */
+    public static function names(): array
+    {
+        return [
+            'Tippfehler' => ['Erika', 'Muster', 'Erica', 'Muster', false],
+            'neuer Nachname' => ['Erika', 'Muster', 'Erika', 'Beispiel', false],
+            'zweiter Vorname' => ['Anna', 'Muster', 'Anna Maria', 'Muster', false],
+            'Vorname und Name vertauscht' => ['Muster', 'Erika', 'Erika', 'Muster', false],
+            'Umlaut' => ['Jürg', 'Müster', 'Juerg', 'Muester', false],
+            'Vorname nachgetragen' => ['', 'Muster', 'Erika', 'Muster', false],
+            'gleicher Name, andere Person' => ['Anna', 'Muster', 'Konrad', 'Muster', true],
+            'ganz andere Person' => ['Anna', 'Muster', 'Konrad', 'Beispiel', true],
+            'ohne Vorname, anderer Name' => ['', 'Muster', 'Erika', 'Beispiel', true],
+            'beide ohne Vorname, anderer Name' => ['', 'Muster', '', 'Beispiel', true],
+            'Vorname entfernt' => ['Anna', 'Muster', '', 'Muster', true],
+            'Andreas und Andrea' => ['Andreas', 'Muster', 'Andrea', 'Muster', true],
+            'Daniel und Daniela' => ['Daniel', 'Muster', 'Daniela', 'Beispiel', true],
+            'Mario und Maria' => ['Mario', 'Muster', 'Maria', 'Muster', true],
+            'Marco und Maria' => ['Marco', 'Muster', 'Maria', 'Muster', true],
+            'Simon und Simone' => ['Simon', 'Muster', 'Simone', 'Beispiel', true],
+            'Teil des Vornamens, anderer Name' => ['Anna Maria', 'Muster', 'Maria', 'Beispiel', true],
+        ];
     }
 
     public function test_erneut_senden_laesst_den_laufenden_auftrag_stehen_und_verraet_nichts(): void

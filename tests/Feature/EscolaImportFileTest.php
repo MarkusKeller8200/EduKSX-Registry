@@ -9,9 +9,11 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
+use App\Support\RegistrySettings;
 use App\Transition\Export\EscolaImportFile;
 use App\Transition\RestoreHold;
 use EduKSX\Core\Access\AccessAudit;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -265,6 +267,17 @@ final class EscolaImportFileTest extends TestCase
         foreach ([self::REMARK, 'GEHEIM-NICHT-EXPORTIEREN', 'GEHEIM-AUFENTHALT', 'PRIMAR-ABTEILUNG', 'Weggezogen', 'Fremdklasse'] as $marker) {
             $this->assertStringNotContainsString($marker, $content);
         }
+    }
+
+    /** «divers» nur mit dem Wert, den die Schule einträgt (#880) */
+    public function test_geschlecht_divers_mit_dem_wert_der_einstellung(): void
+    {
+        $this->signIn('admin');
+        $this->student->details->forceFill(['gender' => 'diverse'])->save();
+        $gender = fn (): array => array_column($this->parse($this->get($this->url('escola'))->assertOk()), 'Geschlecht', 'Name');
+        $this->assertSame('', $gender()['Bärtschi']);
+        app(Settings::class)->set([RegistrySettings::ESCOLA_DIVERSE => 'x-divers'], null);
+        $this->assertSame('x-divers', $gender()['Bärtschi']);
     }
 
     public function test_format_cmi_inhalt(): void

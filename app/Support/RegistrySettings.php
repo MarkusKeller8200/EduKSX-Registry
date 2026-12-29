@@ -58,6 +58,12 @@ final class RegistrySettings
     /** Rechtliche Bestätigung der Schule zur digitalen Unterschrift (#731) */
     public const GROUP_SIGNATURE = 'Digitale Unterschrift';
 
+    /** Rubrik der Escola-Importdatei (#880) */
+    public const GROUP_ESCOLA = 'Escola';
+
+    /** Wert für «divers» beim Geschlecht in der Escola-Importdatei; leer = Feld bleibt leer */
+    public const ESCOLA_DIVERSE = 'escola.gender_diverse';
+
     /** Einladung der Schulverwaltung einer Primarschulgemeinde (#157): Vorlage für Betreff und Text. */
     public const GROUP_INVITATION = 'Einladung Schulverwaltung Primar';
 
@@ -494,6 +500,11 @@ final class RegistrySettings
             'type' => 'bool', 'label' => 'Platzhalter von DeepSign in den Zuteilungsentscheiden', 'default' => false, 'group' => self::GROUP_SIGNATURE,
             'hint' => 'Nur für Schulen, die Dokumente von Hand bei DeepSign hochladen. An: Die Vorschau zeigt in jedem Unterschriftsfeld den Platzhalter #deepsign#, und beim Zuteilungsentscheid 1 und 2 gibt es zusätzlich eine Datei zum Hochladen, in der die Platzhalter unsichtbar sind. Ausdruck, Versand über die Schnittstelle und E-Mails an Eltern enthalten nie Platzhalter. Zuerst im Reiter «Bestätigungen» festhalten, dass Vertrag, Ablage und Löschung bei DeepSign geklärt sind.',
         ]);
+        // Geschlecht «divers» in Escola (#880): Der Wert von Escola ist nicht öffentlich beschrieben, darum trägt ihn die Schule ein
+        $settings->define(self::ESCOLA_DIVERSE, [
+            'type' => 'text', 'label' => 'Wert für «divers» beim Geschlecht', 'max' => 30, 'default' => '', 'group' => self::GROUP_ESCOLA,
+            'hint' => 'Steht in der Importdatei bei Kindern und Eltern mit Geschlecht «divers», genau wie Escola den Wert erwartet. Bitte zuerst bei Escola nachfragen. Leer = das Feld bleibt leer und wird in Escola von Hand ergänzt.',
+        ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [
             'type' => 'bool', 'label' => 'Provisorische Zuteilung im Elternzugang erlauben', 'group' => self::GROUP_PARENTS,
@@ -829,6 +840,16 @@ final class RegistrySettings
             return app(Settings::class)->bool(self::PARENT_CLASS_ANNOUNCEMENT);
         } catch (Throwable) {
             return false;
+        }
+    }
+
+    /** Wert für «divers» in der Escola-Importdatei (#880). */
+    public static function escolaDiverse(): string
+    {
+        try {
+            return trim((string) app(Settings::class)->get(self::ESCOLA_DIVERSE));
+        } catch (Throwable) {
+            return '';
         }
     }
 

@@ -7,6 +7,7 @@ use App\Models\ParentReportItem;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Signature\SignatureWorkflow;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\Reports\ParentReportInbox;
 use App\Transition\Parents\Reports\ParentReports;
@@ -41,7 +42,7 @@ class ParentReportController extends Controller
     {
         $reports->accept($item, self::user($request));
 
-        return back()->with('status', DetailFields::isNote($item->target, $item->field) ? 'Hinweis erledigt.' : 'Übernommen. Die Personalien sind geändert.');
+        return back()->with('status', DetailFields::isNote($item->target, $item->field) ? 'Hinweis erledigt.' : 'Übernommen. Die Personalien sind geändert.'.self::signatureHint($item->transition_student_id, $item->target === ParentReports::SECOND_GUARDIAN));
     }
 
     public function reject(Request $request, ParentReportItem $item, ParentReports $reports): RedirectResponse
@@ -53,12 +54,13 @@ class ParentReportController extends Controller
 
     public function acceptAll(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse
     {
-        if (ParentReportItem::query()->where('transition_student_id', $student->id)->whereKey(self::shown($request))->where('target', ParentReports::SECOND_GUARDIAN)->exists()) {
+        $second = ParentReportItem::query()->where('transition_student_id', $student->id)->whereKey(self::shown($request))->where('target', ParentReports::SECOND_GUARDIAN)->exists();
+        if ($second) {
             self::assertChecked($request);
         }
         $reports->acceptAll($student, self::shown($request), self::user($request));
 
-        return back()->with('status', 'Alle Meldungen zu diesem Kind sind übernommen.');
+        return back()->with('status', 'Alle Meldungen zu diesem Kind sind übernommen.'.self::signatureHint($student->id, $second));
     }
 
     /** Gemeldete zweite Person mit allen Angaben übernehmen (#658). */
@@ -68,7 +70,14 @@ class ParentReportController extends Controller
         self::assertChecked($request);
         $reports->decideSecondGuardian($student, true, $items, self::user($request));
 
-        return back()->with('status', 'Übernommen. Die zweite Person ist erfasst.');
+        return back()->with('status', 'Übernommen. Die zweite Person ist erfasst.'.self::signatureHint($student->id, true));
+    }
+
+    /** Eine neu erfasste Person ist an einer laufenden digitalen Unterschrift nicht beteiligt (#886). */
+    private static function signatureHint(string $studentId, bool $second): string
+    {
+        return $second && SignatureWorkflow::runningFor($studentId)
+            ? ' Achtung: Eine digitale Unterschrift läuft noch ohne diese Person; bitte prüfen, ob sie zurückzuziehen und neu zu senden ist.' : '';
     }
 
     public function rejectSecond(Request $request, TransitionStudent $student, ParentReports $reports): RedirectResponse

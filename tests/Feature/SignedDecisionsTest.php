@@ -13,6 +13,7 @@ use App\Models\SecondarySchoolHouse;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Transition\Export\SignedDecisions;
@@ -191,6 +192,7 @@ final class SignedDecisionsTest extends TestCase
     public function test_vor_ort_unterschrieben_kommt_als_pdf_mit(): void
     {
         $this->form($this->student);
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1]);
         foreach (array_keys(OnsiteSignatures::signers($this->student->refresh(), 'formular')) as $role) {
             $row = new OnsiteSignature(['transition_student_id' => $this->student->id, 'document' => 'formular', 'signer_role' => $role]);
             $row->setTypedName('Erfundene Person');

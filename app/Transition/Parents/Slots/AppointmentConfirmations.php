@@ -12,6 +12,7 @@ use App\Support\HashKey;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
+use App\Transition\Parents\ParentPortal;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -129,7 +130,7 @@ final class AppointmentConfirmations
         $appointment = $access->student->conversationAppointment;
 
         return $appointment === null ? null : AppointmentIcs::build($appointment->scheduled_at, self::minutes($access->student),
-            $withPlace ? $appointment->place : null, self::uid($access), self::sequence($access), $neutral);
+            $withPlace ? ParentPortal::place($access->student, $appointment->place) : null, self::uid($access), self::sequence($access), $neutral);
     }
 
     /** Dauer des Termins: aus dem gebuchten Fenster, sonst die Vorgabe. */

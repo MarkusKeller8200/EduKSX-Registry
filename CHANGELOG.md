@@ -7,8 +7,23 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Widerruf der Bildverwendung beim Sekretariat (#886):** Melden Eltern einen Widerruf auf Papier, am Telefon oder per E-Mail, erfasst ihn das
+  Sekretariat auf der Kinderseite, für alles oder nur für die Weitergabe in der Klasse. Ein Ja geben nur die Eltern selbst im Elternzugang.
+- **Freigabe der Adresse des Kindes entfernen (#881):** Das Sekretariat der Sekundarschule entfernt auf der Kinderseite den Haken «Adresse des Kindes
+  zeigen». Setzen kann ihn weiterhin nur die Schulverwaltung der Primarschule.
+- **Escola-Wert für «divers» (#880):** Unter Administration › Einstellungen lässt sich eintragen, was in der Importdatei für Escola und CMI
+  beim Geschlecht «divers» steht. Ab Werk bleibt das Feld leer. **Nach dem Update:** den Wert bei Escola erfragen und eintragen.
+
 ### Geändert
 
+- **Geschützte Kontaktangaben (#884):** Ist der Schutz vermerkt, fehlen Schule, Klasse und Klassenlehrperson auf den Zuteilungsentscheiden, auf dem Blatt
+  Fördermassnahmen und im Elternzugang. Auch der Ort des Gesprächs, die Klassenzuteilung sowie Logo und Signatur der Schulgemeinde fehlen dort.
+  Diese Angaben teilt die Schule den Eltern direkt mit. Für alle anderen Kinder ändert nichts.
+- **Unterschrift gilt nur für die unterzeichnende Person (#887):** Wird eine erziehungsberechtigte Person ersetzt, braucht es ihre Unterschrift neu. Ein
+  berichtigter Name zählt nicht als neue Person. Ist nicht festgehalten, wer am Gespräch war, unterschreiben auch digital beide. Verliert jemand
+  während der digitalen Unterschrift die Berechtigung, weist die Seite darauf hin.
 - **Acht Sprachen im Elternzugang ab Werk an (#888):** Eltern wählen Albanisch, Englisch, Italienisch, Portugiesisch, Serbisch, Tamil, Türkisch oder
   Ukrainisch, ohne dass die Schule etwas einschaltet. Die Übersetzungen sind nach einer Stichprobe freigegeben, verbindlich bleibt die deutsche
   Fassung. **Nach dem Update:** Auch bisher ausgeschaltete Sprachen sind an. Was nicht erscheinen soll, unter Administration ›

@@ -40,7 +40,8 @@ final class DetailRights
     /** nur informationsberechtigt (#877): sieht das Gleiche, meldet aber nichts */
     public readonly bool $readOnly;
 
-    private readonly bool $protected;
+    /** geschützte Kontaktangaben (Auflagen 2214, 2242) oder ohne Brief */
+    public readonly bool $protected;
 
     public function __construct(private readonly ParentAccess $access)
     {

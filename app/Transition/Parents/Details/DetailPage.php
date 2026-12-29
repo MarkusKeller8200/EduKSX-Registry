@@ -152,7 +152,7 @@ final class DetailPage
     }
 
     /**
-     * Schule: Schulort und Eintritt verraten den Wohnort, darum nur bei gleicher Adresse.
+     * Schule: Schulort und Eintritt verraten den Wohnort, darum nur bei gleicher Adresse; bei Schutz auch ohne Klassenlehrperson (#884).
      *
      * @return list<Row>
      */
@@ -167,7 +167,8 @@ final class DetailPage
                 self::fixed('Schulhaus', $student->schoolName()),
                 self::fixed('Klasse', $student->transitionClass?->name),
             ] : []),
-            self::fixed('Klassenlehrperson', $teachers),
+            // ohne Wert wie bei einer Klasse ohne zugeteilte Lehrperson, der Schutz bleibt unerkannt (Auflage 2214)
+            self::fixed('Klassenlehrperson', $this->rights->protected ? null : $teachers),
         ];
     }
 

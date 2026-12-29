@@ -101,6 +101,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Stil und Theme im Elternzugang (#876):** Der Elternzugang erscheint in der Vorgabe der Schule, ab Werk «Campus» und «EduKSX - Blau», statt immer in
   Grün. Eltern wählen im Fenster «Erscheinungsbild» etwas anderes. Der Stand der Angaben behält in jedem Theme dieselben Farben.
 
+### Behoben
+
+- **Telefonnummern zum Antippen (#928):** Nummern wie «+41 (0)44 …» wählen überall richtig, auch auf Hilfe, Impressum und Datenschutz. Stehen zwei Nummern
+  in einem Feld, erscheinen sie als Text statt als falscher Link.
+
 ## [0.7.1] – 2026-12-29
 
 **In Kürze**

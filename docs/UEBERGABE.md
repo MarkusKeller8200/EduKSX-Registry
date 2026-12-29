@@ -12,7 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Nicht mergen vor der Freigabe der Bilder Alt/Neu | In Arbeit |
+| Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Im Test |
 | Sichtbarer Verlauf der Änderungen auf der Seite: nicht gebaut, das Protokoll hält sie bereits fest | Offen |
 
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0

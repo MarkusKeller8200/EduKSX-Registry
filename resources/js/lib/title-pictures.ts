@@ -127,6 +127,7 @@ export const TITLE_PICTURES = {
             'Zuteilung (Klassenlehrperson)',
             'Statistik (Klassenlehrperson)',
             'Gespräch je Kind (Klassenlehrperson)',
+            'Beilage «Fördermassnahmen» (Klassenlehrperson)',
             'Meine Angaben (Klassenlehrperson)',
             'Elterninfo',
             'Schulpflege und Rekurse',

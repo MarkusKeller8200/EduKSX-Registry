@@ -8,6 +8,12 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Titelbilder für Primar, Klassenlehrperson und Eltern
+
+| Punkt | Status |
+| --- | --- |
+| 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Nicht mergen vor der Freigabe der Bilder Alt/Neu | In Arbeit |
+
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
 
 0.8.0 enthält nur noch, was geklärt sein muss; Anbindungen an andere Module stehen in 0.9.0 (Meilenstein Nr. 15). Entscheide Projektverantwortliche:r vom 29.12.2026.

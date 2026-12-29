@@ -8,6 +8,7 @@
 ## Umgesetzt
 
 > 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+>
 > 2026-12-29: Geschützte Kontaktangaben ohne Schule und Klasse (#884, U134), Unterschrift gilt nur für die unterzeichnende Person (#887, U133), Haken «Adresse zeigen» entfernen (#881, U132), Widerruf der Bildverwendung (#886), Escola-Wert für «divers» (#880). Auflagen 2254–2258. Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-29: Datei für DeepSign von Hand erst nach Bestätigung (#847, U131, Auflagen 2251–2253), schwache Scans besser erkannt (#844). Eine Migration, Manifest unverändert. Status: Im Test.

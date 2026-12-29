@@ -111,11 +111,11 @@ export default function TransitionSpecialNeeds(props: Props) {
             <Head title="Beilage «Fördermassnahmen» – Übertritt" />
             <PictureBand
                 picture="talk"
-                eyebrow="Sonderpädagogische Massnahmen"
+                eyebrow={props.student.name}
                 title={
                     classic
                         ? `Sonderpädagogische Massnahmen – ${props.student.name}`
-                        : props.student.name
+                        : 'Beilage «Fördermassnahmen»'
                 }
                 back={{
                     href: `/uebertritt/kinder/${props.student.id}`,

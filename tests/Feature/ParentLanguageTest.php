@@ -10,7 +10,7 @@ use App\Transition\Parents\ParentLanguages;
 use App\Transition\Process\WishReason;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\TestCase;
@@ -65,15 +65,16 @@ class ParentLanguageTest extends TestCase
 
     public function test_ohne_lesbare_tabelle_gilt_die_vorgabe_an_nicht(): void
     {
-        Schema::rename('settings', 'settings_weg');
-        app(Settings::class)->flush();
+        $settings = new Settings('settings_fehlt');
+        ParentLanguages::define($settings);
+        $this->app->instance(Settings::class, $settings);
 
-        try {
-            $this->assertSame([], ParentLanguages::released());
-        } finally {
-            Schema::rename('settings_weg', 'settings');
-            app(Settings::class)->flush();
-        }
+        // Rücksetzpunkt: PostgreSQL bricht nach der fehlerhaften Abfrage sonst die ganze Transaktion des Tests ab
+        DB::beginTransaction();
+        $released = ParentLanguages::released();
+        DB::rollBack();
+
+        $this->assertSame([], $released);
     }
 
     public function test_nur_freigegebene_sprachen_und_nur_im_elternzugang(): void

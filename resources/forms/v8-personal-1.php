@@ -10,7 +10,7 @@ $frame = require __DIR__.'/v8-rahmen.php';
 
 return [
     'template' => 'resources/forms/v8-personal.pdf',
-    'sha256' => 'bc18e4a0e781272f08dcf63b6a48a1d74ed1a9bf57a665b6ec90bb4ad6d908f5',
+    'sha256' => '8afd26d7544332b20367f5d2b7dcd53c5b537c0446eeae06f43559ff43f13dd4',
     'page' => 1,
     'title' => 'Personaldaten',
     'fields' => [

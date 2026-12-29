@@ -23,6 +23,7 @@ final class PrivacyNotice
         ],
         'Gespräche und Entscheide' => [
             'form' => 'Übertrittsformular', 'provisional' => 'Voraussichtliche Zuteilung', 'preliminary' => 'Rückmeldung vor dem Gespräch', 'appointment' => 'Gesprächstermin',
+            'attendance' => 'Anwesenheit am Gespräch',
             'placement' => 'Zuteilungsentscheid', 'second_talk' => 'Zweites Gespräch', 'second_talk_request' => 'Anfrage für ein zweites Gespräch', 'hearing' => 'Anhörung vor der Schulpflege',
             'board' => 'Entscheid der Schulpflege und Rekurs', 'class_assignment' => 'Einteilung in Schulhaus und Klasse',
         ],

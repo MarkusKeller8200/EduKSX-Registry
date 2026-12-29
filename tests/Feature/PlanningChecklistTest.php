@@ -15,6 +15,7 @@ use App\Retention\RetentionRunner;
 use App\Testing\TestMode;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\RoundStatus;
+use App\Transition\SchoolModel;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Mail\MailConnections;
@@ -321,6 +322,10 @@ final class PlanningChecklistTest extends TestCase
 
         $this->put($this->url('/planung/modell'), $data('A,B'))->assertSessionHasErrors('divisions');
         $this->put($this->url('/planung/modell'), $data('A,B,C'))->assertSessionHasNoErrors();
+        $this->assertSame('mathematics', $this->round->refresh()->level_subjects);
+
+        // höchstens drei Niveaufächer (#826)
+        $this->put($this->url('/planung/modell'), ['subjects' => ['mathematics', 'german', 'french', 'english']] + $data('A,B,C'))->assertSessionHasErrors(['subjects' => SchoolModel::TOO_MANY_SUBJECTS]);
         $this->assertSame('mathematics', $this->round->refresh()->level_subjects);
 
         $this->round->forceFill(['status' => 'open'])->save();

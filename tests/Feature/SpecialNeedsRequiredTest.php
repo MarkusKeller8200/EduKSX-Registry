@@ -75,7 +75,7 @@ final class SpecialNeedsRequiredTest extends TestCase
                 'division' => 'B', 'is_registered_gymnasium' => false, 'is_registered_private_school' => false,
                 'decided_place' => 'Beispielstadt', 'decided_on' => now()->toDateString(),
                 'conversation_held_on' => now()->toDateString(), 'conversation_place' => 'Schulhaus',
-                'conversation_remark' => '', 'parent_consent' => 'agreed',
+                'guardians_present' => [1, 2], 'conversation_remark' => '', 'parent_consent' => 'agreed',
                 'parents_declared_place' => 'Beispielstadt', 'parents_declared_on' => now()->toDateString(),
             ],
             'ze2' => [],

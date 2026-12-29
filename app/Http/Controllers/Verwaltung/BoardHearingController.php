@@ -7,6 +7,7 @@ use App\Models\TransitionStudent;
 use App\Support\Quantity;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
+use App\Transition\Process\HearingAbsence;
 use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use Closure;
@@ -14,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -87,9 +89,10 @@ class BoardHearingController extends Controller
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'held_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'hearing_absence' => ['nullable', Rule::enum(HearingAbsence::class)],
         ], ['held_on.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.']);
         $held = (string) ($data['held_on'] ?? '');
-        $service->recordHearing($student, $held !== '' ? $held : null, (int) $data['lock_version']);
+        $service->recordHearing($student, $held !== '' ? $held : null, (int) $data['lock_version'], HearingAbsence::tryFrom((string) ($data['hearing_absence'] ?? '')));
 
         return back()->with('status', $held !== '' ? 'Anhörung festgehalten.' : 'Angabe zur Anhörung entfernt.');
     }

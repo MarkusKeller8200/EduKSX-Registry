@@ -154,6 +154,7 @@ final class BoardCases
             $label = match (true) {
                 $held !== null => 'Anhörung durchgeführt',
                 $hearing !== null => 'Anhörung geplant',
+                $board?->hearing_absence !== null => 'Keine Anhörung: '.HearingAbsence::from($board->hearing_absence)->label(),
                 $decided !== null => 'Anhörung',
                 default => 'Anhörung planen',
             };
@@ -231,6 +232,8 @@ final class BoardCases
             // Termin von früher mit der Schulleitung Sek (#735): vor der nächsten Einladung zu ändern
             'hearing_wrong_head' => $hearing !== null && BoardHearings::applies($student) && ! PrimarySchoolHeads::allowsEmail($student, $hearing->school_head_email),
             'hearing_held_on' => $board?->hearing_held_on?->toDateString(),
+            // Entscheid ohne Anhörung: Grund (#830)
+            'hearing_absence' => $board?->hearing_absence,
             // so steht das Kind in der Einladung (Auflage 638)
             'mail_child' => BoardHearingInvitationMail::childLabel($student->given_name, $student->family_name),
             'mail_school' => $student->schoolName(),

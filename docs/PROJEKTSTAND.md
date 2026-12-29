@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2249), Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126), höchstens drei Niveaufächer (#826, U127), Blatt «Personaldaten» ohne besondere Angaben (#847, U128, Auflagen 2240–2242). Zwei Migrationen, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-29: Erziehungsberechtigt und informationsberechtigt je Person, acht Beziehungen (#877, U130, Auflagen 2237–2239). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-29: Bildverwendung im Elternzugang mit zwei Fragen (#878, U125, Auflagen 2235–2236). Eine Migration, Manifest unverändert. Status: Im Test.

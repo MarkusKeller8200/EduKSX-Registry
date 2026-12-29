@@ -10,7 +10,7 @@ $frame = require __DIR__.'/v8-rahmen.php';
 
 return [
     'template' => 'resources/forms/v8-personal.pdf',
-    'sha256' => 'bc18e4a0e781272f08dcf63b6a48a1d74ed1a9bf57a665b6ec90bb4ad6d908f5',
+    'sha256' => '8afd26d7544332b20367f5d2b7dcd53c5b537c0446eeae06f43559ff43f13dd4',
     'page' => 2,
     'title' => 'Personaldaten',
     'fields' => [
@@ -65,15 +65,5 @@ return [
         'guardian_2_custody_no' => ['type' => 'box', 'x' => 73, 'y' => 217.5, 'size' => 3.7],
         'guardian_2_correspondence_yes' => ['type' => 'box', 'x' => 152.4, 'y' => 217.5, 'size' => 3.7],
         'guardian_2_correspondence_no' => ['type' => 'box', 'x' => 169, 'y' => 217.5, 'size' => 3.7],
-        'isr' => ['type' => 'text', 'x' => 11.1, 'y' => 238.7, 'w' => 52.6, 'h' => 4.6],
-        'religion' => ['type' => 'text', 'x' => 68.2, 'y' => 238.7, 'w' => 34.3, 'h' => 4.6],
-        'diet' => ['type' => 'text', 'x' => 107, 'y' => 238.7, 'w' => 46.3, 'h' => 4.6],
-        'no_pork' => ['type' => 'text', 'x' => 157.8, 'y' => 238.7, 'w' => 41, 'h' => 4.6],
-        'complaints' => ['type' => 'text', 'x' => 11.1, 'y' => 249.6, 'w' => 59.3, 'h' => 4.6],
-        'allergies' => ['type' => 'text', 'x' => 74.9, 'y' => 249.6, 'w' => 59.3, 'h' => 4.6],
-        'medication' => ['type' => 'text', 'x' => 138.8, 'y' => 249.6, 'w' => 60, 'h' => 4.6],
-        'food_allergies' => ['type' => 'text', 'x' => 11.1, 'y' => 260.6, 'w' => 91.6, 'h' => 4.6],
-        'diet_remarks' => ['type' => 'text', 'x' => 107.2, 'y' => 260.6, 'w' => 91.6, 'h' => 4.6],
-        'special_remarks' => ['type' => 'text', 'x' => 11.1, 'y' => 271.5, 'w' => 187.7, 'h' => 4.6],
     ] + $frame['fields'],
 ] + $frame;

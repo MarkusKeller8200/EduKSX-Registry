@@ -582,6 +582,7 @@ final class DemoData
             'conversation_mode' => $stage === 1 ? 'in_person' : null,
             'conversation_held_on' => $held,
             'conversation_remark' => $held !== null ? 'Erfundene Bemerkung zum Gespräch.' : null,
+            'guardians_present' => $held !== null && $student->guardians()->count() === 2 ? '1,2' : null,
             'parent_consent' => $consent?->value,
             'parent_division' => $stage === 1 && $consent === ParentConsent::Disagreed ? ($division === 'C' ? 'B' : 'A') : null,
             'parents_declared_on' => $consent !== null ? $held : null,

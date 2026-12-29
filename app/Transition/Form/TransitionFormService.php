@@ -12,6 +12,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
+use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
@@ -252,10 +253,13 @@ final class TransitionFormService
             // Abteilungswunsch der Eltern nur im ZE1 (#214); bei «einverstanden» leert ihn das Modell (Auflage 673)
             $first->fill(array_intersect_key($ze1, array_flip([...$fields, 'parent_division'])));
             ProcessFields::applyFirst($first, $ze1);
+            $this->recordAttendance($student, $first, $ze1);
             $first->save();
 
             if ($first->parent_consent === ParentConsent::Disagreed->value) {
-                $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'file_note'])))->save();
+                $second = $this->decision($student, 2)->fill(array_intersect_key($ze2, array_flip([...$fields, 'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'file_note'])));
+                $this->recordAttendance($student, $second, $ze2);
+                $second->save();
             } else {
                 // ZE2 nur nach «nicht einverstanden» im ZE1
                 PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 2)->get()->each->delete();
@@ -264,6 +268,21 @@ final class TransitionFormService
             return $form->lock_version;
         });
     }
+
+    /**
+     * Wer am Gespräch dabei war (#831, Auflage 2243): nur bei zwei erfassten Personen gespeichert. Fehlt der Schlüssel, bleibt der Wert.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function recordAttendance(TransitionStudent $student, PlacementDecision $decision, array $data): void
+    {
+        if (array_key_exists('guardians_present', $data)) {
+            $two = count(Attendance::recorded($student->load('guardians'))) === 2;
+            $decision->guardians_present = $two ? Attendance::value((array) ($data['guardians_present'] ?? [])) : null;
+        }
+    }
+
+    public const ATTENDANCE_MISSING = 'Bitte wählen, wer am Gespräch dabei war.';
 
     /**
      * Fehlende Angaben für den Abschluss (Feld → Meldung); leer = abschliessbar.
@@ -297,12 +316,19 @@ final class TransitionFormService
         if ($first?->conversation_held_on === null && ! ProcessFields::byCorrespondence($first)) {
             $missing['ze1.conversation_held_on'] = 'Bitte das Datum des Elterngesprächs eintragen.';
         }
+        $twoPersons = count(Attendance::recorded($student)) === 2;
+        if ($twoPersons && ! ProcessFields::byCorrespondence($first) && Attendance::present($first) === null) {
+            $missing['ze1.guardians_present'] = self::ATTENDANCE_MISSING;
+        }
         if ($first?->parent_consent === null) {
             $missing['ze1.parent_consent'] = 'Bitte die Erklärung der Eltern wählen.';
         }
         if ($first?->parent_consent === ParentConsent::Disagreed->value) {
             if ($second?->conversation_held_on === null) {
                 $missing['ze2.conversation_held_on'] = 'Bitte das Datum des zweiten Elterngesprächs eintragen.';
+            }
+            if ($twoPersons && Attendance::present($second) === null) {
+                $missing['ze2.guardians_present'] = self::ATTENDANCE_MISSING;
             }
             if ($second?->division === null) {
                 $missing['ze2.division'] = 'Bitte die Abteilung des Antrags (ZE2) wählen.';

@@ -527,7 +527,7 @@ final class BoardHearingTest extends TestCase
         $this->assertSame(1, BoardHearing::query()->count());
 
         // Entscheid erfasst: Termin gelöscht, Protokoll nur mit IDs und Grund
-        $service->recordBoard($this->student, ['decided_on' => now()->toDateString(), 'division' => 'B'] + $base, $board->lock_version);
+        $service->recordBoard($this->student, ['decided_on' => now()->toDateString(), 'division' => 'B', 'hearing_absence' => 'not_attended'] + $base, $board->lock_version);
         $this->assertSame(0, BoardHearing::query()->count());
         $event = DB::table('security_events')->where('action', 'board_hearing.deleted')->sole();
         $details = (array) json_decode((string) $event->details, true);

@@ -169,7 +169,7 @@ final class TransitionProcessTest extends TestCase
 
         $this->put($this->boardUrl(), [
             'lock_version' => $this->version(), 'referred_on' => $this->day(30), 'decided_on' => $this->day(10), 'division' => 'C',
-            'decision_reference' => 'SP-2027/014',
+            'decision_reference' => 'SP-2027/014', 'hearing_absence' => 'waived',
         ])->assertSessionHasNoErrors();
         $this->get($show)->assertInertia(fn (AssertableInertia $page) => $page->where('status', 'board_decided')
             ->where('placement', 'Abteilung C – Entscheid der Schulpflege')
@@ -236,7 +236,7 @@ final class TransitionProcessTest extends TestCase
         $this->put($this->boardUrl('rekurs'), ['lock_version' => $this->version(), 'appeal_filed_on' => $this->day(5)])
             ->assertSessionHasErrors('appeal_filed_on');
 
-        $this->put($this->boardUrl(), ['lock_version' => $this->version(), 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'C', 'notified_on' => $this->day(18)])
+        $this->put($this->boardUrl(), ['lock_version' => $this->version(), 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'C', 'notified_on' => $this->day(18), 'hearing_absence' => 'waived'])
             ->assertSessionHasNoErrors();
         $this->put($this->boardUrl('rekurs'), ['lock_version' => $this->version(), 'appeal_filed_on' => $this->day(10)])->assertSessionHasNoErrors();
         $this->get($show)->assertInertia(fn (AssertableInertia $page) => $page->where('status', 'appeal_pending')
@@ -265,7 +265,7 @@ final class TransitionProcessTest extends TestCase
     {
         $this->submitted($this->student);
         $this->signIn('school_head');
-        $this->put($this->boardUrl(), ['lock_version' => 0, 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A'])
+        $this->put($this->boardUrl(), ['lock_version' => 0, 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A', 'hearing_absence' => 'waived'])
             ->assertSessionHasNoErrors();
         // neue Abteilung wird bei «bestätigt» nicht gespeichert
         $this->put($this->boardUrl('rekurs'), [
@@ -285,7 +285,7 @@ final class TransitionProcessTest extends TestCase
     {
         $this->submitted($this->student);
         app(BoardDecisionService::class)->recordBoard($this->student, [
-            'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'C', 'decision_reference' => 'SP-1', 'notified_on' => $this->day(19),
+            'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'C', 'decision_reference' => 'SP-1', 'notified_on' => $this->day(19), 'hearing_absence' => 'waived',
         ], 0);
         app(BoardDecisionService::class)->recordAppeal($this->student, [
             'appeal_filed_on' => $this->day(10), 'appeal_decided_on' => null, 'appeal_outcome' => null, 'appeal_division' => null, 'appeal_reference' => null,

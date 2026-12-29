@@ -13,6 +13,16 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Ukrainisch, ohne dass die Schule etwas einschaltet. Die Übersetzungen sind nach einer Stichprobe freigegeben, verbindlich bleibt die deutsche
   Fassung. **Nach dem Update:** Auch bisher ausgeschaltete Sprachen sind an. Was nicht erscheinen soll, unter Administration ›
   Einstellungen ausschalten.
+- **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei erziehungsberechtigte Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
+  Nur diese Personen unterschreiben, vor Ort, digital oder auf Papier. War nur eine Person da, genügt ihre Unterschrift. Fehlt eine nötige
+  Unterschrift, steht beim Dokument «Unvollständig». Bereits abgeschlossene Formulare verlangen wie bisher beide Unterschriften.
+  **Vor dem Update:** eine Migration.
+- **Entscheid der Schulpflege ohne Anhörung (#830):** Ist keine Anhörung festgehalten, warnt das Formular und verlangt einen Grund: «Verzicht» oder
+  «nicht erschienen». Ein geplanter Termin zählt nicht als Anhörung. Früher erfasste Entscheide bleiben gültig. **Vor dem Update:** eine Migration.
+- **Höchstens drei Niveaufächer (#826):** Die Einstellungen und die Planung einer Einschulung lehnen ein viertes Fach ab. Auf den Formularen V8
+  fehlen Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
+- **Blatt «Personaldaten» (#847):** Der Abschnitt «Besondere Angaben» (Gesundheit, Ernährung, Konfession) entfällt. Wohnt eine
+  erziehungsberechtigte Person an einer anderen Adresse als das Kind oder fehlt eine Adresse, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
 - **Erziehungsberechtigt und informationsberechtigt (#877):** Je Person steht vor der Beziehung zum Kind, ob sie erziehungsberechtigt ist: Ja, Nein,
   nur informationsberechtigt, oder Nein. Wer nur informationsberechtigt ist, sieht den Elternzugang, meldet aber nichts, wählt keinen Termin und
   unterschreibt nicht. Wer keines von beiden ist, hat keinen Zugang und erhält keine Mitteilungen. Neu zur Wahl stehen Pflegemutter,

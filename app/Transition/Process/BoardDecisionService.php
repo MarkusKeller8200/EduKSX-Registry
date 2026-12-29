@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class BoardDecisionService
 {
+    public const ABSENCE_REQUIRED = 'Es ist keine Anhörung festgehalten. Bitte den Grund wählen oder zuerst das Datum der Anhörung eintragen.';
+
     public const NOT_ELIGIBLE = 'Ein Entscheid der Schulpflege lässt sich nur erfassen, wenn die Eltern dem Zuteilungsentscheid 2 nicht zugestimmt haben und das Formular abgeschlossen ist.';
 
     public const STALE = 'Die Angaben wurden inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
@@ -59,6 +61,12 @@ final class BoardDecisionService
             if ($held !== null && $data['decided_on'] !== null && $data['decided_on'] < $held) {
                 throw ValidationException::withMessages(['decided_on' => 'Der Entscheid liegt nach der Anhörung.']);
             }
+            $absence = array_key_exists('hearing_absence', $data) ? $data['hearing_absence'] : $decision->hearing_absence;
+            // Entscheid ohne festgehaltene Anhörung nur mit Grund (#830). Früher erfasste Entscheide bleiben bearbeitbar.
+            $earlier = $decision->decided_on !== null && $decision->hearing_absence === null && $decision->decided_on->toDateString() === $data['decided_on'];
+            if ($data['decided_on'] !== null && $held === null && $absence === null && ! $earlier) {
+                throw ValidationException::withMessages(['hearing_absence' => self::ABSENCE_REQUIRED]);
+            }
             $decision->forceFill([
                 'referred_on' => $data['referred_on'],
                 'decided_on' => $data['decided_on'],
@@ -66,6 +74,7 @@ final class BoardDecisionService
                 'levels' => $data['decided_on'] !== null && ($data['levels'] ?? []) !== [] ? $data['levels'] : null,
                 'decision_reference' => $data['decision_reference'],
                 'notified_on' => $data['notified_on'],
+                'hearing_absence' => $data['decided_on'] !== null && $held === null ? $absence : null,
             ]);
             if ($data['decided_on'] !== null) {
                 // Löschfrist Anhörungstermin (#203, Auflage 637): gelöscht, sobald der Entscheid erfasst ist
@@ -86,13 +95,14 @@ final class BoardDecisionService
 
     /**
      * Durchgeführte Anhörung mit dem Datum festhalten oder zurücknehmen (#706, U92), ohne Inhalt. Auch nach dem Entscheid
-     * möglich; der geplante Termin bleibt bis zum Entscheid bestehen (Auflage 637).
+     * möglich; der geplante Termin bleibt bis zum Entscheid bestehen (Auflage 637). Ist der Entscheid erfasst, braucht es statt des
+     * Datums einen Grund (#830).
      *
      * @throws ValidationException nicht zulässig oder veralteter Stand
      */
-    public function recordHearing(TransitionStudent $student, ?string $heldOn, int $version): PlacementDecision
+    public function recordHearing(TransitionStudent $student, ?string $heldOn, int $version, ?HearingAbsence $absence = null): PlacementDecision
     {
-        $decision = $this->write($student, $version, function (PlacementDecision $decision) use ($heldOn): void {
+        $decision = $this->write($student, $version, function (PlacementDecision $decision) use ($heldOn, $absence): void {
             if ($decision->referred_on === null) {
                 throw ValidationException::withMessages(['held_on' => 'Bitte zuerst die Überweisung an die Schulpflege erfassen.']);
             }
@@ -102,7 +112,13 @@ final class BoardDecisionService
             if ($heldOn !== null && $decision->decided_on !== null && $heldOn > $decision->decided_on->toDateString()) {
                 throw ValidationException::withMessages(['held_on' => 'Die Anhörung liegt vor dem Entscheid.']);
             }
-            $decision->forceFill(['hearing_held_on' => $heldOn]);
+            if ($heldOn === null && $decision->decided_on !== null && $absence === null) {
+                throw ValidationException::withMessages(['hearing_absence' => self::ABSENCE_REQUIRED]);
+            }
+            $decision->forceFill([
+                'hearing_held_on' => $heldOn,
+                'hearing_absence' => $heldOn === null && $decision->decided_on !== null ? $absence?->value : null,
+            ]);
         });
         SecurityLog::record('placement.hearing_recorded', Organization::id(), [
             'student_id' => $student->id,

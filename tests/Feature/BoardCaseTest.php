@@ -11,6 +11,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardCases;
+use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\NotEnteringService;
 use Illuminate\Database\QueryException;
@@ -112,7 +113,7 @@ final class BoardCaseTest extends TestCase
         $this->signIn('admin');
         $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('can_write', false)->where('places', [])->missing('cases.0.board.lock_version')
-            ->missing('cases.0.hearing')->missing('cases.0.hearing_held_on')->missing('cases.0.hearing_defaults')
+            ->missing('cases.0.hearing')->missing('cases.0.hearing_held_on')->missing('cases.0.hearing_absence')->missing('cases.0.hearing_defaults')
             ->where('cases.0.steps', fn ($steps): bool => ! collect($steps)->contains('key', 'hearing')));
         $this->put($this->heldUrl(), ['lock_version' => $this->board()->lock_version, 'held_on' => $this->day(-1)])->assertForbidden();
     }
@@ -177,8 +178,66 @@ final class BoardCaseTest extends TestCase
         // nach dem Entscheid korrigieren, höchstens bis zum Entscheid; leer nimmt zurück
         $put($this->day(0))->assertSessionHasErrors('held_on');
         $put($this->day(-1))->assertSessionHasNoErrors();
-        $put(null)->assertSessionHasNoErrors();
-        $this->assertNull($this->board()->hearing_held_on);
+        $put(null)->assertSessionHasErrors(['hearing_absence' => BoardDecisionService::ABSENCE_REQUIRED]);
+        $this->put($this->heldUrl(), ['lock_version' => $this->board()->lock_version, 'held_on' => null, 'hearing_absence' => 'waived'])->assertSessionHasNoErrors();
+        $this->assertSame([null, 'waived'], [$this->board()->hearing_held_on, $this->board()->hearing_absence]);
+        // ein Datum hebt den Grund auf
+        $put($this->day(-1))->assertSessionHasNoErrors();
+        $this->assertNull($this->board()->hearing_absence);
+    }
+
+    /** #830: ohne festgehaltene Anhörung nur mit Grund aus der festen Auswahl. */
+    public function test_entscheid_ohne_anhoerung_verlangt_einen_grund(): void
+    {
+        $this->disagreed($this->student);
+        $this->signIn('school_head');
+        // Ein geplanter Termin gilt nicht als Anhörung
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/anhoerung', [
+            'lock_version' => 0, 'date' => $this->day(5), 'time' => '16:00', 'place' => null,
+            'school_head_name' => 'Erfundene Schulleitung', 'school_head_email' => 'schulleitung.beispiel@primar.example',
+        ])->assertSessionHasNoErrors();
+        $board = fn (array $data) => $this->put('/verwaltung/kinder/'.$this->student->id.'/schulpflege', $data + ['lock_version' => $this->board()->lock_version, 'referred_on' => $this->day(-10)]);
+        $decision = ['decided_on' => $this->day(-1), 'division' => 'A'];
+
+        $board($decision)->assertSessionHasErrors(['hearing_absence' => BoardDecisionService::ABSENCE_REQUIRED]);
+        $board($decision + ['hearing_absence' => 'Kind war krank'])->assertSessionHasErrors('hearing_absence');
+        $this->assertNull($this->board()->decided_on);
+        // Grund ohne Entscheid geht nicht still verloren
+        $board(['hearing_absence' => 'waived'])->assertSessionHasErrors('decided_on');
+        $board($decision + ['hearing_absence' => 'not_attended'])->assertSessionHasNoErrors();
+        $this->assertSame('not_attended', $this->board()->hearing_absence);
+        $steps = array_column(BoardCases::steps($this->board(), true), 'label', 'key');
+        $this->assertSame('Keine Anhörung: nicht erschienen', $steps['hearing']);
+        $this->assertArrayNotHasKey('hearing', array_column(BoardCases::steps($this->board(), false), 'label', 'key'));
+
+        // Historie nennt das Feld, nicht den Grund
+        $history = DB::table('data_changes')->where('subject_type', 'placement_decisions')->pluck('changes')->implode("\n");
+        $this->assertStringContainsString('hearing_absence', $history);
+        $this->assertStringNotContainsString('not_attended', $history);
+
+        // Andere Schritte senden den Grund nicht mit: er bleibt; ohne Entscheid fällt er weg
+        $board($decision + ['notified_on' => $this->day(0)])->assertSessionHasNoErrors();
+        $this->assertSame('not_attended', $this->board()->hearing_absence);
+        $board([])->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$this->board()->decided_on, $this->board()->hearing_absence]);
+    }
+
+    public function test_frueher_erfasster_entscheid_ohne_grund_bleibt_bearbeitbar(): void
+    {
+        $this->disagreed($this->student, ['decided_on' => $this->day(-3), 'division' => 'A']);
+        $this->signIn('school_head');
+        $board = fn (string $decided) => $this->put('/verwaltung/kinder/'.$this->student->id.'/schulpflege', [
+            'lock_version' => $this->board()->lock_version, 'referred_on' => $this->day(-10), 'decided_on' => $decided, 'division' => 'A', 'notified_on' => $this->day(-1),
+        ]);
+        $board($this->day(-3))->assertSessionHasNoErrors();
+        $board($this->day(-2))->assertSessionHasErrors('hearing_absence');
+    }
+
+    public function test_datenbank_erlaubt_den_grund_nicht_neben_einem_datum(): void
+    {
+        $this->disagreed($this->student, ['hearing_held_on' => $this->day(-3)]);
+        $this->expectException(QueryException::class);
+        DB::table('placement_decisions')->where('transition_student_id', $this->student->id)->where('stage', 3)->update(['hearing_absence' => 'waived']);
     }
 
     public function test_rekurs_liegt_nach_dem_entscheid_und_andere_schritte_bleiben_erhalten(): void

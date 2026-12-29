@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,30 @@ final class SchoolModelTest extends TestCase
         $this->assertSame('A,B', app(Settings::class)->string('school_model.divisions'));
         $this->assertTrue(app(Settings::class)->bool('school_model.level_english'));
         $this->put('/admin/einstellungen', ['values' => ['school_model.divisions' => 'C']])->assertSessionHasErrors('school_model.divisions');
+    }
+
+    /** #826: höchstens drei Niveaufächer, auch mit schon gespeicherten Fächern. */
+    public function test_hoechstens_drei_niveaufaecher(): void
+    {
+        $settings = app(Settings::class);
+        $settings->set(['school_model.level_mathematics' => true, 'school_model.level_german' => true, 'school_model.level_french' => true, 'school_model.level_english' => false]);
+        $this->signIn('admin');
+        $save = fn (array $values) => $this->put('/admin/einstellungen', ['values' => $values]);
+
+        $save(['school_model.level_english' => 'true'])->assertSessionHasErrors(['school_model.level_english' => SchoolModel::TOO_MANY_SUBJECTS]);
+        $this->assertFalse(app(Settings::class)->bool('school_model.level_english'));
+        // tauschen geht in einem Schritt
+        $save(['school_model.level_english' => 'true', 'school_model.level_french' => 'false'])->assertSessionHasNoErrors();
+
+        // Vorgabe von früher mit vier Fächern: andere Einstellungen bleiben speicherbar, eine neue Einschulung nicht
+        $settings->set(['school_model.level_french' => true]);
+        $all = array_fill_keys(['school_model.level_mathematics', 'school_model.level_german', 'school_model.level_french', 'school_model.level_english'], 'true');
+        $save($all + ['school_model.divisions' => 'A,B'])->assertSessionHasNoErrors();
+        $this->assertSame('A,B', app(Settings::class)->string('school_model.divisions'));
+        $this->post('/verwaltung/einschulungen', [
+            'school_year_start' => 2031, 'submission_due_on' => '2031-03-31', 'links_valid_until_on' => '2031-06-15',
+        ])->assertSessionHasErrors('school_year_start');
+        $this->assertSame(0, TransitionRound::query()->where('school_year_start', 2031)->count());
     }
 
     public function test_ohne_niveaus_bleibt_alles_wie_bisher(): void

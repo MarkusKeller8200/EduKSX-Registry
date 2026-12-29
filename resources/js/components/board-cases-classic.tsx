@@ -172,6 +172,9 @@ function Hearing({ row }: { row: BoardCase }) {
     if (row.hearing_held_on) {
         return `Durchgeführt am ${formatDate(row.hearing_held_on)}`;
     }
+    if (row.hearing_absence) {
+        return row.steps.find((s) => s.key === 'hearing')?.label ?? '–';
+    }
     if (!row.hearing) {
         return row.hearing_open ? hearingLabel(null) : '–';
     }

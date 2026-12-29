@@ -113,7 +113,13 @@ function useDirty(changed: boolean, onDirty: (dirty: boolean) => void) {
 /** Welche Felder ein Schritt zeigt; Fehler zu anderen Feldern stehen über dem Formular */
 const FIELDS: Record<Exclude<StepKey, 'hearing'>, string[]> = {
     referral: ['referred_on'],
-    decision: ['decided_on', 'division', 'levels', 'decision_reference'],
+    decision: [
+        'decided_on',
+        'hearing_absence',
+        'division',
+        'levels',
+        'decision_reference',
+    ],
     notice: ['notified_on'],
     appeal: ['appeal_filed_on', 'appeal_reference'],
     appeal_decision: [
@@ -136,7 +142,12 @@ const CLEARED: Partial<
 > = {
     decision: {
         date: 'decided_on',
-        rest: { division: '', levels: {}, decision_reference: '' },
+        rest: {
+            division: '',
+            levels: {},
+            decision_reference: '',
+            hearing_absence: '',
+        },
     },
     appeal: { date: 'appeal_filed_on', rest: { appeal_reference: '' } },
     appeal_decision: {
@@ -156,6 +167,7 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
         levels: { ...b.levels },
         decision_reference: b.decision_reference ?? '',
         notified_on: b.notified_on ?? '',
+        hearing_absence: row.hearing_absence ?? '',
         appeal_filed_on: b.appeal_filed_on ?? '',
         appeal_decided_on: b.appeal_decided_on ?? '',
         appeal_outcome: b.appeal_outcome ?? '',
@@ -257,6 +269,13 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
             {key === 'decision' ? (
                 <>
                     {date('decided_on', 'Entschieden am')}
+                    {row.hearing_held_on ? null : (
+                        <HearingAbsence
+                            value={form.data.hearing_absence}
+                            error={errors.hearing_absence}
+                            onChange={(v) => form.setData('hearing_absence', v)}
+                        />
+                    )}
                     <ChoiceGroup
                         legend="Zugeteilte Abteilung"
                         name="division"
@@ -411,11 +430,12 @@ function DecisionLetters({
                         eines Rekurses gilt. Der Brief trägt «ENTWURF», solange
                         das Datum der Anhörung oder der Bezirksrat in den
                         Einstellungen fehlt, die Vorlage offene Punkte hat oder
-                        ihr Wortlaut nicht bestätigt ist. Registry speichert und
-                        versendet den Brief nicht. Entfernen Sie in der Kopie
-                        für die Schulleitungen die Adresse der Eltern und senden
-                        Sie sie nicht unverschlüsselt per E-Mail. Löschen Sie
-                        die Datei nach Gebrauch.
+                        ihr Wortlaut nicht bestätigt ist. Fand keine Anhörung
+                        statt, passen Sie den Satz dazu in Word an. Registry
+                        speichert und versendet den Brief nicht. Entfernen Sie
+                        in der Kopie für die Schulleitungen die Adresse der
+                        Eltern und senden Sie sie nicht unverschlüsselt per
+                        E-Mail. Löschen Sie die Datei nach Gebrauch.
                     </p>
                 </>
             )}
@@ -710,6 +730,7 @@ function HearingHeld({ row, onSaved, onDirty, onDelete }: StepFormProps) {
     const stored = {
         lock_version: row.board.lock_version,
         held_on: row.hearing_held_on ?? '',
+        hearing_absence: row.hearing_absence ?? '',
     };
     const form = useForm(stored);
     const errors = form.errors as Record<string, string | undefined>;
@@ -754,6 +775,13 @@ function HearingHeld({ row, onSaved, onDirty, onDelete }: StepFormProps) {
                     onChange={(e) => form.setData('held_on', e.target.value)}
                 />
             </Field>
+            {row.board.decided_on !== null && form.data.held_on === '' ? (
+                <HearingAbsence
+                    value={form.data.hearing_absence}
+                    error={errors.hearing_absence}
+                    onChange={(v) => form.setData('hearing_absence', v)}
+                />
+            ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 {row.hearing && !planning ? (
                     <TextButton onClick={onDelete}>
@@ -771,6 +799,37 @@ function HearingHeld({ row, onSaved, onDirty, onDelete }: StepFormProps) {
                 </ButtonRow>
             </div>
         </form>
+    );
+}
+
+/** Entscheid ohne festgehaltene Anhörung: Warnung und Grund (#830) */
+export function HearingAbsence({
+    value,
+    error,
+    onChange,
+}: {
+    value: string;
+    error?: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <>
+            <Alert variant="warning" title="Keine Anhörung festgehalten">
+                Hat eine Anhörung stattgefunden, tragen Sie zuerst ihr Datum
+                ein. Sonst wählen Sie den Grund.
+            </Alert>
+            <ChoiceGroup
+                legend="Grund"
+                name="hearing_absence"
+                value={value}
+                options={[
+                    { value: 'waived', label: 'Verzicht' },
+                    { value: 'not_attended', label: 'nicht erschienen' },
+                ]}
+                error={error}
+                onChange={onChange}
+            />
+        </>
     );
 }
 

@@ -142,6 +142,10 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U124 | «Angaben» je Feld ändern, Adresse des Kindes, Schule und Unterricht (#874, ergänzt U121) | Jedes Feld hat einen eigenen Knopf statt eines Formulars je Bereich; leer heisst «–»; Geschlecht mit «divers» (Export für Escola bleibt leer, weil der Wert dort nicht bekannt ist; Statistik zählt es unter «nicht erfasst»). Adresse des Kindes: Gleich ist, was sich nur in der Schreibweise unterscheidet; Tippfehler klärt das Sekretariat. Fehlt sie, schlägt die Person ihre eigene vor. Bei abweichender Adresse bleibt sie verborgen, ausser die **Schulverwaltung der Primarschule** kreuzt es für diese Person an; die Klassenlehrperson meldet solche Fälle der Schulverwaltung. Der Haken lässt sich ändern, solange die Lieferung offen ist; danach verbirgt der Schutz der Kontaktangaben die Adresse wieder. «Schule und Unterricht» prüft die Klassenlehrperson, nicht die Eltern; es ist keine Bedingung für den Abschluss | Umgesetzt – Im Test (Entscheide Projektverantwortliche:r vom 29.12.2026) |
 | U125 | Bildverwendung (#878, ersetzt in U121 den Hinweis zur Bildverwendung) | Eigener Bereich mit zwei Fragen nach dem Text von Projektverantwortliche:r: Erstellung von Aufnahmen und Weitergabe innerhalb der Klasse, je Ja oder Nein, ohne Vorauswahl. Die Antwort gilt sofort, ohne Prüfung durch das Sekretariat, und lässt sich jederzeit ändern. Ein Nein geht vor, ohne Antwort ist nichts erlaubt, Veröffentlichen nie. Klassenlehrperson und Sekretariat sehen das Ergebnis; es geht in den Escola-Export statt der Angabe der Gemeinde. Ohne Brief nicht verfügbar | Umgesetzt – Im Test (Auftrag Projektverantwortliche:r vom 29.12.2026) |
 | U130 | Erziehungsberechtigt, informationsberechtigt und Beziehung (#877) | Vor «Beziehung zum Kind» steht je Person «Erziehungsberechtigt»: Ja, Nein, nur informationsberechtigt, oder Nein. **Ja:** wie bisher. **Nur informationsberechtigt:** sieht im Elternzugang Übersicht und Angaben, meldet nichts, wählt keinen Termin, erhält keine Termin-Mails und unterschreibt nicht. **Nein:** kein Elternzugang, keine Mitteilungen, keine Briefe. Bestehende und importierte Personen gelten als erziehungsberechtigt. Ohne erziehungsberechtigte Person lässt sich das Formular nicht abschliessen. Beziehungen: Mutter, Vater, Pflegemutter, Pflegevater, Partnerin oder Partner des Vaters, Partnerin oder Partner der Mutter; «Erziehungsberechtigte Person» (zum Beispiel Beistandschaft) erfassen nur Schule und Import. Eltern melden die Angabe, das Sekretariat entscheidet; bis dahin hat eine neu gemeldete Person keine Rechte. Verwaltung setzt sie auf der Kinderseite, Primarschule und Klassenlehrperson in ihren Formularen. Eine Einschränkung aufheben kann nur die Verwaltung | Umgesetzt – Im Test (Auftrag und Entscheid Projektverantwortliche:r vom 29.12.2026) |
+| U126 | Entscheid der Schulpflege ohne Anhörung (#830, ergänzt U92) | Ohne festgehaltenes Datum der Anhörung bleibt der Entscheid möglich, aber nur mit Grund aus fester Auswahl: «Verzicht» oder «nicht erschienen», kein Freitext. Einladung oder geplanter Termin gelten nicht als Anhörung. Früher erfasste Entscheide ohne Grund bleiben gültig, solange ihr Datum gleich bleibt. Entscheid Projektverantwortliche:r 29.12.2026 («Warnen und Grund verlangen»). Status: Im Test |
+| U127 | Höchstens drei Niveaufächer (#826, ergänzt U9) | Einstellungen, Planung und neue Einschulung lassen höchstens drei der vier Fächer zu. Formulare V8 zeigen Kästchen nur für geführte Abteilungen, Fächer und Stufen; ein schon gesetztes Kreuz bleibt sichtbar. Nicht rückwirkend. Status: Im Test |
+| U128 | Blatt «Personaldaten» ohne besondere Angaben (#847, ändert U114) | Abschnitt «Besondere Angaben» entfällt samt Text der Vorlage. Bei anderer oder nicht erfasster Adresse fehlen auf dem Blatt der Person auch Schule, Klasse, Gemeinde und Klassenlehrperson. Entscheid Projektverantwortliche:r 29.12.2026 («Beides weglassen»). Status: Im Test |
+| U129 | Es unterschreiben die anwesenden Eltern (#831, ändert U44 und U53) | Bei zwei erfassten erziehungsberechtigten Personen (U130) hält die Klassenlehrperson je Gespräch fest, wer dabei war. Diese Personen unterschreiben, auch wenn es nur die zweite ist. Der ZE1 und die Beilage «Fördermassnahmen» folgen dem ersten Gespräch, der ZE2 dem zweiten, das Formular der Sekundarschule mit ZE2 beiden. Unbekannt und Korrespondenzweg: wie bisher alle. Fehlt eine Unterschrift, bleibt das Dokument unvollständig. Verweigerung, Widerspruch und unklare Vertretung klärt die Schule von Hand. Korrektur nach dem Abschluss über «Wiederöffnen». Entscheid Projektverantwortliche:r 29.12.2026 («Alle anwesenden Eltern»). Status: Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -621,6 +625,8 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-28: U113 Elternzugang ohne Brief (#745), vorläufige Lösung der Registry; Datenschutz-Auflagen 2184–2189, 747 und 1283 ergänzt.
 - 2026-12-28: U121 «Angaben» im Elternzugang nach der Vorlage V8 (#841); Datenschutz-Auflagen 2213–2216, 737, 738, 741, 751 und 1247 ergänzt.
 - 2026-12-28: U122 Einladung einer zweiten erziehungsberechtigten Person mit Link und Code (#846); Datenschutz-Auflagen 2217–2222.
+- 2026-12-29: U129 Unterschrift der anwesenden Eltern (#831); Datenschutz-Auflagen 2243–2249.
+- 2026-12-29: U126–U128 Grund ohne Anhörung (#830), höchstens drei Niveaufächer (#826), Blatt «Personaldaten» (#847); Datenschutz-Auflagen 2240–2242, 2192 und 2193 angepasst.
 - 2026-12-28: U123 Sprachen des Elternzugangs (#842); Datenschutz-Auflagen 2223–2225.
 - 2026-12-28: U120 Gestaltung des Elternzugangs (#838–#840); Datenschutz-Auflagen 2210–2212, 737 ergänzt.
 - 2026-12-28: U114 Formulare V8 (#825) und Vorschau vor jedem Versand und Druck (#837); Datenschutz-Auflagen 2190–2201, 210, 212, 614, 629 ergänzt.
@@ -776,7 +782,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   `/uebertritt/kinder/{id}/unterschrift-vor-ort/code`). Die Rückseite bleibt nach dem Abschluss für die KLP
   unlesbar; im Block erscheinen nur Bezeichnung und Unterschriften (ZU PRÜFEN mit ui-designer: die Eltern sehen die
   Rückseite im Gespräch auf Papier).
-- **Personen:** Erziehungsberechtigte an Position 1 und 2 (mit Namen) und die Klassenlehrperson; alle müssen
+- **Personen:** Erziehungsberechtigte an Position 1 und 2 (mit Namen; seit U129 nur, wer am Gespräch war) und die Klassenlehrperson; alle müssen
   unterschreiben, damit das Dokument «vor Ort unterschrieben» ist. Lehrperson Sek und Schulleitung (ZE2) unterschreiben
   nicht vor Ort; das Kind nicht, weil keine Vorlage ein Feld dafür hat (Auflage 609). Ist ein Dokument vollständig,
   lässt sich keine Unterschrift mehr ersetzen; vorher «Neu unterschreiben» mit Rückfrage und `lock_version`.
@@ -813,7 +819,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - **Browser-Historie (Auflage 648):** Für alle Routen unter `/uebertritt` ist die Inertia-History verschlüsselt
   (`Inertia\EncryptHistoryMiddleware` in `routes/web.php`); `TransitionSession::end` (Abmelden, abgelaufene Sitzung)
   setzt `clearHistory`, die nächste Seite leert die Historie.
-- **Protokoll:** `signatures.onsite_signed` mit IDs, Dokument, Rolle, Art (`image`/`typed`) und `complete`, nie Bild
+- **Protokoll:** `signatures.onsite_signed` mit IDs, Dokument, Rolle und Art (`image`/`typed`; seit #831 ohne `complete`), nie Bild
   oder Name.
 - **Hinweise in der Oberfläche:** Zweck und Löschung für die Eltern (Auflage 611) und «ersetzt bis zur Klärung nicht das
   unterschriebene Blatt bzw. Deepsign» (Auflage 610).
@@ -1027,6 +1033,8 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
 - **Anhörung durchgeführt:** `PUT /verwaltung/kinder/{student}/anhoerung/durchgefuehrt` mit denselben Rechten und demselben zweiten
   Faktor wie der Termin. Datum zwischen Überweisung und Entscheid, nicht in der Zukunft, leer nimmt es zurück. Danach lässt sich
   nicht mehr einladen. Der Termin (`board_hearings`) wird weiterhin mit dem Entscheid gelöscht, das Datum bleibt bei der Stufe 3.
+- **Ohne Anhörung (#830, U126):** `placement_decisions.hearing_absence` (`waived`, `not_attended`), CHECK: nur Stufe 3 und nie neben einem Datum.
+  `BoardDecisionService` verlangt den Grund beim Entscheid und beim Zurücknehmen des Datums, ein Datum oder die Rücknahme des Entscheids löscht ihn.
 
 ## Umsetzungsnotizen Zusatzformular nur wenn erforderlich (#202, Paket Z7 aus #189)
 

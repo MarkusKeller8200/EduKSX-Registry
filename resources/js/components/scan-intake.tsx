@@ -627,12 +627,13 @@ function ProcessDialog({
                         ))}
                     </ul>
                     <Checkbox
-                        label="Unterschriften der Eltern auf dem Papier geprüft"
+                        label="Alle nötigen Unterschriften sind auf dem Blatt"
+                        hint="Im Zweifel bei der Klassenlehrperson nachfragen."
                         checked={checked}
                         onChange={(event) => setChecked(event.target.checked)}
                         error={
                             tried && !checked
-                                ? 'Bitte bestätigen, dass die Unterschriften geprüft sind.'
+                                ? 'Bitte bestätigen, dass alle nötigen Unterschriften auf dem Blatt sind.'
                                 : undefined
                         }
                     />

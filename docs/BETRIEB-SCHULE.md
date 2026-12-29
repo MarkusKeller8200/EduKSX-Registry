@@ -348,7 +348,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    erscheint der Link im Leitfaden für Lehrpersonen; leer = ohne Link.
    Neue Einschulungen verwenden die Formulare V8 (#825); beide Schalter gelten auch dort. Den Schalter «Platzhalter für die digitale
    Unterschrift» ausgeschaltet lassen, bis Vertrag, Ablage und Löschung beim Anbieter geklärt sind (Auflage 2196).
-4. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule.
+4. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule, höchstens drei. Sind vier gewählt, lässt sich keine neue
+   Einschulung anlegen.
 5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03., und Ferien der Schule). Die Vorgaben
    stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
    dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter

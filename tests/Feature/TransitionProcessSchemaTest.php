@@ -147,8 +147,12 @@ final class TransitionProcessSchemaTest extends TestCase
         $migration = require base_path('database/migrations/2026_12_08_030300_add_conversation_mode_to_placement_decisions.php');
         $with = PlacementDecision::factory()->create(['conversation_held_on' => '2027-02-15']);
         $without = PlacementDecision::factory()->create(['conversation_held_on' => null]);
+        // die Anwesenheit (#831) prüft gegen conversation_mode: zuerst die neuere Migration zurück
+        $attendance = require base_path('database/migrations/2026_12_29_020100_add_guardians_present_to_placement_decisions.php');
+        $attendance->down();
         $migration->down();
         $migration->up();
+        $attendance->up();
         $this->assertSame('in_person', DB::table('placement_decisions')->where('id', $with->id)->value('conversation_mode'));
         $this->assertNull(DB::table('placement_decisions')->where('id', $without->id)->value('conversation_mode'));
     }

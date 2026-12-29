@@ -77,7 +77,11 @@ class SignatureController extends Controller
             throw ValidationException::withMessages(['signature' => self::STALE]);
         }
         if ($result['created'] === []) {
-            throw ValidationException::withMessages(['signature' => SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': '.implode(' ', $result['problems'][$documentKind] ?? [])]);
+            $problems = $result['problems'][$documentKind] ?? [];
+            if (! HouseScope::has($this->user($request), $student, 'placement_decisions.read_sensitive')) {
+                $problems = str_replace(SignatureWorkflow::GUARDIAN_UNREACHABLE, SignatureWorkflow::GUARDIAN_UNREACHABLE_NEUTRAL, $problems);
+            }
+            throw ValidationException::withMessages(['signature' => SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': '.implode(' ', $problems)]);
         }
 
         return back()->with('status', SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': erneut zur Unterschrift gesendet.');

@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Bildverwendung im Elternzugang mit zwei Fragen (#878, U125, Auflagen 2235–2236). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-29: Elternzugang folgt Stil und Theme (#876, U120 ergänzt). Keine Migration. Status: Im Test.
 >
 > 2026-12-29: «Angaben» im Elternzugang je Feld ändern, Adresse des Kindes mit Haken der Schulverwaltung Primar, «Schule und Unterricht» bei der Klassenlehrperson (#874, U124, Auflagen 2229–2234). Eine Migration, Manifest unverändert. Status: Im Test.

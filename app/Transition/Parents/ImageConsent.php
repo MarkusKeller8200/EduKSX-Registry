@@ -7,7 +7,10 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
+use EduKSX\Core\Data\DataChanges;
+use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Collection;
 
 /**
  * Bildverwendung (#878, U125, Auflage 2235): Jede erziehungsberechtigte Person beantwortet im Elternzugang zwei Fragen und kann ihre
@@ -33,6 +36,10 @@ final class ImageConsent
         TransitionGuardian::query()->whereKey($guardian->id)->update([
             'image_recording' => $recording, 'image_sharing' => $sharing, 'image_answered_at' => now(),
         ]);
+        DataChanges::write('transition_guardians', $guardian->id, 'updated', DataClasses::filterChanges('transition_guardians', [
+            'image_recording' => ['old' => $guardian->image_recording, 'new' => $recording],
+            'image_sharing' => ['old' => $guardian->image_sharing, 'new' => $sharing],
+        ]), $guardian->organization_id);
         $guardian->refresh();
         // ohne die Antwort
         SecurityLog::record('guardian.image_consent', Organization::id(), [
@@ -43,13 +50,13 @@ final class ImageConsent
     /**
      * Geltendes Ergebnis für die Schule, ohne wer was geantwortet hat.
      *
-     * @return array{recording: string, sharing: string, answered: int, persons: int}
+     * @return array{recording: string, sharing: string, answered: int, persons: int, recorded: string|null}
      */
     public static function summary(TransitionStudent $student): array
     {
         $guardians = $student->guardians;
-        $recording = self::result($guardians->pluck('image_recording')->all());
-        $sharing = self::result($guardians->pluck('image_sharing')->all());
+        $recording = self::result($guardians, 'image_recording');
+        $sharing = self::result($guardians, 'image_sharing');
 
         return [
             'recording' => $recording,
@@ -57,16 +64,26 @@ final class ImageConsent
             'sharing' => $recording === self::NO ? self::NO : $sharing,
             'answered' => $guardians->whereNotNull('image_answered_at')->count(),
             'persons' => $guardians->count(),
+            // Angabe aus der Gemeindeliste, nur solange niemand geantwortet hat
+            'recorded' => $recording === self::OPEN && $sharing === self::OPEN ? ($student->details->personal['image_use'] ?? null) : null,
         ];
     }
 
-    /** Ergebnis als Text für Formular und Export; null, solange niemand geantwortet hat. */
+    /** Ergebnis als Text für Export und Auskunft des Kindes; null, solange niemand geantwortet hat. Nie an eine einzelne Person: Es verrät die andere Antwort. */
     public static function text(TransitionStudent $student): ?string
     {
         $summary = self::summary($student);
 
         return $summary['recording'] === self::OPEN && $summary['sharing'] === self::OPEN ? null
-            : 'Aufnahmen: '.self::LABELS[$summary['recording']].'; in der Klasse: '.self::LABELS[$summary['sharing']];
+            : 'Aufnahmen: '.self::LABELS[$summary['recording']].'; in der Klasse: '.self::LABELS[$summary['sharing']]
+                .' ('.$summary['answered'].' von '.$summary['persons'].' Antworten)';
+    }
+
+    /** Eigene Antworten für das Blatt «Personaldaten» dieser Person; null, solange sie nicht geantwortet hat. */
+    public static function own(TransitionGuardian $guardian): ?string
+    {
+        return $guardian->image_answered_at === null ? null
+            : 'Aufnahmen: '.($guardian->image_recording ? 'Ja' : 'Nein').'; in der Klasse: '.($guardian->image_sharing ? 'Ja' : 'Nein');
     }
 
     /** Andere Person erfasst: Ein Ja galt nur für die bisherige, ein Nein bleibt bis zur neuen Antwort. */
@@ -77,14 +94,19 @@ final class ImageConsent
                 $guardian->{$field} = null;
             }
         }
-        if ($guardian->image_recording === null && $guardian->image_sharing === null) {
-            $guardian->image_answered_at = null;
-        }
+        // ohne Zeitpunkt sieht die neue Person das Nein nicht als eigene Antwort
+        $guardian->image_answered_at = null;
     }
 
-    /** @param array<array-key, bool|null> $answers */
-    private static function result(array $answers): string
+    /**
+     * Das Ja einer nicht sorgeberechtigten Person zählt nicht, ihr Nein schon (sicherer Fall).
+     *
+     * @param  Collection<int, TransitionGuardian>  $guardians
+     */
+    private static function result(Collection $guardians, string $field): string
     {
+        $answers = $guardians->reject(fn (TransitionGuardian $g): bool => $g->{$field} === true && ($g->details['custody'] ?? null) === 'no')->pluck($field)->all();
+
         return in_array(false, $answers, true) ? self::NO : (in_array(true, $answers, true) ? self::YES : self::OPEN);
     }
 }

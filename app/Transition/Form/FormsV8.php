@@ -201,6 +201,10 @@ final class FormsV8
         if (ContactProtection::applies($student)) {
             $hidden = [...$hidden, 'municipality', 'school', 'class', 'external_school', 'entry_on', 'kindergarten_entry_on', 'previous_school_location'];
         }
+        // nur die eigenen Antworten: das Ergebnis würde jene der anderen Person verraten (#878, Auflage 2235)
+        if ($guardian !== null) {
+            $values['image_use'] = ImageConsent::own($guardian) ?? $values['image_use'] ?? null;
+        }
         $other = 'guardian_'.($position === 1 ? 2 : 1).'_';
 
         return array_filter(Arr::except($values, $hidden), fn (string $key): bool => ! str_starts_with($key, $other), ARRAY_FILTER_USE_KEY);
@@ -333,8 +337,6 @@ final class FormsV8
             'moved_in_on', 'image_use', 'colloquial_language', 'emergency1_phone', 'emergency1_person', 'emergency2_phone', 'emergency2_person'] as $key) {
             $values[$key] = $personal[$key] ?? null;
         }
-        // Antworten im Elternzugang gehen der Angabe der Gemeinde vor (#878)
-        $values['image_use'] = ImageConsent::text($student) ?? $values['image_use'];
         foreach (['curriculum', 'division', 'curriculum_status', 'external_school', 'entry_on', 'kindergarten_entry_on', 'previous_school_location', 'bista_school_type'] as $key) {
             $values[$key] = $schooling[$key] ?? null;
         }

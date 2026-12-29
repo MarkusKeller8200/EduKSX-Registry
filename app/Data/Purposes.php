@@ -208,7 +208,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_guardians' => [
-                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular der Sekundarschule); Name und Anschrift im Brief «Klassenzuteilung» (#739); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235)',
+                'purpose' => 'Erziehungsberechtigte und Kontakte (Formular der Sekundarschule); Name und Anschrift im Brief «Klassenzuteilung» (#739); Vermerk «keine Zustellung» nur als Zeitpunkt, ohne Grund (#327, Auflage 1235); Antworten zur Bildverwendung, damit die Schule nur erlaubte Aufnahmen macht (#878, Auflage 2235)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs), Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); sofort bei Nicht-Eintritt',
                 'proposal' => true,

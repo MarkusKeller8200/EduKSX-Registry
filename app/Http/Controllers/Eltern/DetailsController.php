@@ -60,8 +60,8 @@ class DetailsController extends Controller
             'images' => $limited ? null : [
                 // Angabe aus der Gemeindeliste, solange die Person nicht selbst geantwortet hat
                 'recorded' => $access->guardian->image_answered_at !== null ? null : ($access->student->details->personal['image_use'] ?? null),
-                'recording' => $access->guardian->image_recording,
-                'sharing' => $access->guardian->image_sharing,
+                'recording' => $access->guardian->image_answered_at === null ? null : $access->guardian->image_recording,
+                'sharing' => $access->guardian->image_answered_at === null ? null : $access->guardian->image_sharing,
                 'answered_on' => $access->guardian->image_answered_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             ],
             'office' => $limited ? null : DetailPage::office(),

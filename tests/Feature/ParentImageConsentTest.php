@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudentDetail;
+use App\Transition\Form\FormsV8;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\StudentView;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,7 +85,7 @@ final class ParentImageConsentTest extends TestCase
         $this->assertSame('erlaubt', $this->images()['recorded'], 'verrät nicht, dass die andere Person geantwortet hat');
         $this->put(self::URL, ['recording' => '1', 'sharing' => '1'])->assertSessionHasNoErrors();
         $this->assertSame(['no', 'no', 2], $this->outcome());
-        $this->assertSame('Aufnahmen: Nein; in der Klasse: Nein', ImageConsent::text($this->student));
+        $this->assertSame('Aufnahmen: Nein; in der Klasse: Nein (2 von 2 Antworten)', ImageConsent::text($this->student));
         $this->assertTrue($this->images()['recording']);
     }
 
@@ -96,14 +97,29 @@ final class ParentImageConsentTest extends TestCase
         $this->mother->update(['last_name' => 'Anders']);
         $this->mother->refresh();
         $this->assertSame([null, false], [$this->mother->image_recording, $this->mother->image_sharing]);
-        $this->assertNotNull($this->mother->image_answered_at);
+        $this->assertNull($this->mother->image_answered_at);
+        $this->assertSame(['no', 0], [ImageConsent::summary($this->student->refresh())['sharing'], ImageConsent::summary($this->student)['answered']]);
+        $this->signInParent();
+        $this->assertNull($this->images()['sharing'], 'nicht als eigene Antwort der neuen Person');
+    }
+
+    public function test_blatt_je_person_nur_mit_den_eigenen_antworten_und_ja_ohne_sorgerecht_zaehlt_nicht(): void
+    {
+        $this->set($this->mother, true, true);
+        $this->set($this->father, false, false);
+        $this->assertSame('Aufnahmen: Ja; in der Klasse: Ja', ImageConsent::own($this->mother->refresh()));
+        $sheet = new \ReflectionMethod(FormsV8::class, 'forGuardian');
+        $this->assertSame('Aufnahmen: Ja; in der Klasse: Ja', $sheet->invoke(null, $this->student->refresh(), ['image_use' => 'erlaubt'], 1)['image_use']);
+        $this->set($this->father, null, null);
+        $this->mother->forceFill(['details' => ['custody' => 'no']])->save();
+        $this->assertSame(['open', 'open', 1], $this->outcome());
     }
 
     public function test_verwaltung_sieht_nur_das_ergebnis(): void
     {
         $this->set($this->mother, true, false);
         $view = StudentView::forUser($this->signIn('secretariat'), $this->student->refresh());
-        $this->assertSame(['recording' => 'yes', 'sharing' => 'no', 'answered' => 1, 'persons' => 2], $view['personal']['image_consent']);
+        $this->assertSame(['recording' => 'yes', 'sharing' => 'no', 'answered' => 1, 'persons' => 2, 'recorded' => null], $view['personal']['image_consent']);
         $this->assertStringNotContainsString('image_recording', (string) json_encode($view));
     }
 

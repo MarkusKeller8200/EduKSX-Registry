@@ -26,6 +26,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Bildverwendung im Elternzugang (#878):** Eltern beantworten zwei Fragen zu Foto-, Film- und Tonaufnahmen und können ihre Antwort jederzeit
+  ändern. Klassenlehrperson und Sekretariat sehen, was gilt. Antworten zwei Personen verschieden, gilt Nein. **Vor dem Update:** eine Migration.
 - **Stil und Theme im Elternzugang (#876):** Der Elternzugang erscheint in der Vorgabe der Schule, ab Werk «Campus» und «EduKSX - Blau», statt immer in
   Grün. Eltern wählen im Fenster «Erscheinungsbild» etwas anderes. Der Stand der Angaben behält in jedem Theme dieselben Farben.
 - **«Angaben» im Elternzugang (#874):** Eltern ändern jedes Feld einzeln mit dem Stift daneben. Ein leeres Feld zeigt «–». Beim Geschlecht

@@ -549,7 +549,7 @@ final class SubjectAccessReport
                 'Geschlecht' => match ($s->details?->gender) {
                     'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', null => null, default => $s->details->gender,
                 },
-                'Bildverwendung nach den Antworten im Elternzugang' => ImageConsent::text($s),
+                'Bildverwendung nach den Antworten im Elternzugang' => $this->requester === self::REQUESTER_STUDENT ? ImageConsent::text($s) : null,
             ]),
         ]));
 
@@ -1073,8 +1073,8 @@ final class SubjectAccessReport
                 'E-Mail' => $guardian->email,
                 'Telefon mobil' => $guardian->mobile_phone,
                 'Darf die Adresse des Kindes im Elternzugang sehen seit' => self::date($guardian->address_released_at),
-                'Aufnahmen des Kindes erlaubt' => self::yesNo($guardian->image_recording),
-                'Aufnahmen in der Klasse weitergeben erlaubt' => self::yesNo($guardian->image_sharing),
+                'Aufnahmen des Kindes erlaubt' => $guardian->image_answered_at === null ? null : self::yesNo($guardian->image_recording),
+                'Aufnahmen in der Klasse weitergeben erlaubt' => $guardian->image_answered_at === null ? null : self::yesNo($guardian->image_sharing),
                 'Bildverwendung beantwortet am' => self::date($guardian->image_answered_at),
             ]),
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),

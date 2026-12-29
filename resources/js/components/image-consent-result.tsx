@@ -3,6 +3,8 @@ export type ImageConsent = {
     sharing: 'yes' | 'no' | 'open';
     answered: number;
     persons: number;
+    /** Angabe aus der Gemeindeliste, solange niemand geantwortet hat */
+    recorded: string | null;
 };
 
 const RESULT = { yes: 'Ja', no: 'Nein', open: 'nicht beantwortet' };
@@ -16,6 +18,9 @@ export function ImageConsentResult({ consent }: { consent: ImageConsent }) {
             Klasse: <strong>{RESULT[consent.sharing]}</strong>. Geantwortet
             haben {consent.answered} von {consent.persons} Personen. Ohne
             Antwort ist nichts erlaubt, Veröffentlichen nie.
+            {consent.recorded
+                ? ` Die Gemeinde hat «${consent.recorded}» gemeldet.`
+                : null}
         </>
     );
 }

@@ -3,6 +3,7 @@
 namespace App\Transition\Parents;
 
 use App\Models\ParentAccess;
+use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 
@@ -22,7 +23,7 @@ final class ParentPortal
 
     /**
      * Klassenlehrpersonen des Kindes mit Name und dienstlicher E-Mail-Adresse, nie Telefon oder Notiz (Auflage 2210). Ohne Brief
-     * (#745) null: Dort weist nur das Postfach aus, und wer unterrichtet, verrät die Klasse.
+     * (#745) null: Dort weist nur das Postfach aus, und wer unterrichtet, verrät die Klasse. Bei geschützten Kontaktangaben leer (#884).
      *
      * @return list<array{name: string, email: string}>|null
      */
@@ -31,10 +32,23 @@ final class ParentPortal
         if (LoginWithoutLetter::applies($access)) {
             return null;
         }
+        // leer wie bei einer Klasse ohne zugeteilte Lehrperson, der Schutz bleibt unerkannt (Auflage 2214)
+        if (ContactProtection::applies($access->student)) {
+            return [];
+        }
 
         return array_values($access->student->transitionClass->teachers
             ->sortBy(fn (TransitionTeacher $t): string => $t->family_name.' '.$t->given_name)
             ->map(fn (TransitionTeacher $t): array => ['name' => trim($t->given_name.' '.$t->family_name), 'email' => $t->email])
             ->all());
+    }
+
+    /**
+     * Ort eines Gesprächs oder freien Termins; bei geschützten Kontaktangaben null (#884, Auflage 2242): Er ist meist das Schulhaus. Den Schutz
+     * verrät die Seite nicht, der Ort fehlt auch sonst, wenn keiner eingetragen ist.
+     */
+    public static function place(TransitionStudent $student, ?string $place): ?string
+    {
+        return $place === null || ContactProtection::applies($student) ? null : $place;
     }
 }

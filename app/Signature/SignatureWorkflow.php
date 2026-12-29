@@ -84,7 +84,7 @@ final class SignatureWorkflow
     ];
 
     /** Nötige Person ohne digitalen Weg (#831, Auflage 2246): nennt sie nicht und lässt vor Ort und Papier offen. */
-    public const GUARDIAN_UNREACHABLE = 'Eine Person, die am Gespräch war, ist digital nicht erreichbar (keine E-Mail-Adresse erfasst oder «keine Zustellung» vermerkt). Bitte vor Ort oder auf Papier unterschreiben lassen.';
+    public const GUARDIAN_UNREACHABLE = 'Eine Person, deren Unterschrift es braucht, ist digital nicht erreichbar (keine E-Mail-Adresse erfasst oder «keine Zustellung» vermerkt). Bitte vor Ort oder auf Papier unterschreiben lassen.';
 
     /** Absage bei «nicht eintretend» (#67, U31); ohne Namen der Schule (Auflage 336). */
     public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein – es wird nichts mehr zur Unterschrift gesendet.';
@@ -1068,6 +1068,15 @@ final class SignatureWorkflow
         return filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false && ! str_contains(explode('@', $recipient)[0], '+');
     }
 
+    /** Läuft für das Kind noch eine digitale Unterschrift, die sich zurückziehen lässt? */
+    public static function runningFor(string $studentId): bool
+    {
+        return SignatureRequest::query()->where('transition_student_id', $studentId)->whereIn('status', SignatureRequest::WITHDRAWABLE)->exists();
+    }
+
+    /** Hinweis, wenn jemand die Berechtigung verliert, während die Unterschrift läuft (#877, #887): zurückziehen entscheidet das Sekretariat. */
+    public const AUTHORITY_CHANGED = ' Achtung: Eine digitale Unterschrift läuft noch; bitte zurückziehen und erneut senden, damit nur Erziehungsberechtigte unterschreiben.';
+
     /** ZE2 nur bei «nicht einverstanden» im ZE1. */
     private function secondStage(TransitionStudent $student): ?PlacementDecision
     {
@@ -1084,7 +1093,8 @@ final class SignatureWorkflow
 
     /**
      * Eltern mit Einladung (#831, Auflage 2246), gemeinsam für Vorschau und Versand: nur, wer am Gespräch war. Ist eine dieser
-     * Personen nicht erreichbar, geht nichts hinaus. Unbekannte Anwesenheit: wie bisher alle mit Adresse. Vermerk «keine
+     * Personen nicht erreichbar, geht nichts hinaus. Unbekannte Anwesenheit: Wie vor Ort braucht es
+     * alle Erziehungsberechtigten, nicht nur die mit Adresse (#887, Auflage 2250). Vermerk «keine
      * Zustellung» (#327, Auflage 1236): nie eine Einladung.
      *
      * @return array{0: Collection<int, TransitionGuardian>, 1: bool} Personen und ob eine nötige Person nicht erreichbar ist
@@ -1097,7 +1107,8 @@ final class SignatureWorkflow
         $needed = $known === null ? $parental : $parental->whereIn('position', $known);
         $reachable = $needed->filter(fn (TransitionGuardian $g): bool => $g->receivesMail());
 
-        return [$reachable, $known !== null && $reachable->count() < count($known)];
+        // niemand erreichbar meldet plan() mit eigenem Text
+        return [$reachable, $reachable->count() < ($known !== null ? count($known) : $needed->count()) && ($known !== null || $reachable->isNotEmpty())];
     }
 
     private function createSignees(SignatureRequest $request, TransitionStudent $student, ?TransitionTeacher $teacher): void

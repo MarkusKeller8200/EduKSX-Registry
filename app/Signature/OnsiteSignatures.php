@@ -18,6 +18,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -188,8 +189,8 @@ final class OnsiteSignatures
     {
         $rows = self::of($student)[$document] ?? [];
         $last = null;
-        // niemand erziehungsberechtigt: ohne diese Unterschrift ist kein Dokument vollständig (#877)
-        if ($student->guardians->isNotEmpty() && ! $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental())) {
+        // niemand erziehungsberechtigt erfasst: ohne diese Unterschrift ist kein Dokument vollständig (#877, #887)
+        if (Attendance::recorded($student) === []) {
             return null;
         }
         foreach (array_keys(self::signers($student, $document)) as $role) {
@@ -293,6 +294,40 @@ final class OnsiteSignatures
         $student->unsetRelation('onsiteSignatures');
 
         return $count;
+    }
+
+    /**
+     * Unterschriften einer Person löschen, die ersetzt oder entfernt wird (#887, Auflage 2250): Sie gelten nur für sie, nicht für die
+     * nächste Person an der gleichen Position.
+     */
+    public static function forgetGuardian(string $studentId, int $position): void
+    {
+        OnsiteSignature::query()->where('transition_student_id', $studentId)->where('signer_role', $position === 1 ? self::GUARDIAN_1 : self::GUARDIAN_2)
+            ->get(self::LIST_COLUMNS)->each(fn (OnsiteSignature $row) => $row->delete());
+    }
+
+    /**
+     * Steht nach einer Änderung des Namens eine andere Person da? Als Korrektur gelten nur ein Schreibfehler, ein weiterer Vorname,
+     * vertauschte Namen, ein nachgetragener Vorname und ein neuer Nachname bei gleichem Vornamen. Im Zweifel gilt es als andere Person,
+     * dann unterschreibt sie noch einmal: Andreas und Andrea oder Daniel und Daniela sind nicht dieselbe.
+     */
+    public static function otherPerson(string $oldFirst, string $oldLast, string $newFirst, string $newLast): bool
+    {
+        $words = fn (string $name): array => preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($name)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        [$before, $after] = [$words($oldFirst), $words($newFirst)];
+        [$lastBefore, $lastAfter] = [$words($oldLast), $words($newLast)];
+        // ein Zeichen verschieden, gleicher letzter Buchstabe: Schreibfehler, nicht die andere Form des Vornamens
+        $typo = fn (string $a, string $b): bool => $a !== '' && $b !== '' && levenshtein($a, $b) <= 1 && substr($a, -1) === substr($b, -1);
+        $sameLast = array_intersect($lastBefore, $lastAfter) !== [] || $typo(implode(' ', $lastBefore), implode(' ', $lastAfter));
+        if ($before === [] || $after === []) {
+            // nachgetragener Vorname: gleiche Person, wenn der Nachname bleibt; ein entfernter Vorname sagt nicht mehr, wer es ist
+            return $after === [] && $before !== [] || ! $sameLast;
+        }
+        if ($before === $after || ($before === $lastAfter && $after === $lastBefore)) {
+            return false;
+        }
+
+        return ! $sameLast || (array_intersect($before, $after) === [] && ! $typo(implode(' ', $before), implode(' ', $after)));
     }
 
     /**

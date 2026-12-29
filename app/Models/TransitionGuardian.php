@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Signature\Attendance;
+use App\Signature\OnsiteSignatures;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
@@ -94,12 +95,22 @@ class TransitionGuardian extends Model
             if ($guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 ParentAccess::query()->where('transition_guardian_id', $guardian->id)->whereNotNull('contact_shared_at')->update(['contact_shared_at' => null]);
             }
+            // vor Attendance: Fehlt danach eine Unterschrift, gilt auch die Anwesenheit nicht mehr als festgehalten
+            $before = $guardian->getPrevious() + $guardian->getAttributes();
+            if ($guardian->wasChanged(['last_name', 'first_name'])
+                // mit dem Namen auch die Beziehung geändert: eine andere Person, auch wenn die Namen ähnlich sind
+                && ($guardian->wasChanged('relationship_type') || OnsiteSignatures::otherPerson((string) $before['first_name'], (string) $before['last_name'], (string) $guardian->first_name, $guardian->last_name))) {
+                OnsiteSignatures::forgetGuardian($guardian->transition_student_id, $guardian->position);
+            }
             if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
                 Attendance::forget($guardian->transition_student_id);
             }
         });
         // Anwesenheit am Gespräch gilt nur für die damals erfassten Personen, gleich auf welchem Weg sie ändern (#831, Auflage 2247)
-        static::deleted(fn (self $guardian) => Attendance::forget($guardian->transition_student_id));
+        static::deleted(function (self $guardian): void {
+            OnsiteSignatures::forgetGuardian($guardian->transition_student_id, $guardian->position);
+            Attendance::forget($guardian->transition_student_id);
+        });
     }
 
     /** @return array<string, string> */

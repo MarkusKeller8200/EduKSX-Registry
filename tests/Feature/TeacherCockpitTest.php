@@ -237,11 +237,14 @@ final class TeacherCockpitTest extends TestCase
             $request = new SignatureRequest;
             $request->forceFill(['transition_student_id' => $student->id, 'document_kind' => SignatureRequest::KIND_FORM, 'status' => 'completed', 'provider' => 'fake', 'initiated_by_type' => 'user', 'completed_at' => now()])->save();
         }
+        TransitionGuardian::factory()->create(['transition_student_id' => $onsite->id, 'position' => 1]);
         foreach ([DocumentCodes::FORM, DocumentCodes::FIRST_DECISION] as $document) {
-            $row = new OnsiteSignature(['transition_student_id' => $onsite->id, 'document' => $document, 'signer_role' => 'teacher']);
-            $row->setTypedName('Klara Lehrperson');
-            $row->signed_at = now();
-            $row->save();
+            foreach (['teacher', 'guardian_1'] as $role) {
+                $row = new OnsiteSignature(['transition_student_id' => $onsite->id, 'document' => $document, 'signer_role' => $role]);
+                $row->setTypedName('Klara Lehrperson');
+                $row->signed_at = now();
+                $row->save();
+            }
         }
         $this->signInTeacher();
 

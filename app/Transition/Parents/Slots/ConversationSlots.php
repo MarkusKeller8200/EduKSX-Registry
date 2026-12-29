@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Deadline;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\RoundLock;
@@ -347,8 +348,10 @@ final class ConversationSlots
      */
     public static function freeFor(TransitionStudent $student): array
     {
+        $protected = ContactProtection::applies($student);
+
         return array_values(self::free($student->transition_class_id)->orderBy('starts_at')->get()
-            ->map(function (ConversationSlot $slot): array {
+            ->map(function (ConversationSlot $slot) use ($protected): array {
                 $at = $slot->starts_at->copy()->setTimezone('Europe/Zurich');
 
                 return [
@@ -356,7 +359,7 @@ final class ConversationSlots
                     'date' => $at->toDateString(),
                     'time' => $at->format('H:i'),
                     'duration' => $slot->duration_minutes,
-                    'place' => $slot->place,
+                    'place' => $protected ? null : $slot->place,
                 ];
             })->all());
     }

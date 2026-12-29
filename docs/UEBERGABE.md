@@ -14,20 +14,24 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126, Auflage 2240, Migration 2026_12_29_020000) | Im Test |
-| Höchstens drei Niveaufächer (#826, U127). «Nur I und II» bleibt wählbar, die Sekundarschule entscheidet selbst (#827, geschlossen) | Im Test |
-| Blatt «Personaldaten» ohne besondere Angaben, bei anderer Adresse ohne Schule und Klasse (#847, U128, Auflage 2241). | Im Test |
-| Datei für DeepSign von Hand erst nach Bestätigung der Schulpflege (#847, U131, Auflagen 2196, 2251–2253, Migration 2026_12_29_020200) | Im Test |
-| Beim Anbieter und mit der Schulpflege zu klären: Vertrag nach § 25 IDV, Dauer der Nachweise, DSFA (#847, #45) | Offen |
-| Einlesen mit nachgestellten Scans geprüft: 132 von 132 Seiten erkannt, gemischter Stapel und fehlende Seite richtig behandelt (#844) | Im Test |
-| Probedruck am Gerät der Schule: Schritte stehen in #844 | Offen |
-| Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Im Test |
+| Geschützte Kontaktangaben: ohne Schule, Klasse, Klassenlehrperson, Gesprächsort und Klassenzuteilung (#884, U134, Auflagen 2214, 2242, 2256, 2257). Neue Ausgaben an Eltern immer mit `ContactProtection` prüfen | Im Test |
+| Unterschriften gelten nur für die unterzeichnende Person (#887, U133, Auflagen 2250, 2258). Ob eine andere Person dasteht, entscheidet nur `OnsiteSignatures::otherPerson` | Im Test |
+| Haken «Adresse zeigen» in der Sekundarschule entfernen (#881, U132, Auflage 2254), Widerruf der Bildverwendung (#886, Auflage 2255), Escola-Wert für «divers» als Einstellung (#880) | Im Test |
+| Escola-Wert für «divers» bei Escola erfragen und unter Administration › Einstellungen eintragen | Offen |
+| Test am echten Deepsign- und Escola-Konto (#145), nach 0.9.0 verschoben (Entscheid 29.12.2026) | Offen |
+| Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126, Auflage 2240, Migration 2026_12_29_020000) | Erledigt |
+| Höchstens drei Niveaufächer (#826, U127). «Nur I und II» bleibt wählbar, die Sekundarschule entscheidet selbst (#827, geschlossen) | Erledigt |
+| Blatt «Personaldaten» ohne besondere Angaben, bei anderer Adresse ohne Schule und Klasse (#847, U128, Auflage 2241). | Erledigt |
+| Datei für DeepSign von Hand erst nach Bestätigung der Schulpflege (#847, U131, Auflagen 2196, 2251–2253, Migration 2026_12_29_020200) | Erledigt |
+| Beim Anbieter und mit der Schulpflege zu klären: Vertrag nach § 25 IDV, Dauer der Nachweise, DSFA (#45) | Offen |
+| Einlesen mit nachgestellten Scans geprüft: 132 von 132 Seiten erkannt, gemischter Stapel und fehlende Seite richtig behandelt (#844) | Erledigt |
+| Probedruck am Gerät der Schule: Schritte stehen in #893 («Echtbetrieb») | Offen |
+| Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Erledigt |
 | Genügt bei gemeinsamem Sorgerecht eine Unterschrift, und genügt die Information der anderen Person? (Auflagen 2248, 2249, #45) | Offen |
-| Unterschriften gelten nur für die unterzeichnende Person: vier Fragen aus der Prüfung (Auflage 2250, #887, `triage`, 0.8.0) | Offen |
 | Echtbetrieb startet mit lokaler Anmeldung und zweitem Faktor, EduKSX-Ident später (#28, 0.9.0) | Offen |
-| Verzicht auf das Übertrittsgespräch mit digitaler Unterschrift (#879), Schule und Klasse auf den Entscheiden bei getrennten Adressen (#884), Testkonto Deepsign und Escola (#145), `triage`, 0.8.0 | Offen |
+| Verzicht auf das Übertrittsgespräch mit digitaler Unterschrift (#879): Entscheid «Bauen, ab Werk aus». Kurzfassung Datenschutz in acht Sprachen (#891), Bilder der Anleitung (#892) | In Arbeit |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
-| Freie Nummern: Auflagen ab 2254, Konzept ab U132, Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2259, Konzept ab U135, Architektur ab AD90 | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 
@@ -37,8 +41,8 @@ Freigabe Projektverantwortliche:r vom 29.12.2026. Alle Issues des Meilensteins 0
 | Punkt | Status |
 | --- | --- |
 | Vor dem Update: Datenbank sichern, vier Migrationen (2026_12_28_101000 bis 101300) | Offen |
-| Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878): gebaut für 0.8.0 | Im Test |
-| Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881), `triage`, 0.8.0 | Offen |
+| Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878): gebaut für 0.8.0 | Erledigt |
+| Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881) | Im Test |
 | Bilder der Anleitung zum Elternzugang zeigen noch 0.7.0 | Offen |
 
 ## Nachtrag 2026-12-28: Korrekturen aus dem Schlusstest
@@ -64,9 +68,9 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Elternzugang folgt Stil und Theme statt festem Grün (#876). Neue Elternseiten: `primary`/`accent` für die Hauptfarbe, `success` nur für Status | Im Test |
 | Bildverwendung mit zwei Fragen (#878, U125, Auflage 2235, eine Migration) | Im Test |
 | Erziehungsberechtigt, informationsberechtigt und acht Beziehungen (#877, U130, Auflagen 2237–2239, eine Migration) | Im Test |
-| Bildverwendung: Widerruf beim Sekretariat erfassen und weitere Punkte vor dem Echtbetrieb (Auflage 2236) | Offen |
+| Bildverwendung: Widerruf beim Sekretariat (#886) gebaut, übrige Punkte vor dem Echtbetrieb (Auflage 2236, #45) | Offen |
 | «Angaben» je Feld ändern, Adresse des Kindes, Schule und Unterricht (#874, U124, Auflagen 2229–2234, eine Migration). Liste der Gemeinden für den Heimatort jährlich mit `scripts/gemeinden.py` erneuern | Im Test |
-| Escola: Wert für «divers» beim Geschlecht klären, bis dahin bleibt das Feld im Export leer (#874) | Offen |
+| Escola: Wert für «divers» als Einstellung (#880), bis dahin bleibt das Feld im Export leer | Im Test |
 | Zweite Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222, zwei Migrationen). Schalter «Einladung einer zweiten Person im Elternzugang erlauben», Vorgabe aus; Einschalten erst nach der Folgenabschätzung der Schule | Im Test |
 | Acht weitere Sprachen (#842, U123, Auflagen 2223–2225, keine Migration). Neue Texte der Elternseiten immer mit `t`, `tx` oder `msg` aus `lib/parent-language.ts`, Meldungen des Servers in `locales/parents/texts.json` eintragen und in alle Sprachen übersetzen; `node scripts/eltern-sprachen.mjs` und der Test zeigen, was fehlt | Im Test |
 | Acht Sprachen ab Werk an, Freigabe nach Stichprobe (#888, Auflage 2224) | Im Test |

@@ -24,6 +24,11 @@ final class ImageConsent
 
     public const OPEN = 'open';
 
+    /** Umfang eines Widerrufs beim Sekretariat (#886) */
+    public const ALL = 'all';
+
+    public const SHARING = 'sharing';
+
     private const LABELS = [self::YES => 'Ja', self::NO => 'Nein', self::OPEN => 'nicht beantwortet'];
 
     public static function answer(ParentAccess $access, bool $recording, bool $sharing): void
@@ -33,7 +38,33 @@ final class ImageConsent
         if ($guardian->image_answered_at !== null && $guardian->image_recording === $recording && $guardian->image_sharing === $sharing) {
             return;
         }
-        // direkt geschrieben: Eine Antwort der Eltern soll niemandem das Speichern der Personalien verwehren (lock_version)
+        self::write($guardian, $recording, $sharing);
+        // ohne die Antwort
+        SecurityLog::record('guardian.image_consent', Organization::id(), [
+            'student_id' => $access->transition_student_id, 'guardian_id' => $guardian->id,
+        ], null, ParentAccessService::actor($access));
+    }
+
+    /**
+     * Widerruf auf Papier, am Telefon oder per E-Mail (#886, Auflage 2255): Es gilt sofort Nein, bei `$all` für Aufnahmen und Weitergabe, sonst nur
+     * für die Weitergabe. Ein Ja erfasst das Sekretariat nie. Die Person sieht ihr Nein im Elternzugang und kann es dort ändern.
+     */
+    public static function withdraw(TransitionGuardian $guardian, bool $all): void
+    {
+        $recording = $all ? false : $guardian->image_recording;
+        // ohne Zeitpunkt stammt das Nein von der früheren Person: Der Widerruf dieser Person wird trotzdem festgehalten
+        if ($guardian->image_answered_at !== null && $guardian->image_recording === $recording && $guardian->image_sharing === false) {
+            return;
+        }
+        self::write($guardian, $recording, false);
+        SecurityLog::record('guardian.image_withdrawn', Organization::id(), [
+            'student_id' => $guardian->transition_student_id, 'guardian_id' => $guardian->id,
+        ]);
+    }
+
+    /** Direkt geschrieben: Eine Antwort der Eltern soll niemandem das Speichern der Personalien verwehren (lock_version). */
+    private static function write(TransitionGuardian $guardian, ?bool $recording, bool $sharing): void
+    {
         TransitionGuardian::query()->whereKey($guardian->id)->update([
             'image_recording' => $recording, 'image_sharing' => $sharing, 'image_answered_at' => now(),
         ]);
@@ -42,10 +73,6 @@ final class ImageConsent
             'image_sharing' => ['old' => $guardian->image_sharing, 'new' => $sharing],
         ]), $guardian->organization_id);
         $guardian->refresh();
-        // ohne die Antwort
-        SecurityLog::record('guardian.image_consent', Organization::id(), [
-            'student_id' => $access->transition_student_id, 'guardian_id' => $guardian->id,
-        ], null, ParentAccessService::actor($access));
     }
 
     /**
@@ -85,7 +112,13 @@ final class ImageConsent
     public static function own(TransitionGuardian $guardian): ?string
     {
         return $guardian->image_answered_at === null ? null
-            : 'Aufnahmen: '.($guardian->image_recording ? 'Ja' : 'Nein').'; in der Klasse: '.($guardian->image_sharing ? 'Ja' : 'Nein');
+            : 'Aufnahmen: '.self::label($guardian->image_recording).'; in der Klasse: '.self::label($guardian->image_sharing);
+    }
+
+    /** Nur die Weitergabe widerrufen: Die Frage zu den Aufnahmen kann dann noch offen sein (#886). */
+    private static function label(?bool $answer): string
+    {
+        return self::LABELS[$answer === null ? self::OPEN : ($answer ? self::YES : self::NO)];
     }
 
     /** Andere Person erfasst: Ein Ja galt nur für die bisherige, ein Nein bleibt bis zur neuen Antwort. */

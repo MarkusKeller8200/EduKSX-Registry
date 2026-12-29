@@ -196,8 +196,13 @@ final class ClassAnnouncementTest extends TestCase
         $assignment->forceFill(['division_at_assignment' => 'A'])->save();
         $decision->forceFill(['parent_consent' => 'disagreed'])->save();
         $read();
+        $decision->forceFill(['parent_consent' => 'agreed'])->save();
+        // geschützte Kontaktangaben (#884)
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        $read();
+        $decision->forceFill(['parent_consent' => 'disagreed'])->save();
         $this->assertNull($seen[0]['assignment']);
-        $this->assertSame([$seen[0], $seen[0]], [$seen[1], $seen[2]]);
+        $this->assertSame([$seen[0], $seen[0], $seen[0]], [$seen[1], $seen[2], $seen[3]]);
         $this->signIn('admin');
         $child = collect($this->page('?klasse='.$this->class1a->id)['selected']['children'])->firstWhere('id', $this->student->id);
         $this->assertSame([[], false], [$child['persons'], $child['letter']]);
@@ -354,6 +359,9 @@ final class ClassAnnouncementTest extends TestCase
         $this->mother->forceFill(['no_delivery_at' => now()])->save();
         $this->assertSame('none', $this->states()['Erika Elternteil']);
         $this->mother->forceFill(['no_delivery_at' => null])->save();
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        $this->assertSame('none', $this->states()['Erika Elternteil']);
+        $this->student->refresh()->forceFill(['contact_protected_at' => null])->save();
         app(ParentAccessService::class)->revoke(ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole());
         $this->assertSame('none', $this->states()['Erika Elternteil']);
         $this->send();

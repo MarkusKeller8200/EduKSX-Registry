@@ -7,6 +7,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Features;
+use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\ImageConsent;
@@ -394,6 +395,7 @@ final class EscolaImportFile
         return match ($gender) {
             'male' => 'männlich',
             'female' => 'weiblich',
+            'diverse' => RegistrySettings::escolaDiverse(),
             default => '',
         };
     }

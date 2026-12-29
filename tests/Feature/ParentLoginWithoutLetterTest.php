@@ -350,7 +350,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
     {
         $this->prepareWithoutLetter();
         $student = TransitionStudent::query()->with('guardians')->findOrFail($this->student->id);
-        $person = (new \ReflectionMethod(ClassAnnouncement::class, 'person'))->invoke(null, $student, $this->mother, $this->access(), null);
+        $person = (new \ReflectionMethod(ClassAnnouncement::class, 'person'))->invoke(null, $student, $this->mother, $this->access(), null, false);
         $this->assertSame(['none', 'per Brief'], [$person['state'], $person['label']]);
     }
 

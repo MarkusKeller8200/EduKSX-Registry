@@ -218,6 +218,38 @@ final class FormsV8Test extends TestCase
             ->has('personal_sheets', 1)->where('personal_sheets.0.position', 1));
     }
 
+    /** Geschützte Kontaktangaben (#884, Auflage 2242): Entscheide und Fördermassnahmen verraten nicht, wo das Kind zur Schule geht. */
+    public function test_entscheide_ohne_schule_und_klasse_bei_geschuetzten_kontaktangaben(): void
+    {
+        $student = $this->prepared();
+        PlacementDecision::query()->toBase()->update(['decided_place' => 'Musterhausen', 'decided_on' => '2027-02-12', 'conversation_place' => 'Musterhausen', 'conversation_held_on' => '2027-02-11', 'school_head_name' => 'Leitung Muster']);
+        $documents = [DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION, DocumentCodes::SPECIAL_NEEDS];
+        $values = fn (string $document): array => FormsV8::limit($this->student->refresh()->load('guardians'), $document, (new FormsV8)->values($this->student->refresh(), $document), new FormView);
+        $schooling = ['municipality', 'school', 'class', 'teacher_family_name', 'teacher_given_name', 'teacher_phone'];
+        foreach ($documents as $document) {
+            $this->assertSame([], array_diff($schooling, array_keys($values($document))), $document);
+        }
+        $this->assertSame('Musterhausen, 12.02.2027', $values(DocumentCodes::FIRST_DECISION)['decided_place_date']);
+        $codes = array_map(fn (string $d): string => (new DocumentCodes)->codeFor($student->refresh(), $d, (new FormsV8)->values($student, $d)), $documents);
+
+        $student->forceFill(['contact_protected_at' => now()])->save();
+        foreach ($documents as $document) {
+            $shown = $values($document);
+            $this->assertSame([], array_intersect([...$schooling, 'school_head_name'], array_keys($shown)), $document);
+            $this->assertStringNotContainsString('Musterhausen', (string) json_encode($shown), $document);
+            $this->assertSame($student->family_name, $shown['family_name'], $document);
+        }
+        $this->assertSame('12.02.2027', $values(DocumentCodes::FIRST_DECISION)['decided_place_date']);
+        // schon gedruckte Blätter lassen sich weiter einlesen
+        $this->assertSame($codes, array_map(fn (string $d): string => (new DocumentCodes)->codeFor($student->refresh(), $d, (new FormsV8)->values($student, $d)), $documents));
+
+        // «keine Zustellung» bei einer Person wirkt gleich
+        $student->forceFill(['contact_protected_at' => null])->save();
+        $this->assertArrayHasKey('school', $values(DocumentCodes::FIRST_DECISION));
+        TransitionGuardian::query()->where('transition_student_id', $student->id)->where('position', 2)->sole()->forceFill(['no_delivery_at' => now()])->save();
+        $this->assertArrayNotHasKey('school', $values(DocumentCodes::FIRST_DECISION));
+    }
+
     public function test_klassenlehrperson_nur_eigene_klasse_und_kein_gemeinsames_formular(): void
     {
         $student = $this->prepared();

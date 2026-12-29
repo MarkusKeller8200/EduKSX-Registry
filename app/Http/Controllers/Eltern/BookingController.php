@@ -49,7 +49,7 @@ class BookingController extends Controller
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
-                'place' => $appointment->place,
+                'place' => ParentPortal::place($student, $appointment->place),
                 // nur eine eingetragene Dauer oder die des gebuchten Fensters, nie die Vorgabe
                 'duration' => $appointment->duration_minutes ?? $booking?->slot->duration_minutes,
                 'past' => $at->isPast(),

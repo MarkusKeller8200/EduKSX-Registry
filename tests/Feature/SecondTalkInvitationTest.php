@@ -138,6 +138,20 @@ final class SecondTalkInvitationTest extends TestCase
         $this->assertSame('sent', $dispatch->status);
     }
 
+    public function test_bei_geschuetzten_kontaktangaben_ohne_ort_und_gemeinde(): void
+    {
+        $this->plan();
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        $this->student->municipality()->sole()->forceFill(['mail_signature' => 'Primarschule Musterhausen'])->save();
+        config(['registry.parent_mail.enabled' => true]);
+        app(SecondTalkInvitation::class)->mail($this->student->refresh(), [$this->guardian->id]);
+        Mail::assertSent(SecondTalkInvitationMail::class, function (SecondTalkInvitationMail $mail): bool {
+            $html = $mail->render();
+
+            return ! str_contains($html, 'Schulhaus Erle') && str_contains($html, 'wird noch mitgeteilt') && ! str_contains($html, 'Primarschule Musterhausen');
+        });
+    }
+
     public function test_mail_nach_abschluss_gesperrt(): void
     {
         config(['registry.parent_mail.enabled' => true]);

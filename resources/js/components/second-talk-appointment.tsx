@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import PhoneLink from '@/components/phone-link';
 import { Alert, Field, Input } from '@eduksx/ui';
 import { formatDate } from '@/types/shared';
 import { MailPreview } from '@/components/mail-preview';
@@ -68,12 +69,10 @@ export function SecondTalkAppointment({
                     <>
                         <dt className="font-medium">Telefon</dt>
                         <dd>
-                            <a
-                                href={`tel:${talk.secondary_teacher_phone.replace(/[^+0-9]/g, '')}`}
+                            <PhoneLink
+                                phone={talk.secondary_teacher_phone}
                                 className="underline underline-offset-4"
-                            >
-                                {talk.secondary_teacher_phone}
-                            </a>
+                            />
                         </dd>
                     </>
                 ) : null}

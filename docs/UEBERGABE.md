@@ -15,6 +15,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Administration › Titelbilder: Übersicht je Seite, Editor mit Zeichnungen und eigenen Bildern (#932, AD93, Auflage 2330, Migration 2026_12_29_060000) | Im Test |
 | Seiten mit Titelbild und ihre Vorgabe stehen nur in `resources/title-pages.json`. Köpfe nennen neu `page` statt `picture`; neue Seiten dort eintragen | – |
 
+## Nachtrag 2026-12-29: Schuljahre in «Vorbereitung und Planung»
+
+| Punkt | Status |
+| --- | --- |
+| Karte je Schuljahr, «Frühere Schuljahre» zugeklappt, Titelbild mit Kalender (#925). Bausteine `round-cards`, `rounds-table`, `earlier-rounds`. Bilder freigegeben | Im Test |
+| Menüpunkt «Vorbereitung und Planung» führt auf die Schuljahre (Entscheid 29.12.2026, ersetzt den direkten Weg aus #619). `/verwaltung/einschulung/planung` leitet für bestehende Links weiter | Im Test |
+
 ## Nachtrag 2026-12-29: Übertrittsformular der Klassenlehrperson
 
 | Punkt | Status |
@@ -84,6 +91,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
+| Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Im Test |
 | Freie Nummern: Auflagen 2294–2299, 2303–2309 und ab 2321, Konzept U140, U142 und ab U145, Architektur AD91 und ab AD93 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1

@@ -1,4 +1,5 @@
 import { cn } from '@eduksx/ui';
+import PhoneLink from '@/components/phone-link';
 import { FOCUS_RING } from '@/lib/focus';
 
 const link = cn('underline underline-offset-2', FOCUS_RING);
@@ -42,13 +43,7 @@ export default function SchoolAddress({ school }: { school: SchoolContact }) {
             {school.phone !== '' ? (
                 <>
                     <br />
-                    Telefon:{' '}
-                    <a
-                        href={`tel:${school.phone.replace(/[^\d+]/g, '')}`}
-                        className={link}
-                    >
-                        {school.phone}
-                    </a>
+                    Telefon: <PhoneLink phone={school.phone} className={link} />
                 </>
             ) : null}
             {school.email !== '' ? (

@@ -2,6 +2,7 @@
     "motifs": {
         "school": "Sekundarschule",
         "pupils": "Zwei Kinder auf dem Schulweg",
+        "planning": "Kalender, Buch und Stift",
         "signpost": "Wegweiser",
         "parents": "Elternteil und Kind",
         "talk": "Lehrperson im Gespräch mit Eltern",
@@ -32,9 +33,14 @@
             "label": "Terminplan",
             "motif": "school"
         },
+        "rounds": {
+            "area": "Vorbereitung",
+            "label": "Vorbereitung und Planung (Schuljahre)",
+            "motif": "planning"
+        },
         "round": {
             "area": "Vorbereitung",
-            "label": "Vorbereitung und Planung",
+            "label": "Vorbereitung und Planung (Einschulung)",
             "motif": "school"
         },
         "municipalities": {

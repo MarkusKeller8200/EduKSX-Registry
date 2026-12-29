@@ -89,6 +89,10 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         layers: layers('sekundarschule', (season) => `kinder-${season}`),
     },
+    planning: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('kalender')),
+    },
     signpost: {
         ...LANDSCAPE,
         layers: layers('sekundarschule', winterly('wegweiser')),

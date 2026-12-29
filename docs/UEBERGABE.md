@@ -12,6 +12,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
+| Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | In Arbeit |
+| Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), nach Freigabe der Primar-Seite | Offen |
 | 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Nicht mergen vor der Freigabe der Bilder Alt/Neu | In Arbeit |
 
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0

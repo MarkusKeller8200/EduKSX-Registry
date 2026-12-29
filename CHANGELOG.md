@@ -28,6 +28,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Titelbilder auf allen Seiten von Primar, Klassenlehrperson und Eltern (#895):** 13 Seiten, darunter Statistik, Ablauf, Gespräch je Kind und die
   Anmeldung der Eltern, zeigen in «Campus» neu ein Titelbild wie die übrigen Seiten. «Klassisch» bleibt für Primar und Klassenlehrperson
   unverändert, der Elternzugang zeigt das Bild in jedem Stil.
+- **Statistik der Schulverwaltung Primar (#900):** Lernende, Klassen und Klassen mit Klassenlehrperson stehen als Karten zuoberst. Ein Ring mit Tabelle
+  zeigt, bei wie vielen Lernenden noch Angaben nachzutragen sind. Jede Zahl führt zur passenden, bereits gefilterten Liste. «Klassisch» zeigt dieselben
+  Zahlen als Tabelle mit Links.
+- **Ablauf der Schulverwaltung Primar (#901):** Zuoberst steht der Stand der eigenen Datenlieferung. Die elf Schritte lassen sich auf- und zuklappen, mit
+  «Meine Aufgaben» bleiben nur die zwei eigenen. Menü und Seiten der Schulverwaltung Primar sagen in der Mehrzahl «Lernende» statt «Kinder».
 - **Geschützte Kontaktangaben (#884):** Ist der Schutz vermerkt, fehlen Schule, Klasse und Klassenlehrperson auf den Zuteilungsentscheiden, auf dem Blatt
   Fördermassnahmen und im Elternzugang. Auch der Ort des Gesprächs, die Klassenzuteilung sowie Logo und Signatur der Schulgemeinde fehlen dort.
   Diese Angaben teilt die Schule den Eltern direkt mit. Für alle anderen Kinder ändert nichts.

@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Alert, Button } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import { forgetLinkToken, linkToken } from '@/lib/link-token';
 import type { SharedProps } from '@/types/shared';
@@ -24,9 +24,8 @@ export default function ParentAddress({ contact }: { contact: string }) {
     const done = Boolean(flash.status);
 
     return (
-        <ParentLayout>
+        <ParentLayout hero={{ title: t('E-Mail-Adresse bestätigen') }}>
             <Head title={t('E-Mail-Adresse bestätigen')} />
-            <PageBand title={t('E-Mail-Adresse bestätigen')} />
             {errors.token ? (
                 <Alert variant="destructive" announce>
                     {ts(errors.token)}

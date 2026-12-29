@@ -7,6 +7,7 @@ use App\Auth\TwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
+use App\Models\TransitionClass;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -136,9 +137,13 @@ final class OverviewTest extends TestCase
             ->component('ueberblick/statistik')
             ->where('area', 'primary')
             ->has('tables', 1)
-            ->has('tables.0.rows', 4)
+            ->has('tables.0.rows', 6)
             ->where('tables.0.rows.0.value', 1)
-            ->where('tables.0.rows.1.value', $expected)
+            ->where('tables.0.rows.2.value', $expected)
+            // «nicht eintretend» bleibt verborgen (Auflage 1435): kein weiterer Schlüssel
+            ->where('summary', fn ($summary) => collect($summary)->keys()->sort()->values()->all()
+                === ['bista_incomplete', 'classes', 'classes_with_teacher', 'editable', 'students', 'unassigned', 'urls'])
+            ->where('summary.students', $expected)
             ->has('rounds', 1));
 
         foreach (['statistik', 'ablauf', 'terminplan'] as $part) {
@@ -171,6 +176,35 @@ final class OverviewTest extends TestCase
             }));
     }
 
+    public function test_primar_ablauf_zeigt_nur_den_eigenen_stand(): void
+    {
+        $this->createClassWithStudents();
+        $this->actAs($this->primaryOffice($this->class->sending_municipality_id));
+        $delivery = MunicipalityDelivery::query()->where('transition_round_id', $this->round->id)->where('sending_municipality_id', $this->class->sending_municipality_id);
+        $check = fn (array $values, string $tone, ?string $first, ?string $second) => tap($delivery->clone()->update($values), fn () => $this->get('/primar/ablauf')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('steps', 11)
+                ->where('summary.tone', $tone)
+                ->where('steps', function ($steps) use ($first, $second): bool {
+                    $own = collect($steps)->where('own', true)->values();
+
+                    return $own->pluck('key')->all() === ['delivery', 'completion']
+                        && ($own[0]['state']['tone'] ?? null) === $first
+                        && ($own[1]['state']['tone'] ?? null) === $second
+                        // Schritte anderer Stellen nie mit Stand (Auflage 1568)
+                        && collect($steps)->where('own', false)->whereNotNull('state')->isEmpty();
+                })));
+
+        $open = ['delivered_at' => null, 'completed_at' => null];
+        $check($open + ['due_on' => now()->addDays(5)->toDateString()], 'action', 'action', null);
+        $check($open + ['due_on' => now()->subDays(5)->toDateString()], 'overdue', 'overdue', null);
+        $check(['delivered_at' => now(), 'completed_at' => null], 'action', 'done', 'action');
+        $check(['delivered_at' => now(), 'completed_at' => now()], 'done', 'done', 'done');
+        // von selbst geschlossen bzw. Frist vorbei: nie als erledigt
+        $check(['delivered_at' => now(), 'completed_at' => now(), 'completed_automatically' => true], 'overdue', 'done', 'overdue');
+        $check($open + ['completed_automatically' => false, 'due_on' => now()->subDays(60)->toDateString()], 'overdue', 'overdue', 'overdue');
+    }
+
     public function test_klassenlehrperson_nur_summen_der_eigenen_klasse(): void
     {
         $this->createClassWithStudents();
@@ -183,13 +217,39 @@ final class OverviewTest extends TestCase
             ->where('tables.0.rows.0.value', 2)
             ->has('tables', 3)
             ->has('tables.1.rows', 4)
-            ->has('tables.2.rows', 3));
-        $props = (string) json_encode($response->viewData('page')['props']['tables']);
+            ->has('tables.2.rows', 3)
+            ->where('progress.students', 2)
+            ->has('progress.checklist', 4)
+            ->where('progress.checklist.0.href', '/uebertritt/uebersicht#filter=gespraech')
+            // keine Liste nach Zuteilungsentscheid (Auflagen 601, 1830)
+            ->where('progress.steps.1.key', 'allocation')
+            ->where('progress.steps.1.href', null));
+        $all = $response->viewData('page')['props'];
+        $props = (string) json_encode([$all['tables'], $all['progress'], $all['class']]);
         foreach (['Bärtschi', 'Fremdklasse', 'Beilage «Fördermassnahmen»', 'Sonderp', '%'] as $never) {
             $this->assertStringNotContainsString($never, $props);
         }
         foreach ([...self::SEK_PAGES, '/primar/statistik'] as $url) {
             $this->get($url)->assertRedirect('/anmelden');
+        }
+    }
+
+    public function test_klassenlehrperson_statistik_und_uebersicht_zaehlen_gleich(): void
+    {
+        $this->createClassWithStudents();
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now()]);
+        $this->signInTeacher();
+
+        $overview = $this->get('/uebertritt/uebersicht')->assertOk()->viewData('page')['props'];
+        $entering = collect($overview['students'])->whereNotNull('checklist');
+        $this->assertSame([2, 1], [$overview['figures']['students'], $overview['figures']['not_entering']]);
+        $this->assertCount(2, $entering);
+
+        $progress = $this->get('/uebertritt/statistik')->assertOk()->viewData('page')['props']['progress'];
+        $this->assertSame([2, 1, $overview['figures']['queries']], [$progress['students'], $progress['not_entering'], $progress['queries']]);
+        foreach ($progress['checklist'] as $item) {
+            $this->assertSame($entering->filter(fn (array $s): bool => $s['checklist'][$item['key']])->count(), $item['done'], $item['key']);
+            $this->assertSame($item['done'] < $item['total'], ! str_ends_with($item['href'], '#filter=eintretend'), $item['key']);
         }
     }
 
@@ -237,7 +297,8 @@ final class OverviewTest extends TestCase
         $office = $this->primaryOffice($this->class->sending_municipality_id);
         MunicipalityDelivery::query()->where('transition_round_id', $this->round->id)
             ->update(['delivered_at' => now(), 'delivered_by_id' => $office->id]);
-        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now()]);
+        // Lücke beim nicht eintretenden Kind: zählt nirgends als «nachzutragen» (Auflage 1435)
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now(), 'bista_missing_mask' => 1]);
         $this->actAs($office);
 
         $list = $this->get('/primar/einschulungen/'.$this->round->id.'/kinder')->assertOk()->viewData('page')['props'];
@@ -245,14 +306,38 @@ final class OverviewTest extends TestCase
         $gaps = $list['delivery']['bista_incomplete'];
         // zwei eintretende und das nicht eintretende Kind der eigenen Gemeinde
         $this->assertSame(3, $children);
+        $this->assertSame(collect($list['students'])->filter(fn (array $s): bool => $s['missing'] !== [])->count(), $gaps);
         $this->get('/primar')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deliveries.0.students', $children)
             ->where('deliveries.0.unassigned', 0)
             ->where('deliveries.0.bista_incomplete', $gaps));
         $this->get('/primar/statistik')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tables.0.rows.1.value', $children)
-            ->where('tables.0.rows.2.value', 0)
-            ->where('tables.0.rows.3.value', $gaps));
+            ->where('tables.0.rows.2.value', $children)
+            ->where('tables.0.rows.3.value', 0)
+            ->where('tables.0.rows.4.value', $children - $gaps)
+            ->where('tables.0.rows.5.value', $gaps)
+            ->where('summary.students', $children)
+            ->where('summary.unassigned', 0)
+            ->where('summary.bista_incomplete', $gaps));
+    }
+
+    public function test_primar_statistik_zaehlt_klassen_mit_lehrperson_und_verlinkt_listen(): void
+    {
+        $this->createClassWithStudents();
+        TransitionClass::factory()->create([
+            'transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => 'Ohne LP',
+        ]);
+        $this->actAs($this->primaryOffice($this->class->sending_municipality_id));
+
+        $base = '/primar/einschulungen/'.$this->round->id;
+        $with = TransitionClass::query()->where('transition_round_id', $this->round->id)->whereHas('teachers')->count();
+        $this->get('/primar/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.classes', 2)
+            ->where('summary.classes_with_teacher', $with)
+            ->where('summary.urls.incomplete', $base.'/kinder?angaben=offen')
+            ->where('summary.urls.teachers', $base.'/klassen#lehrpersonen'));
+        $this->assertLessThan(2, $with);
+        $this->get($base.'/kinder?angaben=offen')->assertOk();
     }
 
     public function test_primar_ohne_zugang_nach_beendeter_freigabe(): void

@@ -41,7 +41,7 @@ final class TeacherCockpit
     }
 
     /**
-     * @return array{figures: array{students: int, planned_talks: int, to_sign: int, checklist: array<string, int>}, tasks: list<CockpitTask>, next: array{office: string, step: string, entry: ScheduleEntry}|null}
+     * @return array{figures: array{students: int, not_entering: int, queries: int, planned_talks: int, to_sign: int, checklist: array<string, int>}, tasks: list<CockpitTask>, next: array{office: string, step: string, entry: ScheduleEntry}|null}
      */
     public function overview(): array
     {
@@ -51,6 +51,8 @@ final class TeacherCockpit
         return [
             'figures' => [
                 'students' => $numbers['students'],
+                'not_entering' => $numbers['not_entering'],
+                'queries' => $numbers['queries'],
                 'planned_talks' => ConversationAppointment::query()->whereIn('transition_student_id', $this->studentIds())->count(),
                 'to_sign' => $numbers['to_sign'],
                 'checklist' => $numbers['checklist'],

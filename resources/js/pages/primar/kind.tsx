@@ -599,7 +599,7 @@ export default function PrimaryStudent({
                 {student !== null && !student.deletable ? (
                     <p className="text-sm text-muted-foreground">
                         {student.from_import
-                            ? 'Kinder aus der hochgeladenen Liste lassen sich hier nicht löschen.'
+                            ? 'Lernende aus der hochgeladenen Liste lassen sich hier nicht löschen.'
                             : 'Die Arbeit am Übertritt hat schon begonnen; das Kind lässt sich nicht mehr löschen.'}
                     </p>
                 ) : null}

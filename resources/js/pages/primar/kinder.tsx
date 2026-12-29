@@ -33,6 +33,7 @@ import {
     NO_FILTER,
     type BistaField,
     type PrimaryStudent,
+    type DetailsFilter,
     type StudentFilter,
     type StudentView,
 } from '@/lib/primary-students';
@@ -72,6 +73,17 @@ const EMPTY_BISTA: Record<BistaField, string> = {
     isr: '',
 };
 
+/** Vorgewählter Filter: `?angaben=offen` von der Statistik, `?fehlend=1` von der Übersicht */
+function detailsFilter(wanted: URLSearchParams): DetailsFilter {
+    const value = wanted.get('angaben');
+
+    return value === 'offen' || value === 'vollstaendig'
+        ? value
+        : wanted.has('fehlend')
+          ? 'offen'
+          : '';
+}
+
 /**
  * «Lernende prüfen» (#159 Teil B, #904), früher «Kinder prüfen»: Stand der Lieferung, Kennzahlen als Filter und Tabelle; in
  * «Klassisch» die bisherigen nummerierten Abschnitte mit denselben Funktionen. Lernende «ohne Klasse» einer Klasse zuteilen
@@ -106,7 +118,7 @@ export default function PrimaryStudents({
 
         return {
             ...NO_FILTER,
-            onlyMissing: wanted.has('fehlend'),
+            details: detailsFilter(wanted),
             className: klass ? classLabel(klass.school, klass.name) : '',
         };
     });

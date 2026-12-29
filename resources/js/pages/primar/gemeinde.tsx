@@ -17,7 +17,7 @@ import { hasChanges } from '@/lib/form-changes';
 import type { SharedProps } from '@/types/shared';
 
 const NOTE_HINT =
-    'Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Schulgemeinde, auch für die betroffene Person.';
+    'Keine Angaben zu Lernenden, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Schulgemeinde, auch für die betroffene Person.';
 
 const EMPTY = {
     given_name: '',

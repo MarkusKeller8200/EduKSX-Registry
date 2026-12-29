@@ -329,7 +329,7 @@ final class TransitionTeacherAccountTest extends TestCase
         $this->firstLogin($this->binding());
         $this->get(self::HOME)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('figures.checklist.form', 1)
             ->where('students', fn ($rows): bool => collect($rows)->firstWhere('id', $student->id)['checklist']['form'] === true));
-        $this->get('/uebertritt/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('tables.1.rows.1.value', 1));
+        $this->get('/uebertritt/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('progress.checklist.1.done', 1));
     }
 
     public function test_nur_die_seiten_der_eigenen_klasse(): void

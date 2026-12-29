@@ -171,7 +171,7 @@ class StudentsController extends Controller
             'delivery_id' => $delivery->id, 'class_id' => $class->id, 'students' => $students->count(),
         ], actor: new Actor('user', $user->id));
 
-        return back()->with('status', sprintf('%d %s der Klasse %s zugeteilt.', $students->count(), $students->count() === 1 ? 'Kind' : 'Kinder', $class->name));
+        return back()->with('status', sprintf('%d %s der Klasse %s zugeteilt.', $students->count(), $students->count() === 1 ? 'Kind' : 'Lernende', $class->name));
     }
 
     /**

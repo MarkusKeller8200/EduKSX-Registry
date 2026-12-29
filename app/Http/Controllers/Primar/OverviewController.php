@@ -22,11 +22,13 @@ class OverviewController extends Controller
     public function statistics(Request $request): Response
     {
         [$delivery, $props] = $this->context($request);
+        $summary = $delivery !== null ? PrimaryStatistics::summary($delivery) : null;
 
         return Inertia::render('ueberblick/statistik', [
             ...$props,
-            'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Kinder wie in der Liste «Kinder».',
-            'tables' => $delivery !== null ? [['caption' => 'Klassen und Kinder', 'rows' => PrimaryStatistics::for($delivery)]] : [],
+            'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Lernende wie in der Liste «Lernende».',
+            'tables' => $summary !== null ? [['caption' => 'Klassen und Lernende', 'rows' => PrimaryStatistics::rows($summary)]] : [],
+            'summary' => $summary,
         ]);
     }
 
@@ -36,6 +38,7 @@ class OverviewController extends Controller
 
         return Inertia::render('ueberblick/ablauf', [
             ...$props,
+            'summary' => $delivery !== null ? OwnWorkflow::summary($delivery) : null,
             'steps' => $delivery !== null ? OwnWorkflow::primary(ScheduleView::primary($delivery->round), $delivery) : [],
         ]);
     }
@@ -72,6 +75,7 @@ class OverviewController extends Controller
 
         return [$delivery, [
             'area' => 'primary',
+            'municipality' => $delivery?->municipality->name,
             'rounds' => $deliveries->map(fn (MunicipalityDelivery $d): array => ['id' => $d->round->id, 'name' => $d->round->name])->values()->all(),
             'round' => $delivery !== null ? ['id' => $delivery->round->id, 'name' => $delivery->round->name] : null,
         ]];

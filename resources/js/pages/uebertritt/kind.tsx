@@ -53,7 +53,7 @@ import {
     SigneeList,
 } from '@/components/signature-status';
 import { GuideHelp } from '@/components/guide-help';
-import { PageBand } from '@/components/page-layout';
+import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -958,7 +958,8 @@ export default function TransitionStudentForm(props: Props) {
     return (
         <TransitionLayout>
             <Head title="Formular – Übertritt" />
-            <PageBand
+            <PictureBand
+                picture="talk"
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
                     href: '/uebertritt/uebersicht',

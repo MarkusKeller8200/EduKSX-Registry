@@ -6,7 +6,11 @@ import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { SeasonControl } from '@/components/season-control';
-import { TitlePicture, useTitlePictures } from '@/components/title-picture';
+import {
+    TitlePicture,
+    hasSeason,
+    useTitlePictures,
+} from '@/components/title-picture';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalTeacher } from '@/lib/parent-portal';
 import { useParentPreview } from '@/lib/parent-preview';
@@ -71,7 +75,7 @@ export function ParentHero({
                     ) : null}
                 </div>
                 {/* nach dem Text, sonst liegt dieser über dem Knopf */}
-                {shown.motif ? (
+                {hasSeason(shown) ? (
                     <SeasonControl className="absolute right-3 bottom-3" />
                 ) : null}
             </header>

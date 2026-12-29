@@ -193,7 +193,7 @@ final class PageAccess
                 ],
                 'Rollen und Berechtigungen' => ['read' => ['admin.rollen', 'admin.rollen.seiten']],
                 'Rollenanträge' => ['read' => ['admin.rollenantraege.index'], 'update' => ['admin.rollenantraege.*']],
-                'Titelbilder' => ['read' => ['admin.titelbilder'], 'create' => ['admin.titelbilder.store'], 'update' => ['admin.titelbilder.update'], 'delete' => ['admin.titelbilder.destroy']],
+                'Titelbilder' => ['read' => ['admin.titelbilder'], 'create' => ['admin.titelbilder.store'], 'update' => ['admin.titelbilder.update', 'admin.titelbilder.animate'], 'delete' => ['admin.titelbilder.destroy']],
             ],
         ],
         'primar' => [

@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { AlertDialog, Badge, Button, cn } from '@eduksx/ui';
+import { AlertDialog, Badge, Button, Switch, cn } from '@eduksx/ui';
 import { useRef, useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import { SeasonControl } from '@/components/season-control';
@@ -10,6 +10,7 @@ import {
     PICTURE_FORMAT,
     TitlePictureEditor,
     pageName,
+    shownImage,
 } from '@/components/title-picture-editor';
 import { useSeason } from '@/hooks/use-season';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -156,8 +157,8 @@ export default function TitlePictures({
                 title="Eigene Bilder"
                 description={
                     <p>
-                        Ohne Jahreszeit und Bewegung. Neue kommen über «Bild
-                        ändern» dazu.
+                        Auf Wunsch mit Schnee, Blüten oder Blättern der
+                        Jahreszeit. Neue kommen über «Bild ändern» dazu.
                     </p>
                 }
                 panel={false}
@@ -174,7 +175,8 @@ export default function TitlePictures({
                                 className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-sm"
                             >
                                 <TitlePicture
-                                    shown={{ image: image.url }}
+                                    shown={shownImage(image)}
+                                    still="fest"
                                     className={cn(PICTURE_FORMAT, 'rounded-md')}
                                 />
                                 <div className="flex-1">
@@ -185,6 +187,26 @@ export default function TitlePictures({
                                         {usage(pagesWith(image))}
                                     </p>
                                 </div>
+                                {editable ? (
+                                    <Switch
+                                        label={
+                                            <>
+                                                Bewegung der Jahreszeit
+                                                <span className="sr-only">
+                                                    : {image.name}
+                                                </span>
+                                            </>
+                                        }
+                                        checked={image.animated}
+                                        onCheckedChange={(animated) =>
+                                            router.put(
+                                                `/admin/titelbilder/bilder/${image.id}`,
+                                                { animated },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    />
+                                ) : null}
                                 {editable ? (
                                     <Button
                                         variant="outline"

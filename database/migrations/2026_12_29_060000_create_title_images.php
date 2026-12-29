@@ -23,6 +23,7 @@ return new class extends Migration
             $t->smallInteger('height');
             $t->char('sha256', 64);
             $t->longText('content');
+            $t->boolean('animated')->default(true);   // Schnee, Blüten, Samen oder Blätter der Jahreszeit darüber
             $t->timestamps();
             $t->unique(['organization_id', 'id'], 'title_images_organization_id_unique');
         });

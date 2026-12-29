@@ -60,14 +60,14 @@ final class TitlePictures
      * Abweichungen von der Vorgabe für die Oberfläche, ohne die Bilder zu laden; ohne Konto nur für Seiten ohne Konto. Scheitert das Lesen, gelten die Vorgaben:
      * Ein Titelbild darf keine Seite verhindern.
      *
-     * @return array<string, array{motif: string}|array{image: string}>
+     * @return array<string, array{motif: string}|array{image: string, animated: bool}>
      */
     public static function chosen(bool $account = true): array
     {
         try {
             $rows = TitlePictureChoice::query()->whereIn('title_picture_choices.page', self::visible($account))
                 ->leftJoin('title_images', 'title_images.id', '=', 'title_picture_choices.title_image_id')
-                ->get(['title_picture_choices.page', 'title_picture_choices.motif', 'title_picture_choices.title_image_id', 'title_images.sha256']);
+                ->get(['title_picture_choices.page', 'title_picture_choices.motif', 'title_picture_choices.title_image_id', 'title_images.sha256', 'title_images.animated']);
         } catch (Throwable $e) {
             report($e);
 
@@ -77,7 +77,7 @@ final class TitlePictures
         foreach ($rows as $row) {
             $hash = $row->getAttribute('sha256');
             if ($row->title_image_id !== null && is_string($hash)) {
-                $chosen[$row->page] = ['image' => TitleImage::urlOf($row->title_image_id, $hash)];
+                $chosen[$row->page] = ['image' => TitleImage::urlOf($row->title_image_id, $hash), 'animated' => (bool) $row->getAttribute('animated')];
             } elseif ($row->motif !== null && in_array($row->motif, self::motifs(), true)) {
                 $chosen[$row->page] = ['motif' => $row->motif];
             }

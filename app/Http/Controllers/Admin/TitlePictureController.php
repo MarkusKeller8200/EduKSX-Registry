@@ -35,8 +35,8 @@ class TitlePictureController extends Controller
             'images' => TitleImage::query()
                 // ohne das Recht zu ändern nur Bilder, die eine Seite zeigt: die anderen liefert `image` nicht aus
                 ->when(! self::mayEdit($request), fn (Builder $query) => $query->whereIn('id', TitlePictureChoice::query()->whereNotNull('title_image_id')->select('title_image_id')))
-                ->orderBy('name')->orderBy('id')->get(['id', 'name', 'sha256'])
-                ->map(fn (TitleImage $image): array => ['id' => $image->id, 'name' => $image->name, 'url' => TitleImage::urlOf($image->id, $image->sha256)])->all(),
+                ->orderBy('name')->orderBy('id')->get(['id', 'name', 'sha256', 'animated'])
+                ->map(fn (TitleImage $image): array => ['id' => $image->id, 'name' => $image->name, 'url' => TitleImage::urlOf($image->id, $image->sha256), 'animated' => $image->animated])->all(),
             'editable' => self::mayEdit($request),
             'maxImages' => TitleImage::MAX_IMAGES,
         ]);
@@ -72,18 +72,32 @@ class TitlePictureController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([...self::pageRules(), 'name' => ['required', 'string', 'max:80']],
+        $data = $request->validate([...self::pageRules(), 'name' => ['required', 'string', 'max:80'], 'animated' => ['required', 'boolean']],
             ['name.required' => 'Bitte eine Bezeichnung eingeben.', 'name.max' => 'Höchstens 80 Zeichen.', ...self::PAGE_MESSAGES]);
         if (TitleImage::query()->count() >= TitleImage::MAX_IMAGES) {
             throw ValidationException::withMessages(['image' => 'Es sind bereits '.TitleImage::MAX_IMAGES.' eigene Bilder gespeichert. Bitte zuerst eines löschen.']);
         }
         self::storePicture($request, TitleImage::MAX_KILOBYTES, fn (string $upload) => DB::transaction(function () use ($data, $upload): void {
-            $image = TitleImage::add($data['name'], $upload);
+            $image = TitleImage::add($data['name'], $upload, (bool) $data['animated']);
             TitlePictures::choose($data['pages'], null, $image);
             self::record('image_added', ['pages' => $data['pages'], 'title_image_id' => $image->id]);
         }));
 
         return back()->with('status', 'Titelbild gespeichert.');
+    }
+
+    /** Bewegung der Jahreszeit über dem Bild ein- oder ausschalten, für alle Seiten mit diesem Bild. */
+    public function animate(Request $request, TitleImage $image): RedirectResponse
+    {
+        $image->fill(['animated' => (bool) $request->validate(['animated' => ['required', 'boolean']])['animated']]);
+        if ($image->isDirty()) {
+            DB::transaction(function () use ($image): void {
+                $image->save();
+                self::record('image_changed', ['title_image_id' => $image->id, 'animated' => $image->animated]);
+            });
+        }
+
+        return back()->with('status', $image->animated ? 'Bewegung eingeschaltet.' : 'Bewegung ausgeschaltet.');
     }
 
     public function destroy(TitleImage $image): RedirectResponse

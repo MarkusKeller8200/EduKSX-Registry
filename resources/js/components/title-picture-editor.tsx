@@ -10,13 +10,16 @@ import {
     cn,
 } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent, ReactNode, RefObject } from 'react';
+import type { CSSProperties, PointerEvent, ReactNode, RefObject } from 'react';
+import { SeasonControl } from '@/components/season-control';
+import { SeasonParts } from '@/components/season-picture';
 import { EditSheet } from '@/components/edit-sheet';
 import {
     TitlePicture,
     type ShownPicture,
     useTitlePictures,
 } from '@/components/title-picture';
+import { useSeason } from '@/hooks/use-season';
 import {
     CROP_START,
     type Crop,
@@ -24,6 +27,7 @@ import {
     cropFile,
     dragCrop,
     drawCrop,
+    TITLE_FORMAT,
 } from '@/lib/crop-image';
 import {
     MOTIF_LABELS,
@@ -32,13 +36,24 @@ import {
     type TitlePictureKey,
 } from '@/lib/title-pictures';
 
-export type OwnTitleImage = { id: string; name: string; url: string };
+export type OwnTitleImage = {
+    id: string;
+    name: string;
+    url: string;
+    /** Bewegung der Jahreszeit über dem Bild */
+    animated: boolean;
+};
 
 const MOTIFS = Object.keys(MOTIF_LABELS) as TitlePictureKey[];
 const PAGES = Object.keys(TITLE_PAGES) as TitlePageKey[];
 
 /** Seitenverhältnis der Titelbilder */
 export const PICTURE_FORMAT = 'aspect-[1000/230] w-full';
+
+export const shownImage = ({ url, animated }: OwnTitleImage): ShownPicture => ({
+    image: url,
+    animated,
+});
 
 const same = (a: ShownPicture, b: ShownPicture) =>
     a.motif === b.motif && a.image === b.image;
@@ -123,8 +138,10 @@ function Cropper({
     crop,
     onCrop,
     canvas,
+    animated,
 }: {
     image: ImageBitmap;
+    animated: boolean;
     crop: Crop;
     onCrop: (crop: Crop) => void;
     canvas: RefObject<HTMLCanvasElement | null>;
@@ -135,6 +152,7 @@ function Cropper({
             drawCrop(canvas.current, image, crop);
         }
     }, [canvas, image, crop]);
+    const { season, paused } = useSeason();
     const box = cropBox(image, crop);
     const move = (event: PointerEvent<HTMLCanvasElement>) => {
         if (from.current === null) {
@@ -153,26 +171,48 @@ function Cropper({
 
     return (
         <div className="flex flex-col gap-4">
-            <canvas
-                ref={canvas}
-                role="img"
-                aria-label="Gewählter Ausschnitt"
-                className={cn(
-                    PICTURE_FORMAT,
-                    'cursor-move touch-none rounded-lg border border-border',
-                )}
-                onPointerDown={(event) => {
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    from.current = {
-                        x: event.clientX,
-                        y: event.clientY,
-                        crop,
-                    };
-                }}
-                onPointerMove={move}
-                onPointerUp={() => (from.current = null)}
-                onPointerCancel={() => (from.current = null)}
-            />
+            <div className="relative rounded-lg border border-border">
+                <canvas
+                    ref={canvas}
+                    role="img"
+                    aria-label="Gewählter Ausschnitt"
+                    className={cn(
+                        PICTURE_FORMAT,
+                        'block cursor-move touch-none rounded-[inherit]',
+                    )}
+                    onPointerDown={(event) => {
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        from.current = {
+                            x: event.clientX,
+                            y: event.clientY,
+                            crop,
+                        };
+                    }}
+                    onPointerMove={move}
+                    onPointerUp={() => (from.current = null)}
+                    onPointerCancel={() => (from.current = null)}
+                />
+                {animated ? (
+                    <span
+                        aria-hidden
+                        data-season={season}
+                        data-ruhig={paused ? '' : undefined}
+                        className="titelbild pointer-events-none absolute! inset-0 rounded-[inherit]"
+                    >
+                        <span
+                            className="titelbild-buehne"
+                            style={
+                                { '--format': TITLE_FORMAT } as CSSProperties
+                            }
+                        >
+                            <SeasonParts season={season} />
+                        </span>
+                    </span>
+                ) : null}
+                {animated ? (
+                    <SeasonControl className="absolute right-3 bottom-3" />
+                ) : null}
+            </div>
             <p className="text-sm text-muted-foreground">
                 Bild ziehen oder mit den Reglern einstellen. Wichtiges gehört
                 nach rechts, links steht der Titel.
@@ -234,6 +274,7 @@ export function TitlePictureEditor({
     const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
     const [crop, setCrop] = useState<Crop>(CROP_START);
     const [name, setName] = useState('');
+    const [animated, setAnimated] = useState(true);
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -303,7 +344,7 @@ export function TitlePictureEditor({
             const image = await cropFile(canvas.current);
             router.post(
                 '/admin/titelbilder/bilder',
-                { pages, name: name.trim(), image },
+                { pages, name: name.trim(), animated: animated ? 1 : 0, image },
                 options,
             );
         } catch {
@@ -344,10 +385,11 @@ export function TitlePictureEditor({
                             checked={
                                 chosen !== 'new' && chosen.image === image.url
                             }
-                            onChoose={() => setChosen({ image: image.url })}
+                            onChoose={() => setChosen(shownImage(image))}
                         >
                             <TitlePicture
-                                shown={{ image: image.url }}
+                                shown={shownImage(image)}
+                                still="fest"
                                 className={PICTURE_FORMAT}
                             />
                         </Choice>
@@ -402,6 +444,15 @@ export function TitlePictureEditor({
                                     crop={crop}
                                     onCrop={setCrop}
                                     canvas={canvas}
+                                    animated={animated}
+                                />
+                                <Checkbox
+                                    label="Bewegung der Jahreszeit über dem Bild"
+                                    hint="Schnee, Blüten, Samen mit Schmetterlingen oder Blätter. Lässt sich später je Bild ändern."
+                                    checked={animated}
+                                    onChange={(e) =>
+                                        setAnimated(e.target.checked)
+                                    }
                                 />
                                 <Field
                                     label="Bezeichnung"

@@ -1201,6 +1201,7 @@ final class RegistryDataClasses
                 'height' => self::I,
                 'sha256' => self::I,
                 'content' => self::S,
+                'animated' => self::I,
             ],
             'title_picture_choices' => $standard + [
                 'page' => self::I,

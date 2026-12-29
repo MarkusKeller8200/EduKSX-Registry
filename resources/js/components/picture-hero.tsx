@@ -5,7 +5,11 @@ import { ChevronLeft } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
 import { ClassicBand } from '@/components/classic-band';
 import { SeasonControl } from '@/components/season-control';
-import { TitlePicture, useTitlePictures } from '@/components/title-picture';
+import {
+    TitlePicture,
+    hasSeason,
+    useTitlePictures,
+} from '@/components/title-picture';
 import { FOCUS_RING } from '@/lib/focus';
 import type { TitlePageKey } from '@/lib/title-pictures';
 
@@ -74,7 +78,7 @@ function PictureHeader({
             <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-3/4">
                 <TitlePicture shown={shown} className={PICTURE_CLASS} />
                 {/* liegt auf dem Bild, ohne Einfluss auf die Höhe des Kopfs */}
-                {shown.motif ? (
+                {hasSeason(shown) ? (
                     <SeasonControl className="absolute right-3 bottom-3" />
                 ) : null}
             </div>

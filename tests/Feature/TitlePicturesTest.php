@@ -80,9 +80,9 @@ final class TitlePicturesTest extends TestCase
     }
 
     /** @param list<string> $pages */
-    private function upload(array $pages, string $bytes, string $name = 'Pausenplatz'): TestResponse
+    private function upload(array $pages, string $bytes, string $name = 'Pausenplatz', bool $animated = true): TestResponse
     {
-        return $this->from(self::PAGE)->post(self::PAGE.'/bilder', ['pages' => $pages, 'name' => $name, 'image' => UploadedFile::fake()->createWithContent('bild.jpg', $bytes)]);
+        return $this->from(self::PAGE)->post(self::PAGE.'/bilder', ['pages' => $pages, 'name' => $name, 'animated' => $animated, 'image' => UploadedFile::fake()->createWithContent('bild.jpg', $bytes)]);
     }
 
     public function test_jede_seite_hat_eine_vorgabe_und_jede_verwendete_seite_steht_in_der_liste(): void
@@ -146,7 +146,7 @@ final class TitlePicturesTest extends TestCase
         $image = TitleImage::query()->firstOrFail();
         $url = TitlePictures::chosen()['parent_portal']['image'] ?? '';
         $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->has('images', 1)
-            ->where('images.0', ['id' => $image->id, 'name' => 'Pausenplatz', 'url' => $url]));
+            ->where('images.0', ['id' => $image->id, 'name' => 'Pausenplatz', 'url' => $url, 'animated' => true]));
 
         // ohne Anmeldung nur, solange eine Seite das Bild zeigt
         auth()->logout();
@@ -181,6 +181,36 @@ final class TitlePicturesTest extends TestCase
         foreach ([$events, $history] as $rows) {
             $this->assertStringNotContainsString('\/9j\/', (string) json_encode($rows));
         }
+    }
+
+    public function test_hochladen_ohne_bewegung(): void
+    {
+        $this->signIn('admin');
+        $this->upload(['dashboard'], $this->jpeg(), animated: false)->assertSessionHasNoErrors();
+        $this->assertFalse(TitlePictures::chosen()['dashboard']['animated'] ?? null);
+    }
+
+    public function test_bewegung_je_bild_ein_und_ausschalten(): void
+    {
+        $image = TitleImage::add('Pausenplatz', $this->jpeg());
+        TitlePictures::choose(['dashboard'], null, $image);
+        $url = self::PAGE.'/bilder/'.$image->id;
+        $this->signIn('secretariat');
+        $this->put($url, ['animated' => false])->assertForbidden();
+
+        $this->signIn('admin');
+        $this->assertTrue(TitlePictures::chosen()['dashboard']['animated'] ?? null);
+        $this->put($url, ['animated' => false])->assertSessionHasNoErrors();
+        $this->assertFalse(TitlePictures::chosen()['dashboard']['animated'] ?? null);
+        $this->put($url, ['animated' => false])->assertSessionHasNoErrors();
+        $this->put($url, ['animated' => 'vielleicht'])->assertSessionHasErrors('animated');
+        $logged = DB::table('security_events')->where('action', 'settings.updated')->pluck('details')->map(fn ($d) => (string) $d)
+            ->filter(fn (string $d): bool => str_contains($d, 'image_changed'));
+        $this->assertCount(1, $logged, 'Nur die Änderung steht im Protokoll.');
+
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(11)->getTimestamp()]);
+        $this->putJson($url, ['animated' => true])->assertStatus(423);
+        $this->assertFalse($image->refresh()->animated);
     }
 
     public function test_falsche_dateien_und_falsches_format_werden_abgelehnt(): void
@@ -223,6 +253,7 @@ final class TitlePicturesTest extends TestCase
         $this->get('/titelbild/'.$foreign->id)->assertNotFound();
         $this->put(self::PAGE, ['pages' => ['dashboard'], 'image_id' => $foreign->id])->assertSessionHasErrors('image_id');
         $this->delete(self::PAGE.'/bilder/'.$foreign->id)->assertNotFound();
+        $this->put(self::PAGE.'/bilder/'.$foreign->id, ['animated' => false])->assertNotFound();
         $this->assertSame(1, DB::table('title_images')->where('organization_id', $other)->count());
     }
 }

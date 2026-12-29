@@ -18,6 +18,7 @@ use InvalidArgumentException;
  * @property string $id
  * @property string $organization_id
  * @property string $name
+ * @property bool $animated Schnee, Blüten, Samen oder Blätter der Jahreszeit über dem Bild
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -32,7 +33,7 @@ class TitleImage extends Model
     public const MAX_IMAGES = 30;
 
     /** @var list<string> */
-    protected $fillable = ['name', 'mime', 'width', 'height', 'sha256', 'content'];
+    protected $fillable = ['name', 'mime', 'width', 'height', 'sha256', 'content', 'animated'];
 
     /** @var list<string> */
     protected $hidden = ['content'];
@@ -40,7 +41,7 @@ class TitleImage extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['width' => 'integer', 'height' => 'integer'];
+        return ['width' => 'integer', 'height' => 'integer', 'animated' => 'boolean'];
     }
 
     /** Adresse mit Stand des Bildes, für den Zwischenspeicher des Browsers. */
@@ -54,7 +55,7 @@ class TitleImage extends Model
      *
      * @throws InvalidArgumentException Meldung für die Oberfläche
      */
-    public static function add(string $name, string $upload): self
+    public static function add(string $name, string $upload, bool $animated = true): self
     {
         $picture = UploadedPicture::clean($upload, self::MAX_SIDE, 2 * self::MAX_KILOBYTES * 1024);
         [$width, $height] = self::FORMAT;
@@ -63,6 +64,6 @@ class TitleImage extends Model
             throw new InvalidArgumentException("Das Bild muss das Format {$width} × {$height} haben.");
         }
 
-        return self::query()->create(['name' => $name] + $picture);
+        return self::query()->create(['name' => $name, 'animated' => $animated] + $picture);
     }
 }

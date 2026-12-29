@@ -1043,6 +1043,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::middleware(['can:settings.write', 'two-factor.fresh', 'throttle:60,1'])->controller(TitlePictureController::class)->group(function (): void {
             Route::put('/titelbilder', 'update')->name('titelbilder.update');
             Route::post('/titelbilder/bilder', 'store')->name('titelbilder.store');
+            Route::put('/titelbilder/bilder/{image}', 'animate')->whereUuid('image')->name('titelbilder.animate');
             Route::delete('/titelbilder/bilder/{image}', 'destroy')->whereUuid('image')->name('titelbilder.destroy');
         });
 

@@ -1,7 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
-import { SeasonPicture } from '@/components/season-picture';
+import type { CSSProperties } from 'react';
+import { SeasonParts, SeasonPicture } from '@/components/season-picture';
 import { useSeason } from '@/hooks/use-season';
+import { TITLE_FORMAT } from '@/lib/crop-image';
 import {
     TITLE_PAGES,
     TITLE_PICTURES,
@@ -12,7 +14,11 @@ import type { SharedProps } from '@/types/shared';
 
 export type ShownPicture =
     | { motif: TitlePictureKey; image?: undefined }
-    | { image: string; motif?: undefined };
+    | { image: string; animated?: boolean; motif?: undefined };
+
+/** Zeichnung oder Bild mit bewegter Jahreszeit: Dann gehört das Symbol zum Wechseln dazu. */
+export const hasSeason = (shown: ShownPicture) =>
+    shown.motif !== undefined || shown.animated === true;
 
 /** Bilder je Seite: die Wahl der Administration (#932), sonst die Vorgabe. */
 export function useTitlePictures(): (page: TitlePageKey) => ShownPicture {
@@ -22,7 +28,7 @@ export function useTitlePictures(): (page: TitlePageKey) => ShownPicture {
         titlePictures?.[page] ?? { motif: TITLE_PAGES[page].motif };
 }
 
-/** Titelbild: Zeichnung in der Jahreszeit oder eigenes Bild. Reiner Schmuck, Ausschnitt in beiden Fällen gleich. */
+/** Titelbild: Zeichnung in der Jahreszeit oder eigenes Bild, auf Wunsch mit der Bewegung der Jahreszeit darüber. Reiner Schmuck, Ausschnitt in beiden Fällen gleich. */
 export function TitlePicture({
     shown,
     still,
@@ -34,6 +40,28 @@ export function TitlePicture({
     className?: string;
 }) {
     const { season, paused } = useSeason();
+
+    if (shown.image !== undefined && shown.animated) {
+        const quiet = still ?? paused;
+
+        return (
+            <span
+                aria-hidden
+                data-slot="season-image"
+                data-season={season}
+                data-ruhig={quiet === 'fest' ? 'fest' : quiet ? '' : undefined}
+                className={cn('titelbild', className)}
+            >
+                <span
+                    className="titelbild-buehne"
+                    style={{ '--format': TITLE_FORMAT } as CSSProperties}
+                >
+                    <img src={shown.image} alt="" />
+                    <SeasonParts season={season} />
+                </span>
+            </span>
+        );
+    }
 
     return shown.image !== undefined ? (
         <img

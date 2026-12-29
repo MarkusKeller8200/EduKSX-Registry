@@ -14,7 +14,6 @@ import {
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { PrimaryBand } from '@/components/primary-band';
 import PrimaryLayout from '@/layouts/primary-layout';
-import { kinder } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
 
 type Delivery = {
@@ -40,7 +39,7 @@ function status(d: Delivery): string {
     if (d.delivered_on === null) {
         return d.expired ? 'Nicht geliefert, Frist abgelaufen' : 'Offen';
     }
-    const counts = `${d.classes === 1 ? '1 Klasse' : `${d.classes ?? 0} Klassen`}, ${kinder(d.students ?? 0)}`;
+    const counts = `${d.classes === 1 ? '1 Klasse' : `${d.classes ?? 0} Klassen`}, ${d.students === 1 ? '1 Kind' : `${d.students ?? 0} Lernende`}`;
     if (d.completed_automatically || (d.completed_on === null && d.expired)) {
         return `Geschlossen nach Ablauf der Frist, ${counts}`;
     }
@@ -139,10 +138,10 @@ export default function PrimaryStart({
                                                                 ? 'default'
                                                                 : 'outline',
                                                     })}
-                                                    aria-label={`${d.delivered_on !== null ? 'Kinder prüfen' : 'Von Hand erfassen'}: ${d.round.name}`}
+                                                    aria-label={`${d.delivered_on !== null ? 'Lernende prüfen' : 'Von Hand erfassen'}: ${d.round.name}`}
                                                 >
                                                     {d.delivered_on !== null
-                                                        ? 'Kinder prüfen'
+                                                        ? 'Lernende prüfen'
                                                         : 'Von Hand erfassen'}
                                                 </Link>
                                                 <Link

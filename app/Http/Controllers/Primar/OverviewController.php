@@ -25,7 +25,7 @@ class OverviewController extends Controller
 
         return Inertia::render('ueberblick/statistik', [
             ...$props,
-            'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Lernende wie in der Liste «Kinder».',
+            'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Lernende wie in der Liste «Lernende».',
             'tables' => $delivery !== null ? [['caption' => 'Klassen und Lernende', 'rows' => PrimaryStatistics::rows($delivery)]] : [],
             'summary' => $delivery !== null ? PrimaryStatistics::summary($delivery) : null,
         ]);
@@ -37,6 +37,7 @@ class OverviewController extends Controller
 
         return Inertia::render('ueberblick/ablauf', [
             ...$props,
+            'summary' => $delivery !== null ? OwnWorkflow::summary($delivery) : null,
             'steps' => $delivery !== null ? OwnWorkflow::primary(ScheduleView::primary($delivery->round), $delivery) : [],
         ]);
     }
@@ -73,6 +74,7 @@ class OverviewController extends Controller
 
         return [$delivery, [
             'area' => 'primary',
+            'municipality' => $delivery?->municipality->name,
             'rounds' => $deliveries->map(fn (MunicipalityDelivery $d): array => ['id' => $d->round->id, 'name' => $d->round->name])->values()->all(),
             'round' => $delivery !== null ? ['id' => $delivery->round->id, 'name' => $delivery->round->name] : null,
         ]];

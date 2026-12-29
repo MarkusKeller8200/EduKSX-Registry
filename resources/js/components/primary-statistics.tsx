@@ -1,9 +1,7 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import {
     Alert,
-    Badge,
     Card,
-    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -17,12 +15,11 @@ import {
 import { ArrowRight, Presentation, School, Users } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
 import type { OverviewRound } from '@/components/overview-layout';
-import { PictureHero } from '@/components/picture-hero';
+import { PrimaryOverviewHero } from '@/components/primary-overview-hero';
 import { FOCUS_RING } from '@/lib/focus';
 import { ringShares } from '@/lib/ring-shares';
 
 export type PrimarySummary = {
-    municipality: string;
     classes: number;
     classes_with_teacher: number;
     students: number;
@@ -46,45 +43,24 @@ export function PrimaryStatistics({
     rounds,
     round,
     summary,
+    municipality,
 }: {
     rounds: OverviewRound[];
     round: OverviewRound;
     summary: PrimarySummary;
+    municipality: string | null;
 }) {
     const { urls } = summary;
 
     return (
         <>
-            <PictureHero
-                eyebrow={summary.municipality}
+            <PrimaryOverviewHero
                 title="Statistik"
                 picture="municipality"
-                badges={
-                    rounds.length < 2 ? (
-                        <Badge variant="outline">{round.name}</Badge>
-                    ) : undefined
-                }
-                action={
-                    rounds.length < 2 ? undefined : (
-                        <NativeSelect
-                            aria-label="Einschulung"
-                            value={round.id}
-                            onChange={(e) =>
-                                router.get(
-                                    '/primar/statistik',
-                                    { einschulung: e.target.value },
-                                    { preserveScroll: true },
-                                )
-                            }
-                        >
-                            {rounds.map((r) => (
-                                <option key={r.id} value={r.id}>
-                                    {r.name}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    )
-                }
+                url="/primar/statistik"
+                municipality={municipality}
+                rounds={rounds}
+                round={round}
             />
 
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -107,14 +83,14 @@ export function PrimaryStatistics({
                     value={`${summary.classes_with_teacher} von ${summary.classes}`}
                     href={urls.teachers}
                     icon={<Presentation />}
-                    color="var(--chart-1)"
+                    color="var(--value-orange)"
                 />
             </ul>
 
             {summary.unassigned > 0 ? (
                 <Alert variant="warning">
                     {summary.unassigned === 1
-                        ? 'Eine lernende Person ist'
+                        ? 'Ein Kind ist'
                         : `${summary.unassigned} Lernende sind`}{' '}
                     noch keiner Klasse zugeteilt.{' '}
                     <Link
@@ -154,7 +130,7 @@ export function PrimaryStatistics({
                             {
                                 label: 'Nachzutragen',
                                 value: summary.bista_incomplete,
-                                color: 'var(--chart-1)',
+                                color: 'var(--value-orange)',
                                 href: urls.incomplete,
                             },
                         ]}

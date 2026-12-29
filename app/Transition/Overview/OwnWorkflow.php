@@ -5,59 +5,109 @@ namespace App\Transition\Overview;
 use App\Models\MunicipalityDelivery;
 
 /**
- * Ablauf für die Schulverwaltung Primar (#564, Auflage 1568): feste Schritte mit den für die Gruppe
+ * Ablauf für die Schulverwaltung Primar (#564, #901, Auflage 1568): feste Schritte mit den für die Gruppe
  * sichtbaren Terminen ({@see ScheduleView}) und dem eigenen Stand. Bewusst nicht der Assistent der Verwaltung Sek: keine
  * Zahlen der ganzen Einschulung, kein Stand zu Schulpflege, Zweitgesprächen, Einteilungsgesuchen, Klasseneinteilung und
- * Escola, keine Links in die Verwaltung. Ablauf der Klassenlehrpersonen: {@see TeacherWorkflow}.
+ * Escola, Links nur auf eigene Seiten. Ablauf der Klassenlehrpersonen: {@see TeacherWorkflow}.
  *
  * @phpstan-import-type ScheduleEntry from ScheduleView
  *
- * @phpstan-type OwnStep array{label: string, office: string, dates: list<ScheduleEntry>, status: string|null}
+ * @phpstan-type OwnState array{tone: 'done'|'action'|'overdue', label: string, link: array{href: string, label: string}|null}
+ * @phpstan-type OwnStep array{key: string, number: int, label: string, office: string, own: bool, dates: list<ScheduleEntry>, state: OwnState|null}
+ * @phpstan-type Summary array{tone: 'done'|'action'|'overdue', text: string, date: string|null}
  */
 final class OwnWorkflow
 {
-    /** Erster Schritt (#577). */
-    private const PRE_INFORMATION = ['Vorinformation an Primarschulen und Lehrpersonen', 'Sekundarschule', ['pre_information_on'], null];
+    private const PRIMARY = 'Schulverwaltung Primar';
+
+    private const SCHOOL = 'Sekundarschule';
+
+    private const TEACHER = 'Klassenlehrperson';
+
+    private const PARENTS = 'Eltern';
+
+    /** Schritt → [Bezeichnung, Zuständigkeit, Termine] */
+    private const STEPS = [
+        'pre_information' => ['Vorinformation an Primarschulen und Lehrpersonen', self::SCHOOL, ['pre_information_on']],
+        'delivery' => ['Liste der Lernenden liefern', self::PRIMARY, ['template_sent_on', 'data_delivery_due_on']],
+        'completion' => ['Angaben ergänzen und Lieferung abschliessen', self::PRIMARY, []],
+        'inform_parents' => ['Eltern informieren', self::SCHOOL, ['info_event_on']],
+        'talks' => ['Gespräche führen und Empfehlung abgeben', self::TEACHER, ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on']],
+        'requests' => ['Einteilungsgesuche', self::PARENTS, ['placement_requests_due_on']],
+        'decision' => ['Zuteilungsentscheid 1 abschliessen', self::TEACHER, ['submission_due_on']],
+        'signatures' => ['Unterschriften einholen', self::TEACHER, ['signatures_due_on']],
+        'gymnasium' => ['Aufnahmeprüfung Gymnasium', self::PARENTS, ['gymnasium_exam_on', 'gymnasium_results_on']],
+        'placement' => ['Einteilung durch die Sekundarschule', self::SCHOOL, ['placement_from_on', 'placement_to_on']],
+        'closing' => ['Zuteilungsbriefe und Abschluss', self::SCHOOL, ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on', 'first_regrading_on']],
+    ];
 
     /**
+     * Alle Schritte; einen Stand gibt es nur zu den eigenen (Auflage 1568).
+     *
      * @param  list<ScheduleEntry>  $entries  schon nach der Positivliste gefiltert
      * @return list<OwnStep>
      */
     public static function primary(array $entries, MunicipalityDelivery $delivery): array
     {
-        $day = fn (mixed $date): string => $date->format('d.m.Y');
+        $steps = [];
+        foreach (self::STEPS as $key => [$label, $office, $dates]) {
+            $steps[] = [
+                'key' => $key,
+                'number' => count($steps) + 1,
+                'label' => $label,
+                'office' => $office,
+                'own' => $office === self::PRIMARY,
+                'dates' => array_values(array_filter($entries, fn (array $e): bool => in_array($e['key'], $dates, true))),
+                'state' => match ($key) {
+                    'delivery' => self::deliveryState($delivery),
+                    'completion' => self::completionState($delivery),
+                    default => null,
+                },
+            ];
+        }
 
-        return self::steps($entries, [
-            self::PRE_INFORMATION,
-            ['Liste der Kinder liefern', 'Schulverwaltung Primar', ['template_sent_on', 'data_delivery_due_on'],
-                $delivery->delivered_at !== null
-                    ? 'Liste geliefert am '.$day($delivery->delivered_at)
-                    : 'Noch nicht geliefert, Ihre Frist: '.$day($delivery->due_on)],
-            ['Angaben ergänzen und Lieferung abschliessen', 'Schulverwaltung Primar', [],
-                $delivery->completed_at !== null ? 'Abgeschlossen am '.$day($delivery->completed_at) : ($delivery->isExpired() ? 'Frist abgelaufen' : 'Offen')],
-            ['Eltern informieren', 'Sekundarschule', ['info_event_on'], null],
-            ['Gespräche führen und Empfehlung abgeben', 'Klassenlehrperson', ['links_sent_on', 'preliminary_talk_due_on', 'assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on'], null],
-            ['Einteilungsgesuche', 'Eltern', ['placement_requests_due_on'], null],
-            ['Zuteilungsentscheid erfassen und abschliessen', 'Klassenlehrperson', ['submission_due_on', 'second_submission_due_on'], null],
-            ['Unterschriften einholen', 'Klassenlehrperson', ['signatures_due_on'], null],
-            ['Aufnahmeprüfung Gymnasium', 'Eltern', ['gymnasium_exam_on', 'gymnasium_results_on'], null],
-            ['Einteilung durch die Sekundarschule', 'Sekundarschule', ['placement_from_on', 'placement_to_on'], null],
-            ['Zuteilungsbriefe und Abschluss', 'Sekundarschule', ['attachments_due_on', 'decision_letters_on', 'links_valid_until_on', 'effective_on', 'first_regrading_on'], null],
-        ]);
+        return $steps;
     }
 
     /**
-     * @param  list<ScheduleEntry>  $entries
-     * @param  list<array{string, string, list<string>, string|null}>  $steps
-     * @return list<OwnStep>
+     * Stand der eigenen Datenlieferung in einem Satz, zuoberst auf der Seite.
+     *
+     * @return Summary
      */
-    private static function steps(array $entries, array $steps): array
+    public static function summary(MunicipalityDelivery $delivery): array
     {
-        return array_map(fn (array $step): array => [
-            'label' => $step[0],
-            'office' => $step[1],
-            'dates' => array_values(array_filter($entries, fn (array $e): bool => in_array($e['key'], $step[2], true))),
-            'status' => $step[3],
-        ], $steps);
+        return match (true) {
+            $delivery->completed_at !== null => ['tone' => 'done', 'text' => 'Ihre Datenlieferung ist abgeschlossen.', 'date' => $delivery->completed_at->toDateString()],
+            $delivery->isExpired() => ['tone' => 'overdue', 'text' => 'Die Frist für Ihre Datenlieferung ist abgelaufen.', 'date' => null],
+            $delivery->delivered_at !== null => ['tone' => 'action', 'text' => 'Ihre Liste ist geliefert. Bitte die Angaben prüfen und die Lieferung abschliessen.', 'date' => null],
+            $delivery->isOverdue() => ['tone' => 'overdue', 'text' => 'Ihre Liste der Lernenden fehlt noch. Die Frist war am:', 'date' => $delivery->due_on->toDateString()],
+            default => ['tone' => 'action', 'text' => 'Bitte liefern Sie die Liste der Lernenden bis:', 'date' => $delivery->due_on->toDateString()],
+        };
+    }
+
+    /** @return OwnState */
+    private static function deliveryState(MunicipalityDelivery $delivery): array
+    {
+        if ($delivery->delivered_at !== null) {
+            return ['tone' => 'done', 'label' => 'Geliefert am '.$delivery->delivered_at->format('d.m.Y'), 'link' => null];
+        }
+
+        return [
+            'tone' => $delivery->isOverdue() || $delivery->isExpired() ? 'overdue' : 'action',
+            'label' => ($delivery->isOverdue() ? 'Überfällig seit ' : 'Ihre Frist: ').$delivery->due_on->format('d.m.Y'),
+            'link' => $delivery->isExpired() ? null : ['href' => route('primar.import.create', $delivery->transition_round_id, false), 'label' => 'Klassenliste importieren'],
+        ];
+    }
+
+    /** @return OwnState|null */
+    private static function completionState(MunicipalityDelivery $delivery): ?array
+    {
+        return match (true) {
+            $delivery->completed_at !== null => ['tone' => 'done', 'label' => 'Abgeschlossen am '.$delivery->completed_at->format('d.m.Y'), 'link' => null],
+            $delivery->isExpired() => ['tone' => 'overdue', 'label' => 'Frist abgelaufen', 'link' => null],
+            // erst nach der Lieferung an der Reihe
+            $delivery->delivered_at === null => null,
+            default => ['tone' => 'action', 'label' => 'Noch offen', 'link' => ['href' => route('primar.kinder', $delivery->transition_round_id, false), 'label' => 'Lernende prüfen']],
+        };
     }
 }

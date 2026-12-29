@@ -79,7 +79,7 @@ const STATUS: Record<Person['status'], string> = {
 };
 
 const NOTE_HINT =
-    'Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Schulgemeinde, auch für die betroffene Person.';
+    'Keine Angaben zu Lernenden, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für alle Personen Ihrer Schulgemeinde, auch für die betroffene Person.';
 
 const EMPTY = {
     given_name: '',
@@ -605,7 +605,7 @@ function SignatureSection({
                     Signatur steht die Signatur der Sekundarschule. Nur
                     Funktionsangaben (Stelle, Adresse, Telefon,
                     Funktionsadresse), keine Namen von Personen und keine
-                    Angaben zu Kindern.
+                    Angaben zu Lernenden.
                 </p>
             }
         >

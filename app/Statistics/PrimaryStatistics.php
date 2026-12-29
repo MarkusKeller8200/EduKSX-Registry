@@ -40,7 +40,7 @@ final class PrimaryStatistics
      * nachzutragen», gleich wie die Liste: «nicht eintretend» zählt zu «nichts nachzutragen» und bleibt damit verborgen
      * (Auflage 1435).
      *
-     * @return array{municipality: string, classes: int, classes_with_teacher: int, students: int, unassigned: int, bista_incomplete: int, urls: array{students: string, unassigned: string, incomplete: string, complete: string, classes: string, teachers: string}}
+     * @return array{classes: int, classes_with_teacher: int, students: int, unassigned: int, bista_incomplete: int, urls: array{students: string, unassigned: string, incomplete: string, complete: string, classes: string, teachers: string}}
      */
     public static function summary(MunicipalityDelivery $delivery): array
     {
@@ -48,7 +48,6 @@ final class PrimaryStatistics
         $classes = route('primar.klassen', $delivery->transition_round_id, false);
 
         return [
-            'municipality' => $delivery->municipality->name,
             ...self::counts($delivery),
             'classes_with_teacher' => TransitionClass::query()->where('transition_round_id', $delivery->transition_round_id)
                 ->where('sending_municipality_id', $delivery->sending_municipality_id)->whereHas('teachers')->count(),

@@ -26,7 +26,6 @@ import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
-import { kindern } from '@/lib/kinder';
 
 type BistaField =
     | 'social_security_number'
@@ -218,9 +217,9 @@ export default function PrimaryStudents({
 
     return (
         <PrimaryLayout>
-            <Head title="Kinder prüfen" />
+            <Head title="Lernende prüfen" />
             <PrimaryBand
-                title="Kinder prüfen"
+                title="Lernende prüfen"
                 back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
                 round={round.name}
                 municipality={municipality}
@@ -284,13 +283,13 @@ export default function PrimaryStudents({
             ) : delivery.bista_incomplete > 0 ? (
                 <Alert variant="warning">
                     Bei {delivery.bista_incomplete}{' '}
-                    {delivery.bista_incomplete === 1 ? 'Kind' : 'Kindern'}{' '}
+                    {delivery.bista_incomplete === 1 ? 'Kind' : 'Lernenden'}{' '}
                     fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte
                     nachtragen; erst dann können Sie die Lieferung abschliessen.
                 </Alert>
             ) : open ? (
                 <Alert variant="info">
-                    Die Lieferung ist noch offen. Prüfen Sie die Kinder und
+                    Die Lieferung ist noch offen. Prüfen Sie die Lernenden und
                     wählen Sie danach «Lieferung abschliessen».
                 </Alert>
             ) : null}
@@ -316,11 +315,11 @@ export default function PrimaryStudents({
             <PageSection
                 id="ohne"
                 number={1}
-                title={`Kinder ohne Klasse (${unassigned.length})`}
+                title={`Lernende ohne Klasse (${unassigned.length})`}
                 description={
                     unassigned.length > 0 && delivery.editable ? (
                         <p>
-                            Wählen Sie Kinder und teilen Sie sie einer Klasse
+                            Wählen Sie Lernende und teilen Sie sie einer Klasse
                             zu. Die Sekundarschule kann die Klassen erst prüfen,
                             wenn kein Kind mehr ohne Klasse ist.
                         </p>
@@ -330,7 +329,7 @@ export default function PrimaryStudents({
             >
                 {unassigned.length > 0 && !delivery.editable ? (
                     <p>
-                        Die Lieferung ist geschlossen. Diese Kinder teilt die
+                        Die Lieferung ist geschlossen. Diese Lernenden teilt die
                         Sekundarschule zu.
                     </p>
                 ) : unassigned.length > 0 ? (
@@ -373,13 +372,13 @@ export default function PrimaryStudents({
                         </ul>
                     </>
                 ) : (
-                    <p>Alle Kinder sind einer Klasse zugeteilt.</p>
+                    <p>Alle Lernenden sind einer Klasse zugeteilt.</p>
                 )}
             </PageSection>
 
             <PageSection
                 number={2}
-                title="Kinder der Schulgemeinde"
+                title="Lernende der Schulgemeinde"
                 panel={false}
             >
                 {students.length > 0 ? (
@@ -419,14 +418,16 @@ export default function PrimaryStudents({
                             </NativeSelect>
                         </Field>
                         <p className="text-sm" role="status">
-                            {shown.length} von {kindern(students.length)}
+                            {shown.length} von {students.length}{' '}
+                            {students.length === 1 ? 'Kind' : 'Lernenden'}
                         </p>
                     </div>
                 ) : null}
                 <TablePanel>
-                    <Table scrollLabel="Kinder der Schulgemeinde">
+                    <Table scrollLabel="Lernende der Schulgemeinde">
                         <TableCaption>
-                            Kinder der Schulgemeinde mit Klasse und BISTA-Stand
+                            Lernende der Schulgemeinde mit Klasse und
+                            BISTA-Stand
                         </TableCaption>
                         <TableHeader>
                             <TableRow>
@@ -440,8 +441,9 @@ export default function PrimaryStudents({
                         <TableBody>
                             {students.length === 0 ? (
                                 <TableEmpty colSpan={5}>
-                                    Noch keine Kinder. Laden Sie die Liste hoch
-                                    oder erfassen Sie die Kinder einzeln.
+                                    Noch keine Lernenden. Laden Sie die Liste
+                                    hoch oder erfassen Sie die Lernenden
+                                    einzeln.
                                 </TableEmpty>
                             ) : shown.length === 0 ? (
                                 <TableEmpty colSpan={5}>
@@ -545,7 +547,7 @@ export default function PrimaryStudents({
                 open={assigning}
                 onOpenChange={(o) => setAssigning(o)}
                 title="Klasse zuteilen"
-                description={`${selected.length} ${selected.length === 1 ? 'Kind' : 'Kinder'} gewählt.`}
+                description={`${selected.length} ${selected.length === 1 ? 'Kind' : 'Lernende'} gewählt.`}
                 footer={
                     <>
                         <Button
@@ -631,7 +633,7 @@ export default function PrimaryStudents({
                             ) : null}
                             <Field
                                 label="Name der Klasse"
-                                hint="Gibt es die Klasse im Schulhaus schon, kommen die Kinder in diese Klasse."
+                                hint="Gibt es die Klasse im Schulhaus schon, kommen die Lernenden in diese Klasse."
                                 error={assign.errors.class_name}
                                 required
                             >

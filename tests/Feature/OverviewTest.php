@@ -142,7 +142,7 @@ final class OverviewTest extends TestCase
             ->where('tables.0.rows.2.value', $expected)
             // «nicht eintretend» bleibt verborgen (Auflage 1435): kein weiterer Schlüssel
             ->where('summary', fn ($summary) => collect($summary)->keys()->sort()->values()->all()
-                === ['bista_incomplete', 'classes', 'classes_with_teacher', 'municipality', 'students', 'unassigned', 'urls'])
+                === ['bista_incomplete', 'classes', 'classes_with_teacher', 'students', 'unassigned', 'urls'])
             ->where('summary.students', $expected)
             ->has('rounds', 1));
 
@@ -174,6 +174,32 @@ final class OverviewTest extends TestCase
                 return $keys->intersect([...self::INTERNAL, 'second_submission_due_on'])->isEmpty()
                     && ! str_contains((string) json_encode($steps), '/verwaltung');
             }));
+    }
+
+    public function test_primar_ablauf_zeigt_nur_den_eigenen_stand(): void
+    {
+        $this->createClassWithStudents();
+        $this->actAs($this->primaryOffice($this->class->sending_municipality_id));
+        $delivery = MunicipalityDelivery::query()->where('transition_round_id', $this->round->id)->where('sending_municipality_id', $this->class->sending_municipality_id);
+        $check = fn (array $values, string $tone, ?string $first, ?string $second) => tap($delivery->clone()->update($values), fn () => $this->get('/primar/ablauf')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('steps', 11)
+                ->where('summary.tone', $tone)
+                ->where('steps', function ($steps) use ($first, $second): bool {
+                    $own = collect($steps)->where('own', true)->values();
+
+                    return $own->pluck('key')->all() === ['delivery', 'completion']
+                        && ($own[0]['state']['tone'] ?? null) === $first
+                        && ($own[1]['state']['tone'] ?? null) === $second
+                        // Schritte anderer Stellen nie mit Stand (Auflage 1568)
+                        && collect($steps)->where('own', false)->whereNotNull('state')->isEmpty();
+                })));
+
+        $open = ['delivered_at' => null, 'completed_at' => null];
+        $check($open + ['due_on' => now()->addDays(5)->toDateString()], 'action', 'action', null);
+        $check($open + ['due_on' => now()->subDays(5)->toDateString()], 'overdue', 'overdue', null);
+        $check(['delivered_at' => now(), 'completed_at' => null], 'action', 'done', 'action');
+        $check(['delivered_at' => now(), 'completed_at' => now()], 'done', 'done', 'done');
     }
 
     public function test_klassenlehrperson_nur_summen_der_eigenen_klasse(): void

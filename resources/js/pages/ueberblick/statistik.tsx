@@ -30,6 +30,7 @@ export default function OwnStatistics({
     note,
     tables,
     summary = null,
+    municipality = null,
 }: {
     area: OverviewArea;
     rounds: OverviewRound[];
@@ -41,6 +42,7 @@ export default function OwnStatistics({
     }[];
     /** nur Schulverwaltung Primar: Karten und Ring in «Campus»; «Klassisch» zeigt dieselben Zahlen als Tabelle */
     summary?: PrimarySummary | null;
+    municipality?: string | null;
 }) {
     const classic = useStil() === 'klassisch';
     if (summary !== null && round !== null && !classic) {
@@ -51,6 +53,7 @@ export default function OwnStatistics({
                     rounds={rounds}
                     round={round}
                     summary={summary}
+                    municipality={municipality}
                 />
             </OverviewLayout>
         );

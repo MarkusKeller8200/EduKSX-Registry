@@ -227,7 +227,7 @@ class ClassesController extends Controller
         ManualEntry::log('class_deleted', $user, $delivery, ['class_id' => $target->id, 'students' => $students]);
 
         return back()->with('status', $students > 0
-            ? sprintf('Klasse gelöscht. %d %s jetzt ohne Klasse.', $students, $students === 1 ? 'Kind ist' : 'Kinder sind')
+            ? sprintf('Klasse gelöscht. %d %s jetzt ohne Klasse.', $students, $students === 1 ? 'Kind ist' : 'Lernende sind')
             : 'Klasse gelöscht.');
     }
 

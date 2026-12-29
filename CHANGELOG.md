@@ -43,6 +43,17 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Titelbilder auf allen Seiten von Primar, Klassenlehrperson und Eltern (#895):** 13 Seiten, darunter Statistik, Ablauf, Gespräch je Kind und die
+  Anmeldung der Eltern, zeigen in «Campus» neu ein Titelbild wie die übrigen Seiten. «Klassisch» bleibt für Primar und Klassenlehrperson
+  unverändert, der Elternzugang zeigt das Bild in jedem Stil.
+- **Statistik der Schulverwaltung Primar (#900):** Lernende, Klassen und Klassen mit Klassenlehrperson stehen als Karten zuoberst. Ein Ring mit Tabelle
+  zeigt, bei wie vielen Lernenden noch Angaben nachzutragen sind. Jede Zahl führt zur passenden, bereits gefilterten Liste. «Klassisch» zeigt dieselben
+  Zahlen als Tabelle mit Links.
+- **Statistik der Klassenlehrperson (#915):** Kennzahlen stehen als Karten zuoberst, ein Hinweis nennt den nächsten offenen Schritt. Gespräch, Formular,
+  Unterschrift und Abschluss zeigen als Balken, wie viele Lernende erledigt sind; ein Klick öffnet die Liste der offenen. Die Übersicht zeigt neu auch
+  «ohne Eintritt in die Sek» und «Rückfragen der Verwaltung». «Daten geprüft» zählt jetzt gleich wie in der Übersicht.
+- **Ablauf der Schulverwaltung Primar (#901):** Zuoberst steht der Stand der eigenen Datenlieferung. Die elf Schritte lassen sich auf- und zuklappen, mit
+  «Meine Aufgaben» bleiben nur die zwei eigenen. Menü und Seiten der Schulverwaltung Primar sagen in der Mehrzahl «Lernende» statt «Kinder».
 - **Seiten der Schulverwaltung der Primarschule neu gestaltet (#903, #904, #906):** Die Übersicht zeigt je Einschulung eine Karte mit Lieferstatus, Frist,
   Abschluss, Klassen und Lernenden und hebt hervor, was als Nächstes zu tun ist. «Kinder prüfen» heisst «Lernende prüfen» und hat Suche, Filter,
   Sortierung und Seiten zu zehn Einträgen; eine erfasste, aber ungültige AHV-Nummer steht als «ungültig» da, nie die Nummer selbst. «Schulhäuser und Klassen» zeigt

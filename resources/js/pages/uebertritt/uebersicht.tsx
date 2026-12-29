@@ -182,6 +182,25 @@ const figuresOf = ({ figures }: CockpitPage) => {
     ];
 };
 
+/** Weitere Kennzahlen der Statistik (#915), führen zur gefilterten Checkliste */
+const extrasOf = ({ figures }: CockpitPage) => [
+    {
+        key: 'not_entering',
+        value: figures.not_entering,
+        label: 'ohne Eintritt in die Sek',
+        href: '#filter=ohne_eintritt',
+    },
+    {
+        key: 'queries',
+        value: figures.queries,
+        label:
+            figures.queries === 1
+                ? 'Rückfrage der Verwaltung'
+                : 'Rückfragen der Verwaltung',
+        href: '#filter=rueckfrage',
+    },
+];
+
 /** Klasse ohne Kinder: weder erledigt noch offen, sondern der Weg zur Schulverwaltung */
 function EmptyClass({ class: klass }: Pick<CockpitPage, 'class'>) {
     return (
@@ -226,6 +245,23 @@ function Campus(props: CockpitPage) {
                     <Users className="size-4" aria-hidden />
                     {kinder(props.figures.students)}
                 </Badge>
+                {(empty ? [] : extrasOf(props)).map(
+                    ({ key, value, label, href }) => (
+                        <a
+                            key={key}
+                            href={href}
+                            className={cn('rounded-full', FOCUS_RING)}
+                        >
+                            <Badge
+                                variant="outline"
+                                className="hover:border-ring"
+                            >
+                                {value} {label}
+                            </Badge>
+                        </a>
+                    ),
+                )}
+                <TextLink href="/uebertritt/statistik">Zur Statistik</TextLink>
             </div>
             {empty ? (
                 <EmptyClass class={klass} />
@@ -391,29 +427,30 @@ function Classic(props: CockpitPage) {
                     <EmptyClass class={klass} />
                 ) : (
                     <dl className="grid grid-cols-[1fr_auto_auto] items-center gap-x-6 gap-y-2 sm:max-w-2xl">
-                        {figuresOf(props).map(
-                            ({ key, label, hint, value, href }) => (
-                                <div key={key} className="contents">
-                                    <dt>
-                                        {label}{' '}
-                                        <span className="text-sm text-muted-foreground">
-                                            {hint}
+                        {[
+                            ...figuresOf(props),
+                            ...extrasOf(props).map((e) => ({ ...e, hint: '' })),
+                        ].map(({ key, label, hint, value, href }) => (
+                            <div key={key} className="contents">
+                                <dt>
+                                    {label}{' '}
+                                    <span className="text-sm text-muted-foreground">
+                                        {hint}
+                                    </span>
+                                </dt>
+                                <dd className="text-right font-semibold tabular-nums">
+                                    {value}
+                                </dd>
+                                <dd>
+                                    <TaskLink href={href} className={LINK}>
+                                        Öffnen
+                                        <span className="sr-only">
+                                            : {label}
                                         </span>
-                                    </dt>
-                                    <dd className="text-right font-semibold tabular-nums">
-                                        {value}
-                                    </dd>
-                                    <dd>
-                                        <TaskLink href={href} className={LINK}>
-                                            Öffnen
-                                            <span className="sr-only">
-                                                : {label}
-                                            </span>
-                                        </TaskLink>
-                                    </dd>
-                                </div>
-                            ),
-                        )}
+                                    </TaskLink>
+                                </dd>
+                            </div>
+                        ))}
                     </dl>
                 )}
             </PageSection>

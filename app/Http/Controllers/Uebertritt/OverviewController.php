@@ -26,6 +26,8 @@ use Inertia\Response;
  * dem Link der Sitzung; keine Parameter.
  *
  * @phpstan-import-type TeacherNumbers from TeacherStatistics
+ *
+ * @phpstan-type Item array{key: string, label: string, done: int, total: int, href: string|null}
  */
 class OverviewController extends Controller
 {
@@ -33,22 +35,62 @@ class OverviewController extends Controller
     {
         $class = $this->class($request);
         $own = $this->numbers($request, $class, $forms);
-        $sums = fn (array $labels, array $values): array => array_map(
-            fn (string $key, string $label): array => ['label' => $label, 'value' => $values[$key]], array_keys($labels), $labels);
+        $summary = self::summary($own);
+        $rows = fn (array $items): array => array_map(fn (array $item): array => [
+            'label' => $item['label'], 'value' => $item['total'] === 0 ? 'Nichts nötig' : $item['done'].' von '.$item['total'], 'href' => $item['href'],
+        ], $items);
+        $overview = '/uebertritt/uebersicht';
 
         return Inertia::render('ueberblick/statistik', [
             ...$this->props($class),
             'note' => 'Summen Ihrer Klasse aus den Angaben der Übersicht.',
+            'class' => ['name' => $class->name, 'school' => $class->school->name, 'round' => $class->round->name],
+            'progress' => $summary,
             'tables' => [
-                ['caption' => 'Kinder der Klasse', 'rows' => [
-                    ['label' => 'Kinder', 'value' => $own['students']],
-                    ['label' => 'Treten nicht in die Sekundarschule ein', 'value' => $own['not_entering']],
-                    ['label' => 'Rückfragen der Verwaltung', 'value' => $own['queries']],
+                ['caption' => 'Lernende der Klasse', 'rows' => [
+                    ['label' => 'Lernende', 'value' => $own['students'], 'href' => $overview.'#filter=eintretend'],
+                    ['label' => 'Treten nicht in die Sekundarschule ein', 'value' => $own['not_entering'], 'href' => $overview.'#filter=ohne_eintritt'],
+                    ['label' => 'Rückfragen der Verwaltung', 'value' => $own['queries'], 'href' => $overview.'#filter=rueckfrage'],
                 ]],
-                ['caption' => 'Checkliste: erledigte Kinder', 'rows' => $sums(TeacherChecklist::ITEMS, $own['checklist'])],
-                ['caption' => 'Schritte im Formular: erledigte Kinder', 'rows' => $sums(FormSteps::ITEMS, $own['steps'])],
+                ['caption' => 'Checkliste: erledigt', 'rows' => $rows($summary['checklist'])],
+                ['caption' => 'Schritte im Formular: erledigt', 'rows' => $rows($summary['steps'])],
             ],
         ]);
+    }
+
+    /**
+     * Fortschritt der Klasse (#915): je Schritt die Summe und der Link auf die offenen Kinder der Übersicht, ohne offene auf alle eintretenden.
+     * «Zuteilung» ohne Link: Eine Liste nach Zuteilungsentscheid gibt es bewusst nicht (Auflagen 601, 1830).
+     *
+     * @param  TeacherNumbers  $own
+     * @return array{students: int, not_entering: int, queries: int, checklist: list<Item>, steps: list<Item>}
+     */
+    private static function summary(array $own): array
+    {
+        $students = $own['students'];
+        $item = fn (string $key, string $label, int $done, int $total, ?string $filter): array => [
+            'key' => $key, 'label' => $label, 'done' => $done, 'total' => $total,
+            'href' => $filter === null ? null : '/uebertritt/uebersicht#filter='.($done < $total ? $filter : 'eintretend'),
+        ];
+        $labels = TeacherChecklist::ITEMS;
+
+        return [
+            'students' => $students,
+            'not_entering' => $own['not_entering'],
+            'queries' => $own['queries'],
+            'checklist' => [
+                $item('conversation', $labels['conversation'], $own['checklist']['conversation'], $students, 'gespraech'),
+                $item('form', $labels['form'], $own['checklist']['form'], $students, 'formular'),
+                $item('signature', $labels['signature'], $own['checklist']['signature'], $own['to_sign'], 'unterschrift'),
+                $item('submitted', $labels['submitted'], $own['checklist']['submitted'], $students, 'abschluss'),
+            ],
+            'steps' => [
+                // wie die Übersicht: mit dem erledigten Formular ist auch die Prüfung der Daten erledigt (#723)
+                $item('data', FormSteps::ITEMS['data'], $own['data_done'], $students, 'daten'),
+                $item('allocation', FormSteps::ITEMS['allocation'], $own['steps']['allocation'], $students, null),
+                $item('submitted', FormSteps::ITEMS['submitted'], $own['steps']['submitted'], $students, 'abschluss'),
+            ],
+        ];
     }
 
     public function workflow(Request $request, TransitionFormService $forms): Response

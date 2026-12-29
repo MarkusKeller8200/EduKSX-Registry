@@ -1,5 +1,4 @@
 import {
-    Checkbox,
     Field,
     Input,
     NativeSelect,
@@ -26,6 +25,7 @@ import {
     type BistaField,
     type PrimaryStudent,
     type SortKey,
+    type DetailsFilter,
     type StudentFilter,
     type StudentSort,
     type StudentView,
@@ -162,14 +162,22 @@ export function PrimaryStudentsTable({
                             </NativeSelect>
                         </Field>
                     ) : null}
-                    <Checkbox
-                        className="min-h-9 items-center"
-                        label="Nur mit fehlenden Angaben"
-                        checked={filter.onlyMissing}
-                        onChange={(e) =>
-                            change({ onlyMissing: e.target.checked })
-                        }
-                    />
+                    <Field label="Angaben">
+                        <NativeSelect
+                            value={filter.details}
+                            onChange={(e) =>
+                                change({
+                                    details: e.target.value as DetailsFilter,
+                                })
+                            }
+                        >
+                            <option value="">Alle</option>
+                            <option value="offen">Nachzutragen</option>
+                            <option value="vollstaendig">
+                                Nichts nachzutragen
+                            </option>
+                        </NativeSelect>
+                    </Field>
                 </div>
             ) : null}
             <Table scrollLabel="Lernende der Schulgemeinde">

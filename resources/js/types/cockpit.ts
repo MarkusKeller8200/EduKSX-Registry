@@ -49,6 +49,8 @@ export type CockpitPage = {
     };
     figures: {
         students: number;
+        not_entering: number;
+        queries: number;
         planned_talks: number;
         to_sign: number;
         checklist: Record<ChecklistKey, number>;

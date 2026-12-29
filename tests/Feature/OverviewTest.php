@@ -234,6 +234,25 @@ final class OverviewTest extends TestCase
         }
     }
 
+    public function test_klassenlehrperson_statistik_und_uebersicht_zaehlen_gleich(): void
+    {
+        $this->createClassWithStudents();
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now()]);
+        $this->signInTeacher();
+
+        $overview = $this->get('/uebertritt/uebersicht')->assertOk()->viewData('page')['props'];
+        $entering = collect($overview['students'])->whereNotNull('checklist');
+        $this->assertSame([2, 1], [$overview['figures']['students'], $overview['figures']['not_entering']]);
+        $this->assertCount(2, $entering);
+
+        $progress = $this->get('/uebertritt/statistik')->assertOk()->viewData('page')['props']['progress'];
+        $this->assertSame([2, 1, $overview['figures']['queries']], [$progress['students'], $progress['not_entering'], $progress['queries']]);
+        foreach ($progress['checklist'] as $item) {
+            $this->assertSame($entering->filter(fn (array $s): bool => $s['checklist'][$item['key']])->count(), $item['done'], $item['key']);
+            $this->assertSame($item['done'] < $item['total'], ! str_ends_with($item['href'], '#filter=eintretend'), $item['key']);
+        }
+    }
+
     public function test_klassenlehrperson_termine_und_frist_zuteilungsentscheid_2(): void
     {
         $this->createClassWithStudents();

@@ -56,7 +56,7 @@ export function TeacherStatistics({
                     icon={Users}
                     tone="sky"
                     label="Lernende"
-                    href={`${OVERVIEW}#filter=alle`}
+                    href={`${OVERVIEW}#filter=eintretend`}
                 >
                     {students}
                 </FigureCard>
@@ -144,6 +144,17 @@ export function TeacherStatistics({
 
 const complete = (item: ProgressItem): boolean => item.done >= item.total;
 
+/** Ziel des Links, nur für Bildschirmleser */
+function Target({ item }: { item: ProgressItem }) {
+    return (
+        <span className="sr-only">
+            {complete(item)
+                ? ', alle Lernenden anzeigen'
+                : ', offene Lernende anzeigen'}
+        </span>
+    );
+}
+
 function Count({ item }: { item: ProgressItem }) {
     return (
         <span
@@ -170,7 +181,7 @@ function ProgressRow({ item }: { item: ProgressItem }) {
             )}
         >
             <span className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold">{item.label}</span>
+                <span className="font-semibold">{item.label}</span>{' '}
                 <Count item={item} />
             </span>
             <span
@@ -187,11 +198,7 @@ function ProgressRow({ item }: { item: ProgressItem }) {
                     }}
                 />
             </span>
-            <span className="sr-only">
-                {complete(item)
-                    ? 'Alle Lernenden anzeigen'
-                    : 'Offene Lernende anzeigen'}
-            </span>
+            <Target item={item} />
         </Link>
     );
 }
@@ -210,8 +217,9 @@ function StepRow({ item }: { item: ProgressItem }) {
             >
                 {complete(item) ? <Check /> : <Circle />}
             </span>
-            <span className="mr-auto font-semibold">{item.label}</span>
+            <span className="mr-auto font-semibold">{item.label}</span>{' '}
             <Count item={item} />
+            {item.href === null ? null : <Target item={item} />}
         </>
     );
     const className = 'flex min-h-14 items-center gap-3 px-1 py-2';

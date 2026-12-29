@@ -245,17 +245,22 @@ function Campus(props: CockpitPage) {
                     <Users className="size-4" aria-hidden />
                     {kinder(props.figures.students)}
                 </Badge>
-                {extrasOf(props).map(({ key, value, label, href }) => (
-                    <a
-                        key={key}
-                        href={href}
-                        className={cn('rounded-full', FOCUS_RING)}
-                    >
-                        <Badge variant="outline" className="hover:border-ring">
-                            {value} {label}
-                        </Badge>
-                    </a>
-                ))}
+                {(empty ? [] : extrasOf(props)).map(
+                    ({ key, value, label, href }) => (
+                        <a
+                            key={key}
+                            href={href}
+                            className={cn('rounded-full', FOCUS_RING)}
+                        >
+                            <Badge
+                                variant="outline"
+                                className="hover:border-ring"
+                            >
+                                {value} {label}
+                            </Badge>
+                        </a>
+                    ),
+                )}
                 <TextLink href="/uebertritt/statistik">Zur Statistik</TextLink>
             </div>
             {empty ? (

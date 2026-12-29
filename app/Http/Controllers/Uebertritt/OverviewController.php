@@ -37,7 +37,7 @@ class OverviewController extends Controller
         $own = $this->numbers($request, $class, $forms);
         $summary = self::summary($own);
         $rows = fn (array $items): array => array_map(fn (array $item): array => [
-            'label' => $item['label'], 'value' => $item['done'].' von '.$item['total'], 'href' => $item['href'],
+            'label' => $item['label'], 'value' => $item['total'] === 0 ? 'Nichts nötig' : $item['done'].' von '.$item['total'], 'href' => $item['href'],
         ], $items);
         $overview = '/uebertritt/uebersicht';
 
@@ -48,7 +48,7 @@ class OverviewController extends Controller
             'progress' => $summary,
             'tables' => [
                 ['caption' => 'Lernende der Klasse', 'rows' => [
-                    ['label' => 'Lernende', 'value' => $own['students'], 'href' => $overview.'#filter=alle'],
+                    ['label' => 'Lernende', 'value' => $own['students'], 'href' => $overview.'#filter=eintretend'],
                     ['label' => 'Treten nicht in die Sekundarschule ein', 'value' => $own['not_entering'], 'href' => $overview.'#filter=ohne_eintritt'],
                     ['label' => 'Rückfragen der Verwaltung', 'value' => $own['queries'], 'href' => $overview.'#filter=rueckfrage'],
                 ]],
@@ -59,7 +59,7 @@ class OverviewController extends Controller
     }
 
     /**
-     * Fortschritt der Klasse (#915): je Schritt die Summe und der Link auf die offenen Kinder der Übersicht, ohne offene auf alle.
+     * Fortschritt der Klasse (#915): je Schritt die Summe und der Link auf die offenen Kinder der Übersicht, ohne offene auf alle eintretenden.
      * «Zuteilung» ohne Link: Eine Liste nach Zuteilungsentscheid gibt es bewusst nicht (Auflagen 601, 1830).
      *
      * @param  TeacherNumbers  $own
@@ -70,7 +70,7 @@ class OverviewController extends Controller
         $students = $own['students'];
         $item = fn (string $key, string $label, int $done, int $total, ?string $filter): array => [
             'key' => $key, 'label' => $label, 'done' => $done, 'total' => $total,
-            'href' => $filter === null ? null : '/uebertritt/uebersicht#filter='.($done < $total ? $filter : 'alle'),
+            'href' => $filter === null ? null : '/uebertritt/uebersicht#filter='.($done < $total ? $filter : 'eintretend'),
         ];
         $labels = TeacherChecklist::ITEMS;
 

@@ -163,7 +163,7 @@ export function PrimaryStudentsTable({
                         </Field>
                     ) : null}
                     <Checkbox
-                        className="min-h-9"
+                        className="min-h-9 items-center"
                         label="Nur mit fehlenden Angaben"
                         checked={filter.onlyMissing}
                         onChange={(e) =>

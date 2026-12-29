@@ -142,9 +142,9 @@ export function ImportChanges({
             {same > 0 ? (
                 <p>
                     {same === 1
-                        ? '1 weitere Person ist schon erfasst.'
-                        : `${same} weitere Lernende sind schon erfasst.`}{' '}
-                    Bei ihnen wird höchstens Fehlendes ergänzt.
+                        ? '1 weitere Person ist schon erfasst. Bei ihr'
+                        : `${same} weitere Lernende sind schon erfasst. Bei ihnen`}{' '}
+                    wird höchstens Fehlendes ergänzt.
                 </p>
             ) : null}
             {news.length > 0 ? (

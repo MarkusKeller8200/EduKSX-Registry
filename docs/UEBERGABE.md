@@ -8,6 +8,15 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Rollen und Berechtigungen
+
+| Punkt | Status |
+| --- | --- |
+| Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293) | Im Test |
+
+Neue Adressen unter `admin`, `verwaltung`, `primar`, `uebertritt` und `eltern` immer in `App\Access\PageAccess` einer Seite zuordnen, sonst schlägt `RoleOverviewTest` fehl.
+Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHECKED`.
+
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
 
 0.8.0 enthält nur noch, was geklärt sein muss; Anbindungen an andere Module stehen in 0.9.0 (Meilenstein Nr. 15). Entscheide Projektverantwortliche:r vom 29.12.2026.

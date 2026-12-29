@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Rollen und Berechtigungen (#912):** Unter Administration sieht man neu, welche Benutzerrollen es gibt, was sie dürfen, wer sie vergibt und wie viele Konten sie
+  haben. «Zugriff je Seite» zeigt je Rolle, welche Seiten sie öffnet, ob sie dort liest, erstellt, ändert oder löscht, und ob sie auf Schulhaus, Schulgemeinde,
+  Klasse oder das eigene Kind beschränkt ist. Beide Seiten zeigen nur an. Sie stehen Konten offen, die Benutzer verwalten.
 - **Klassenlisten aus Escola laden (#896):** Unter «Klassenlisten importieren» wählt die Schulverwaltung der Primarschule neu «Aus Escola laden»: mit dem eigenen
   Escola-Konto anmelden, 6. Klassen wählen, weiter zur Spaltenzuordnung oder als Excel im Format der Vorlage herunterladen. AHV-Nummer und
   besondere Angaben lassen sich abwählen. **Ab Werk aus** und noch nicht mit Escola nutzbar: Der Abruf in EduKSX-Connectors fehlt noch, bis dahin

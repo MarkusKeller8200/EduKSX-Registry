@@ -18,6 +18,9 @@ use App\Escola\ConnectorsEscolaClient;
 use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
 use App\Escola\FakeEscolaClient;
+use App\Escola\Lists\ConnectorsEscolaListClient;
+use App\Escola\Lists\EscolaListClient;
+use App\Escola\Lists\FakeEscolaListClient;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Middleware\CameraPermission;
 use App\Http\Middleware\ParentContentSecurityPolicy;
@@ -147,6 +150,18 @@ class AppServiceProvider extends ServiceProvider
             ),
             'fake' => new FakeEscolaClient(EscolaAllowlist::fromConfig()),
             default => throw new InvalidArgumentException('REGISTRY_ESCOLA_DRIVER: connectors oder fake.'),
+        });
+
+        // Klassenlisten aus der Escola der Primarschulen (#896), getrennt vom Dossier; Tests und CI nur «fake»
+        $this->app->singleton(EscolaListClient::class, fn (): EscolaListClient => match ((string) config('registry.escola.lists.driver')) {
+            'connectors' => new ConnectorsEscolaListClient(
+                (string) config('registry.escola.connector_url'),
+                (string) config('registry.escola.lists.connector_api_key'),
+                (int) config('registry.import.max_rows', 2000),
+                (int) config('registry.escola.lists.timeout_seconds', 120),
+            ),
+            'fake' => new FakeEscolaListClient,
+            default => throw new InvalidArgumentException('REGISTRY_ESCOLA_LISTS_DRIVER: connectors oder fake.'),
         });
     }
 

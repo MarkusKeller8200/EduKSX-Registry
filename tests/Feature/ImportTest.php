@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Casts\SpecialDetailsEncrypted;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\PlacementDecision;
@@ -17,7 +18,6 @@ use App\Transition\Import\ImportFields;
 use Database\Factories\TransitionStudentFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -206,7 +206,7 @@ final class ImportTest extends TestCase
         $run = ImportRun::query()->firstOrFail();
         $this->assertSame(['Therapie', 'Diagnose'], $run->dropped_columns);
         foreach (DB::table('import_rows')->pluck('values') as $raw) {
-            $plain = Crypt::decryptString((string) $raw);
+            $plain = SpecialDetailsEncrypted::encrypter()->decryptString((string) $raw);
             $this->assertStringNotContainsString('Erfundene-Therapie', $plain);
             $this->assertStringNotContainsString('Erfundene-Diagnose', $plain);
         }
@@ -341,7 +341,7 @@ final class ImportTest extends TestCase
             $this->assertStringNotContainsString('756', (string) ($row->values['external_ref'] ?? ''));
         }
         foreach (DB::table('import_rows')->pluck('values') as $raw) {
-            $this->assertStringNotContainsString('756.1234', Crypt::decryptString((string) $raw));
+            $this->assertStringNotContainsString('756.1234', SpecialDetailsEncrypted::encrypter()->decryptString((string) $raw));
         }
 
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen')->assertRedirect();

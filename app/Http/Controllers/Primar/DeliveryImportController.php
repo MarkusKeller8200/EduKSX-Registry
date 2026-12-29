@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Primar;
 
+use App\Escola\Lists\EscolaLists;
+use App\Escola\Lists\EscolaListSession;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
@@ -43,6 +45,11 @@ class DeliveryImportController extends ImportController
             'fixedMunicipality' => $this->municipalityName($request),
             'urls' => ['store' => route('primar.import.store', $round, false), 'back' => route('primar.index', [], false), 'template' => route('primar.list-template', [], false)],
             'layout' => 'primary',
+            // Aus Escola laden (#896): nur mit Schalter und Kürzel der Gemeinde, sonst null
+            'escola' => EscolaLists::available($delivery->municipality) ? app(EscolaListSession::class)->summary($request, $this->user($request), $delivery->municipality) + [
+                'test' => EscolaLists::driver() === 'fake',
+                'url' => route('primar.import.create', $round, false).'/escola',
+            ] : null,
             'maxKilobytes' => (int) config('registry.import.max_kilobytes', 2048),
             'maxRows' => (int) config('registry.import.max_rows', 2000),
             // nur Importe von Konten der eigenen Gemeinde, nicht die der Sekundarschule (Auflage 250)

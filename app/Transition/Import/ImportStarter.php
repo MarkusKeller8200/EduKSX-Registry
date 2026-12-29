@@ -3,6 +3,7 @@
 namespace App\Transition\Import;
 
 use App\Casts\SpecialDetailsEncrypted;
+use App\Escola\Lists\EscolaListTable;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
@@ -27,12 +28,7 @@ final class ImportStarter
      */
     public function start(TransitionRound $round, SendingMunicipality $municipality, string $path, ?string $userId, array $deniedGroups = []): ImportRun
     {
-        // Schlüssel K5 vor dem Upload prüfen: sonst scheitert erst die Übernahme (#159 Teil B)
-        try {
-            SpecialDetailsEncrypted::encrypter();
-        } catch (RuntimeException) {
-            throw new ImportFileException('Der Import ist zurzeit nicht möglich: der Schlüssel für besondere Angaben fehlt oder ist ungültig. Bitte Administration informieren.');
-        }
+        self::assertKey();
         $content = (string) file_get_contents($path);
         $maxRows = (int) config('registry.import.max_rows', 2000);
         if (XlsxReader::looksLikeOle($content)) {
@@ -42,11 +38,47 @@ final class ImportStarter
         $parsed = $format === 'xlsx'
             ? (new XlsxReader($maxRows))->read($path)
             : (new CsvReader($maxRows))->read($content);
+
+        return self::store($round, $municipality, $parsed, $format, hash('sha256', $content), $userId, $deniedGroups);
+    }
+
+    /**
+     * Aus Escola geladene Liste (#896) statt einer Datei: gleiche Prüfungen, gleicher Zwischenstand. Ohne Feldgruppen, weil
+     * nur die Primarverwaltung lädt und alle liefert (RS9).
+     */
+    public function startFromEscola(TransitionRound $round, SendingMunicipality $municipality, EscolaListTable $table, string $userId): ImportRun
+    {
+        self::assertKey();
+        // Zeilennummern wie in einer Tabelle: Kopfzeile = 1
+        $rows = [];
+        foreach ($table->rows as $i => $cells) {
+            $rows[$i + 2] = $cells;
+        }
+
+        return self::store($round, $municipality, new ParsedFile($table->columns, $rows, 'utf-8', ''), 'csv',
+            hash('sha256', (string) json_encode([$table->columns, $table->rows])), $userId, [], $table->omitted, 'escola');
+    }
+
+    /** Schlüssel K5 vor dem Upload prüfen: sonst scheitert erst die Übernahme (#159 Teil B). */
+    private static function assertKey(): void
+    {
+        try {
+            SpecialDetailsEncrypted::encrypter();
+        } catch (RuntimeException) {
+            throw new ImportFileException('Der Import ist zurzeit nicht möglich: der Schlüssel für besondere Angaben fehlt oder ist ungültig. Bitte Administration informieren.');
+        }
+    }
+
+    /**
+     * @param  list<string>  $deniedGroups
+     * @param  list<string>  $dropped  schon vorher weggelassene Spalten, nur Namen
+     */
+    private static function store(TransitionRound $round, SendingMunicipality $municipality, ParsedFile $parsed, string $format, string $sha256, ?string $userId, array $deniedGroups, array $dropped = [], string $source = 'file'): ImportRun
+    {
         // Datei ohne Kopfzeile: Die erste Zeile gälte als Spaltennamen und bliebe am Lauf stehen (Auflage 1429)
         $columns = array_map(fn (string $header, int $i): string => self::hasAhv($header) ? 'Spalte '.($i + 1) : $header, $parsed->headers, array_keys($parsed->headers));
         // unzulässige Spalten sofort verwerfen, bevor ein Zwischenstand entsteht
         $keep = [];
-        $dropped = [];
         $allowed = $deniedGroups === [] ? null : self::allowedColumns($columns, $municipality, $deniedGroups);
         foreach ($columns as $index => $header) {
             if (ImportFields::isForbiddenColumn($header) || ($allowed !== null && ! in_array($index, $allowed, true))) {
@@ -62,13 +94,14 @@ final class ImportStarter
             $rows[$line] = array_map(fn (int $i): string => $withoutAhv && self::hasAhv($cells[$i] ?? '') ? '' : ($cells[$i] ?? ''), $keep);
         }
 
-        return DB::transaction(function () use ($round, $municipality, $content, $format, $parsed, $headers, $rows, $dropped, $userId, $deniedGroups): ImportRun {
+        return DB::transaction(function () use ($round, $municipality, $source, $sha256, $format, $parsed, $headers, $rows, $dropped, $userId, $deniedGroups): ImportRun {
             RoundLock::assertWritable(TransitionRound::query()->whereKey($round->id)->sharedLock()->firstOrFail(), 'file');
             $run = ImportRun::query()->create([
                 'transition_round_id' => $round->id,
                 'sending_municipality_id' => $municipality->id,
                 'started_by_id' => $userId,
-                'file_sha256' => hash('sha256', $content),
+                'file_sha256' => $sha256,
+                'source' => $source,
                 'file_format' => $format,
                 'file_encoding' => $parsed->encoding,
                 'status' => ImportStatus::Mapping,
@@ -86,7 +119,7 @@ final class ImportStarter
     }
 
     /** Nicht prüfbarer Text gilt vorsichtshalber als Treffer. */
-    private static function hasAhv(string $text): bool
+    public static function hasAhv(string $text): bool
     {
         return preg_match(self::AHV, $text) !== 0;
     }

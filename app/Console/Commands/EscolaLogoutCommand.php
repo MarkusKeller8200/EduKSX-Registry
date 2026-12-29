@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Escola\EscolaSession;
+use App\Escola\Lists\EscolaListSession;
 use Illuminate\Console\Command;
 
 /**
@@ -15,9 +16,9 @@ class EscolaLogoutCommand extends Command
 
     protected $description = 'Abgelaufene Escola-Anmeldungen bei Escola abmelden';
 
-    public function handle(EscolaSession $session): int
+    public function handle(EscolaSession $session, EscolaListSession $lists): int
     {
-        $count = $session->logoutExpired();
+        $count = $session->logoutExpired() + $lists->logoutExpired();
         $this->info("Escola-Sitzungen abgemeldet: {$count}.");
 
         return self::SUCCESS;

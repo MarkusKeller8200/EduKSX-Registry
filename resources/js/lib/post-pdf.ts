@@ -21,6 +21,15 @@ export async function postPdf(
     return postFile(url, body, 'application/pdf', filename);
 }
 
+/** Hinweis zur Datei aus dem Kopf der Antwort (URL-kodiert), z. B. was darin fehlt. */
+const decoded = (header: string | null): string | null => {
+    try {
+        return header === null ? null : decodeURIComponent(header);
+    } catch {
+        return null;
+    }
+};
+
 /** Wie `postPdf` für andere Dateiarten; ohne `filename` gilt der Name aus der Antwort. */
 export async function postFile(
     url: string,
@@ -80,5 +89,5 @@ export async function postFile(
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
 
-    return { ok: true, message: null };
+    return { ok: true, message: decoded(response.headers.get('X-Message')) };
 }

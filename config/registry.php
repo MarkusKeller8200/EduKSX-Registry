@@ -468,6 +468,13 @@ return [
         'timeout_seconds' => 60,
         // Protokoll escola_transfers: Löschfrist (vorläufig)
         'transfer_retention_days' => 365,
+        // Klassenlisten aus der Escola der Primarschulen (#896, App\Escola\Lists): eigener Schlüssel nur für Anmeldung und
+        // Liste, Adresse nur mit https. connectors gilt nur in Produktion, fake (erfundene Kinder) nur ausserhalb.
+        'lists' => [
+            'driver' => (string) env('REGISTRY_ESCOLA_LISTS_DRIVER', 'fake'),
+            'connector_api_key' => (string) env('ESCOLA_LISTS_CONNECTOR_API_KEY', ''),
+            'timeout_seconds' => 120,
+        ],
     ],
 
     /*
@@ -496,11 +503,13 @@ return [
     | - class_assignment (#344): Kinder in Klassen der Sek einteilen, Stand der Einteilung, Klassenlisten
     | - career (#345): Schullaufbahn mit Übernahme, Massnahmen und Löschvorschlag
     | - escola_transfer (#346): direkte Übertragung ins Escola-Dossier und Sammellauf (die CSV-Dateien bleiben)
+    | - escola_lists (#896): Klassenlisten aus der Escola der Primarschule laden, auch in der Demo aus
     */
     'features' => [
         'class_assignment' => $switch(env('REGISTRY_CLASS_ASSIGNMENT', false), false),
         'career' => $switch(env('REGISTRY_CAREER', false), false),
         'escola_transfer' => $switch(env('REGISTRY_ESCOLA_TRANSFER', false), false),
+        'escola_lists' => $switch(env('REGISTRY_ESCOLA_LISTS', false), false),
         // Wege der Unterschrift neben dem Papier, das immer gilt (#347): Deepsign und Unterschriftsfeld vor Ort
         'deepsign' => $switch(env('REGISTRY_SIGNATURE_DEEPSIGN', false), false),
         'onsite_signature' => $switch(env('REGISTRY_SIGNATURE_ONSITE', false), false),

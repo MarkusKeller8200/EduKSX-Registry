@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -12,8 +12,12 @@ import {
 } from '@eduksx/ui';
 import { OverviewLayout, RoundSelect } from '@/components/overview-layout';
 import type { OverviewArea, OverviewRound } from '@/components/overview-layout';
+import { useStil } from '@eduksx/ui/experimental';
 import { TablePanel } from '@/components/page-layout';
 import { PictureBand } from '@/components/picture-band';
+import { PrimaryStatistics } from '@/components/primary-statistics';
+import type { PrimarySummary } from '@/components/primary-statistics';
+import { FOCUS_RING } from '@/lib/focus';
 
 /**
  * Überblick › Statistik für Schulverwaltung Primar (eigene Gemeinde) und Klassenlehrpersonen (eigene Klasse), #564.
@@ -25,13 +29,33 @@ export default function OwnStatistics({
     round,
     note,
     tables,
+    summary = null,
 }: {
     area: OverviewArea;
     rounds: OverviewRound[];
     round: OverviewRound | null;
     note: string;
-    tables: { caption: string; rows: { label: string; value: number }[] }[];
+    tables: {
+        caption: string;
+        rows: { label: string; value: number; href?: string }[];
+    }[];
+    /** nur Schulverwaltung Primar: Karten und Ring in «Campus»; «Klassisch» zeigt dieselben Zahlen als Tabelle */
+    summary?: PrimarySummary | null;
 }) {
+    const classic = useStil() === 'klassisch';
+    if (summary !== null && round !== null && !classic) {
+        return (
+            <OverviewLayout area={area}>
+                <Head title="Statistik" />
+                <PrimaryStatistics
+                    rounds={rounds}
+                    round={round}
+                    summary={summary}
+                />
+            </OverviewLayout>
+        );
+    }
+
     return (
         <OverviewLayout area={area}>
             <Head title="Statistik" />
@@ -72,7 +96,16 @@ export default function OwnStatistics({
                                     {table.rows.map((row) => (
                                         <TableRow key={row.label}>
                                             <TableHead scope="row">
-                                                {row.label}
+                                                {row.href ? (
+                                                    <Link
+                                                        href={row.href}
+                                                        className={`text-link underline ${FOCUS_RING}`}
+                                                    >
+                                                        {row.label}
+                                                    </Link>
+                                                ) : (
+                                                    row.label
+                                                )}
                                             </TableHead>
                                             <TableCell numeric>
                                                 {row.value}

@@ -7,6 +7,7 @@ use App\Auth\TwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
 use App\Models\SendingMunicipality;
+use App\Models\TransitionClass;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
@@ -136,9 +137,13 @@ final class OverviewTest extends TestCase
             ->component('ueberblick/statistik')
             ->where('area', 'primary')
             ->has('tables', 1)
-            ->has('tables.0.rows', 4)
+            ->has('tables.0.rows', 5)
             ->where('tables.0.rows.0.value', 1)
-            ->where('tables.0.rows.1.value', $expected)
+            ->where('tables.0.rows.2.value', $expected)
+            // «nicht eintretend» bleibt verborgen (Auflage 1435): kein weiterer Schlüssel
+            ->where('summary', fn ($summary) => collect($summary)->keys()->sort()->values()->all()
+                === ['bista_incomplete', 'classes', 'classes_with_teacher', 'municipality', 'students', 'unassigned', 'urls'])
+            ->where('summary.students', $expected)
             ->has('rounds', 1));
 
         foreach (['statistik', 'ablauf', 'terminplan'] as $part) {
@@ -250,9 +255,31 @@ final class OverviewTest extends TestCase
             ->where('deliveries.0.unassigned', 0)
             ->where('deliveries.0.bista_incomplete', $gaps));
         $this->get('/primar/statistik')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tables.0.rows.1.value', $children)
-            ->where('tables.0.rows.2.value', 0)
-            ->where('tables.0.rows.3.value', $gaps));
+            ->where('tables.0.rows.2.value', $children)
+            ->where('tables.0.rows.3.value', 0)
+            ->where('tables.0.rows.4.value', $gaps)
+            ->where('summary.students', $children)
+            ->where('summary.unassigned', 0)
+            ->where('summary.bista_incomplete', $gaps));
+    }
+
+    public function test_primar_statistik_zaehlt_klassen_mit_lehrperson_und_verlinkt_listen(): void
+    {
+        $this->createClassWithStudents();
+        TransitionClass::factory()->create([
+            'transition_round_id' => $this->round->id, 'sending_school_id' => $this->class->sending_school_id, 'name' => 'Ohne LP',
+        ]);
+        $this->actAs($this->primaryOffice($this->class->sending_municipality_id));
+
+        $base = '/primar/einschulungen/'.$this->round->id;
+        $with = TransitionClass::query()->where('transition_round_id', $this->round->id)->whereHas('teachers')->count();
+        $this->get('/primar/statistik')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('summary.classes', 2)
+            ->where('summary.classes_with_teacher', $with)
+            ->where('summary.urls.incomplete', $base.'/kinder?angaben=offen')
+            ->where('summary.urls.teachers', $base.'/klassen#lehrpersonen'));
+        $this->assertLessThan(2, $with);
+        $this->get($base.'/kinder?angaben=offen')->assertOk();
     }
 
     public function test_primar_ohne_zugang_nach_beendeter_freigabe(): void

@@ -25,8 +25,9 @@ class OverviewController extends Controller
 
         return Inertia::render('ueberblick/statistik', [
             ...$props,
-            'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Kinder wie in der Liste «Kinder».',
-            'tables' => $delivery !== null ? [['caption' => 'Klassen und Kinder', 'rows' => PrimaryStatistics::for($delivery)]] : [],
+            'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Lernende wie in der Liste «Kinder».',
+            'tables' => $delivery !== null ? [['caption' => 'Klassen und Lernende', 'rows' => PrimaryStatistics::rows($delivery)]] : [],
+            'summary' => $delivery !== null ? PrimaryStatistics::summary($delivery) : null,
         ]);
     }
 

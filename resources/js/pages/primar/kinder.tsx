@@ -79,6 +79,17 @@ const EMPTY_BISTA: Record<BistaField, string> = {
     isr: '',
 };
 
+type DetailsFilter = '' | 'offen' | 'vollstaendig';
+
+/** Vorgewählter Filter aus der Adresse, z. B. von der Statistik her: `?angaben=offen` */
+function detailsFilter(url: string): DetailsFilter {
+    const value = new URLSearchParams(url.split('#')[0].split('?')[1]).get(
+        'angaben',
+    );
+
+    return value === 'offen' || value === 'vollstaendig' ? value : '';
+}
+
 /** BISTA-Ampel als Text (WCAG 1.4.1): vollständig, fehlt …, zählt nicht. */
 function bistaText(student: Student, labels: Props['labels']): string {
     if (student.missing.length === 0) {
@@ -111,7 +122,8 @@ export default function PrimaryStudents({
     schools,
     labels,
 }: Props) {
-    const { errors } = usePage<SharedProps>().props as unknown as {
+    const { props, url } = usePage<SharedProps>();
+    const { errors } = props as unknown as {
         errors: Record<string, string | undefined>;
     };
     const base = `/primar/einschulungen/${round.id}`;
@@ -122,7 +134,7 @@ export default function PrimaryStudents({
     const [completing, setCompleting] = useState(false);
     const [query, setQuery] = useState('');
     const [classFilter, setClassFilter] = useState('');
-    const [onlyMissing, setOnlyMissing] = useState(false);
+    const [details, setDetails] = useState(() => detailsFilter(url));
     const classNames = [...new Set(students.map(classText))]
         .filter((name) => name !== '')
         .sort((a, b) => a.localeCompare(b, 'de-CH', { numeric: true }));
@@ -133,7 +145,7 @@ export default function PrimaryStudents({
                 .toLocaleLowerCase('de-CH')
                 .includes(needle) &&
             (classFilter === '' || classText(s) === classFilter) &&
-            (!onlyMissing || s.missing.length > 0),
+            (details === '' || (details === 'offen') === s.missing.length > 0),
     );
     const open =
         !delivery.expired &&
@@ -392,15 +404,20 @@ export default function PrimaryStudents({
                                 ))}
                             </NativeSelect>
                         </Field>
-                        {delivery.bista_incomplete > 0 ? (
-                            <Checkbox
-                                label="Nur mit fehlenden Angaben"
-                                checked={onlyMissing}
+                        <Field label="Angaben">
+                            <NativeSelect
+                                value={details}
                                 onChange={(e) =>
-                                    setOnlyMissing(e.target.checked)
+                                    setDetails(e.target.value as DetailsFilter)
                                 }
-                            />
-                        ) : null}
+                            >
+                                <option value="">Alle</option>
+                                <option value="offen">Nachzutragen</option>
+                                <option value="vollstaendig">
+                                    Nichts nachzutragen
+                                </option>
+                            </NativeSelect>
+                        </Field>
                         <p className="text-sm" role="status">
                             {shown.length} von {kindern(students.length)}
                         </p>

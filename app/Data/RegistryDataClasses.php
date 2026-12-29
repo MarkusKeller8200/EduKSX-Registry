@@ -537,6 +537,8 @@ final class RegistryDataClasses
                 'import_run_id' => self::I,
                 'position' => self::I,
                 'relationship_type' => self::P,
+                // erziehungs- oder nur informationsberechtigt (#877): Historie ohne Wert
+                'authority' => self::S,
                 'last_name' => self::P,
                 'first_name' => self::P,
                 'email' => self::P,
@@ -548,6 +550,10 @@ final class RegistryDataClasses
                 'no_delivery_at' => self::S,
                 // «Darf die Adresse des Kindes sehen» (#874): ohne Grund, Historie ohne Wert
                 'address_released_at' => self::S,
+                // Bildverwendung (#878): Einwilligung der Person, Historie ohne Wert
+                'image_recording' => self::S,
+                'image_sharing' => self::S,
+                'image_answered_at' => self::S,
             ],
             'transition_forms' => $standard + [
                 'transition_student_id' => self::I,

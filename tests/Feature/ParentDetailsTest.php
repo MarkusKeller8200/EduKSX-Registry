@@ -116,7 +116,7 @@ final class ParentDetailsTest extends TestCase
             $this->assertStringNotContainsString($value, $json, $value);
         }
         $this->assertSame(['weiblich', 'Italien', '01.08.2020'], [self::row($props, 'Geschlecht')['value'], self::row($props, 'Nationalität')['value'], self::row($props, 'Zuzugsdatum')['value']]);
-        $this->assertSame(['Ja', 'erlaubt'], [self::row($props, 'Sorgeberechtigt')['value'], self::row($props, 'Bildverwendung')['value']]);
+        $this->assertSame(['Ja', 'erlaubt'], [self::row($props, 'Sorgeberechtigt')['value'], $props['images']['recorded']]);
         $this->assertSame('Erfasst (hier nicht angezeigt)', self::row($props, 'AHV-Nummer')['value']);
         $this->assertFalse(self::row($props, 'AHV-Nummer')['correctable']);
         $this->assertSame(['child' => 'check', 'contact' => 'check', 'school' => 'info', 'guardians' => 'check', 'emergency' => 'check'], self::states($props));
@@ -477,9 +477,9 @@ final class ParentDetailsTest extends TestCase
         $this->get('/verwaltung/kinder/'.$this->student->id.'/auskunft')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('student.contact_protected', true));
         $values = ['family_name' => 'x', 'school' => 'x', 'class' => 'x', 'municipality' => 'x', 'street_address' => 'x'];
         $method = new \ReflectionMethod(FormsV8::class, 'forGuardian');
-        $this->assertSame(['family_name'], array_keys($method->invoke(null, $this->student->refresh(), $values, 1)));
+        $this->assertSame(['family_name', 'image_use'], array_keys($method->invoke(null, $this->student->refresh(), $values, 1)));
         $this->student->forceFill(['contact_protected_at' => null])->save();
-        $this->assertCount(5, $method->invoke(null, $this->student->refresh(), $values, 1));
+        $this->assertCount(6, $method->invoke(null, $this->student->refresh(), $values, 1));
     }
 
     public function test_migration_zurueck_nicht_mit_feldern_des_anderen_ziels(): void

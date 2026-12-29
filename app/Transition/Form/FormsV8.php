@@ -13,6 +13,7 @@ use App\Support\SchoolYear;
 use App\Transition\MeasureType;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\ContactProtection;
+use App\Transition\Parents\ImageConsent;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -200,6 +201,10 @@ final class FormsV8
         if (ContactProtection::applies($student)) {
             $hidden = [...$hidden, 'municipality', 'school', 'class', 'external_school', 'entry_on', 'kindergarten_entry_on', 'previous_school_location'];
         }
+        // nur die eigenen Antworten: das Ergebnis würde jene der anderen Person verraten (#878, Auflage 2235)
+        if ($guardian !== null) {
+            $values['image_use'] = ImageConsent::own($guardian) ?? $values['image_use'] ?? null;
+        }
         $other = 'guardian_'.($position === 1 ? 2 : 1).'_';
 
         return array_filter(Arr::except($values, $hidden), fn (string $key): bool => ! str_starts_with($key, $other), ARRAY_FILTER_USE_KEY);
@@ -221,7 +226,7 @@ final class FormsV8
             'conversation_remark' => null,
         ];
         foreach ([1, 2] as $position) {
-            $guardian = $student->guardians->firstWhere('position', $position);
+            $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->parental());
             // die zweite Zeile bleibt ohne zweite Person frei: sie kann von Hand ausgefüllt werden
             if ($guardian !== null || $position === 1) {
                 $values["guardian_{$position}_first_name"] = $guardian?->first_name;
@@ -265,7 +270,7 @@ final class FormsV8
         $form = $student->form;
         $values = $this->head($student);
         foreach ([1, 2] as $position) {
-            $guardian = $student->guardians->firstWhere('position', $position);
+            $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->parental());
             if ($guardian !== null || $position === 1) {
                 $values["guardian_{$position}_first_name"] = $guardian?->first_name;
                 $values["guardian_{$position}_last_name"] = $guardian?->last_name;

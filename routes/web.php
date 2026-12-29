@@ -659,6 +659,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Vermerk «keine Zustellung» je erziehungsberechtigte Person (#327, U70)
         Route::put('/kinder/{student}/eltern/{position}/zustellung', [GuardianDeliveryController::class, 'update'])->whereUuid('student')->whereIn('position', ['1', '2'])
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.no-delivery');
+        // Erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877)
+        Route::put('/kinder/{student}/eltern/{position}/berechtigung', [GuardianDeliveryController::class, 'authority'])->whereUuid('student')->whereIn('position', ['1', '2'])
+            ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.guardian-authority');
         // Vermerk «Kontaktangaben geschützt» je Kind (#841)
         Route::put('/kinder/{student}/kontaktschutz', [ContactProtectionController::class, 'update'])->whereUuid('student')
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.contact-protection');
@@ -1302,6 +1305,7 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
             Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
             Route::post('/angaben/adresse', [ParentDetailsController::class, 'adoptAddress'])->name('eltern.details.address');
             Route::put('/angaben/freigabe', [ParentDetailsController::class, 'share'])->name('eltern.details.share');
+            Route::put('/angaben/bildverwendung', [ParentDetailsController::class, 'images'])->name('eltern.details.images');
             Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
         });
         // Zweite Person einladen (#846): 404, solange der Systemschalter aus ist

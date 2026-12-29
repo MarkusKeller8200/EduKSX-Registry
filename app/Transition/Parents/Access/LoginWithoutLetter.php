@@ -66,7 +66,7 @@ final class LoginWithoutLetter
         return self::applies($access)
             && $access->login_mode_confirmed_at !== null
             && self::allowed()
-            && $guardian->no_delivery_at === null
+            && ! $guardian->blocked()
             && ! self::sharesAddress($guardian);
     }
 
@@ -100,7 +100,7 @@ final class LoginWithoutLetter
         return match (true) {
             ! self::allowed() => 'Die Anmeldung ohne Brief ist nicht eingeschaltet.',
             $access === null || ! ParentAccessService::confirmed($access, $guardian) => 'Die E-Mail-Adresse ist noch nicht bestätigt.',
-            $guardian->no_delivery_at !== null => 'Für diese Person ist «keine Zustellung» vermerkt.',
+            $guardian->blocked() => $guardian->blockedReason(),
             $access->no_access_at !== null => 'Für diese Person ist «kein Elternzugang» vermerkt.',
             $access->revoked_at !== null => ParentAccessService::REVOKED,
             $access->locked_at !== null => 'Der Zugang ist gesperrt. Entsperren kann nur die Verwaltung der Sekundarschule.',

@@ -628,7 +628,7 @@ final class ParentAccessTest extends TestCase
         $this->login($token, $code);
         $response = $this->get('/eltern/uebersicht')->assertOk();
         $props = $response->viewData('page')['props'];
-        $allowed = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', ...OverviewController::PROPS];
+        $allowed = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', 'parentReadOnly', ...OverviewController::PROPS];
         $this->assertSame([], array_values(array_diff(array_keys($props), $allowed)));
         // Klassenlehrperson nur mit Name und dienstlicher Adresse (#838, Auflage 2210)
         $this->assertSame([['name' => 'Klara Lehrperson', 'email' => 'klp.6a@example.org']], $props['teachers']);

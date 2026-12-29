@@ -136,8 +136,8 @@ class ParentAccessController extends Controller
         $this->authorizeGuardian($request, $guardian);
         $data = $request->validate(['new_code' => ['sometimes', 'boolean']]);
         // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1861): auch kein Brief über die Klassenlehrperson
-        if ($guardian->no_delivery_at !== null) {
-            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        if ($guardian->blocked()) {
+            throw ValidationException::withMessages(['parent_access' => $guardian->blockedReason()]);
         }
         $access = ParentAccessService::find($guardian);
         if ($access?->revoked_at !== null) {
@@ -296,7 +296,7 @@ class ParentAccessController extends Controller
     {
         $this->authorizeGuardian($request, $guardian);
         $access = ParentAccessService::find($guardian);
-        abort_if($guardian->no_delivery_at !== null || $access?->revoked_at !== null, 404);
+        abort_if($guardian->blocked() || $access?->revoked_at !== null, 404);
         $this->logPreview($request, 1, ['student_id' => $guardian->transition_student_id, 'guardian_id' => $guardian->id, 'parent_access_id' => $access?->id]);
 
         return FormPdf::download($letter->previewBytes([[

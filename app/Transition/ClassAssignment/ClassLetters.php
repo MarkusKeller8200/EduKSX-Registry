@@ -15,6 +15,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\GuardianAddress;
 use App\Transition\Process\BoardDecisionLetter;
@@ -225,7 +226,8 @@ final class ClassLetters
         $home = ChildAddress::key($student->street_address, $student->postal_code);
         $groups = [];
         $held = [];
-        foreach ($student->guardians->sortBy('position') as $guardian) {
+        $guardians = $student->guardians->reject(fn (TransitionGuardian $g): bool => $g->authority === GuardianAuthority::None);
+        foreach ($guardians->sortBy('position') as $guardian) {
             $details = (array) $guardian->details;
             $key = ChildAddress::key($details['street_address'] ?? null, $details['postal_code'] ?? null);
             $groups[$key][] = $guardian;
@@ -243,7 +245,7 @@ final class ClassLetters
         if (GuardianAddress::ofChild($student) === '') {
             return [[], $neutral ? self::CLARIFY : self::NO_CHILD_ADDRESS];
         }
-        if (! $neutral && $student->guardians->every(self::withoutAddress(...))) {
+        if (! $neutral && $guardians->every(self::withoutAddress(...))) {
             return [[['names' => ['An die Erziehungsberechtigten von '.self::childName($student)], 'address' => GuardianAddress::ofChild($student)]], self::READY_CHILD];
         }
         if (! isset($groups[$home])) {

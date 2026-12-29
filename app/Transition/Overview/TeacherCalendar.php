@@ -148,7 +148,7 @@ final class TeacherCalendar
         if ($appointment->bookedOnline()) {
             return 'booked';
         }
-        $mailable = $student->guardians->contains(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($accesses->get($g->id), $g));
+        $mailable = $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($accesses->get($g->id), $g));
 
         return $mailable ? AppointmentConfirmations::state($student, $accesses) : 'letter';
     }

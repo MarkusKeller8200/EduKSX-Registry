@@ -81,6 +81,8 @@ final class TalkDateMails
                 return [
                     'name' => trim($g->first_name.' '.$g->last_name),
                     'reason' => match (true) {
+                        // nimmt am Gespräch nicht teil (#877)
+                        ! $g->parental() => 'nicht erziehungsberechtigt',
                         ! ParentInvitations::mailable($access, $g) => ParentAccessService::status($access, $g)['label'],
                         // ohne Brief weist nur das Postfach aus (#745, Auflage 2187)
                         $access !== null && LoginWithoutLetter::applies($access) => 'ohne Brief, bitte selbst informieren',
@@ -149,7 +151,7 @@ final class TalkDateMails
         $accesses = self::accesses($student);
         foreach ($student->guardians as $guardian) {
             $access = $accesses->get($guardian->id);
-            if ($access === null || ! ParentInvitations::mailable($access, $guardian) || LoginWithoutLetter::applies($access)) {
+            if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || LoginWithoutLetter::applies($access)) {
                 continue;
             }
             try {

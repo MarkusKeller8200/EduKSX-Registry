@@ -415,7 +415,7 @@ final class ConversationSlots
         $student->loadMissing('guardians');
         foreach ($student->guardians as $guardian) {
             $access = ParentAccessService::find($guardian);
-            if ($access === null || ! ParentInvitations::mailable($access, $guardian)) {
+            if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian)) {
                 continue;
             }
             AppointmentConfirmations::mark($access, $variant === SendParentMail::BOOKED ? $student->conversationAppointment : null);

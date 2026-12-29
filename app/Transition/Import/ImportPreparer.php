@@ -618,6 +618,12 @@ final class ImportPreparer
     {
         $normalized = ImportFields::normalize($value);
 
+        foreach (RelationshipType::cases() as $type) {
+            if ($normalized === ImportFields::normalize($type->label())) {
+                return $type->value;
+            }
+        }
+
         return match (true) {
             in_array($normalized, ['mutter', 'm', 'mother', 'mama'], true) => RelationshipType::Mother->value,
             in_array($normalized, ['vater', 'v', 'father', 'papa'], true) => RelationshipType::Father->value,

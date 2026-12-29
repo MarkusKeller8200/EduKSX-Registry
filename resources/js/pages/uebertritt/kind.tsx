@@ -1,3 +1,6 @@
+import { ImageConsentResult } from '@/components/image-consent-result';
+import { AUTHORITY_HINT } from '@/lib/guardian-authority';
+import type { ImageConsent } from '@/components/image-consent-result';
 import { SchoolDetails } from '@/components/school-details';
 import type { SchoolDetailValues } from '@/components/school-details';
 import {
@@ -79,6 +82,8 @@ type Personal = {
 };
 
 type Guardian = {
+    /** erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877) */
+    authority: string;
     relationship_type: string;
     last_name: string;
     first_name: string;
@@ -146,6 +151,8 @@ type FormData = {
 type Option = { value: string; label: string };
 
 type Props = Omit<FormData, 'remarks'> & {
+    relationships: { value: string; label: string }[];
+    authorities: { value: string; label: string }[];
     municipality: string;
     /** Datum per E-Mail mitteilen (#744); null, solange der Schalter aus ist */
     talk_mail: TalkMail | null;
@@ -232,6 +239,8 @@ type Props = Omit<FormData, 'remarks'> & {
         confirmed_on: string | null;
         partial: boolean;
     } | null;
+    /** Bildverwendung (#878): geltendes Ergebnis; null = Elternzugang aus */
+    image_consent: ImageConsent | null;
     /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */
     parent_preinfo: 'none' | 'agreed' | 'discuss' | null;
 };
@@ -326,12 +335,6 @@ function stepOfField(key: string): StepId | null {
 
     return null;
 }
-
-const RELATIONSHIPS = [
-    { value: 'mother', label: 'Mutter' },
-    { value: 'father', label: 'Vater' },
-    { value: 'guardian', label: 'Erziehungsberechtigte Person' },
-];
 
 /** Aufzählung «A», «A und B», «A, B und C». */
 function joinLabels(labels: string[]): string {
@@ -1124,6 +1127,13 @@ export default function TransitionStudentForm(props: Props) {
                                         : ''}
                                 </p>
                             ) : null}
+                            {props.image_consent ? (
+                                <p className="text-sm" role="note">
+                                    <ImageConsentResult
+                                        consent={props.image_consent}
+                                    />
+                                </p>
+                            ) : null}
                             {(['1', '2'] as const).map((position) => (
                                 <fieldset
                                     key={position}
@@ -1132,7 +1142,51 @@ export default function TransitionStudentForm(props: Props) {
                                     <legend className="px-1 font-medium">
                                         Person {position}
                                     </legend>
-                                    <Field label="Beziehung">
+                                    <Field
+                                        label="Erziehungsberechtigt"
+                                        className="sm:col-span-2"
+                                        hint={`${AUTHORITY_HINT} Eine gespeicherte Einschränkung hebt nur das Sekretariat auf.`}
+                                        error={
+                                            errors[
+                                                `guardians.${position}.authority`
+                                            ]
+                                        }
+                                    >
+                                        <NativeSelect
+                                            value={
+                                                form.data.guardians[position]
+                                                    .authority
+                                            }
+                                            disabled={readOnly}
+                                            onChange={(e) =>
+                                                setGuardian(
+                                                    position,
+                                                    'authority',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        >
+                                            {props.authorities
+                                                .slice(
+                                                    props.authorities.findIndex(
+                                                        (a) =>
+                                                            a.value ===
+                                                            props.guardians[
+                                                                position
+                                                            ].authority,
+                                                    ),
+                                                )
+                                                .map((a) => (
+                                                    <option
+                                                        key={a.value}
+                                                        value={a.value}
+                                                    >
+                                                        {a.label}
+                                                    </option>
+                                                ))}
+                                        </NativeSelect>
+                                    </Field>
+                                    <Field label="Beziehung zum Kind">
                                         <NativeSelect
                                             value={
                                                 form.data.guardians[position]
@@ -1148,7 +1202,7 @@ export default function TransitionStudentForm(props: Props) {
                                                 )
                                             }
                                         >
-                                            {RELATIONSHIPS.map((r) => (
+                                            {props.relationships.map((r) => (
                                                 <option
                                                     key={r.value}
                                                     value={r.value}

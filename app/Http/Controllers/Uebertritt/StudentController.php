@@ -28,8 +28,10 @@ use App\Transition\Form\Output;
 use App\Transition\Form\ProcessFields;
 use App\Transition\Form\ReviewState;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\GuardianAuthority;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\ParentDecisionMail;
@@ -120,7 +122,7 @@ class StudentController extends Controller
             // Formulare V8 (#825): ZE1, ZE2, Personaldaten und Fördermassnahmen je als eigenes Blatt; sonst Formular mit Rückseite
             'forms_v8' => SchoolModel::v8For($student),
             // Erziehungsberechtigte mit eigenem Blatt der Personaldaten; nicht bei «keine Zustellung» (Auflage 2192)
-            'personal_sheets' => ! SchoolModel::v8For($student) ? [] : $student->guardians->whereNull('no_delivery_at')->sortBy('position')
+            'personal_sheets' => ! SchoolModel::v8For($student) ? [] : $student->guardians->whereNull('no_delivery_at')->filter(fn (TransitionGuardian $g): bool => $g->parental())->sortBy('position')
                 ->map(fn (TransitionGuardian $g): array => ['position' => $g->position, 'name' => trim($g->first_name.' '.$g->last_name)])->values()->all(),
             // Datei mit unsichtbaren Platzhaltern zum Hochladen bei DeepSign (Auflage 2196)
             'signature_placeholders' => SchoolModel::v8For($student) && RegistrySettings::signaturePlaceholders(),
@@ -159,6 +161,8 @@ class StudentController extends Controller
             'municipality' => $student->municipality->name,
             'schooling' => array_map(fn (string $key): string => (string) (($student->details->schooling ?? [])[$key] ?? ''),
                 array_combine(TransitionFormService::SCHOOLING, TransitionFormService::SCHOOLING)) + ['reviewed' => $student->schooling_reviewed_at !== null],
+            'relationships' => RelationshipType::options(),
+            'authorities' => GuardianAuthority::options(),
             'guardians' => [
                 '1' => $this->guardianProps($student->guardians->firstWhere('position', 1)),
                 '2' => $this->guardianProps($student->guardians->firstWhere('position', 2)),
@@ -230,6 +234,8 @@ class StudentController extends Controller
             'parent_mail' => ParentDecisionMail::props($student),
             // Elternzugang (#225 E2, O8): nur «bestätigt am» und «Korrektur offen»; null, solange der Elternzugang aus ist
             'parent_reports' => ParentAccessService::enabled() ? ParentReports::teacherStatus($student) : null,
+            // Bildverwendung (#878): geltendes Ergebnis, ohne wer was geantwortet hat
+            'image_consent' => ParentAccessService::enabled() ? ImageConsent::summary($student) : null,
             // Vorinformation der Eltern (#228 E5, Auflage 743): nur der Stand, ohne wer; nie im PDF
             'parent_preinfo' => ParentAccessService::enabled() ? ParentPreinformation::summary($student) : null,
         ]);
@@ -620,6 +626,7 @@ class StudentController extends Controller
             'special_needs_discard' => $specialNeedsPage ? ['sometimes', 'boolean'] : ['prohibited'],
             // höchstens zwei Erziehungsberechtigte (Position 1 und 2)
             'guardians' => ['nullable', 'array:1,2'],
+            'guardians.*.authority' => ['nullable', Rule::enum(GuardianAuthority::class)],
             'guardians.*.relationship_type' => ['nullable', Rule::enum(RelationshipType::class)],
             'guardians.*.last_name' => ['nullable', 'string', 'max:100'],
             'guardians.*.first_name' => ['nullable', 'string', 'max:100'],
@@ -671,6 +678,7 @@ class StudentController extends Controller
     private function guardianProps(?TransitionGuardian $guardian): array
     {
         return [
+            'authority' => $guardian->authority->value ?? GuardianAuthority::Parental->value,
             'relationship_type' => $guardian?->relationship_type->value ?? '',
             'last_name' => $guardian->last_name ?? '',
             'first_name' => $guardian->first_name ?? '',

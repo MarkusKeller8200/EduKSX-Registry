@@ -4,16 +4,20 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Delivery\DeliveryFields;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Erziehungsberechtigte Person eines Kindes (höchstens zwei, Position 1 oder 2; K2, read_personal). E-Mail und Mobile
@@ -25,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $import_run_id
  * @property int $position
  * @property RelationshipType $relationship_type
+ * @property GuardianAuthority $authority erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877)
  * @property string $last_name
  * @property string|null $first_name
  * @property string|null $email
@@ -33,6 +38,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $platform_id
  * @property Carbon|null $no_delivery_at Vermerk «keine Zustellung» (#327, U70, Auflage 1235), ohne Grund
  * @property Carbon|null $address_released_at Haken der Schulverwaltung Primar: darf die Adresse des Kindes sehen (#874)
+ * @property bool|null $image_recording Antwort im Elternzugang: Aufnahmen erlaubt (#878); null = nicht beantwortet
+ * @property bool|null $image_sharing Antwort im Elternzugang: Aufnahmen in der Klasse weitergeben (#878)
+ * @property Carbon|null $image_answered_at
  * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
  * @property int $lock_version
  * @property-read TransitionStudent $student
@@ -45,13 +53,13 @@ class TransitionGuardian extends Model
     public const MAX = 2;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'import_run_id', 'position', 'relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone', 'details'];
+    protected $fillable = ['transition_student_id', 'import_run_id', 'position', 'relationship_type', 'authority', 'last_name', 'first_name', 'email', 'mobile_phone', 'details'];
 
     /** @var list<string> Zusatzangaben der Gemeindeliste nie in Ausgaben des Modells (#159 Teil B) */
     protected $hidden = ['details'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['lock_version' => 0, 'authority' => 'parental'];
 
     protected static function booted(): void
     {
@@ -61,9 +69,20 @@ class TransitionGuardian extends Model
             if ($guardian->isDirty(['last_name', 'first_name', 'email']) && ! $guardian->isDirty('address_released_at')) {
                 $guardian->address_released_at = null;
             }
+            if ($guardian->isDirty(['last_name', 'first_name'])) {
+                ImageConsent::personChanged($guardian);
+            }
         });
         // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
+        static::created(function (self $guardian): void {
+            if (! $guardian->parental()) {
+                $guardian->logAuthority();
+            }
+        });
         static::updated(function (self $guardian): void {
+            if ($guardian->wasChanged('authority')) {
+                $guardian->logAuthority();
+            }
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
             }
@@ -83,6 +102,7 @@ class TransitionGuardian extends Model
         return [
             'position' => 'integer',
             'relationship_type' => RelationshipType::class,
+            'authority' => GuardianAuthority::class,
             'email' => 'encrypted',
             'mobile_phone' => 'encrypted',
             // weitere Angaben der Gemeindeliste (#159 Teil B): Adresse, Telefone, sorge-/korrespondenzberechtigt
@@ -91,6 +111,9 @@ class TransitionGuardian extends Model
             'lock_version' => 'integer',
             'no_delivery_at' => 'datetime',
             'address_released_at' => 'datetime',
+            'image_recording' => 'boolean',
+            'image_sharing' => 'boolean',
+            'image_answered_at' => 'datetime',
         ];
     }
 
@@ -100,7 +123,36 @@ class TransitionGuardian extends Model
      */
     public function receivesMail(): bool
     {
-        return $this->no_delivery_at === null && trim((string) $this->email) !== '';
+        return ! $this->blocked() && trim((string) $this->email) !== '';
+    }
+
+    /** Jede Änderung der Berechtigung, von welcher Seite auch immer: Stufe und IDs, ohne Namen (#877, Auflage 2238) */
+    private function logAuthority(): void
+    {
+        $details = ['student_id' => $this->transition_student_id, 'guardian_id' => $this->id, 'authority' => $this->authority->value];
+        $organization = $this->organization_id;
+        DB::afterCommit(fn () => SecurityLog::record('guardian.authority', $organization, $details));
+    }
+
+    /** Erziehungsberechtigt: unterschreibt, meldet, wählt den Termin (#877) */
+    public function parental(): bool
+    {
+        return $this->authority === GuardianAuthority::Parental;
+    }
+
+    /** Erhält nichts: «keine Zustellung» vermerkt oder weder erziehungs- noch informationsberechtigt */
+    public function blocked(): bool
+    {
+        return $this->blockedReason() !== null;
+    }
+
+    public function blockedReason(): ?string
+    {
+        return match (true) {
+            $this->no_delivery_at !== null => 'Für diese Person ist «keine Zustellung» vermerkt.',
+            $this->authority === GuardianAuthority::None => 'Diese Person ist weder erziehungs- noch informationsberechtigt.',
+            default => null,
+        };
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

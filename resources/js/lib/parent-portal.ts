@@ -15,7 +15,8 @@ export type PortalAppointment = {
 
 export type OverviewSections = {
     details: { confirmed_on: string | null; open_reports: number };
-    booking: { online: boolean; free_slots: number; waived: boolean };
+    /** null für nur informationsberechtigte Personen (#877) */
+    booking: { online: boolean; free_slots: number; waived: boolean } | null;
     response: { given: boolean; editable: boolean } | null;
     /** null ohne Systemschalter (#746) */
     wishes: { count: number; open: boolean } | null;
@@ -35,7 +36,12 @@ export type NextStep =
 export function nextStep(
     sections: OverviewSections,
     appointment: { past: boolean } | null,
+    readOnly = false,
 ): NextStep {
+    // nur informationsberechtigt (#877): lesen, nichts zu erledigen
+    if (readOnly) {
+        return 'done';
+    }
     if (
         sections.details.confirmed_on === null &&
         sections.details.open_reports === 0
@@ -44,6 +50,7 @@ export function nextStep(
     }
     if (
         appointment === null &&
+        sections.booking !== null &&
         !sections.booking.waived &&
         sections.booking.free_slots > 0
     ) {

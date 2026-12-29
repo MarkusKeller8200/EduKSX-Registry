@@ -206,9 +206,9 @@ final class SignatureWorkflow
                 $recipients[] = ['role' => 'teacher', 'role_label' => SignatureSignee::roleLabel('teacher'), 'name' => trim($teacher->given_name.' '.$teacher->family_name), 'email' => $teacher->email];
             }
             // Vermerk «keine Zustellung» (#327, Auflage 1236): diese Person erhält keine Einladung
-            $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->receivesMail());
+            $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() && $g->receivesMail());
             if ($guardians->isEmpty()) {
-                $problems[] = 'Für die Eltern ist keine E-Mail-Adresse erfasst (oder «keine Zustellung» vermerkt).';
+                $problems[] = 'Für keine erziehungsberechtigte Person ist eine E-Mail-Adresse erfasst (oder «keine Zustellung» vermerkt).';
             }
             foreach ($guardians as $guardian) {
                 $recipients[] = ['role' => 'guardian', 'role_label' => $guardian->relationship_type->label(), 'name' => trim($guardian->first_name.' '.$guardian->last_name), 'email' => (string) $guardian->email];
@@ -1080,7 +1080,7 @@ final class SignatureWorkflow
             $rows[] = ['role' => 'teacher', 'transition_teacher_id' => $teacher->id];
         }
         foreach ($student->guardians as $guardian) {
-            if ($guardian->receivesMail()) {
+            if ($guardian->parental() && $guardian->receivesMail()) {
                 $rows[] = ['role' => 'guardian', 'transition_guardian_id' => $guardian->id];
                 $positions[$guardian->id] = $guardian->position;
             }

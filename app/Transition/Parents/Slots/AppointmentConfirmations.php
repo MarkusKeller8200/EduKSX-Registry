@@ -40,7 +40,7 @@ final class AppointmentConfirmations
         $key = self::key($appointment);
         $known = $student->guardians->mapWithKeys(fn (TransitionGuardian $g): array => [$g->id => $accesses->get($g->id)])->filter();
         // Wer jetzt eine Bestätigung erhalten kann, zählt; ist das niemand mehr, zählen die früher gesendeten
-        $mailable = $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($known->get($g->id), $g))
+        $mailable = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($known->get($g->id), $g))
             ->map(fn (TransitionGuardian $g): ?ParentAccess => $known->get($g->id));
         $relevant = ($mailable->isEmpty() ? $known : $mailable)->filter();
         $sent = $relevant->filter(fn (ParentAccess $a): bool => $a->appointment_mail_at !== null);
@@ -82,7 +82,7 @@ final class AppointmentConfirmations
             $key = self::key($appointment);
             foreach ($student->guardians as $guardian) {
                 $access = $accesses->get($guardian->id);
-                if ($access === null || ! ParentInvitations::mailable($access, $guardian) || $access->appointment_mail_key === $key) {
+                if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || $access->appointment_mail_key === $key) {
                     continue;
                 }
                 try {

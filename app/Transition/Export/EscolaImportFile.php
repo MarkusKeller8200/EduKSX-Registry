@@ -8,6 +8,8 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Features;
 use App\Support\SchoolYear;
+use App\Transition\GuardianAuthority;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\RelationshipType;
 use Illuminate\Database\Eloquent\Collection;
@@ -291,7 +293,8 @@ final class EscolaImportFile
             'place_of_origin' => $p('place_of_origin'),
             'residence_permit' => null,   // wird nicht weitergegeben (RS7, 1427): die Spalte der Vorlage bleibt leer
             'moved_in_on' => self::date($p('moved_in_on')),
-            'image_use' => $p('image_use'),
+            // Antworten im Elternzugang gehen der Angabe der Gemeinde vor (#878)
+            'image_use' => ImageConsent::text($student) ?? $p('image_use'),
             'emergency1_phone' => $p('emergency1_phone'),
             'emergency1_person' => $p('emergency1_person'),
             'emergency2_phone' => $p('emergency2_phone'),
@@ -328,7 +331,8 @@ final class EscolaImportFile
 
         $names = [];
         foreach ([1, 2] as $position) {
-            $guardian = $student->guardians->firstWhere('position', $position);
+            // weder erziehungs- noch informationsberechtigt (#877): nicht als Vertretung weitergeben
+            $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->authority !== GuardianAuthority::None);
             foreach (self::guardianValues($guardian) as $key => $value) {
                 $values['g'.$position.'_'.$key] = $value;
             }
@@ -349,11 +353,7 @@ final class EscolaImportFile
         }
         $d = $guardian->details ?? [];
         $v = fn (string $key): string => (string) ($d[$key] ?? '');
-        $gender = $v('gender') !== '' ? $v('gender') : match ($guardian->relationship_type) {
-            RelationshipType::Mother => 'female',
-            RelationshipType::Father => 'male',
-            default => '',
-        };
+        $gender = $v('gender') !== '' ? $v('gender') : (string) $guardian->relationship_type->gender();
 
         return [
             'salutation' => $v('salutation'),

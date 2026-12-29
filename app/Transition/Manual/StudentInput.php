@@ -5,6 +5,7 @@ namespace App\Transition\Manual;
 use App\Models\MunicipalityDelivery;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\GuardianAuthority;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
 use App\Transition\Import\ImportPreparer;
@@ -60,6 +61,7 @@ final class StudentInput
             'guardians.*' => ['array'],
             // Haken «Darf die Adresse des Kindes sehen» (#874)
             'guardians.*.address_released' => ['nullable', 'boolean'],
+            'guardians.*.authority' => ['nullable', Rule::enum(GuardianAuthority::class)],
             'guardians.*.relationship' => ['nullable', Rule::enum(RelationshipType::class)],
             'guardians.*.last_name' => ['nullable', 'string', $max('guardian1_last_name')],
             'guardians.*.first_name' => ['nullable', 'string', $max('guardian1_first_name')],
@@ -122,6 +124,7 @@ final class StudentInput
             if ($values['email'] !== null) {
                 $values['email'] = mb_strtolower($values['email']);
             }
+            $values['authority'] = is_string($row['authority'] ?? null) && $row['authority'] !== '' ? $row['authority'] : null;
             $values['address_released'] = filter_var($row['address_released'] ?? false, FILTER_VALIDATE_BOOL) ? '1' : null;
             $guardians[$index + 1] = $values;
         }

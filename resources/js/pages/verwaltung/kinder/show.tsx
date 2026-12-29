@@ -1,10 +1,13 @@
 import { MailPreview } from '@/components/mail-preview';
+import { AUTHORITY_HINT } from '@/lib/guardian-authority';
 import {
     FormDocuments,
     decisionDocument,
     personalDocuments,
 } from '@/components/form-documents';
 import { DOCUMENT_PATH } from '@/lib/document-path';
+import { ImageConsentResult } from '@/components/image-consent-result';
+import type { ImageConsent } from '@/components/image-consent-result';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Badge,
@@ -137,6 +140,8 @@ function ExitOutcomeSection({
 
 type Guardian = {
     position: number;
+    /** erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877) */
+    authority: 'parental' | 'information' | 'none';
     relationship: string;
     last_name: string;
     first_name: string | null;
@@ -161,6 +166,7 @@ type StudentView = {
         phone: string | null;
         reviewed_at: string | null;
         guardians: Guardian[];
+        image_consent: ImageConsent;
     };
     /** Sprache und Herkunft: je ein eigenes Recht (#322), ohne Recht fehlt der Schlüssel */
     first_language_code?: string | null;
@@ -194,6 +200,7 @@ type SocialSecurityNumberProps = {
 
 type Props = {
     student: StudentView;
+    authorities: { value: string; label: string }[];
     /** null ohne Personalien */
     contact_protected: boolean | null;
     /** Personen, deren Adresse nur wenig von jener des Kindes abweicht (#874) */
@@ -439,6 +446,58 @@ function ContactProtectionToggle({
                 onConfirm={submit}
             />
         </>
+    );
+}
+
+/** Berechtigung einer Person (#877): Auswahl und Knopf, damit ein falscher Griff in der Liste nichts ändert. */
+function AuthoritySelect({
+    studentId,
+    position,
+    name,
+    value,
+    options,
+}: {
+    studentId: string;
+    position: number;
+    name: string;
+    value: Guardian['authority'];
+    options: { value: string; label: string }[];
+}) {
+    const form = useForm({ authority: value as string });
+
+    return (
+        <form
+            className="flex flex-wrap items-end gap-2 py-1"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.put(
+                    `/verwaltung/kinder/${studentId}/eltern/${position}/berechtigung`,
+                    { preserveScroll: true },
+                );
+            }}
+        >
+            <Field
+                label={`Erziehungsberechtigt: ${name}`}
+                error={form.errors.authority}
+                hint={AUTHORITY_HINT}
+            >
+                <NativeSelect
+                    value={form.data.authority}
+                    onChange={(e) => form.setData('authority', e.target.value)}
+                >
+                    {options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                            {o.label}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </Field>
+            <SaveButton
+                changed={form.data.authority !== value}
+                loading={form.processing}
+                aria-label={`Berechtigung speichern: ${name}`}
+            />
+        </form>
     );
 }
 
@@ -978,6 +1037,12 @@ function StudentPage(props: Props) {
                             </dd>
                             <dt className="font-medium">Telefon</dt>
                             <dd>{student.personal.phone ?? '–'}</dd>
+                            <dt className="font-medium">Bildverwendung</dt>
+                            <dd>
+                                <ImageConsentResult
+                                    consent={student.personal.image_consent}
+                                />
+                            </dd>
                             {student.personal.guardians.map((g) => (
                                 <div key={g.position} className="contents">
                                     <dt className="font-medium">
@@ -987,6 +1052,17 @@ function StudentPage(props: Props) {
                                         {g.first_name} {g.last_name} ·{' '}
                                         {g.email ?? '–'} ·{' '}
                                         {g.mobile_phone ?? '–'}
+                                        {g.authority !== 'parental' ? (
+                                            <>
+                                                {' '}
+                                                <Badge variant="outline">
+                                                    {g.authority ===
+                                                    'information'
+                                                        ? 'nur informationsberechtigt'
+                                                        : 'nicht erziehungsberechtigt'}
+                                                </Badge>
+                                            </>
+                                        ) : null}
                                         {g.no_delivery ? (
                                             <>
                                                 {' '}
@@ -1007,12 +1083,23 @@ function StudentPage(props: Props) {
                                         {auth?.can[
                                             'transition_rounds.write'
                                         ] === true && !props.round_closed ? (
-                                            <NoDeliveryToggle
-                                                studentId={student.id}
-                                                position={g.position}
-                                                name={`${g.first_name ?? ''} ${g.last_name}`.trim()}
-                                                active={g.no_delivery === true}
-                                            />
+                                            <>
+                                                <AuthoritySelect
+                                                    studentId={student.id}
+                                                    position={g.position}
+                                                    name={`${g.first_name ?? ''} ${g.last_name}`.trim()}
+                                                    value={g.authority}
+                                                    options={props.authorities}
+                                                />
+                                                <NoDeliveryToggle
+                                                    studentId={student.id}
+                                                    position={g.position}
+                                                    name={`${g.first_name ?? ''} ${g.last_name}`.trim()}
+                                                    active={
+                                                        g.no_delivery === true
+                                                    }
+                                                />
+                                            </>
                                         ) : null}
                                     </dd>
                                 </div>

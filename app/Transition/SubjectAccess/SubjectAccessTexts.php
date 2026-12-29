@@ -89,8 +89,8 @@ final class SubjectAccessTexts
             'details' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik; das Geschlecht auch, um im automatischen Vorschlag gemischte Klassen zu bilden', $law, false, $personal, false],
             'ahv' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik'.self::PROVISIONAL, 'In Klärung', false, $personal, false],
             'special_details' => ['Besondere Angaben der Schulgemeinde für die Aufnahme in die Sekundarschule, zum Beispiel zu Gesundheit, Ernährung, Konfession und Sonderschulung; Weitergabe an die Schulverwaltung der Schule', $law, false, $personal, false],
-            'guardians' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren', $law, true, $personal, false],
-            'guardian' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren', $law, true, $personal, false],
+            'guardians' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren; ihre Antworten zu Foto-, Film- und Tonaufnahmen', $law, true, $personal, false],
+            'guardian' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren; ihre Antworten zu Foto-, Film- und Tonaufnahmen', $law, true, $personal, false],
             'form' => ['Übertrittsformular: gewünschter Schulweg und Bemerkungen zum Übertritt', $law, false,
                 "Zusammen mit den Stammdaten des Kindes; der Vermerk «geprüft» {$days} Tage {$start}, der Grund für ein erneutes Öffnen spätestens am ".self::specialNeedsDay()." {$start}. "
                 .'Tritt das Kind nicht in die Sekundarschule ein, werden Anmeldungen an andere Schulen, Bemerkungen, Grund, Vermerk und Angaben zum Gespräch sofort gelöscht.', false],

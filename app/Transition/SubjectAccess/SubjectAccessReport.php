@@ -51,6 +51,7 @@ use App\Transition\Import\ImportFields;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\Details\DetailFields;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\ConversationMode;
@@ -548,6 +549,7 @@ final class SubjectAccessReport
                 'Geschlecht' => match ($s->details?->gender) {
                     'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', null => null, default => $s->details->gender,
                 },
+                'Bildverwendung nach den Antworten im Elternzugang' => $this->requester === self::REQUESTER_STUDENT ? ImageConsent::text($s) : null,
             ]),
         ]));
 
@@ -1064,6 +1066,7 @@ final class SubjectAccessReport
         $categories = [];
         $categories[] = $this->category('guardian', 'Personalien und Beziehung zum Kind', 'transition_students.read_personal', fn (): array => [[
             ...$this->fields([
+                'Erziehungsberechtigt' => $guardian->authority->label(),
                 'Beziehung zum Kind' => $guardian->relationship_type->label(),
                 'Schuljahr des Übertritts' => self::schoolYear($s),
                 'Name' => $guardian->last_name,
@@ -1071,6 +1074,9 @@ final class SubjectAccessReport
                 'E-Mail' => $guardian->email,
                 'Telefon mobil' => $guardian->mobile_phone,
                 'Darf die Adresse des Kindes im Elternzugang sehen seit' => self::date($guardian->address_released_at),
+                'Aufnahmen des Kindes erlaubt' => $guardian->image_answered_at === null ? null : self::yesNo($guardian->image_recording),
+                'Aufnahmen in der Klasse weitergeben erlaubt' => $guardian->image_answered_at === null ? null : self::yesNo($guardian->image_sharing),
+                'Bildverwendung beantwortet am' => self::date($guardian->image_answered_at),
             ]),
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);
@@ -1452,6 +1458,7 @@ final class SubjectAccessReport
         return [
             ...$this->fields([
                 'Person' => $label,
+                'Erziehungsberechtigt' => $g->authority->label(),
                 'Beziehung zum Kind' => $g->relationship_type->label(),
                 'Name' => $g->last_name,
                 'Vorname' => $g->first_name,
@@ -1460,6 +1467,11 @@ final class SubjectAccessReport
             ]),
             ...($contacts ? ($g->details !== null && $g->details !== [] ? $this->fields(['Weitere Angaben' => self::RECORDED]) : []) : $this->detailFields($g->details ?? [], false, 'guardian'.$g->position.'_')),
         ];
+    }
+
+    private static function yesNo(?bool $value): ?string
+    {
+        return $value === null ? null : ($value ? 'Ja' : 'Nein');
     }
 
     /** @return list<array{label: string, value: string}> */

@@ -15,6 +15,7 @@ use App\Models\TransitionStudentDetail;
 use App\Signature\OnsiteSignatures;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
+use App\Transition\GuardianAuthority;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\TalkDateMails;
@@ -46,6 +47,8 @@ final class TransitionFormService
 {
     /** Person mit Vermerk «kein Elternzugang» entfernt nur die Schulverwaltung (#350, Auflage 755) */
     public const NO_ACCESS_GUARDIAN = 'Bei dieser erziehungsberechtigten Person ist «kein Elternzugang» vermerkt. Entfernen kann sie nur die Schulverwaltung der Sekundarschule.';
+
+    public const RESTRICTED_GUARDIAN = 'Diese Person ist als nicht oder nur informationsberechtigt erfasst. Entfernen kann sie nur die Schulverwaltung der Sekundarschule.';
 
     public const REOPEN_BOARD = 'Die Schulpflege ist mit diesem Kind befasst. Das Formular lässt sich deshalb nicht mehr wieder öffnen.';
 
@@ -182,11 +185,20 @@ final class TransitionFormService
                     if ($existing !== null && ParentAccess::query()->where('transition_guardian_id', $existing->id)->whereNotNull('no_access_at')->lockForUpdate()->exists()) {
                         throw ValidationException::withMessages(['guardians' => self::NO_ACCESS_GUARDIAN]);
                     }
+                    // Eine Einschränkung löst nur die Verwaltung (#877, Auflage 2238), auch nicht über Entfernen und neu Erfassen
+                    if ($existing !== null && ! $existing->parental()) {
+                        throw ValidationException::withMessages(['guardians' => self::RESTRICTED_GUARDIAN]);
+                    }
                     $existing?->delete();
 
                     continue;
                 }
                 $values = array_intersect_key($guardian, array_flip(['relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone']));
+                // einschränken ja, lockern nur die Verwaltung; eine früher geöffnete Seite hebt darum nichts auf (#877)
+                $authority = GuardianAuthority::tryFrom((string) ($guardian['authority'] ?? ''));
+                if ($authority !== null && ($existing === null || $authority->below($existing->authority))) {
+                    $values['authority'] = $authority;
+                }
                 if ($existing !== null) {
                     // Vermerk «keine Zustellung» bleibt auch bei geändertem Namen (sicherer Fall: lieber keine Mail als
                     // eine Mail trotz Kontaktverbot); aufheben nur die Verwaltung (#327, Review)
@@ -270,6 +282,10 @@ final class TransitionFormService
         // Die AHV-Nummer sperrt den Abschluss nicht mehr (RS11): Die Klassenlehrperson sieht und korrigiert sie nicht. Eine
         // falsche Prüfziffer meldet die Seite des Kindes der Schulverwaltung.
         $model = SchoolModel::fromRound($student->round);
+        // ohne erziehungsberechtigte Person kann niemand unterschreiben (#877)
+        if ($student->guardians->isNotEmpty() && ! $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental())) {
+            $missing['guardians.1.authority'] = 'Bitte mindestens eine Person als erziehungsberechtigt erfassen.';
+        }
         if ($first?->division === null) {
             $missing['ze1.division'] = 'Bitte die Abteilung wählen ('.$model->divisionList().').';
         }

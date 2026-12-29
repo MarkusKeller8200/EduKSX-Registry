@@ -112,7 +112,7 @@ export default function PersonInvitationForm({
                     <p>
                         {t('Mehr dazu steht unter')}{' '}
                         <Link
-                            href="/datenschutz"
+                            href="/eltern/datenschutz"
                             className="underline underline-offset-4"
                         >
                             {t('Datenschutz')}

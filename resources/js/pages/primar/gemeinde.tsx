@@ -4,6 +4,7 @@ import {
     AlertDialog,
     Badge,
     Button,
+    Checkbox,
     Dialog,
     Field,
     Input,
@@ -63,6 +64,9 @@ type Municipality = {
     secondary_signature: string;
     signature_max: number;
     logos: Logos;
+    /** Eltern dürfen auf das Übertrittsgespräch verzichten (#879) */
+    talk_waiver_allowed: boolean;
+    talk_waiver_ready: boolean;
 };
 
 const STATUS: Record<Person['status'], string> = {
@@ -383,6 +387,10 @@ export default function PrimaryMunicipality({
                             editable={canManage}
                         />
                     </PageSection>
+                    <TalkWaiverSection
+                        municipality={municipality}
+                        canManage={canManage}
+                    />
                 </>
             ) : null}
 
@@ -655,6 +663,76 @@ function SignatureSection({
                             Signatur speichern
                         </SaveButton>
                     </div>
+                ) : null}
+            </form>
+        </PageSection>
+    );
+}
+
+/** Verzicht auf das Übertrittsgespräch (#879, U135): entscheidet jede Schulgemeinde selbst, ab Werk aus. */
+function TalkWaiverSection({
+    municipality,
+    canManage,
+}: {
+    municipality: Municipality;
+    canManage: boolean;
+}) {
+    const stored = { allowed: municipality.talk_waiver_allowed };
+    const form = useForm(stored);
+    useStoredValues(form, stored);
+
+    return (
+        <PageSection
+            id="gespraech"
+            number={6}
+            title="Verzicht auf das Übertrittsgespräch"
+            columns={1}
+            description={
+                <p>
+                    Ausgeschaltet braucht jedes Formular ein Gespräch mit den
+                    Eltern. Eingeschaltet kann die Klassenlehrperson «Kein
+                    Gespräch gewünscht» wählen. Das Übertrittsformular gilt dann
+                    nur mit der digitalen Unterschrift (Deepsign) aller
+                    Erziehungsberechtigten. Abgeschlossene Formulare bleiben
+                    unverändert.
+                </p>
+            }
+        >
+            <form
+                className="flex flex-col items-start gap-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    form.put('/primar/gemeinde/gespraech', {
+                        preserveScroll: true,
+                    });
+                }}
+            >
+                <Alert variant="info" title="Vor dem Einschalten klären">
+                    Das Volksschulgesetz sieht vor, dass Eltern an den
+                    Gesprächen zum Übertritt teilnehmen. Bitte klären Sie mit
+                    Ihrer Schulpflege, ob ein Verzicht zulässig ist.
+                </Alert>
+                {municipality.talk_waiver_ready ? null : (
+                    <p className="text-sm">
+                        Zurzeit ohne Wirkung: Die Sekundarschule lässt die
+                        Unterschrift mit Deepsign noch nicht ohne Papier gelten.
+                    </p>
+                )}
+                <Checkbox
+                    label="Eltern dürfen auf das Gespräch verzichten"
+                    checked={form.data.allowed}
+                    disabled={!canManage}
+                    error={form.errors.allowed}
+                    onChange={(e) => form.setData('allowed', e.target.checked)}
+                />
+                {canManage ? (
+                    <SaveButton
+                        changed={form.isDirty}
+                        type="submit"
+                        loading={form.processing}
+                    >
+                        Speichern
+                    </SaveButton>
                 ) : null}
             </form>
         </PageSection>

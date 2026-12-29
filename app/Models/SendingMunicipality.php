@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $postal_locality PLZ und Ort
  * @property string|null $school_head_emails Funktionsadressen der Schulleitungen für die Kopie (#581), kommagetrennt
  * @property string|null $mail_signature Signatur der Schulverwaltung Primar in Mails (#315), leer = Signatur der Sek
+ * @property bool $talk_waiver_allowed Eltern dürfen auf das Übertrittsgespräch verzichten (#879), ab Werk nein
  * @property bool $has_agreement
  * @property Carbon|null $agreement_signed_on
  * @property string|null $agreement_location
@@ -50,7 +51,7 @@ class SendingMunicipality extends Model
     protected $fillable = ['name', 'platform_id', 'import_column_map'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0, 'has_agreement' => false, 'sort_order' => 0];
+    protected $attributes = ['lock_version' => 0, 'has_agreement' => false, 'talk_waiver_allowed' => false, 'sort_order' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -59,6 +60,7 @@ class SendingMunicipality extends Model
             'import_column_map' => 'array',
             'lock_version' => 'integer',
             'has_agreement' => 'boolean',
+            'talk_waiver_allowed' => 'boolean',
             'agreement_signed_on' => 'date',
             'agreement_sent_at' => 'datetime',
             'archived_at' => 'datetime',

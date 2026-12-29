@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\TableChecks;
 use EduKSX\Core\Database\StrictSchema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -31,6 +32,9 @@ return new class extends Migration
     {
         if (Schema::getConnection()->getDriverName() !== 'sqlite') {
             DB::statement('alter table "placement_decisions" drop constraint if exists "placement_decisions_conversation_mode_check"');
+        } else {
+            // SQLite: Nach 2026_12_29_020300 steht die Regel an der Tabelle statt an der Spalte und hielte sie fest
+            TableChecks::replace('placement_decisions', ['placement_decisions_conversation_mode_check' => '1 = 1']);
         }
         Schema::table('placement_decisions', function (Blueprint $t): void {
             $t->dropColumn('conversation_mode');

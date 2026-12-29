@@ -13,6 +13,7 @@ use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Process\TalkWaiver;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +50,9 @@ class MunicipalityController extends Controller
                 'mail_signature' => $municipality->mail_signature,
                 'secondary_signature' => MailTemplates::secondarySignature(),
                 'signature_max' => MailSignatures::MAX,
+                // Verzicht auf das Übertrittsgespräch (#879); wirkt nur, wenn die Sekundarschule Deepsign ohne Papier gelten lässt
+                'talk_waiver_allowed' => $municipality->talk_waiver_allowed,
+                'talk_waiver_ready' => TalkWaiver::ready(),
                 // Logos für Briefe und Mail-Signatur (#812)
                 'logos' => SendingMunicipalityLogo::describe($municipality->id, route('primar.gemeinde', absolute: false)),
             ],
@@ -111,6 +115,29 @@ class MunicipalityController extends Controller
         ], actor: new Actor('user', $user->id));
 
         return back()->with('status', $signature === null ? 'Signatur entfernt; Mails tragen die Signatur der Sekundarschule.' : 'Signatur gespeichert.');
+    }
+
+    /** Verzicht auf das Übertrittsgespräch zulassen oder nicht (#879, U135): nur Primar-Admin, nur die eigene Gemeinde. */
+    public function updateTalkWaiver(Request $request): RedirectResponse
+    {
+        $user = $this->user($request);
+        $municipality = MunicipalityDeliveries::municipalityOf($user);
+        if ($municipality === null || ! $user->isPrimaryOfficeAdmin()) {
+            abort(403);
+        }
+        $request->validate(['allowed' => ['required', 'boolean']], ['allowed.*' => 'Bitte Ja oder Nein wählen.']);
+        $allowed = $request->boolean('allowed');
+        if ($allowed === $municipality->talk_waiver_allowed) {
+            return back()->with('status', 'Keine Änderung.');
+        }
+        $municipality->forceFill(['talk_waiver_allowed' => $allowed])->save();
+        SecurityLog::record('municipality.talk_waiver_changed', $municipality->organization_id, [
+            'municipality_id' => $municipality->id, 'allowed' => $allowed,
+        ], actor: new Actor('user', $user->id));
+
+        return back()->with('status', $allowed
+            ? 'Gespeichert. Klassenlehrpersonen können «Kein Gespräch gewünscht» wählen.'
+            : 'Gespeichert. Jedes Formular braucht ein Gespräch. Abgeschlossene Formulare bleiben unverändert.');
     }
 
     public function store(Request $request): RedirectResponse

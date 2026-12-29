@@ -217,6 +217,7 @@ type Props = {
               levels: string;
               parent_consent: string | null;
               conversation_held_on: string | null;
+              talk_waived: boolean;
               by_correspondence: boolean;
               /** Beziehung der Personen am Gespräch (#831), leer ohne Angabe oder Recht */
               present: string[];
@@ -1308,9 +1309,11 @@ function StudentPage(props: Props) {
                                           ? CONSENT[d.parent_consent]
                                           : '–'}
                                       ,{' '}
-                                      {d.by_correspondence
-                                          ? 'Einigung auf dem Korrespondenzweg'
-                                          : `Gespräch ${formatDate(d.conversation_held_on)}`}
+                                      {d.talk_waived
+                                          ? 'kein Gespräch gewünscht, nur digital unterschrieben gültig'
+                                          : d.by_correspondence
+                                            ? 'Einigung auf dem Korrespondenzweg'
+                                            : `Gespräch ${formatDate(d.conversation_held_on)}`}
                                       {d.present.length > 0
                                           ? `, dabei: ${d.present.join(' und ')}`
                                           : ''}

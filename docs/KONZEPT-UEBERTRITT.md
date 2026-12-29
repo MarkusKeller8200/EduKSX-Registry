@@ -776,7 +776,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   `/uebertritt/kinder/{id}/unterschrift-vor-ort/code`). Die Rückseite bleibt nach dem Abschluss für die KLP
   unlesbar; im Block erscheinen nur Bezeichnung und Unterschriften (ZU PRÜFEN mit ui-designer: die Eltern sehen die
   Rückseite im Gespräch auf Papier).
-- **Personen:** Erziehungsberechtigte an Position 1 und 2 (mit Namen) und die Klassenlehrperson; alle müssen
+- **Personen:** Erziehungsberechtigte an Position 1 und 2 (mit Namen; seit U129 nur, wer am Gespräch war) und die Klassenlehrperson; alle müssen
   unterschreiben, damit das Dokument «vor Ort unterschrieben» ist. Lehrperson Sek und Schulleitung (ZE2) unterschreiben
   nicht vor Ort; das Kind nicht, weil keine Vorlage ein Feld dafür hat (Auflage 609). Ist ein Dokument vollständig,
   lässt sich keine Unterschrift mehr ersetzen; vorher «Neu unterschreiben» mit Rückfrage und `lock_version`.

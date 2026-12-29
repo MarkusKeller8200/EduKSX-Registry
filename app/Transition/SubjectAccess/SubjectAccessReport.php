@@ -786,7 +786,12 @@ final class SubjectAccessReport
                     'Zurückgezogen am' => self::date($r->withdrawn_at),
                 ]);
                 foreach ($r->signees->sortBy('signing_order') as $signee) {
-                    $fields = [...$fields, ...$this->signeeFields($signee)];
+                    if (! $this->hidesSigner($signee->role === 'guardian' ? 'guardian_'.$signee->guardian?->position : $signee->role)) {
+                        $fields = [...$fields, ...$this->signeeFields($signee)];
+                    }
+                }
+                if ($this->attendanceStored()) {
+                    $fields = [...$fields, ...$this->fields([self::GUARDIAN_SIGNATURES => self::RECORDED])];
                 }
                 $entries[] = $fields;
             }
@@ -797,8 +802,13 @@ final class SubjectAccessReport
         $categories[] = $this->category('onsite_signatures', 'Unterschrift vor Ort', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             $entries = [];
             $rows = OnsiteSignature::query()->where('transition_student_id', $s->id)->select(['id', 'document', 'signer_role', 'signed_at'])->orderBy('document')->get();
+            $documents = [];
             foreach ($rows as $o) {
                 if ($o->document === OnsiteSignature::SPECIAL_NEEDS_DOCUMENT && ! $k4) {
+                    continue;
+                }
+                $documents[$o->document] = DocumentCodes::LABELS[$o->document] ?? $o->document;
+                if ($this->hidesSigner($o->signer_role)) {
                     continue;
                 }
                 $other = $this->isOtherGuardianRole($o->signer_role);
@@ -807,6 +817,9 @@ final class SubjectAccessReport
                     'Person' => $this->signerLabel($o->signer_role),
                     'Unterschrieben am' => $other ? self::RECORDED : self::dateTime($o->signed_at),
                 ]);
+            }
+            foreach ($this->attendanceStored() ? $documents : [] as $label) {
+                $entries[] = $this->fields(['Dokument' => $label, self::GUARDIAN_SIGNATURES => self::RECORDED]);
             }
 
             return $entries;
@@ -1710,6 +1723,22 @@ final class SubjectAccessReport
     private function isOtherGuardianRole(string $role): bool
     {
         return in_array($role, ['guardian_1', 'guardian_2'], true) && $this->isOtherGuardian((int) substr($role, -1));
+    }
+
+    /** Steht bei gespeicherter Anwesenheit immer gleich da, egal wer unterschrieben hat (#831, Auflage 2245) */
+    private const GUARDIAN_SIGNATURES = 'Unterschriften der erziehungsberechtigten Personen';
+
+    private ?bool $attendanceStored = null;
+
+    private function attendanceStored(): bool
+    {
+        return $this->attendanceStored ??= PlacementDecision::query()->where('transition_student_id', $this->student()->id)->whereNotNull('guardians_present')->exists();
+    }
+
+    /** Wer unterschrieben hat, war am Gespräch: Bei gespeicherter Anwesenheit nur die eigene Unterschrift einzeln (#831, Auflage 2245). */
+    private function hidesSigner(string $role): bool
+    {
+        return str_starts_with($role, 'guardian') && $role !== $this->requester && $this->attendanceStored();
     }
 
     /**

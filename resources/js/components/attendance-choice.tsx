@@ -28,6 +28,7 @@ export function AttendanceChoice({
     return (
         <fieldset
             className="flex flex-col gap-2"
+            aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
         >
             <legend className="text-sm font-medium">

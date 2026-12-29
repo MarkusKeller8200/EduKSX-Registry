@@ -512,15 +512,15 @@ class StudentController extends Controller
                 'needs_completion' => $document === DocumentCodes::SPECIAL_NEEDS && $student->form?->special_needs_completed_at === null,
                 'code_needed' => $document === DocumentCodes::SPECIAL_NEEDS && ! $specialNeedsAllowed,
                 'signers' => $signers,
-                // zwei Personen erfasst, aber nicht festgehalten, wer am Gespräch war (#831): Es braucht beide
-                'attendance_unknown' => count(Attendance::recorded($student)) === 2 && Attendance::known($student, $document) === null,
+                // warum es bei zwei erfassten Personen beide Unterschriften braucht (#831), sonst null
+                'attendance_note' => Attendance::note($student, $document),
             ];
         }
 
         return [
             'available' => $available,
             'legal_note' => DigitalSignature::onsiteNote(in_array(DocumentCodes::SPECIAL_NEEDS, array_column($documents, 'document'), true)),
-            'parent_info' => OnsiteSignatures::PARENT_INFO,
+            'parent_info' => OnsiteSignatures::PARENT_INFO.($student->placementDecisions->contains(fn (PlacementDecision $d): bool => Attendance::present($d) !== null) ? ' '.Attendance::PARENT_INFO : ''),
             'second_talk_info' => OnsiteSignatures::SECOND_TALK_INFO,
             'documents' => $documents,
         ];

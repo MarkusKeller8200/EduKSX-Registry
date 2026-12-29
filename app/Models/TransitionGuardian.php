@@ -61,11 +61,10 @@ class TransitionGuardian extends Model
                 ParentAccess::query()->where('transition_guardian_id', $guardian->id)->whereNotNull('contact_shared_at')->update(['contact_shared_at' => null]);
             }
             if ($guardian->wasChanged(['last_name', 'first_name'])) {
-                Attendance::forget($guardian->transition_student_id, keepSigned: true);
+                Attendance::forget($guardian->transition_student_id);
             }
         });
         // Anwesenheit am Gespräch gilt nur für die damals erfassten Personen, gleich auf welchem Weg sie ändern (#831, Auflage 2247)
-        static::created(fn (self $guardian) => Attendance::forget($guardian->transition_student_id));
         static::deleted(fn (self $guardian) => Attendance::forget($guardian->transition_student_id));
     }
 

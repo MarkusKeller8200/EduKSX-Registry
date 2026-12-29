@@ -65,7 +65,7 @@ final class OnsiteSignatures
     public const LEGAL_NOTE = 'Die Unterschrift vor Ort ersetzt das unterschriebene Blatt nicht: Die Unterschrift auf Papier gilt in jedem Fall.';
 
     /** Information für die Eltern (Auflage 611) */
-    public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden. Wir halten fest, wer am Gespräch war, nur um die nötigen Unterschriften zu bestimmen.';
+    public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden.';
 
     /** Information für Schulleitung und Lehrperson der Sekundarschule (#217, Auflage 688) */
     public const SECOND_TALK_INFO = 'Schulleitung und Lehrperson der Sekundarschule unterschreiben den Zuteilungsentscheid 2 wie die Eltern: Die Unterschrift wird verschlüsselt gespeichert, nur in dieses Dokument gesetzt und gelöscht, sobald das Formular wieder geöffnet wird oder die Übertrittsdaten gelöscht werden.';

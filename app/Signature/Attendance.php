@@ -5,6 +5,7 @@ namespace App\Signature;
 use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\ProcessFields;
 
 /**
  * Anwesenheit der Eltern je Gespräch (#831, Entscheid U129, Auflagen 2243–2249): Es unterschreibt, wer am Gespräch dabei war.
@@ -16,6 +17,13 @@ use App\Transition\Form\DocumentCodes;
  */
 final class Attendance
 {
+    /** Zusatz zur Information der Eltern (Auflage 2248), nur wenn etwas gespeichert ist */
+    public const PARENT_INFO = 'Wir halten fest, wer am Gespräch war, nur um die nötigen Unterschriften zu bestimmen.';
+
+    public const NOTE_UNKNOWN = 'Es ist nicht festgehalten, wer am Gespräch dabei war. Darum braucht es die Unterschriften beider Personen.';
+
+    public const NOTE_CORRESPONDENCE = 'Einigung auf dem Korrespondenzweg: Es braucht die Unterschriften beider Personen.';
+
     /**
      * Positionen der erfassten Personen mit Namen.
      *
@@ -84,25 +92,39 @@ final class Attendance
         return self::known($student, $document) ?? self::recorded($student);
     }
 
+    /** Hinweis beim Dokument, wenn es bei zwei erfassten Personen beide Unterschriften braucht, weil keine Anwesenheit feststeht. */
+    public static function note(TransitionStudent $student, string $document): ?string
+    {
+        if (count(self::recorded($student)) < 2 || self::known($student, $document) !== null) {
+            return null;
+        }
+
+        return in_array(1, self::stages($student, $document), true) && ProcessFields::byCorrespondence($student->placementDecisions->firstWhere('stage', 1))
+            ? self::NOTE_CORRESPONDENCE
+            : self::NOTE_UNKNOWN;
+    }
+
     /**
-     * Anwesenheit vergessen, wenn eine Person dazukommt, wegfällt oder den Namen wechselt (Auflage 2247): Die Position steht dann
-     * vielleicht für jemand anderen. Beim blossen Namenswechsel bleibt ein schon vollständig vor Ort unterschriebenes Dokument, wie es ist.
+     * Anwesenheit vergessen, wenn eine Person wegfällt oder den Namen wechselt (Auflage 2247): Die Position steht dann vielleicht für
+     * jemand anderen. Sind alle Dokumente zu diesem Gespräch schon vor Ort vollständig unterschrieben, bleibt es dabei. Eine neue Person
+     * braucht das nicht: Gespeichert wird nur bei zwei Personen, und beim Wegfall der früheren ist die Angabe schon gelöscht.
      */
-    public static function forget(string $studentId, bool $keepSigned = false): void
+    public static function forget(string $studentId): void
     {
         $decisions = PlacementDecision::query()->where('transition_student_id', $studentId)->whereNotNull('guardians_present')->get();
         if ($decisions->isEmpty()) {
             return;
         }
-        $keep = [];
-        $student = $keepSigned ? TransitionStudent::query()->with(['form', 'guardians', 'placementDecisions', 'round'])->find($studentId) : null;
+        $student = TransitionStudent::query()->with(['form', 'guardians', 'placementDecisions', 'round'])->find($studentId);
+        $signed = [];
         foreach ($student !== null ? array_keys(OnsiteSignatures::documents($student)) : [] as $document) {
-            if (OnsiteSignatures::completedAt($student, $document) !== null) {
-                $keep = [...$keep, ...self::stages($student, $document)];
+            $complete = OnsiteSignatures::completedAt($student, $document) !== null;
+            foreach (self::stages($student, $document) as $stage) {
+                $signed[$stage] = ($signed[$stage] ?? true) && $complete;
             }
         }
         foreach ($decisions as $decision) {
-            if (! in_array($decision->stage, $keep, true)) {
+            if (! ($signed[$decision->stage] ?? false)) {
                 $decision->forceFill(['guardians_present' => null])->save();
             }
         }

@@ -72,7 +72,7 @@ final class SignatureWorkflow
     public const FAILURE_LABELS = [
         'dry_run' => 'Probelauf: Die Anbindung hat den Auftrag geprüft, aber nichts an Deepsign gesendet.',
         'no_test_recipient' => 'Keine Test-Empfänger:in eingerichtet: ausserhalb der Produktion wird nichts versendet.',
-        'recipient_missing' => 'Eine E-Mail-Adresse fehlt.',
+        'recipient_missing' => 'Eine E-Mail-Adresse fehlt oder «keine Zustellung» ist vermerkt.',
         'unreachable' => 'Die Deepsign-Anbindung ist nicht erreichbar.',
         'not_configured' => 'Die Deepsign-Anbindung ist nicht eingerichtet.',
         'declined' => 'Eine Person hat die Unterschrift abgelehnt.',
@@ -750,11 +750,17 @@ final class SignatureWorkflow
         if ($latest !== null && in_array($latest->status, ['completed', 'stored'], true)) {
             return ['created' => [], 'problems' => [$kind => ['Das Dokument ist bereits unterschrieben.']]];
         }
+        $teacher = $this->teacherFor($student, $latest);
+        // Hindernisse ebenfalls vor dem Zurückziehen, etwa eine nicht mehr erreichbare Person (#831, Auflage 2246)
+        $problems = $this->plan($student, $teacher)[$kind]['problems'] ?? [];
+        if ($problems !== []) {
+            return ['created' => [], 'problems' => [$kind => $problems]];
+        }
         if ($latest !== null && in_array($latest->status, SignatureRequest::WITHDRAWABLE, true)) {
             $this->withdraw($latest, $user, 'resend');
         }
 
-        return $this->initiate($student, [$kind], $user, $this->teacherFor($student, $latest));
+        return $this->initiate($student, [$kind], $user, $teacher);
     }
 
     /**
@@ -1072,6 +1078,9 @@ final class SignatureWorkflow
 
         return $student->placementDecisions->firstWhere('stage', 2);
     }
+
+    /** Dieselbe Meldung für Personen ohne `read_sensitive`: verrät nicht, wer am Gespräch war (#831, Auflage 2244). */
+    public const GUARDIAN_UNREACHABLE_NEUTRAL = 'Digital im Moment nicht möglich. Bitte bei der Klassenlehrperson nachfragen oder auf Papier unterschreiben lassen.';
 
     /**
      * Eltern mit Einladung (#831, Auflage 2246), gemeinsam für Vorschau und Versand: nur, wer am Gespräch war. Ist eine dieser

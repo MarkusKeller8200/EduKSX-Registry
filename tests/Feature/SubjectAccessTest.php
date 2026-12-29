@@ -10,6 +10,7 @@ use App\Models\CareerMeasure;
 use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationSlot;
+use App\Models\OnsiteSignature;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentPreliminaryResponse;
@@ -452,12 +453,29 @@ final class SubjectAccessTest extends TestCase
     public function test_anwesenheit_mit_wert_nur_fuer_die_gesuchstellende_person(): void
     {
         PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->sole()->forceFill(['guardians_present' => '1'])->save();
+        foreach (['guardian_1', 'teacher'] as $role) {
+            $row = new OnsiteSignature(['transition_student_id' => $this->student->id, 'document' => 'ze1', 'signer_role' => $role]);
+            $row->setTypedName('Erfundener Name');
+            $row->signed_at = now();
+            $row->save();
+        }
+        $request = SignatureRequest::query()->create(['transition_student_id' => $this->student->id, 'document_kind' => 'form', 'includes_second_stage' => false, 'provider' => 'fake', 'initiated_by_type' => 'user', 'initiated_by_user_id' => User::factory()->create()->id]);
+        SignatureSignee::query()->create(['signature_request_id' => $request->id, 'role' => 'guardian', 'transition_guardian_id' => $this->guardian(1)->id, 'signing_order' => 1, 'signature_field' => 'guardian']);
         $this->signInWithSubjectAccess('school_head');
         $expected = ['student' => ['erfasst', 'erfasst'], 'guardian_1' => ['anwesend', 'erfasst'], 'guardian_2' => ['erfasst', 'nicht anwesend']];
         foreach ($expected as $requester => $values) {
             $json = $this->decode($this->post($this->url(), $this->valid(['requester' => $requester]))->assertOk());
             $fields = collect(collect($json['categories'])->keyBy('key')['placement']['entries'][0])->filter(fn (array $f): bool => str_starts_with($f['label'], 'Anwesenheit am Gespräch: '));
             $this->assertSame($values, $fields->pluck('value')->all(), $requester);
+            // auch die Unterschriften verraten nicht, wer da war
+            foreach (['onsite_signatures', 'signatures'] as $key) {
+                $text = (string) json_encode(collect($json['categories'])->keyBy('key')[$key]['entries'], JSON_UNESCAPED_UNICODE);
+                $this->assertStringContainsString('Unterschriften der erziehungsberechtigten Personen', $text);
+                $this->assertStringNotContainsString('Andere erziehungsberechtigte Person', $text);
+                if ($requester !== 'guardian_1') {
+                    $this->assertStringNotContainsString('Erziehungsberechtigte Person 1', $text, $requester.' '.$key);
+                }
+            }
         }
         foreach ([1 => 'anwesend', 2 => 'nicht anwesend'] as $position => $value) {
             $json = $this->decode($this->post($this->url(), $this->valid(['subject' => 'guardian_'.$position]))->assertOk());

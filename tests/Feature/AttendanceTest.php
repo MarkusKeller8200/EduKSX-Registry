@@ -208,7 +208,7 @@ final class AttendanceTest extends TestCase
         $this->signOnsite('teacher')->assertSessionHasNoErrors();
         $this->assertNull(OnsiteSignatures::completedAt($this->fresh(), 'ze1'));
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('onsite.documents.0.completed_at', null)->has('onsite.documents.0.signers', 3)->where('onsite.documents.0.attendance_unknown', false));
+            ->where('onsite.documents.0.completed_at', null)->has('onsite.documents.0.signers', 3)->where('onsite.documents.0.attendance_note', null));
     }
 
     public function test_unbekannte_anwesenheit_verlangt_beide_mit_hinweis(): void
@@ -216,7 +216,10 @@ final class AttendanceTest extends TestCase
         $this->submitted(null);
         $this->signInTeacher();
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('onsite.documents.0.signers', 3)->where('onsite.documents.0.attendance_unknown', true));
+            ->has('onsite.documents.0.signers', 3)->where('onsite.documents.0.attendance_note', Attendance::NOTE_UNKNOWN)
+            ->where('onsite.parent_info', OnsiteSignatures::PARENT_INFO));
+        PlacementDecision::query()->sole()->forceFill(['conversation_mode' => 'correspondence', 'conversation_held_on' => null, 'conversation_place' => null])->save();
+        $this->assertSame(Attendance::NOTE_CORRESPONDENCE, Attendance::note($this->fresh(), 'ze1'));
     }
 
     public function test_digital_nur_an_die_anwesende_person(): void
@@ -245,6 +248,44 @@ final class AttendanceTest extends TestCase
         PlacementDecision::query()->sole()->forceFill(['guardians_present' => null])->save();
         $plan = app(SignatureWorkflow::class)->plan($this->fresh(), $this->teacher)[SignatureRequest::KIND_FORM];
         $this->assertSame([], $plan['problems']);
+    }
+
+    public function test_erneut_senden_laesst_den_laufenden_auftrag_stehen_und_verraet_nichts(): void
+    {
+        $student = $this->submitted('1,2');
+        $this->signInTeacher();
+        $this->post($this->url('/unterschrift'))->assertSessionHasNoErrors();
+        $before = SignatureRequest::query()->sole()->status;
+        $student->guardians->firstWhere('position', 2)->forceFill(['no_delivery_at' => now()])->save();
+        $message = function (string $role): string {
+            $this->signIn($role);
+            $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/formular/erneut-senden')->assertSessionHasErrors('signature');
+
+            return (string) session('errors')->first('signature');
+        };
+        $this->assertStringContainsString(SignatureWorkflow::GUARDIAN_UNREACHABLE_NEUTRAL, $message('secretariat'));
+        $this->assertStringContainsString(SignatureWorkflow::GUARDIAN_UNREACHABLE, $message('admin'));
+        $this->assertSame($before, SignatureRequest::query()->sole()->status);
+    }
+
+    public function test_ersetzte_person_oeffnet_unterschriebenes_nicht_aber_beilage_allein_genuegt_nicht(): void
+    {
+        $student = $this->submitted('1');
+        $replace = function () use ($student): void {
+            TransitionGuardian::query()->where('transition_student_id', $student->id)->where('position', 2)->sole()->delete();
+            TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 2, 'last_name' => 'Muster', 'first_name' => 'Emilio']);
+        };
+        $this->signInTeacher();
+        $this->signOnsite('guardian_1');
+        $this->signOnsite('teacher');
+        $replace();
+        $this->assertSame('1', $this->present());
+        $this->assertNotNull(OnsiteSignatures::completedAt($this->fresh(), 'ze1'));
+
+        // zweites Dokument zum gleichen Gespräch noch offen
+        $this->requireSpecialNeeds($this->student);
+        $replace();
+        $this->assertNull($this->present());
     }
 
     public function test_verwaltung_sieht_anwesenheit_und_unterzeichnende_nur_mit_read_sensitive(): void

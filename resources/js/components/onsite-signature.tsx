@@ -25,8 +25,8 @@ export type OnsiteDocument = {
     needs_completion: boolean;
     code_needed: boolean;
     signers: OnsiteSigner[];
-    /** zwei Personen erfasst, aber nicht festgehalten, wer am Gespräch war (#831) */
-    attendance_unknown: boolean;
+    /** warum es beide Unterschriften braucht (#831), sonst null */
+    attendance_note: string | null;
 };
 
 export type OnsiteProps = {
@@ -153,25 +153,24 @@ function DocumentBlock({
         const open = doc.signers.filter((s) => !s.signed);
         body = (
             <>
-                {doc.attendance_unknown ? (
-                    <p className="text-sm">
-                        Es ist nicht festgehalten, wer am Gespräch dabei war.
-                        Darum braucht es die Unterschriften beider Personen.
-                    </p>
+                {doc.attendance_note ? (
+                    <p className="text-sm">{doc.attendance_note}</p>
                 ) : null}
-                {open.length > 0 && open.length < doc.signers.length ? (
-                    <p className="text-sm font-medium" role="status">
-                        Unvollständig: Es fehlt noch{' '}
-                        {open
-                            .map((s) =>
-                                s.name
-                                    ? `${s.role_label} (${s.name})`
-                                    : s.role_label,
-                            )
-                            .join(', ')}
-                        .
-                    </p>
-                ) : null}
+                <div role="status">
+                    {open.length > 0 && open.length < doc.signers.length ? (
+                        <p className="text-sm font-medium">
+                            Unvollständig: Es fehlt noch{' '}
+                            {open
+                                .map((s) =>
+                                    s.name
+                                        ? `${s.role_label} (${s.name})`
+                                        : s.role_label,
+                                )
+                                .join(', ')}
+                            .
+                        </p>
+                    ) : null}
+                </div>
             </>
         );
     }

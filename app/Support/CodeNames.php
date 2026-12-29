@@ -13,7 +13,7 @@ final class CodeNames
         'BD' => 'Bangladesch', 'BE' => 'Belgien', 'BG' => 'Bulgarien', 'BR' => 'Brasilien', 'BY' => 'Belarus', 'CA' => 'Kanada', 'CD' => 'DR Kongo',
         'CH' => 'Schweiz', 'CL' => 'Chile', 'CM' => 'Kamerun', 'CN' => 'China', 'CO' => 'Kolumbien', 'CU' => 'Kuba', 'CZ' => 'Tschechien',
         'DE' => 'Deutschland', 'DK' => 'Dänemark', 'DO' => 'Dominikanische Republik', 'DZ' => 'Algerien', 'EC' => 'Ecuador', 'EE' => 'Estland',
-        'EG' => 'Ägypten', 'ER' => 'Eritrea', 'ES' => 'Spanien', 'ET' => 'Äthiopien', 'FI' => 'Finnland', 'FR' => 'Frankreich', 'GB' => 'Vereinigtes Königreich',
+        'EG' => 'Ägypten', 'ER' => 'Eritrea', 'ES' => 'Spanien', 'ET' => 'Äthiopien', 'FI' => 'Finnland', 'FR' => 'Frankreich', 'GB' => 'Grossbritannien',
         'GE' => 'Georgien', 'GH' => 'Ghana', 'GR' => 'Griechenland', 'HR' => 'Kroatien', 'HU' => 'Ungarn', 'ID' => 'Indonesien', 'IE' => 'Irland',
         'IL' => 'Israel', 'IN' => 'Indien', 'IQ' => 'Irak', 'IR' => 'Iran', 'IS' => 'Island', 'IT' => 'Italien', 'JO' => 'Jordanien', 'JP' => 'Japan',
         'KE' => 'Kenia', 'KH' => 'Kambodscha', 'KR' => 'Südkorea', 'KZ' => 'Kasachstan', 'LB' => 'Libanon', 'LI' => 'Liechtenstein', 'LK' => 'Sri Lanka',

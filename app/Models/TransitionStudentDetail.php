@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 /**
  * Weitere Angaben zum Kind aus der Gemeindeliste (#159 Teil B, Übernahme in Escola), 1:1 zum Kind. Blöcke mit fester
  * Schlüsselliste (ImportFields::stored()): personal und schooling mit dem App-Schlüssel, special (K5) und isr mit dem
- * eigenen Schlüssel REGISTRY_SPECIAL_DETAILS_KEY. gender (male/female) und isr (yes/no) einzeln für die BISTA-Prüfung.
+ * eigenen Schlüssel REGISTRY_SPECIAL_DETAILS_KEY. gender (male/female/diverse) und isr (yes/no) einzeln für die BISTA-Prüfung.
  *
  * @property string $id
  * @property string $organization_id

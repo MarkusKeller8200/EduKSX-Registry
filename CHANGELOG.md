@@ -26,6 +26,17 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **«Angaben» im Elternzugang (#874):** Eltern ändern jedes Feld einzeln mit dem Stift daneben. Ein leeres Feld zeigt «–». Beim Geschlecht
+  gibt es «divers», auch beim Import, in der Primarschule und auf den Formularen. Bei der Nationalität stehen die Schweiz und die zehn
+  häufigsten Länder zuerst. Den Heimatort finden Eltern über PLZ oder Anfangsbuchstaben, ausserhalb der Schweiz gilt das Land. Die
+  AHV-Nummer prüft die Seite beim Eintippen, der Kalender beginnt im passenden Jahrgang.
+- **Adresse des Kindes im Elternzugang (#874):** «Musterstr. 1» und «Musterstrasse 1» gelten als gleiche Adresse. Weicht eine Adresse nur
+  wenig ab, weist die Kinderseite das Sekretariat darauf hin. Fehlt die Adresse des Kindes, schlagen Eltern mit «Meine Adresse übernehmen»
+  ihre eigene vor. Wohnt eine Person nicht beim Kind, kann die Schulverwaltung der Primarschule beim Erfassen «Darf die Adresse des Kindes
+  im Elternzugang sehen» ankreuzen. Die Person sieht dann nur Strasse, PLZ und Ort.
+- **«Schule und Unterricht» prüft die Klassenlehrperson (#874):** Die Angaben stehen neu im ersten Schritt ihres Formulars. Eltern sehen Schulhaus,
+  Klasse und Klassenlehrperson nur zur Information.
+  **Vor dem Update:** eine Migration. **Nach dem Update:** Der Export für Escola lässt das Geschlecht bei «divers» leer.
 - **Menü im Elternzugang auf grossen Bildschirmen (#872):** Übersicht, Angaben, Termin und Rückmeldung sind gleich breite Knöpfe unter dem
   Titelbild. Bild und oberste Zeile sind so breit wie der Inhalt. Der Elternzugang startet «Darstellungsoptimiert», auch wenn im
   gleichen Browser für die übrige Registry eine andere Breite gewählt ist. Auf Handy und Tablet bleibt das Menü unten.

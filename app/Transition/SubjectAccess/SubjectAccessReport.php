@@ -530,6 +530,7 @@ final class SubjectAccessReport
                 'Schulgemeinde' => $s->municipality->name,
                 'Stand' => str_replace(['ZE1', 'ZE2'], ['Zuteilungsentscheid 1', 'Zuteilungsentscheid 2'], StudentStage::of($s, $sensitive)->label()),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
+                'Schule und Unterricht geprüft am' => self::date($s->schooling_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
                 // Resultat nach dem Abschluss (#324, Auflage 1233): Wert nur mit read_sensitive
                 'Resultat nach dem Abschluss' => $sensitive ? $s->exitOutcome()?->label() : (($s->exitOutcome()?->leaves() ?? false) ? ExitOutcome::NOT_PLACED_LABEL : null),
@@ -545,7 +546,7 @@ final class SubjectAccessReport
                 'Ort' => $s->locality,
                 'Telefon' => $s->phone,
                 'Geschlecht' => match ($s->details?->gender) {
-                    'female' => 'weiblich', 'male' => 'männlich', null => null, default => $s->details->gender,
+                    'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', null => null, default => $s->details->gender,
                 },
             ]),
         ]));
@@ -1069,6 +1070,7 @@ final class SubjectAccessReport
                 'Vorname' => $guardian->first_name,
                 'E-Mail' => $guardian->email,
                 'Telefon mobil' => $guardian->mobile_phone,
+                'Darf die Adresse des Kindes im Elternzugang sehen seit' => self::date($guardian->address_released_at),
             ]),
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);

@@ -29,6 +29,9 @@ final class DetailPage
 
     public const HIDDEN = 'hidden';
 
+    /** nur zur Information, nichts zu prüfen */
+    public const INFO = 'info';
+
     /** @var list<Report> */
     public readonly array $reports;
 
@@ -46,7 +49,8 @@ final class DetailPage
             if ($this->rights->limited && ! in_array($key, [DetailFields::CHILD, DetailFields::GUARDIANS], true)) {
                 continue;
             }
-            $hidden = ! $this->rights->limited && ! $this->rights->home && in_array($key, [DetailFields::CONTACT, DetailFields::EMERGENCY], true);
+            $hidden = ! $this->rights->limited && ! $this->rights->home && in_array($key, [DetailFields::CONTACT, DetailFields::EMERGENCY], true)
+                && ! ($key === DetailFields::CONTACT && ($this->rights->address || $this->rights->released));
             $areas[] = ['key' => $key, 'title' => $title, 'status' => $hidden ? self::HIDDEN : $this->status($key), 'rows' => $hidden ? [] : $this->rows($key)];
         }
 
@@ -58,6 +62,7 @@ final class DetailPage
     {
         return array_values(array_filter(array_keys(DetailFields::AREAS), fn (string $area): bool => match (true) {
             $rights->limited => in_array($area, [DetailFields::CHILD, DetailFields::GUARDIANS], true),
+            $area === DetailFields::SCHOOL => false,
             in_array($area, [DetailFields::CONTACT, DetailFields::EMERGENCY], true) => $rights->home,
             default => true,
         }));
@@ -65,6 +70,11 @@ final class DetailPage
 
     private function status(string $area): string
     {
+        if ($area === DetailFields::SCHOOL || ($area === DetailFields::CONTACT && ! $this->rights->home)) {
+            $open = $area === DetailFields::CONTACT && array_any(DetailRights::ADDRESS, fn (string $field): bool => $this->open(DetailFields::STUDENT, $field) !== null);
+
+            return $open ? self::SUBMITTED : self::INFO;
+        }
         $confirmed = $this->access->confirmed_areas[$area] ?? null;
         $rejected = false;
         foreach ($this->reports as $report) {
@@ -91,7 +101,7 @@ final class DetailPage
         foreach (DetailFields::inArea($target, $area) as $field) {
             $number = $field === DetailFields::SOCIAL_SECURITY_NUMBER;
             $allowed = $this->rights->allows($target, $field);
-            if (! $allowed && ! ($number && ! $this->rights->limited)) {
+            if (! $this->rights->shows($target, $field) && ! ($number && ! $this->rights->limited)) {
                 continue;
             }
             if ($field === 'image_note' || $field === 'custody_note') {
@@ -145,24 +155,15 @@ final class DetailPage
     private function school(): array
     {
         $student = $this->access->student;
-        $schooling = $student->details->schooling ?? [];
-        $date = fn (string $key): ?string => DetailFields::display(DetailFields::STUDENT, 'moved_in_on', $schooling[$key] ?? null);
         $teachers = $student->transitionClass?->teachers->sortBy(['family_name', 'given_name'])
             ->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name).', '.$t->email)->implode('; ');
 
         return [
             ...($this->rights->home ? [
-                self::fixed('Schulgemeinde', $student->municipality->name),
                 self::fixed('Schulhaus', $student->schoolName()),
                 self::fixed('Klasse', $student->transitionClass?->name),
-                self::fixed('Externe Schule', $schooling['external_school'] ?? null),
-                self::fixed('Schulort im Vorjahr', $schooling['previous_school_location'] ?? null),
-                self::fixed('Eintrittsdatum', $date('entry_on')),
-                self::fixed('Eintritt in den Kindergarten', $date('kindergarten_entry_on')),
             ] : []),
             self::fixed('Klassenlehrperson', $teachers),
-            self::fixed('Klassenlehrplan', $schooling['curriculum'] ?? null),
-            self::fixed('Lehrplanstatus', $schooling['curriculum_status'] ?? null),
         ];
     }
 

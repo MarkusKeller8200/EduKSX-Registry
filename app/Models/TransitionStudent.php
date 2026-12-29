@@ -7,6 +7,7 @@ use App\Transition\Bista;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\ExitOutcome;
+use App\Transition\Parents\AddressRelease;
 use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -45,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $locality
  * @property string|null $phone
  * @property Carbon|null $personal_data_reviewed_at
+ * @property Carbon|null $schooling_reviewed_at «Schule und Unterricht» von der Klassenlehrperson geprüft (#874)
  * @property string|null $external_ref
  * @property string|null $platform_id
  * @property string|null $learner_id Person der Schullaufbahn nach der Übernahme (#81)
@@ -121,6 +123,10 @@ class TransitionStudent extends Model
             if ($student->wasChanged('transition_class_id')) {
                 ProvisionalPlacements::forgetStudent($student);
             }
+            // neue Adresse, neue Gemeinde oder neuer Schutz: Der Haken «Darf die Adresse des Kindes sehen» gilt nicht mehr (#874, Auflage 2229)
+            if ($student->wasChanged(['street_address', 'postal_code', 'locality', 'sending_municipality_id', 'contact_protected_at'])) {
+                AddressRelease::forget($student->id);
+            }
             // neue Gemeinde: auch die Vermerke der Erziehungsberechtigten gelten nicht mehr (RS9)
             if ($student->wasChanged('sending_municipality_id')) {
                 TransitionGuardian::query()->where('transition_student_id', $student->id)->toBase()->update(['delivery_fields' => null]);
@@ -141,6 +147,7 @@ class TransitionStudent extends Model
             'locality' => 'encrypted',
             'phone' => 'encrypted',
             'personal_data_reviewed_at' => 'datetime',
+            'schooling_reviewed_at' => 'datetime',
             'lock_version' => 'integer',
             'escola_student_id' => 'integer',
             'escola_link_confirmed_at' => 'datetime',

@@ -3,6 +3,7 @@ import {
     Alert,
     AlertDialog,
     Button,
+    Checkbox,
     ErrorSummary,
     Field,
     Input,
@@ -33,10 +34,11 @@ type Guardian = {
     first_name: string;
     email: string;
     mobile_phone: string;
+    address_released: boolean;
     hidden: ('email' | 'mobile_phone')[];
 };
 
-type GuardianText = Exclude<keyof Guardian, 'hidden'>;
+type GuardianText = Exclude<keyof Guardian, 'hidden' | 'address_released'>;
 
 type Props = {
     round: { id: string; name: string };
@@ -60,6 +62,7 @@ type Props = {
             first_name: string | null;
             email: string | null;
             mobile_phone: string | null;
+            address_released: boolean;
             hidden: ('email' | 'mobile_phone')[];
         }[];
     } | null;
@@ -73,6 +76,7 @@ const EMPTY_GUARDIAN: Guardian = {
     first_name: '',
     email: '',
     mobile_phone: '',
+    address_released: false,
     hidden: [],
 };
 
@@ -105,6 +109,8 @@ const MORE: StudentField[] = [
     'locality',
     'phone',
 ];
+
+const ADDRESS: StudentField[] = ['street_address', 'postal_code', 'locality'];
 
 const MAX: Record<StudentField, number> = {
     family_name: 100,
@@ -151,6 +157,7 @@ export default function PrimaryStudent({
                   first_name: g.first_name ?? '',
                   email: g.email ?? '',
                   mobile_phone: g.mobile_phone ?? '',
+                  address_released: g.address_released,
                   hidden: g.hidden,
               }))
             : hiddenGuardians > 0
@@ -208,9 +215,30 @@ export default function PrimaryStudent({
         form.setData(
             'guardians',
             form.data.guardians.map((g, i) =>
-                i === index ? { ...g, [field]: value } : g,
+                i === index
+                    ? {
+                          ...g,
+                          [field]: value,
+                          // der Haken gilt nur für diese Person
+                          address_released:
+                              g.address_released &&
+                              !['last_name', 'first_name', 'email'].includes(
+                                  field,
+                              ),
+                      }
+                    : g,
             ),
         );
+
+    // neue Adresse des Kindes: Der Haken «Darf die Adresse sehen» braucht es neu
+    const setStudentField = (name: StudentField, value: string) =>
+        form.setData((data) => ({
+            ...data,
+            [name]: value,
+            guardians: ADDRESS.includes(name)
+                ? data.guardians.map((g) => ({ ...g, address_released: false }))
+                : data.guardians,
+        }));
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -251,7 +279,7 @@ export default function PrimaryStudent({
                 maxLength={MAX[name]}
                 readOnly={isHidden(name)}
                 value={isHidden(name) ? 'Nicht sichtbar' : form.data[name]}
-                onChange={(e) => form.setData(name, e.target.value)}
+                onChange={(e) => setStudentField(name, e.target.value)}
             />
         </Field>
     );
@@ -402,6 +430,31 @@ export default function PrimaryStudent({
                                     />
                                 </Field>
                             ))}
+                            <div className="sm:col-span-2">
+                                <Checkbox
+                                    label="Darf die Adresse des Kindes im Elternzugang sehen"
+                                    hint="Nur nötig, wenn die Person nicht beim Kind wohnt. Sie sieht dann Strasse, PLZ und Ort. Bitte nur ankreuzen, wenn Sorgerecht und Obhut geklärt sind, im Zweifel nicht. Ein Schutz der Kontaktangaben geht immer vor. Ändert die Adresse später, braucht es den Haken neu."
+                                    checked={g.address_released}
+                                    disabled={
+                                        !g.address_released &&
+                                        ADDRESS.some(isHidden)
+                                    }
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'guardians',
+                                            form.data.guardians.map((x, i) =>
+                                                i === index
+                                                    ? {
+                                                          ...x,
+                                                          address_released:
+                                                              e.target.checked,
+                                                      }
+                                                    : x,
+                                            ),
+                                        )
+                                    }
+                                />
+                            </div>
                             <div className="sm:col-span-2">
                                 <Button
                                     type="button"

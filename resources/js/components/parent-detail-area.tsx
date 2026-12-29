@@ -2,11 +2,15 @@ import { router, useForm } from '@inertiajs/react';
 import {
     Alert,
     Button,
+    Combobox,
+    DatePicker,
     Field,
+    FieldRow,
     Input,
     NativeSelect,
     Textarea,
     cn,
+    parseDate,
 } from '@eduksx/ui';
 import type { ValueColor } from '@eduksx/ui';
 import {
@@ -14,6 +18,8 @@ import {
     ChevronDown,
     CircleCheck,
     EyeOff,
+    House,
+    Info,
     ListChecks,
     Pencil,
     Send,
@@ -28,6 +34,8 @@ import {
     PortalStatus,
 } from '@/components/parent-portal';
 import { FOCUS_RING } from '@/lib/focus';
+import { MUNICIPALITY_LIMIT, searchMunicipalities } from '@/lib/municipalities';
+import { formatNumber, numberState } from '@/lib/social-security-number';
 import type {
     DetailArea,
     DetailChoices,
@@ -47,12 +55,13 @@ const STATUS: Record<
         color: 'sky',
         label: msg('Korrektur eingereicht'),
     },
+    info: { icon: Info, color: 'slate', label: msg('Zur Information') },
     hidden: { icon: EyeOff, color: 'slate', label: msg('Nicht angezeigt') },
 };
 
 /** Gleicher Text aus jedem Grund: Er verrät nicht, warum die Angaben fehlen (Auflage 2214). */
 export const HIDDEN_TEXT = msg(
-    'Diese Angaben zeigt der Elternzugang nicht allen erziehungsberechtigten Personen. Bei Fragen wenden Sie sich bitte an das Sekretariat.',
+    'Diese Angaben zeigt der Elternzugang nicht allen erziehungsberechtigten Personen, zum Beispiel wenn erfasste Adressen fehlen oder voneinander abweichen. Bei Fragen wenden Sie sich bitte an das Sekretariat.',
 );
 
 /** Aufklappbarer Bereich der Seite «Angaben» (#841, U121): Titel und Stand immer sichtbar. */
@@ -129,104 +138,166 @@ export function DetailStatusLabel({ status }: { status: DetailStatus }) {
     );
 }
 
-/** Angaben eines Bereichs: lesen, bestätigen oder alle auf einmal korrigieren. */
+/** Hängen voneinander ab und stehen darum zusammen in einer Eingabe. */
+const ORIGIN = ['nationality_code', 'place_of_origin', 'origin_country'];
+
+/** Angaben eines Bereichs: lesen, bestätigen oder eine einzelne Angabe ändern. */
 export function DetailAreaContent({
     area,
     choices,
+    own,
     onConfirmed,
     onEditing,
     children,
 }: {
     area: DetailArea;
     choices: DetailChoices;
+    /** eigene Angaben der Person, für «Meine Adresse übernehmen» */
+    own?: DetailArea;
     onConfirmed: () => void;
     onEditing: (editing: boolean) => void;
     children?: ReactNode;
 }) {
     const { t, ts } = useParentText();
-    const [editing, setEditingState] = useState(false);
-    const setEditing = (on: boolean) => {
-        setEditingState(on);
-        onEditing(on);
-    };
+    const [editing, setEditing] = useState<string | null>(null);
     const [confirming, setConfirming] = useState(false);
-    const correct = useRef<HTMLDivElement>(null);
-    const [closed, setClosed] = useState(false);
+    const list = useRef<HTMLDListElement>(null);
+    const [closed, setClosed] = useState<string | null>(null);
+    const edit = (field: string | null) => {
+        setClosed(field === null ? editing : null);
+        setEditing(field);
+        onEditing(field !== null);
+    };
 
-    // «Abbrechen» verschwindet mit dem Formular: Fokus zurück auf «Korrigieren»
+    const [adopting, setAdopting] = useState(false);
+
+    // Die Eingabe verschwindet beim Schliessen: Fokus zurück auf den Stift dieser Angabe
     useEffect(() => {
         if (closed) {
-            correct.current
-                ?.querySelector<HTMLButtonElement>('button[data-correct]')
+            list.current
+                ?.querySelector<HTMLButtonElement>(`[data-edit="${closed}"]`)
                 ?.focus();
-            setClosed(false);
+            setClosed(null);
         }
     }, [closed]);
 
     if (area.status === 'hidden') {
         return <PortalNote>{t(HIDDEN_TEXT)}</PortalNote>;
     }
-    if (editing) {
-        return (
-            <CorrectionForm
-                area={area}
-                choices={choices}
-                onDone={() => setEditing(false)}
-                onCancel={() => {
-                    setEditing(false);
-                    setClosed(true);
-                }}
-            />
+    // Heimatort und Herkunftsland folgen der Nationalität
+    const rows = area.rows
+        .filter((row) => !ORIGIN.includes(row.field) || row.field === ORIGIN[0])
+        .flatMap((row) =>
+            row.field === ORIGIN[0]
+                ? ORIGIN.flatMap((field) =>
+                      area.rows.filter((other) => other.field === field),
+                  )
+                : [row],
         );
-    }
-    const rows = area.rows.filter((row) => row.type !== 'note' || row.pending);
+    const origin = editing !== null && ORIGIN.includes(editing);
+
+    const address = (from?: DetailArea) =>
+        ['street_address', 'postal_code', 'locality'].map(
+            (field) => from?.rows.find((row) => row.field === field) ?? null,
+        );
+    const mine = address(own).map((row) => row?.value ?? '');
+    const child = address(area);
+    const adoptable =
+        area.key === 'contact' &&
+        mine[0] !== '' &&
+        child.every((row) => row !== null && !row.value && !row.pending);
 
     return (
         <>
-            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {rows.map((row) => (
-                    <DetailValue key={`${row.field}-${row.label}`} row={row} />
-                ))}
-            </dl>
-            <div
-                ref={correct}
-                className="grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col"
-            >
-                {area.status === 'check' ? (
+            {adoptable && editing === null ? (
+                <PortalNote>
+                    <p>
+                        {t('Für das Kind ist noch keine Adresse erfasst.')}{' '}
+                        {t(
+                            'Ihre Adresse: {0}',
+                            `${mine[0]}, ${mine[1]} ${mine[2]}`,
+                        )}
+                    </p>
                     <Button
                         size="lg"
-                        className={PORTAL_BUTTON}
-                        icon={<Check className="size-5" aria-hidden />}
-                        loading={confirming}
-                        aria-label={t('Angaben stimmen: {0}', ts(area.title))}
+                        variant="outline"
+                        className={cn(PORTAL_BUTTON, 'mt-3')}
+                        loading={adopting}
+                        icon={<House className="size-5" aria-hidden />}
                         onClick={() =>
                             router.post(
-                                '/eltern/angaben/bestaetigen',
-                                { area: area.key },
+                                '/eltern/angaben/adresse',
+                                {},
                                 {
                                     preserveScroll: true,
-                                    onStart: () => setConfirming(true),
-                                    onSuccess: onConfirmed,
-                                    onFinish: () => setConfirming(false),
+                                    onStart: () => setAdopting(true),
+                                    onFinish: () => setAdopting(false),
+                                    // der Knopf verschwindet: weiter bei den Angaben
+                                    onSuccess: () => list.current?.focus(),
                                 },
                             )
                         }
                     >
-                        {t('Angaben stimmen')}
+                        {t('Meine Adresse übernehmen')}
                     </Button>
-                ) : null}
+                </PortalNote>
+            ) : null}
+            <dl
+                ref={list}
+                tabIndex={-1}
+                className="grid gap-x-8 sm:grid-cols-2"
+            >
+                {rows.map((row) =>
+                    origin && ORIGIN.includes(row.field) ? (
+                        row.field === ORIGIN[0] ? (
+                            <OriginEditor
+                                key="origin"
+                                rows={rows.filter((r) =>
+                                    ORIGIN.includes(r.field),
+                                )}
+                                choices={choices}
+                                onClose={() => edit(null)}
+                            />
+                        ) : null
+                    ) : editing !== null && row.field === editing ? (
+                        <DetailEditor
+                            key={row.field}
+                            row={row}
+                            choices={choices}
+                            onClose={() => edit(null)}
+                        />
+                    ) : (
+                        <DetailValue
+                            key={`${row.field}-${row.label}`}
+                            row={row}
+                            onEdit={() => edit(row.field)}
+                        />
+                    ),
+                )}
+            </dl>
+            {area.status === 'check' && editing === null && !adoptable ? (
                 <Button
-                    data-correct
                     size="lg"
-                    variant="outline"
-                    className={PORTAL_BUTTON}
-                    icon={<Pencil className="size-5" aria-hidden />}
-                    aria-label={t('Korrigieren: {0}', ts(area.title))}
-                    onClick={() => setEditing(true)}
+                    className={cn(PORTAL_BUTTON, 'sm:self-start')}
+                    icon={<Check className="size-5" aria-hidden />}
+                    loading={confirming}
+                    aria-label={t('Angaben stimmen: {0}', ts(area.title))}
+                    onClick={() =>
+                        router.post(
+                            '/eltern/angaben/bestaetigen',
+                            { area: area.key },
+                            {
+                                preserveScroll: true,
+                                onStart: () => setConfirming(true),
+                                onSuccess: onConfirmed,
+                                onFinish: () => setConfirming(false),
+                            },
+                        )
+                    }
                 >
-                    {t('Korrigieren')}
+                    {t('Angaben stimmen')}
                 </Button>
-            </div>
+            ) : null}
             {children}
         </>
     );
@@ -238,19 +309,46 @@ const fixed = ({ type, value }: DetailRow): boolean =>
     type === 'relationship' ||
     ['Ja', 'Nein', 'Erfasst (hier nicht angezeigt)'].includes(value ?? '');
 
-function DetailValue({ row }: { row: DetailRow }) {
+function DetailValue({ row, onEdit }: { row: DetailRow; onEdit: () => void }) {
     const { t, ts } = useParentText();
     return (
-        <div className="flex min-w-0 flex-col">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border py-2">
             <dt className="text-sm text-muted-foreground">{ts(row.label)}</dt>
-            {row.type === 'note' ? null : (
-                <dd className="font-medium wrap-anywhere">
-                    {(fixed(row) ? ts(row.value) : row.value) ??
-                        t('Nicht erfasst')}
-                </dd>
-            )}
+            <dd className="font-medium wrap-anywhere">
+                {row.type === 'note' ? (
+                    <span className="font-normal text-muted-foreground">
+                        {t('Freie Mitteilung an die Schule')}
+                    </span>
+                ) : (
+                    ((fixed(row) ? ts(row.value) : row.value) ?? (
+                        <>
+                            <span aria-hidden>–</span>
+                            <span className="sr-only">
+                                {t('Nicht erfasst')}
+                            </span>
+                        </>
+                    ))
+                )}
+            </dd>
+            <dd className="col-start-2 row-span-2 row-start-1 flex size-11 items-center">
+                {row.correctable ? (
+                    <button
+                        type="button"
+                        data-edit={row.field}
+                        aria-label={t('{0} ändern', ts(row.label))}
+                        title={t('{0} ändern', ts(row.label))}
+                        onClick={onEdit}
+                        className={cn(
+                            'text-primary-text grid size-11 cursor-pointer place-items-center rounded-lg border border-border hover:bg-muted',
+                            FOCUS_RING,
+                        )}
+                    >
+                        <Pencil className="size-5" aria-hidden />
+                    </button>
+                ) : null}
+            </dd>
             {row.pending ? (
-                <dd className="mt-1 rounded-md bg-info-soft px-2 py-1 text-sm wrap-anywhere text-foreground">
+                <dd className="col-span-2 mt-1 rounded-md bg-info-soft px-2 py-1 text-sm wrap-anywhere text-foreground">
                     {row.reported === null
                         ? t('Gemeldet, die Schule prüft')
                         : t(
@@ -275,23 +373,53 @@ const AUTOCOMPLETE: Record<string, string> = {
     born_on: 'bday',
 };
 
-function CorrectionForm({
-    area,
-    choices,
-    onDone,
-    onCancel,
+/** Heutiger Wert so, wie ihn das Eingabefeld braucht. */
+function initial(row: DetailRow, choices: DetailChoices): string {
+    const value = row.value ?? '';
+    switch (row.type) {
+        case 'ahv':
+        case 'note':
+            return '';
+        case 'birth':
+        case 'past':
+            return parseDate(value) ?? '';
+        case 'gender':
+            return GENDERS.find(({ label }) => label === value)?.value ?? '';
+        case 'relationship':
+            return (
+                choices.relationships.find(({ label }) => label === value)
+                    ?.value ?? ''
+            );
+        default:
+            return value;
+    }
+}
+
+const GENDERS = [
+    { value: 'female', label: msg('weiblich') },
+    { value: 'male', label: msg('männlich') },
+    { value: 'diverse', label: msg('divers') },
+];
+
+/** Rahmen der Eingabe für eine Angabe oder für die Angaben zur Herkunft. */
+function EditorForm({
+    label,
+    target,
+    values,
+    onClose,
+    children,
 }: {
-    area: DetailArea;
-    choices: DetailChoices;
-    onDone: () => void;
-    onCancel: () => void;
+    label: string;
+    target: DetailRow['target'];
+    /** nur, was sich geändert hat */
+    values: Record<string, string>;
+    onClose: () => void;
+    children: (errors: Record<string, string | undefined>) => ReactNode;
 }) {
     const { t, ts } = useParentText();
-    const rows = area.rows.filter((row) => row.correctable);
     const form = useForm<{ values: Record<string, string> }>({ values: {} });
     const errors = form.errors as Record<string, string | undefined>;
     const element = useRef<HTMLFormElement>(null);
-    const target = area.key === 'guardians' ? 'guardian' : 'student';
 
     useEffect(() => {
         element.current
@@ -301,143 +429,360 @@ function CorrectionForm({
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform(({ values }) => ({
-            target,
-            values:
-                Object.keys(values).length === 0
-                    ? { [rows[0].field]: '' }
-                    : values,
-        }));
+        form.transform(() => ({ target, values }));
         form.post('/eltern/angaben/korrektur', {
             preserveScroll: true,
-            onSuccess: onDone,
-            onError: () =>
-                setTimeout(
-                    () =>
-                        element.current
-                            ?.querySelector<HTMLElement>(
-                                '[aria-invalid="true"]',
-                            )
-                            ?.focus(),
-                    0,
-                ),
+            onSuccess: onClose,
         });
     };
 
     return (
-        <form
-            ref={element}
-            onSubmit={submit}
-            noValidate
-            className="flex flex-col gap-5"
-            aria-label={t('{0} korrigieren', ts(area.title))}
+        <div className="my-2 min-w-0 rounded-lg border-2 border-primary bg-muted/40 p-4 sm:col-span-2">
+            <dt className="sr-only">{label}</dt>
+            <dd>
+                <form
+                    ref={element}
+                    onSubmit={submit}
+                    noValidate
+                    aria-label={t('{0} ändern', label)}
+                    className="flex flex-col gap-4"
+                >
+                    {children(errors)}
+                    {(errors.values ?? errors.report) ? (
+                        <Alert variant="destructive" announce>
+                            {ts(errors.values ?? errors.report)}
+                        </Alert>
+                    ) : null}
+                    <p className="text-sm text-muted-foreground">
+                        {t(
+                            'Die Schule prüft Ihre Meldung. Bis dahin gilt die bisherige Angabe.',
+                        )}
+                    </p>
+                    <div className="grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col">
+                        <Button
+                            type="submit"
+                            size="lg"
+                            className={PORTAL_BUTTON}
+                            loading={form.processing}
+                        >
+                            {t('Änderung senden')}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="lg"
+                            variant="outline"
+                            className={PORTAL_BUTTON}
+                            onClick={onClose}
+                        >
+                            {t('Abbrechen')}
+                        </Button>
+                    </div>
+                </form>
+            </dd>
+        </div>
+    );
+}
+
+function DetailEditor({
+    row,
+    choices,
+    onClose,
+}: {
+    row: DetailRow;
+    choices: DetailChoices;
+    onClose: () => void;
+}) {
+    const { t, ts } = useParentText();
+    const before = initial(row, choices);
+    const [value, setValue] = useState(before);
+    const state = row.type === 'ahv' ? numberState(value) : null;
+    const problem =
+        state === 'country'
+            ? t('Die AHV-Nummer beginnt mit 756.')
+            : state === 'check_digit'
+              ? t(
+                    'Die Prüfziffer stimmt nicht. Bitte vergleichen Sie die Nummer mit der Krankenkassenkarte.',
+                )
+              : undefined;
+    const changed =
+        value.trim() !== '' &&
+        (value !== before || row.pending) &&
+        (state === null || state === 'valid');
+
+    return (
+        <EditorForm
+            label={ts(row.label)}
+            target={row.target}
+            values={changed ? { [row.field]: value } : {}}
+            onClose={onClose}
         >
-            <p>
-                {t(
-                    'Füllen Sie nur aus, was nicht stimmt oder fehlt. Die Schule prüft Ihre Meldung. Bis dahin gilt die bisherige Angabe.',
-                )}
-            </p>
-            <div className="flex flex-col divide-y divide-border">
-                {rows.map((row) => (
-                    <div
-                        key={row.field}
-                        className="grid gap-x-8 gap-y-2 py-4 first:pt-0 sm:grid-cols-2"
-                    >
-                        <div className="min-w-0">
-                            {row.type === 'note' ? (
-                                <p className="text-sm text-muted-foreground">
-                                    {t(
-                                        'Freie Mitteilung an die Schule. Bitte keine Angaben zur Gesundheit.',
-                                    )}
-                                </p>
-                            ) : (
-                                <>
-                                    <p className="text-sm text-muted-foreground">
-                                        {t('{0} bisher', ts(row.label))}
-                                    </p>
-                                    <p className="font-medium wrap-anywhere">
-                                        {(fixed(row)
-                                            ? ts(row.value)
-                                            : row.value) ?? t('Nicht erfasst')}
-                                    </p>
-                                </>
-                            )}
-                            {row.pending ? (
-                                <p className="text-sm wrap-anywhere">
-                                    {row.reported === null
-                                        ? t('Schon gemeldet.')
-                                        : t(
-                                              'Schon gemeldet: {0}.',
-                                              fixed(row)
-                                                  ? ts(row.reported)
-                                                  : row.reported,
-                                          )}{' '}
-                                    {t('Eine neue Meldung ersetzt sie.')}
-                                </p>
-                            ) : null}
-                        </div>
-                        <Field
-                            label={
-                                row.type === 'note'
-                                    ? ts(row.label)
-                                    : t('{0} neu', ts(row.label))
-                            }
-                            error={ts(errors[`values.${row.field}`])}
-                            hint={
-                                row.type === 'email' &&
-                                target === 'guardian' &&
-                                row.field === 'email'
-                                    ? t(
-                                          'Eine neue Adresse müssen Sie danach nochmals bestätigen.',
+            {(errors) => (
+                <Field
+                    label={ts(row.label)}
+                    className="sm:max-w-md"
+                    error={problem ?? ts(errors[`values.${row.field}`])}
+                    hint={
+                        row.type === 'note'
+                            ? t('Bitte keine Angaben zur Gesundheit.')
+                            : row.target === 'guardian' && row.field === 'email'
+                              ? t(
+                                    'Eine neue Adresse müssen Sie danach nochmals bestätigen.',
+                                )
+                              : row.type === 'ahv'
+                                ? state === 'valid'
+                                    ? t('Die Prüfziffer stimmt.')
+                                    : t(
+                                          '13 Ziffern, sie stehen auf der Krankenkassenkarte.',
                                       )
+                                : undefined
+                    }
+                >
+                    <DetailInput
+                        row={row}
+                        choices={choices}
+                        autoComplete={
+                            row.target === 'guardian'
+                                ? AUTOCOMPLETE[row.field]
+                                : 'off'
+                        }
+                        value={value}
+                        onChange={(next) =>
+                            setValue(
+                                row.type === 'ahv' ? formatNumber(next) : next,
+                            )
+                        }
+                    />
+                </Field>
+            )}
+        </EditorForm>
+    );
+}
+
+const SWITZERLAND = 'Schweiz';
+
+/** Häufigste Nationalitäten nach der Schweiz, in der Reihenfolge der Schule */
+const FREQUENT = [
+    'Deutschland',
+    'Italien',
+    'Portugal',
+    'Spanien',
+    'Österreich',
+    'Frankreich',
+    'Grossbritannien',
+    'Türkei',
+    'Serbien',
+    'Eritrea',
+];
+
+const OTHER = 'other';
+
+/** Nationalität, Heimatort und Herkunftsland: Das Land bestimmt, was es sonst noch braucht. */
+function OriginEditor({
+    rows,
+    choices,
+    onClose,
+}: {
+    rows: DetailRow[];
+    choices: DetailChoices;
+    onClose: () => void;
+}) {
+    const { t, ts } = useParentText();
+    const current = (field: string) =>
+        rows.find((row) => row.field === field)?.value ?? '';
+    const [before] = useState(() => ORIGIN.map(current));
+    const listed = (name: string) =>
+        name === '' || name === SWITZERLAND || FREQUENT.includes(name);
+    const [choice, setChoice] = useState(listed(before[0]) ? before[0] : OTHER);
+    const [country, setCountry] = useState(before[0]);
+    const [place, setPlace] = useState(before[1]);
+    const [origin, setOrigin] = useState(before[2]);
+    const swiss = country === SWITZERLAND;
+    const pick = (name: string) => {
+        setCountry(name);
+        setPlace(name === SWITZERLAND ? '' : name);
+        setOrigin(name === SWITZERLAND ? '' : name);
+    };
+    const countries = (choices.suggestions?.country ?? [])
+        .toSorted((a, b) => a.localeCompare(b, 'de'))
+        .map((name) => ({ value: name, label: ts(name) }));
+    const values = Object.fromEntries(
+        [country, place, origin].flatMap((value, index) =>
+            value !== '' && (value !== before[index] || rows[index]?.pending)
+                ? [[ORIGIN[index], value]]
+                : [],
+        ),
+    );
+
+    return (
+        <EditorForm
+            label={t('Nationalität und Heimatort')}
+            target="student"
+            // Schweiz ohne Heimatort wäre unvollständig, der frühere Heimatort bliebe stehen
+            values={swiss && place === '' ? {} : values}
+            onClose={onClose}
+        >
+            {(errors) => (
+                <>
+                    <FieldRow>
+                        <Field
+                            label={t('Nationalität')}
+                            error={ts(errors[`values.${ORIGIN[0]}`])}
+                        >
+                            <NativeSelect
+                                value={choice}
+                                onChange={(e) => {
+                                    setChoice(e.target.value);
+                                    pick(
+                                        e.target.value === OTHER
+                                            ? ''
+                                            : e.target.value,
+                                    );
+                                }}
+                            >
+                                {choice === '' ? (
+                                    <option value="">
+                                        {t('Bitte auswählen')}
+                                    </option>
+                                ) : null}
+                                <option value={SWITZERLAND}>
+                                    {ts(SWITZERLAND)}
+                                </option>
+                                {FREQUENT.map((name) => (
+                                    <option key={name} value={name}>
+                                        {ts(name)}
+                                    </option>
+                                ))}
+                                <option value={OTHER}>{t('Weitere …')}</option>
+                            </NativeSelect>
+                        </Field>
+                        {choice === OTHER ? (
+                            <Field label={t('Weitere Nationalität')}>
+                                <Combobox
+                                    options={countries}
+                                    value={country || null}
+                                    placeholder={t('Land suchen')}
+                                    limit={MUNICIPALITY_LIMIT}
+                                    onChange={(name) => pick(name ?? '')}
+                                />
+                            </Field>
+                        ) : null}
+                    </FieldRow>
+                    <FieldRow>
+                        <Field
+                            label={t('Heimatort')}
+                            error={ts(errors[`values.${ORIGIN[1]}`])}
+                            hint={
+                                swiss
+                                    ? t('PLZ oder erste Buchstaben eingeben')
+                                    : country === ''
+                                      ? undefined
+                                      : t(
+                                            'Ausserhalb der Schweiz gilt das Land.',
+                                        )
+                            }
+                        >
+                            {swiss ? (
+                                <Combobox
+                                    onSearch={searchMunicipalities}
+                                    selected={
+                                        place
+                                            ? { value: place, label: place }
+                                            : null
+                                    }
+                                    value={place || null}
+                                    limit={MUNICIPALITY_LIMIT}
+                                    placeholder={t('Gemeinde suchen')}
+                                    emptyText={t('Keine Gemeinde gefunden')}
+                                    onChange={(name) => setPlace(name ?? '')}
+                                />
+                            ) : (
+                                <Input value={place} disabled readOnly />
+                            )}
+                        </Field>
+                        <Field
+                            label={t('Herkunftsland')}
+                            error={ts(errors[`values.${ORIGIN[2]}`])}
+                            hint={
+                                swiss
+                                    ? t('Braucht es bei der Schweiz nicht.')
                                     : undefined
                             }
                         >
-                            <DetailInput
-                                row={row}
-                                choices={choices}
-                                autoComplete={
-                                    target === 'guardian'
-                                        ? AUTOCOMPLETE[row.field]
-                                        : 'off'
-                                }
-                                value={form.data.values[row.field] ?? ''}
-                                onChange={(value) =>
-                                    form.setData('values', {
-                                        ...form.data.values,
-                                        [row.field]: value,
-                                    })
-                                }
-                            />
+                            {swiss ? (
+                                <Input value="–" disabled readOnly />
+                            ) : (
+                                <Combobox
+                                    options={countries}
+                                    value={origin || null}
+                                    placeholder={t('Land suchen')}
+                                    limit={MUNICIPALITY_LIMIT}
+                                    onChange={(name) => setOrigin(name ?? '')}
+                                />
+                            )}
                         </Field>
-                    </div>
-                ))}
-            </div>
-            {errors.report ? (
-                <Alert variant="destructive" announce>
-                    {ts(errors.report)}
-                </Alert>
-            ) : null}
-            <div className="grid gap-3 sm:w-fit sm:auto-cols-fr sm:grid-flow-col">
-                <Button
-                    type="submit"
-                    size="lg"
-                    className={PORTAL_BUTTON}
-                    loading={form.processing}
-                >
-                    {t('Korrektur senden')}
-                </Button>
-                <Button
-                    type="button"
-                    size="lg"
-                    variant="outline"
-                    className={PORTAL_BUTTON}
-                    onClick={onCancel}
-                >
-                    {t('Abbrechen')}
-                </Button>
-            </div>
-        </form>
+                    </FieldRow>
+                </>
+            )}
+        </EditorForm>
+    );
+}
+
+/** Datum mit Kalender; für das Kind öffnet er im üblichen Jahrgang statt im heutigen Monat. */
+function BirthInput({
+    value,
+    onChange,
+    month,
+    ...props
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    month?: string;
+}) {
+    const element = useRef<HTMLDivElement>(null);
+    // DatePicker kennt keinen Startmonat: Jahr und Monat im geöffneten Kalender einstellen
+    const start = () => {
+        if (!month || value !== '') {
+            return;
+        }
+        const [year, number] = month.split('-').map(Number);
+        const set = (index: number, wanted: number) => {
+            const select = element.current?.querySelectorAll<HTMLSelectElement>(
+                '[role="dialog"] select',
+            )[index];
+            if (select && Number(select.value) !== wanted) {
+                select.value = String(wanted);
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        };
+        setTimeout(() => {
+            set(1, year);
+            setTimeout(() => set(0, number), 0);
+        }, 0);
+    };
+
+    return (
+        <div
+            ref={element}
+            onClick={(event) => {
+                if (
+                    (event.target as HTMLElement).closest(
+                        '[data-slot="date-picker-button"]',
+                    )
+                ) {
+                    start();
+                }
+            }}
+        >
+            <DatePicker
+                {...props}
+                value={value || null}
+                min={
+                    month ? `${Number(month.slice(0, 4)) - 8}-01-01` : undefined
+                }
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(next) => onChange(next ?? '')}
+            />
+        </div>
     );
 }
 
@@ -479,14 +824,18 @@ function DetailInput({
             />
         );
     }
+    if (row.type === 'birth' || row.type === 'past') {
+        return (
+            <BirthInput
+                {...props}
+                value={value}
+                onChange={onChange}
+                month={row.type === 'birth' ? choices.birthMonth : undefined}
+            />
+        );
+    }
     if (row.type === 'gender' || row.type === 'relationship') {
-        const options =
-            row.type === 'gender'
-                ? [
-                      { value: 'female', label: msg('weiblich') },
-                      { value: 'male', label: msg('männlich') },
-                  ]
-                : choices.relationships;
+        const options = row.type === 'gender' ? GENDERS : choices.relationships;
 
         return (
             <NativeSelect
@@ -494,7 +843,9 @@ function DetailInput({
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
             >
-                <option value="">{t('Keine Änderung')}</option>
+                {value === '' ? (
+                    <option value="">{t('Bitte auswählen')}</option>
+                ) : null}
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>
                         {ts(option.label)}

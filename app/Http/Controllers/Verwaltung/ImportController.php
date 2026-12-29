@@ -408,7 +408,7 @@ class ImportController extends Controller
     {
         return match ($type) {
             'relationship' => array_map(fn (RelationshipType $case): array => ['value' => $case->value, 'label' => $case->label()], RelationshipType::cases()),
-            'gender' => [['value' => 'female', 'label' => 'weiblich'], ['value' => 'male', 'label' => 'männlich']],
+            'gender' => [['value' => 'female', 'label' => 'weiblich'], ['value' => 'male', 'label' => 'männlich'], ['value' => 'diverse', 'label' => 'divers']],
             'yesno' => [['value' => 'yes', 'label' => 'Ja'], ['value' => 'no', 'label' => 'Nein']],
             default => null,
         };

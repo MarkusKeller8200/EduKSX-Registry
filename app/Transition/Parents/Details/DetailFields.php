@@ -173,7 +173,7 @@ final class DetailFields
             'past' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after:1900-01-01'],
             'email' => ['required', 'email', 'max:'.$max],
             'tel' => ['required', 'string', 'max:'.$max, 'regex:/^(?:\+|00|0(?=(?:[ ().\/-]*\d){9})|(?=[1-9(]))(?:[ ().\/-]*\d){9,}[ ().\/-]*$/'],
-            'gender' => ['required', Rule::in(['female', 'male'])],
+            'gender' => ['required', Rule::in(['female', 'male', 'diverse'])],
             'relationship' => ['required', Rule::enum(RelationshipType::class)],
             'ahv' => ['required', 'string', 'max:'.$max, function (string $attribute, mixed $value, callable $fail): void {
                 if (SocialSecurityNumber::problem((string) $value) !== null) {
@@ -220,7 +220,7 @@ final class DetailFields
             'relationship' => RelationshipType::tryFrom($value)?->label() ?? $value,
             'birth', 'past' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? Carbon::createFromFormat('Y-m-d', $value)?->format('d.m.Y') ?? $value : $value,
             'gender' => match ($value) {
-                'female' => 'weiblich', 'male' => 'männlich', default => $value
+                'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', default => $value
             },
             'country' => CodeNames::country($value),
             'language' => CodeNames::language($value),
@@ -245,6 +245,10 @@ final class DetailFields
             $code = $type === 'country' ? CodeLists::country($value) : CodeLists::language($value);
             $record->forceFill([$field => $code])->save();
             self::personal($record, $type === 'country' ? 'nationality_text' : 'first_language_text', $code === null ? $value : null);
+            // bei der Schweiz gibt es kein Herkunftsland (#874)
+            if ($code === 'CH' && $type === 'country') {
+                self::personal($record, 'origin_country', null);
+            }
 
             return;
         }

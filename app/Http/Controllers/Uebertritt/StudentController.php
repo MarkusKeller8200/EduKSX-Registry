@@ -155,6 +155,10 @@ class StudentController extends Controller
             // Schritt «Daten prüfen» (#193): Vermerk «Mit den Eltern geprüft», nur Zeitpunkt (Auflage 602)
             'data_checked' => $form?->data_checked_at !== null,
             'data_checked_on' => $form?->data_checked_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+            // «Schule und Unterricht» prüft die Klassenlehrperson (#874); Lehrplan und Abteilung nie (Auflage 2231)
+            'municipality' => $student->municipality->name,
+            'schooling' => array_map(fn (string $key): string => (string) (($student->details->schooling ?? [])[$key] ?? ''),
+                array_combine(TransitionFormService::SCHOOLING, TransitionFormService::SCHOOLING)) + ['reviewed' => $student->schooling_reviewed_at !== null],
             'guardians' => [
                 '1' => $this->guardianProps($student->guardians->firstWhere('position', 1)),
                 '2' => $this->guardianProps($student->guardians->firstWhere('position', 2)),
@@ -603,6 +607,13 @@ class StudentController extends Controller
             'personal.locality' => ['nullable', 'string', 'max:100'],
             'personal.phone' => ['nullable', 'string', 'max:40'],
             'personal.reviewed' => ['boolean'],
+            // fehlt der Block (Seite noch offen aus einer früheren Version), bleibt alles, wie es ist
+            'schooling' => ['sometimes', 'array:reviewed,'.implode(',', TransitionFormService::SCHOOLING)],
+            'schooling.reviewed' => ['boolean'],
+            'schooling.external_school' => ['nullable', 'string', 'max:120'],
+            'schooling.previous_school_location' => ['nullable', 'string', 'max:120'],
+            'schooling.entry_on' => ['nullable', 'date_format:Y-m-d'],
+            'schooling.kindergarten_entry_on' => ['nullable', 'date_format:Y-m-d'],
             'data_checked' => ['sometimes', 'boolean'],
             // Zusatzformular «erforderlich» (Z7, #202) nur, wenn die Einschulung die Rückseite verwendet
             'special_needs_required' => $specialNeedsPage ? ['sometimes', 'boolean'] : ['prohibited'],

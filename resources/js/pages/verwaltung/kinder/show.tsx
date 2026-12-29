@@ -144,6 +144,8 @@ type Guardian = {
     mobile_phone: string | null;
     /** Vermerk «keine Zustellung» (#327) */
     no_delivery?: boolean;
+    /** darf laut Schulverwaltung Primar die Adresse des Kindes sehen (#874) */
+    address_released?: boolean;
 };
 
 type StudentView = {
@@ -194,6 +196,8 @@ type Props = {
     student: StudentView;
     /** null ohne Personalien */
     contact_protected: boolean | null;
+    /** Personen, deren Adresse nur wenig von jener des Kindes abweicht (#874) */
+    similar_addresses: string[];
     social_security_number: SocialSecurityNumberProps;
     round_id: string;
     status_label: string;
@@ -958,6 +962,19 @@ function StudentPage(props: Props) {
                                         }
                                     />
                                 ) : null}
+                                {props.similar_addresses.length > 0 &&
+                                props.contact_protected !== true ? (
+                                    <Alert variant="info" className="mt-2">
+                                        Die Adresse von{' '}
+                                        {props.similar_addresses.join(' und ')}{' '}
+                                        weicht nur wenig ab. Bitte prüfen, ob es
+                                        ein Schreibfehler ist. Sind beide
+                                        Adressen gleich, zeigt der Elternzugang
+                                        dieser Person Adresse, Telefon,
+                                        Notfallkontakte, Schulhaus und Klasse
+                                        des Kindes.
+                                    </Alert>
+                                ) : null}
                             </dd>
                             <dt className="font-medium">Telefon</dt>
                             <dd>{student.personal.phone ?? '–'}</dd>
@@ -975,6 +992,15 @@ function StudentPage(props: Props) {
                                                 {' '}
                                                 <Badge variant="outline">
                                                     keine Zustellung
+                                                </Badge>
+                                            </>
+                                        ) : null}
+                                        {g.address_released ? (
+                                            <>
+                                                {' '}
+                                                <Badge variant="outline">
+                                                    sieht die Adresse des Kindes
+                                                    im Elternzugang
                                                 </Badge>
                                             </>
                                         ) : null}

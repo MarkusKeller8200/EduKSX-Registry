@@ -1,3 +1,5 @@
+import { SchoolDetails } from '@/components/school-details';
+import type { SchoolDetailValues } from '@/components/school-details';
 import {
     Head,
     Link,
@@ -104,6 +106,8 @@ type FormData = {
     /** Stand der Eingaben für die Konfliktprüfung (#26, #604) */
     lock_version: number;
     personal: Personal;
+    /** «Schule und Unterricht» prüft die Klassenlehrperson (#874) */
+    schooling: SchoolDetailValues;
     /** Vermerk «Mit den Eltern geprüft» im Schritt «Daten prüfen» (#193); gespeichert wird nur der Zeitpunkt */
     data_checked: boolean;
     /** Zusatzformular (Rückseite) erforderlich (Z7, #202); nur mit Rückseite in der Einschulung */
@@ -142,6 +146,7 @@ type FormData = {
 type Option = { value: string; label: string };
 
 type Props = Omit<FormData, 'remarks'> & {
+    municipality: string;
     /** Datum per E-Mail mitteilen (#744); null, solange der Schalter aus ist */
     talk_mail: TalkMail | null;
     /** Herkunft nur bis zum Abschluss der Klasse (RS10) */
@@ -297,6 +302,7 @@ function stepOfField(key: string): StepId | null {
         key === 'personal' ||
         key.startsWith('personal.') ||
         key.startsWith('guardians') ||
+        key.startsWith('schooling') ||
         key === 'data_checked'
     ) {
         return 'daten';
@@ -538,6 +544,7 @@ export default function TransitionStudentForm(props: Props) {
         // Stand zu diesen Eingaben, folgt nur dem eigenen Speichern (#604)
         lock_version: props.lock_version,
         personal: props.personal,
+        schooling: props.schooling,
         data_checked: props.data_checked,
         special_needs_required: props.special_needs_required,
         guardians: props.guardians,
@@ -683,10 +690,22 @@ export default function TransitionStudentForm(props: Props) {
                 remarks,
                 special_needs_required: required,
                 personal: { nationality_code: nationality, ...personal },
+                schooling,
                 ...rest
             }) => {
                 const data = {
                     ...rest,
+                    // nur Geändertes: eine offene Seite löscht nicht, was ein Import inzwischen ergänzt hat
+                    schooling: Object.fromEntries(
+                        Object.entries(schooling).filter(
+                            ([key, value]) =>
+                                key === 'reviewed' ||
+                                value !==
+                                    props.schooling[
+                                        key as keyof SchoolDetailValues
+                                    ],
+                        ),
+                    ),
                     personal: originVisible
                         ? { ...personal, nationality_code: nationality }
                         : personal,
@@ -1075,6 +1094,22 @@ export default function TransitionStudentForm(props: Props) {
                                 </p>
                             </StepPart>
                         ) : null}
+
+                        <StepPart title="Schule und Unterricht">
+                            <SchoolDetails
+                                fixed={{
+                                    municipality: props.municipality,
+                                    school: student.school,
+                                    class: student.class,
+                                }}
+                                values={form.data.schooling}
+                                disabled={readOnly}
+                                errors={errors}
+                                onChange={(values) =>
+                                    form.setData('schooling', values)
+                                }
+                            />
+                        </StepPart>
 
                         <StepPart title="Erziehungsberechtigte">
                             {props.parent_reports &&

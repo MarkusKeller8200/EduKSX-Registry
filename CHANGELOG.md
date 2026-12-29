@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Acht Sprachen im Elternzugang ab Werk an (#888):** Eltern wählen Albanisch, Englisch, Italienisch, Portugiesisch, Serbisch, Tamil, Türkisch oder
+  Ukrainisch, ohne dass die Schule etwas einschaltet. Die Übersetzungen sind nach einer Stichprobe freigegeben, verbindlich bleibt die deutsche
+  Fassung. **Nach dem Update:** Auch bisher ausgeschaltete Sprachen sind an. Was nicht erscheinen soll, unter Administration ›
+  Einstellungen ausschalten.
 - **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei erziehungsberechtigte Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
   Nur diese Personen unterschreiben, vor Ort, digital oder auf Papier. War nur eine Person da, genügt ihre Unterschrift. Fehlt eine nötige
   Unterschrift, steht beim Dokument «Unvollständig». Bereits abgeschlossene Formulare verlangen wie bisher beide Unterschriften.

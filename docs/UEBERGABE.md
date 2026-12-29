@@ -69,7 +69,7 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Escola: Wert für «divers» beim Geschlecht klären, bis dahin bleibt das Feld im Export leer (#874) | Offen |
 | Zweite Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222, zwei Migrationen). Schalter «Einladung einer zweiten Person im Elternzugang erlauben», Vorgabe aus; Einschalten erst nach der Folgenabschätzung der Schule | Im Test |
 | Acht weitere Sprachen (#842, U123, Auflagen 2223–2225, keine Migration). Neue Texte der Elternseiten immer mit `t`, `tx` oder `msg` aus `lib/parent-language.ts`, Meldungen des Servers in `locales/parents/texts.json` eintragen und in alle Sprachen übersetzen; `node scripts/eltern-sprachen.mjs` und der Test zeigen, was fehlt | Im Test |
-| Übersetzungen durch sprachkundige Personen prüfen lassen, danach je Sprache einschalten (Auflage 2224) | Offen |
+| Acht Sprachen ab Werk an, Freigabe nach Stichprobe (#888, Auflage 2224) | Im Test |
 | Datenschutzerklärung und Hilfe für Eltern in anderen Sprachen (Auflage 2225) | Offen |
 
 ## Nachtrag 2026-12-28: Release 0.7.0

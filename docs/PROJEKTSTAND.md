@@ -29,7 +29,7 @@
 >
 > 2026-12-28: Zweite erziehungsberechtigte Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222). Zwei Migrationen, Schalter Vorgabe aus. Status: Im Test.
 >
-> 2026-12-28: Elternzugang in acht weiteren Sprachen (#842, U123, Auflagen 2223–2225). Keine Migration, Schalter je Sprache, Vorgabe aus. Status: Im Test.
+> 2026-12-28: Elternzugang in acht weiteren Sprachen (#842, U123, Auflagen 2223–2225). Keine Migration, Schalter je Sprache, seit 29.12.2026 Vorgabe an (#888). Status: Im Test.
 >
 > 2026-12-28: «Angaben» im Elternzugang nach der Vorlage V8, Schutz der Kontaktangaben (#841, U121, Auflagen 2213–2216). Eine Migration. Status: Im Test.
 >

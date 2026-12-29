@@ -530,7 +530,7 @@ final class RegistrySettings
             'default' => false,
             'hint' => 'Erst einschalten, wenn die Schule die Datenschutz-Folgenabschätzung um diese E-Mails ergänzt sowie Rechtsgrundlage und Vertrag mit dem Mailanbieter geprüft hat. An: Die Klassenlehrperson teilt das geplante Datum auf der Seite des Kindes per Knopf mit, nie automatisch. Eltern erhalten es nur mit eingeschaltetem Elternzugang und bestätigter Adresse. An der Sekundarschule sind nur Lehrpersonen wählbar, die die Schulleitung unter «Zweitgespräche & ZE2», Register «Lehrpersonen», dafür freigegeben und vorher informiert hat. Die E-Mails nennen weder Kind noch Klasse.',
         ]);
-        // Sprachen des Elternzugangs (#842, U123): je Sprache erst nach der Prüfung (Auflage 2224)
+        // Sprachen des Elternzugangs (#842, U123): Vorgabe an, je Sprache ausschaltbar (#888, Auflage 2224)
         ParentLanguages::define($settings);
         // Erscheinungsbild (#251, #785, DS11): Vorgaben und wählbare Themes der Schule
         Appearance::define($settings);

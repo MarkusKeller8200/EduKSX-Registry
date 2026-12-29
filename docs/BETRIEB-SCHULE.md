@@ -404,10 +404,11 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Elternzugang, ab Werk aus. Erst einschalten, wenn die Datenschutz-Folgenabschätzung ergänzt ist. Die Angaben der eingeladenen Person
   erscheinen unter «Rückmeldungen der Eltern». Link und Code beweisen nicht, wer sie ist: vor dem Übernehmen die Erziehungsberechtigung prüfen.
   Verlangt eine eingeladene, noch nicht erfasste Person Auskunft, beantwortet das Sekretariat das Gesuch von Hand.
-- **Sprachen (#842):** Schalter je Sprache unter Administration › Einstellungen › Sprachen des Elternzugangs, ab Werk aus. Ablauf je Sprache:
-  Prüfliste holen (`node scripts/eltern-sprachen.mjs --liste sq > sq.csv`, erzeugt der Betrieb), eine sprachkundige Person liest jede Zeile
-  und trägt Korrekturen ein, der Betrieb übernimmt sie, dann den Schalter einschalten. Vor jedem Update die neuen und geänderten Texte prüfen lassen
-  (`--seit v0.8.0`) oder die Sprache bis dahin ausschalten. Die Prüfung mit Datum und Namen bei den Unterlagen der Schule ablegen, nicht im Repository.
+- **Sprachen (#842):** Schalter je Sprache unter Administration › Einstellungen › Sprachen des Elternzugangs, ab Werk an (#888).
+  Die acht Sprachen sind nach einer Stichprobe freigegeben, nicht Zeile für Zeile geprüft. Meldet jemand einen Fehler: Sprache ausschalten,
+  Korrektur dem Betrieb melden, danach wieder einschalten. Neue und geänderte Texte vor jedem Release als Stichprobe prüfen. Wer eine Sprache ganz prüfen will, holt die Prüfliste
+  (`node scripts/eltern-sprachen.mjs --liste sq > sq.csv`, nach einem Update nur Neues mit `--seit v0.8.0`; erzeugt der Betrieb).
+  Eine solche Prüfung mit Datum und Namen bei den Unterlagen der Schule ablegen, nicht im Repository.
 - **Kontaktangaben schützen (#841):** Auf der Seite des Kindes setzen, wenn eine erziehungsberechtigte Person Anschrift und Kontakte des Kindes
   oder die andere Person nicht sehen darf, auch wenn die Adressen in den Listen (noch) gleich sind. Der Elternzugang zeigt sie danach niemandem.
   Keinen Grund notieren. «Keine Zustellung» und «kein Elternzugang» wirken gleich. Nach dem Zurückspielen einer Sicherung prüfen.

@@ -60,7 +60,7 @@ class TitlePictureController extends Controller
             'motif' => ['nullable', 'prohibits:image_id', Rule::in(TitlePictures::motifs())],
             'image_id' => ['nullable', 'uuid'],
         ], ['motif' => 'Bitte ein Titelbild wählen.', 'image_id' => 'Bitte ein Titelbild wählen.', ...self::PAGE_MESSAGES]);
-        $image = isset($data['image_id']) ? TitleImage::query()->find($data['image_id']) : null;
+        $image = isset($data['image_id']) ? TitleImage::query()->whereKey($data['image_id'])->first() : null;
         if (isset($data['image_id']) && $image === null) {
             throw ValidationException::withMessages(['image_id' => 'Dieses Bild gibt es nicht mehr. Bitte die Seite neu laden.']);
         }

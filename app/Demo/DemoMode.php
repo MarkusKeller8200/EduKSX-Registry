@@ -106,6 +106,8 @@ final class DemoMode
             'registry.features.class_assignment' => true,
             'registry.features.career' => true,
             'registry.features.escola_transfer' => true,
+            // nie in der Demo: Niemand soll dort ein echtes Escola-Passwort eingeben (#896)
+            'registry.features.escola_lists' => false,
             'registry.features.deepsign' => true,
             'registry.features.onsite_signature' => true,
             'outbox.target_url' => '',

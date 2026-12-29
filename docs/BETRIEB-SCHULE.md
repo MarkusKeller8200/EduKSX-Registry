@@ -65,6 +65,7 @@ Pflicht in `.env`:
 
 Nicht ändern: `APP_KEY` bleibt leer, `REGISTRY_TENANTS` leer, `REGISTRY_TEST_MODE=false`, `REGISTRY_FORM_LOGO` leer
 (kein Logo), Unterschrift und Escola `fake`, `REGISTRY_ESCOLA_WRITE_ALLOWLIST` leer,
+`REGISTRY_ESCOLA_LISTS=false` (Klassenlisten aus Escola laden, #896: erst nach den Auflagen 2291 und 2292 einschalten),
 `REGISTRY_PARENT_DECISION_MAIL=false` (PDF an die Eltern per E-Mail, #205: erst nach den Mail-Auflagen 286, 287 und
 558 einschalten, Auflage 623), `REGISTRY_PARENT_ACCESS=false` (Elternzugang, #224: erst nach den Auflagen 731–734, 739,
 745, 746, 750, 751, 755, 286–288, 558 und 654 einschalten, Auflage 730; Betrieb siehe § 8a). Ruhende Bereiche der

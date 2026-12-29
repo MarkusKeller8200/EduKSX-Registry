@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Casts\SpecialDetailsEncrypted;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
@@ -14,7 +15,6 @@ use App\Transition\Import\XlsxReader;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -173,7 +173,7 @@ final class ImportXlsxTest extends TestCase
         $this->assertSame(['Diagnose', 'Abklärung SPD'], $run->dropped_columns);
         $this->assertSame(self::HEADER, $run->source_columns);
         foreach (DB::table('import_rows')->pluck('values') as $raw) {
-            $plain = Crypt::decryptString((string) $raw);
+            $plain = SpecialDetailsEncrypted::encrypter()->decryptString((string) $raw);
             $this->assertStringNotContainsString('Erfundene-Diagnose', $plain);
             $this->assertStringNotContainsString('Erfundene-Abklärung', $plain);
         }

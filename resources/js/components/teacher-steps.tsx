@@ -55,6 +55,7 @@ export function TeacherSteps({
     const select = (next: string | null) => {
         setKey(next);
         const url = new URL(window.location.href);
+        url.searchParams.set('ansicht', 'schritte');
         if (next === null) {
             url.searchParams.delete('schritt');
         } else {
@@ -78,7 +79,12 @@ export function TeacherSteps({
                     key: step.key,
                     number: step.number,
                     label: step.label,
-                    office: OWNER_LABELS[step.owner],
+                    office: (
+                        <>
+                            <span className="sr-only">Zuständig: </span>
+                            {OWNER_LABELS[step.owner]}
+                        </>
+                    ),
                     state: status === null ? null : timelineState(status),
                     date:
                         status === null && key !== step.key
@@ -139,6 +145,19 @@ function StepDetails({
                                 <TaskProgress task={task} students={students} />
                             </li>
                         ))}
+                        {tasks
+                            .filter((task) => task.progress === null)
+                            .map((task) => (
+                                <li
+                                    key={task.key}
+                                    className="flex flex-col gap-1"
+                                >
+                                    <span>{task.label}</span>
+                                    <span className="text-muted-foreground">
+                                        Wird nicht gezählt
+                                    </span>
+                                </li>
+                            ))}
                     </ul>
                 </section>
             )}

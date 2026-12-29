@@ -13,6 +13,7 @@ import {
     KIND_LABELS,
     TASK_LINKS,
     nextTask,
+    progressText,
     statusInfo,
     taskDate,
 } from '@/lib/teacher-workflow';
@@ -66,7 +67,12 @@ export function TeacherTasks({
                             </>
                         ),
                         state: status === null ? null : timelineState(status),
-                        date: open === task.key ? null : taskDate(task),
+                        date:
+                            open === task.key
+                                ? null
+                                : [progressText(task, students), taskDate(task)]
+                                      .filter((text) => text !== null)
+                                      .join(' · '),
                         current: task === next,
                         details: (
                             <>

@@ -81,10 +81,13 @@ export function WorkflowBoard({
                                 setOffice(next);
                                 // offen bleibt nur ein Schritt der gewählten Stelle
                                 const own = steps.filter(
-                                    (s) => next === '' || s.office === next,
+                                    (s) => s.office === next,
                                 );
-                                if (!own.some((s) => s.key === key)) {
-                                    select(own[0]?.key ?? null);
+                                if (
+                                    next !== '' &&
+                                    !own.some((s) => s.key === key)
+                                ) {
+                                    setKey(own[0]?.key ?? null);
                                 }
                             }}
                         >
@@ -107,6 +110,12 @@ export function WorkflowBoard({
                         label: step.label,
                         office: step.office,
                         state: timelineState(step),
+                        date:
+                            step.deadline !== null &&
+                            step.state !== 'done' &&
+                            step.key !== key
+                                ? `bis ${formatDate(step.deadline)}`
+                                : null,
                         current: step.current,
                         details: <StepDetails step={step} />,
                     }))}

@@ -11,6 +11,7 @@ use App\Support\RegistrySettings;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ApprovesTexts;
 use Tests\TestCase;
@@ -47,12 +48,12 @@ class SchoolApprovalTest extends TestCase
     {
         $admin = $this->signIn('admin');
         $this->get(self::URL)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('admin/einstellungen/bestaetigungen')
-            ->has('approvals', 4)->where('approvals.1.state', 'open')->where('approvals.1.approval', null));
+            ->has('approvals', 5)->where('approvals.2.state', 'open')->where('approvals.2.approval', null));
 
         $this->put(self::URL.'/board_letter', $this->data('board_letter'))->assertSessionHasNoErrors()->assertRedirect(self::URL);
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.1.state', 'confirmed')
-            ->where('approvals.1.approval.approved_by', 'Schulpflege')->where('approvals.1.approval.reference', 'Geschäft 2027-14')
-            ->where('approvals.1.approval.recorded_by', $admin->name));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.2.state', 'confirmed')
+            ->where('approvals.2.approval.approved_by', 'Schulpflege')->where('approvals.2.approval.reference', 'Geschäft 2027-14')
+            ->where('approvals.2.approval.recorded_by', $admin->name));
         $this->assertTrue(SchoolApprovals::templateApproved(DocumentTemplateCatalog::BOARD_DECISION));
 
         // erneuern: die frühere bleibt als Nachweis, es gilt nur eine
@@ -68,6 +69,26 @@ class SchoolApprovalTest extends TestCase
         $this->assertSame(2, DB::table('security_events')->where('action', 'school_approval.recorded')->count());
         $this->assertSame(1, DB::table('security_events')->where('action', 'school_approval.withdrawn')->count());
         $this->assertStringNotContainsString('2027-14', (string) DB::table('security_events')->pluck('details')->implode(' '));
+    }
+
+    /** #847, Auflage 2196: einschalten erst nach der Bestätigung durch die Schulpflege, Rückzug schaltet die Wirkung sofort ab. */
+    public function test_deepsign_von_hand_nur_mit_bestaetigung(): void
+    {
+        $this->signIn('admin');
+        $on = fn (): TestResponse => $this->put('/admin/einstellungen', ['values' => [RegistrySettings::SIGNATURE_PLACEHOLDERS => true]]);
+        $on()->assertSessionHasErrors();
+        $this->assertFalse(RegistrySettings::signaturePlaceholdersChosen());
+
+        $url = self::URL.'/signature_upload';
+        $this->put($url, $this->data('signature_upload', ['approved_by' => SchoolApprovals::SCHOOL_HEAD]))->assertSessionHasErrors('approved_by');
+        $this->put($url, $this->data('signature_upload'))->assertSessionHasNoErrors();
+        $this->assertFalse(RegistrySettings::signaturePlaceholders());
+        $on()->assertSessionHasNoErrors();
+        $this->assertTrue(RegistrySettings::signaturePlaceholders());
+
+        $this->delete($url)->assertSessionHasNoErrors();
+        $this->assertFalse(RegistrySettings::signaturePlaceholders());
+        $this->assertStringContainsString('wirken aber erst', (string) $this->row('signature_upload')['warning']);
     }
 
     public function test_aenderung_der_vorlage_verlangt_eine_neue_bestaetigung(): void
@@ -102,8 +123,8 @@ class SchoolApprovalTest extends TestCase
         $this->signIn('admin');
         $this->put(self::URL.'/primary_heads', $this->data('primary_heads', ['approved_by' => SchoolApprovals::SCHOOL_HEAD]))->assertSessionHasNoErrors();
         $this->delete(self::URL.'/primary_heads')->assertSessionHasNoErrors();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.3.state', 'open')->has('approvals.3.earlier', 1)
-            ->where('approvals.3.earlier.0.reference', 'Geschäft 2027-14'));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.4.state', 'open')->has('approvals.4.earlier', 1)
+            ->where('approvals.4.earlier.0.reference', 'Geschäft 2027-14'));
     }
 
     public function test_aendern_nur_mit_frischem_zweitem_faktor(): void

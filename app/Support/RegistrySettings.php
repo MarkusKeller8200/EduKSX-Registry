@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Approvals\SchoolApprovals;
 use App\Documents\DocumentTemplates;
 use App\Documents\Letterhead;
 use App\Mail\MailGroup;
@@ -491,7 +492,7 @@ final class RegistrySettings
         // DeepSign von Hand (#825, Auflage 2196): erst nach Klärung von Vertrag, Ablage und Löschung
         $settings->define(self::SIGNATURE_PLACEHOLDERS, [
             'type' => 'bool', 'label' => 'Platzhalter von DeepSign in den Zuteilungsentscheiden', 'default' => false, 'group' => self::GROUP_SIGNATURE,
-            'hint' => 'Nur für Schulen, die Dokumente von Hand bei DeepSign hochladen. An: Die Vorschau zeigt in jedem Unterschriftsfeld den Platzhalter #deepsign#, und beim Zuteilungsentscheid 1 und 2 gibt es zusätzlich eine Datei zum Hochladen, in der die Platzhalter unsichtbar sind. Ausdruck, Versand über die Schnittstelle und E-Mails an Eltern enthalten nie Platzhalter. Zuerst Vertrag, Ablage und Löschung bei DeepSign klären.',
+            'hint' => 'Nur für Schulen, die Dokumente von Hand bei DeepSign hochladen. An: Die Vorschau zeigt in jedem Unterschriftsfeld den Platzhalter #deepsign#, und beim Zuteilungsentscheid 1 und 2 gibt es zusätzlich eine Datei zum Hochladen, in der die Platzhalter unsichtbar sind. Ausdruck, Versand über die Schnittstelle und E-Mails an Eltern enthalten nie Platzhalter. Zuerst im Reiter «Bestätigungen» festhalten, dass Vertrag, Ablage und Löschung bei DeepSign geklärt sind.',
         ]);
         // Provisorische Zuteilung für Eltern (#294, F1 Markus 14.12.2026): Systemschalter UND Freigabe der KLP je Klasse
         $settings->define(self::PARENT_PROVISIONAL, [
@@ -743,8 +744,14 @@ final class RegistrySettings
         return TeacherEmailDomains::split(implode(',', array_map(fn (mixed $d): string => is_string($d) ? $d : '', is_array($value) ? $value : [])));
     }
 
-    /** Platzhalter von DeepSign eingeschaltet (#825)? Unlesbare Einstellungen zählen als aus. */
+    /** Platzhalter von DeepSign (#825): nur eingeschaltet und mit Bestätigung von Vertrag, Ablage und Löschung (#847, Auflage 2196). */
     public static function signaturePlaceholders(): bool
+    {
+        return self::signaturePlaceholdersChosen() && SchoolApprovals::valid(SchoolApprovals::SIGNATURE_UPLOAD) !== null;
+    }
+
+    /** Einstellung allein, ohne Bestätigung; unlesbar zählt als aus. */
+    public static function signaturePlaceholdersChosen(): bool
     {
         try {
             return app(Settings::class)->bool(self::SIGNATURE_PLACEHOLDERS);

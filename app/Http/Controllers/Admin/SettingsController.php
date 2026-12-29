@@ -155,6 +155,13 @@ class SettingsController extends Controller
 
                 continue;
             }
+            // Platzhalter von DeepSign erst nach der Bestätigung von Vertrag, Ablage und Löschung (#847, Auflage 2196)
+            if ($key === RegistrySettings::SIGNATURE_PLACEHOLDERS && (bool) $value && ! RegistrySettings::signaturePlaceholdersChosen()
+                && SchoolApprovals::valid(SchoolApprovals::SIGNATURE_UPLOAD) === null) {
+                $errors[$key] = SchoolApprovals::UPLOAD_NOT_CONFIRMED;
+
+                continue;
+            }
             $values[$key] = $value;
         }
         // Höchstens drei Niveaufächer (#826). Nur ein neu gewähltes Fach wird abgelehnt: Die Seite sendet immer alle Werte, und eine Vorgabe von

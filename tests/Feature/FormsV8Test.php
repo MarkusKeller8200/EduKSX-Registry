@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Approvals\SchoolApprovals;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
 use App\Models\DocumentCode as DocumentCodeModel;
@@ -26,6 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\ApprovesTexts;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -34,7 +36,7 @@ use Tests\TestCase;
  */
 final class FormsV8Test extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ApprovesTexts, RefreshDatabase, TransitionFixtures;
 
     private const DOCUMENTS = [DocumentCodes::PERSONAL_DATA, DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION, DocumentCodes::SPECIAL_NEEDS];
 
@@ -311,7 +313,10 @@ final class FormsV8Test extends TestCase
         $this->get($url)->assertNotFound();
         $this->assertSame(0, $placeholders($forms->bytes($student, DocumentCodes::FIRST_DECISION, new FormView(output: Output::Preview))));
 
+        // eingeschaltet, aber Vertrag, Ablage und Löschung nicht bestätigt: weiter nichts (#847)
         app(Settings::class)->set([RegistrySettings::SIGNATURE_PLACEHOLDERS => true]);
+        $this->get($url)->assertNotFound();
+        $this->approve(SchoolApprovals::SIGNATURE_UPLOAD);
         $fields = count(FormsV8::signatures(DocumentCodes::FIRST_DECISION));
         $this->assertSame($fields, $placeholders((string) $this->get($url)->assertOk()->getContent()));
         $this->assertSame($fields, $placeholders($forms->bytes($student, DocumentCodes::FIRST_DECISION, new FormView(output: Output::Preview))));

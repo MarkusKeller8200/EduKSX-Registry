@@ -101,7 +101,7 @@ final class HouseScope
     {
         $houses = self::classHouses($user);
         if ($houses !== null && ! in_array($houseId, $houses, true)) {
-            throw new AuthorizationException('Klassen anderer Schulhäuser bearbeitet nur die Verwaltung.');
+            throw new AuthorizationException('Klassen anderer Schulhäuser bearbeitet nur die Administration.');
         }
     }
 }

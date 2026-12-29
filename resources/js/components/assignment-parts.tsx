@@ -73,7 +73,10 @@ export function AssignmentFigures({
     active,
     onSelect,
     path,
+    compact = false,
 }: {
+    /** eine Zeile hoch, damit die Liste früher beginnt (#860) */
+    compact?: boolean;
     /** null = ohne Recht nicht sichtbar (Auflage 527) */
     counts: {
         with_class: number;
@@ -94,7 +97,8 @@ export function AssignmentFigures({
         <ul
             aria-label="Kennzahlen der Einteilung"
             className={cn(
-                'grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-card sm:gap-3',
+                'grid grid-cols-2 gap-2 rounded-xl border border-border bg-card text-card-foreground shadow-card sm:gap-3',
+                compact ? 'p-2' : 'p-3',
                 shown.length === 4 && 'lg:grid-cols-4',
             )}
         >
@@ -102,11 +106,26 @@ export function AssignmentFigures({
                 const content = (
                     <>
                         <Icon
-                            className="size-6 shrink-0 sm:size-8"
+                            className={cn(
+                                'size-6 shrink-0',
+                                !compact && 'sm:size-8',
+                            )}
                             aria-hidden
                         />
-                        <span className="flex min-w-0 flex-col text-left">
-                            <span className="font-title text-3xl leading-none font-bold tabular-nums">
+                        <span
+                            className={cn(
+                                'flex min-w-0 text-left',
+                                compact
+                                    ? 'flex-wrap items-baseline gap-x-2'
+                                    : 'flex-col',
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'font-title leading-none font-bold tabular-nums',
+                                    compact ? 'text-2xl' : 'text-3xl',
+                                )}
+                            >
                                 {count({
                                     ...counts,
                                     unassigned: unassigned ?? 0,
@@ -117,7 +136,8 @@ export function AssignmentFigures({
                     </>
                 );
                 const box = cn(
-                    'flex h-full w-full items-center gap-3 rounded-lg px-2.5 py-3 sm:gap-4 sm:px-4',
+                    'flex h-full w-full items-center gap-3 rounded-lg px-2.5 sm:gap-4 sm:px-4',
+                    compact ? 'py-1.5' : 'py-3',
                     className,
                 );
                 const interactive = cn(
@@ -221,7 +241,7 @@ export function AssignmentNotes({ board }: { board: AssignmentBoard }) {
                     Sie sehen die Lernenden Ihres Schulhauses und jene ohne
                     Schulhaus. In ein anderes Schulhaus wechseln ist möglich,
                     die Klasse wählt danach dessen Schulleitung. Eine Einteilung
-                    ganz entfernen kann nur die Verwaltung.
+                    ganz entfernen kann nur die Administration.
                 </p>
             )}
             {counts.placement_open > 0 ? (
@@ -292,8 +312,8 @@ export function CompleteBar({ board }: { board: AssignmentBoard }) {
               : board.can_complete
                 ? null
                 : board.can_remove
-                  ? 'Die Verwaltung schliesst die Einteilung ab.'
-                  : 'Die Verwaltung schliesst ab, sobald alle Schulhäuser fertig sind.';
+                  ? 'Die Administration schliesst die Einteilung ab.'
+                  : 'Die Administration schliesst ab, sobald alle Schulhäuser fertig sind.';
 
     if (round.completed_at) {
         return (

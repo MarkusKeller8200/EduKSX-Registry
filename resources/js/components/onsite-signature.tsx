@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Field, Input } from '@eduksx/ui';
 import { useRef, useState, type PointerEvent } from 'react';
+import { sameName } from '@/lib/same-name';
 import { formatDate } from '@/types/shared';
 
 /** Unterschrift vor Ort (#201, Z4, U44): Stand einer Person für ein Dokument. */
@@ -242,6 +243,7 @@ function SignerBlock({
     const [editing, setEditing] = useState(!signer.signed);
     const [confirming, setConfirming] = useState(false);
     const [typed, setTyped] = useState('');
+    const [differs, setDiffers] = useState(false);
     const [sending, setSending] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null);
     const drawing = useRef(false);
@@ -313,6 +315,8 @@ function SignerBlock({
             },
         );
     };
+
+    const sendTyped = () => send({ method: 'typed', typed_name: typed });
 
     if (!editing) {
         return (
@@ -416,12 +420,27 @@ function SignerBlock({
                 </Field>
                 <Button
                     variant="outline"
-                    onClick={() => send({ method: 'typed', typed_name: typed })}
+                    onClick={() =>
+                        sameName(typed, signer.name)
+                            ? sendTyped()
+                            : setDiffers(true)
+                    }
                     disabled={typed.trim().length < 2}
                     loading={sending}
                 >
                     Name bestätigen
                 </Button>
+                <AlertDialog
+                    open={differs}
+                    onOpenChange={setDiffers}
+                    title="Der Name passt nicht zur Person"
+                    description={`Hier unterschreibt ${label}. Eingetippt ist «${typed.trim()}». Bitte prüfen Sie, ob das richtige Feld gewählt ist.`}
+                    confirmLabel="Trotzdem bestätigen"
+                    onConfirm={() => {
+                        setDiffers(false);
+                        sendTyped();
+                    }}
+                />
             </div>
         </div>
     );

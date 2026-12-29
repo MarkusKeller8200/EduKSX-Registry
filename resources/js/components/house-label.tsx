@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { cn } from '@eduksx/ui';
 import { type HouseColor, houseMark } from '@/lib/house-colors';
+import { softHyphens } from '@/lib/soft-hyphens';
 import type { SharedProps } from '@/types/shared';
 
 /** Farbpunkt eines Sek-Schulhauses, dekorativ: Der Name steht immer daneben. */
@@ -34,9 +35,9 @@ export function HouseLabel({ name }: { name: string }) {
     return house ? (
         <span className="inline-flex items-baseline gap-2">
             <HouseDot color={house.color} className="translate-y-px" />
-            <span>{name}</span>
+            <span>{softHyphens(name)}</span>
         </span>
     ) : (
-        <>{name}</>
+        <>{softHyphens(name)}</>
     );
 }

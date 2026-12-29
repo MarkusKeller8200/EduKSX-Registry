@@ -30,3 +30,9 @@ export function sortTasks(
 /** Stand in einem Satz; ohne Recht auf die Zahl ein Strich */
 export const taskMeasure = (task: AllocationTask): string =>
     task.measure?.text ?? task.progress ?? '–';
+
+/** Ohne aktuelle Aufgabe: alles erledigt, oder nur das, was dieses Konto sieht */
+export const allDone = (tasks: AllocationTask[]): string =>
+    tasks.every((t) => t.known)
+        ? 'Alle Aufgaben der Zuteilung sind abgeschlossen.'
+        : 'Alle Aufgaben, deren Stand Sie sehen, sind abgeschlossen.';

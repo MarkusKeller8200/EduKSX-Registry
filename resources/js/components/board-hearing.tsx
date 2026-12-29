@@ -15,6 +15,8 @@ export type Hearing = {
     secondary_teacher_email: string | null;
     notified_at: string | null;
     changed_since_notice: boolean;
+    /** Werte der Einladung, wie sie jetzt hinausginge (#864) */
+    mail_values: Record<string, string>;
 };
 
 export type HearingDefaults = {
@@ -119,7 +121,7 @@ export function HearingInviteDialog({
                     <dt>Kind</dt>
                     <dd>{`${row.mail_child}, Klasse ${row.class}, ${row.mail_school}`}</dd>
                     <dt>Termin</dt>
-                    <dd>{`${formatDate(hearing.date)}, ${hearing.time} Uhr`}</dd>
+                    <dd>{hearing.mail_values.termin}</dd>
                     <dt>Ort</dt>
                     <dd>{hearing.place ?? 'wird noch mitgeteilt'}</dd>
                     <dt>Teilnehmende</dt>
@@ -131,16 +133,7 @@ export function HearingInviteDialog({
                     mails={[
                         {
                             template: 'gespraechstermin',
-                            values: {
-                                einleitung: hearing.notified_at
-                                    ? 'Die Angaben zum Gesprächstermin haben sich geändert. Aktuelle Angaben:'
-                                    : undefined,
-                                kind: row.mail_child,
-                                klasse: row.class,
-                                schulhaus: row.mail_school,
-                                termin: `${formatDate(hearing.date)}, ${hearing.time} Uhr`,
-                                ort: hearing.place ?? 'wird noch mitgeteilt',
-                            },
+                            values: hearing.mail_values,
                         },
                     ]}
                 />

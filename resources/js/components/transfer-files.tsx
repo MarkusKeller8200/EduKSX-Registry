@@ -25,11 +25,13 @@ import { TextLink } from '@/components/text-link';
 import { kinder } from '@/lib/kinder';
 import { ensureStepUp } from '@/lib/step-up';
 import type {
+    ClosingEffects,
     ClosingRound,
     ExportCounts,
     FileKind,
     Transfer,
 } from '@/types/closing';
+import { formatDate } from '@/types/shared';
 
 export const FILE_LABELS: Record<FileKind, string> = {
     list: 'Lernendenliste',
@@ -218,6 +220,7 @@ export function TransferFiles({
     importFiles,
     transfer,
     classAssignment,
+    effects,
     compareUrl,
     signedDecisions,
 }: {
@@ -228,6 +231,7 @@ export function TransferFiles({
     transfer: Transfer;
     /** Klasseneinteilung läuft über die Registry (#344) */
     classAssignment: boolean;
+    effects: ClosingEffects | null;
     /** Ansicht «Dateien vergleichen» */
     compareUrl: string;
     /** Seite «Unterschriebene Entscheide» (#732) */
@@ -249,11 +253,22 @@ export function TransferFiles({
             ? `${kinder(counts.without_placement)} ohne Abteilung (nicht enthalten)`
             : null,
     ].filter(Boolean);
-    // Spalte «LP» der CMI-Datei (#736)
+    // Spalte «LP» der CMI-Datei (#736, #870)
     const teacherHint =
-        classAssignment && counts !== null && counts.without_teacher > 0
-            ? `${kinder(counts.without_teacher)} ohne erfasste Klassenlehrperson der Sek: In der CMI-Datei bleibt die Spalte «LP» leer.`
-            : null;
+        !classAssignment || counts === null || effects === null
+            ? null
+            : effects.class_teachers === 'deleted'
+              ? `Seit dem ${formatDate(effects.work_deleted_on)} sind keine Klassenlehrpersonen der Sek mehr gespeichert: In der CMI-Datei bleibt die Spalte «LP» leer.`
+              : [
+                    counts.without_teacher > 0
+                        ? `${kinder(counts.without_teacher)} ohne erfasste Klassenlehrperson der Sek: In der CMI-Datei bleibt die Spalte «LP» leer.`
+                        : null,
+                    effects.class_teachers === 'present'
+                        ? `Die CMI-Datei enthält die Klassenlehrpersonen der Sek nur vor dem ${formatDate(effects.work_deleted_on)}, dann löscht die Registry sie.`
+                        : null,
+                ]
+                    .filter(Boolean)
+                    .join(' ') || null;
     const allocation = `/verwaltung/zuteilung?einschulung=${round.id}`;
 
     const classic = useStil() === 'klassisch';

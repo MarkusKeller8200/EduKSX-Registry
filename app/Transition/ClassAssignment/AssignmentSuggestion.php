@@ -16,7 +16,7 @@ use App\Transition\Process\WishOutcome;
  * wenn eine berechtigte Person die Variante übernimmt. Ohne externen Dienst, gleiche Daten ergeben das gleiche Ergebnis.
  *
  * Fest: Abteilung der Klasse, Plätze, bestehende Klasse bzw. bestehendes Schulhaus. Danach entscheiden die Gewichte in dieser Reihenfolge:
- * Trennungswunsch, Schulhausregel, übrige Wünsche, gleiche Klassengrösse, Mischung nach Geschlecht.
+ * Trennungswunsch, als «Berücksichtigt» vermerkter Schulhauswunsch (#861), Schulhausregel, übrige Wünsche, gleiche Klassengrösse, Mischung nach Geschlecht.
  *
  * Das Geschlecht wird nur hier gelesen und verlässt diese Klasse nie (Auflage 2053). Freitexte und besondere Angaben werden nicht gelesen.
  * Ob ein Wunsch in der Oberfläche als erfüllt gilt, sagt allein resources/js/lib/wish-check.ts.
@@ -24,6 +24,9 @@ use App\Transition\Process\WishOutcome;
 final class AssignmentSuggestion
 {
     private const SEPARATION = 10_000_000.0;
+
+    /** Die Schule hat dem Schulhauswunsch schon zugestimmt: Er geht der Regel vor (#861) */
+    private const GRANTED_HOUSE = 1_000_000.0;
 
     private const HOUSE_RULE = 100_000.0;
 
@@ -54,7 +57,7 @@ final class AssignmentSuggestion
     /** @var array<string, string> Kind → Schulhaus nach der Regel */
     private array $rule = [];
 
-    /** @var array<string, list<array{kind: string, other: string|null, house: string|null, classes: list<string>}>> Wünsche, die ein Kind betreffen */
+    /** @var array<string, list<array{kind: string, other: string|null, house: string|null, weight: float, classes: list<string>}>> Wünsche, die ein Kind betreffen */
     private array $wishes = [];
 
     /** @var array<string, list<string>> verschiebbares Kind → mögliche Klassen */
@@ -110,15 +113,16 @@ final class AssignmentSuggestion
             if ($house === null && $rule !== null) {
                 $this->rule[$student->id] = $rule;
             }
-            if ($house !== null || $rule !== null) {
-                // bleibt so, wenn keine Klasse passt
-                $places[$student->id] = ['house_id' => (string) ($house ?? $rule), 'class_id' => null];
-            }
             $division = EffectivePlacement::of($student)->division->value;
             $this->options[$student->id] = array_keys(array_filter(
                 $this->classes,
                 fn (array $c): bool => ($c['division'] === null || $c['division'] === $division) && ($house === null || $c['house'] === $house),
             ));
+            $fallback = $house ?? $this->grantedHouse($student->id) ?? $rule;
+            if ($fallback !== null) {
+                // bleibt so, wenn keine Klasse passt
+                $places[$student->id] = ['house_id' => $fallback, 'class_id' => null];
+            }
         }
 
         $this->distribute();
@@ -139,7 +143,7 @@ final class AssignmentSuggestion
         $teachers = ClassTeachers::of($round);
         $wishes = PlacementWish::query()->visibleTo(true)->where('transition_round_id', $round->id)
             ->where('outcome', '<>', WishOutcome::NotConsidered->value)->orderBy('id')
-            ->get(['id', 'transition_student_id', 'kind', 'secondary_school_house_id', 'target_student_id', 'teacher_name']);
+            ->get(['id', 'transition_student_id', 'kind', 'secondary_school_house_id', 'target_student_id', 'teacher_name', 'outcome']);
         foreach ($wishes as $wish) {
             $kind = WishKind::tryFrom($wish->kind);
             if ($kind === null || $kind->isLegacy()) {
@@ -149,6 +153,7 @@ final class AssignmentSuggestion
                 'kind' => $wish->kind,
                 'other' => $wish->target_student_id,
                 'house' => $wish->secondary_school_house_id,
+                'weight' => $kind === WishKind::SchoolHouse && $wish->outcome === WishOutcome::Considered->value ? self::GRANTED_HOUSE : self::WISH,
                 'classes' => $kind === WishKind::WithTeacher ? $teachers->classesFor($wish->teacher_name) : [],
             ];
             $this->wishes[$wish->transition_student_id][] = $entry;
@@ -157,6 +162,18 @@ final class AssignmentSuggestion
                 $this->wishes[$wish->target_student_id][] = ['other' => $wish->transition_student_id] + $entry;
             }
         }
+    }
+
+    /** Schulhaus aus einem bewilligten Wunsch, solange dort eine Klasse seiner Abteilung Plätze hat */
+    private function grantedHouse(string $student): ?string
+    {
+        foreach ($this->wishes[$student] ?? [] as $wish) {
+            if ($wish['weight'] === self::GRANTED_HOUSE && array_any($this->options[$student], fn (string $class): bool => $this->classes[$class]['house'] === $wish['house'] && $this->classes[$class]['seats'] !== 0)) {
+                return $wish['house'];
+            }
+        }
+
+        return null;
     }
 
     /** @param  array<array-key, mixed>  $ids */
@@ -318,7 +335,7 @@ final class AssignmentSuggestion
             $cost += match ($wish['kind']) {
                 WishKind::NotWithStudent->value => $other === $class ? self::SEPARATION : 0.0,
                 WishKind::WithStudent->value => $other !== null && $other !== $class ? self::WISH : 0.0,
-                WishKind::SchoolHouse->value => $wish['house'] !== null && $wish['house'] !== $house ? self::WISH : 0.0,
+                WishKind::SchoolHouse->value => $wish['house'] !== null && $wish['house'] !== $house ? $wish['weight'] : 0.0,
                 WishKind::WithTeacher->value => $wish['classes'] !== [] && ! in_array($class, $wish['classes'], true) ? self::WISH : 0.0,
                 default => 0.0,
             };

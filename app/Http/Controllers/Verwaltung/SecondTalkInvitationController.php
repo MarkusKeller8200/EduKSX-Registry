@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Verwaltung;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\Quantity;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkInvitation;
 use App\Transition\Process\SecondTalkRequests;
@@ -47,7 +48,7 @@ class SecondTalkInvitationController extends Controller
         /** @var list<string> $ids */
         $ids = array_values($data['guardian_ids']);
         $result = $invitation->mail($student, $ids);
-        $message = 'Einladung an '.$result['sent'].' erziehungsberechtigte Person(en) gesendet.';
+        $message = 'Einladung an '.Quantity::of($result['sent'], 'erziehungsberechtigte Person', 'erziehungsberechtigte Personen').' gesendet.';
         if ($result['failed'] > 0) {
             $message .= ' '.$result['failed'].' Versand fehlgeschlagen.';
         }

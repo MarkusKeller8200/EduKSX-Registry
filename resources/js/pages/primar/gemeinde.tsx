@@ -19,7 +19,8 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { PageSection, TablePanel } from '@/components/page-layout';
+import { PrimaryBand } from '@/components/primary-band';
 import { LogoFields, type Logos } from '@/components/logo-fields';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
@@ -151,14 +152,11 @@ export default function PrimaryMunicipality({
     return (
         <PrimaryLayout>
             <Head title="Schulgemeinde und Personen" />
-            <PageBand
+            <PrimaryBand
                 title="Schulgemeinde und Personen"
                 back={{ href: '/primar', label: 'Zurück zu den Listen' }}
-                badges={
-                    municipality !== null ? (
-                        <Badge variant="outline">{municipality.name}</Badge>
-                    ) : undefined
-                }
+                municipality={municipality?.name}
+                plain
                 actions={
                     municipality !== null && canManage ? (
                         <Button onClick={startNew}>Neue Person</Button>

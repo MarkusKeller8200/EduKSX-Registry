@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     Alert,
-    Badge,
     buttonClasses,
     Table,
     TableBody,
@@ -12,7 +11,8 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { PageSection, TablePanel } from '@/components/page-layout';
+import { PrimaryBand } from '@/components/primary-band';
 import PrimaryLayout from '@/layouts/primary-layout';
 import { kinder } from '@/lib/kinder';
 import { formatDate } from '@/types/shared';
@@ -73,15 +73,9 @@ export default function PrimaryStart({
     return (
         <PrimaryLayout>
             <Head title="Listen für die Sekundarschule" />
-            <PageBand
+            <PrimaryBand
                 title="Listen für die Sekundarschule"
-                badges={
-                    municipality !== null ? (
-                        <Badge variant="outline">
-                            Schulgemeinde: {municipality}
-                        </Badge>
-                    ) : undefined
-                }
+                municipality={municipality}
             />
             {municipality === null ? (
                 <Alert variant="warning">

@@ -12,6 +12,11 @@ abstract class BaseStep implements AssistantStep
         return true;
     }
 
+    public function known(RoundSnapshot $snapshot): bool
+    {
+        return true;
+    }
+
     public function progress(RoundSnapshot $snapshot): ?string
     {
         return null;

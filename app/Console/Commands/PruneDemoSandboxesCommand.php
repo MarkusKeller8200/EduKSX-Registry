@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Demo\DemoBusyException;
 use App\Demo\DemoMode;
 use App\Demo\DemoSandbox;
+use App\Support\Quantity;
 use Illuminate\Console\Command;
 
 /**
@@ -32,7 +33,7 @@ class PruneDemoSandboxesCommand extends Command
 
             return self::SUCCESS;
         }
-        $this->info($deleted.' Spielwiese(n) gelöscht.');
+        $this->info(Quantity::of($deleted, 'Spielwiese', 'Spielwiesen').' gelöscht.');
 
         return self::SUCCESS;
     }

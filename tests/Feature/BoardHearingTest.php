@@ -233,7 +233,7 @@ final class BoardHearingTest extends TestCase
         $this->put($this->url(), $this->data(1, ['school_head_email' => 'schulleitung@example.org']))->assertSessionHasErrors('school_head_email');
         $this->put($this->url(), $this->data(1, ['secondary_teacher_email' => 'person@primar.example']))->assertSessionHasErrors('secondary_teacher_email');
         $this->put($this->url(), $this->data(1, ['school_head_email' => 'person@andere-gemeinde.example']))->assertSessionHasErrors('school_head_email');
-        $this->post($this->url().'/einladung')->assertSessionHas('status', 'Einladung an 2 Person(en) versendet.');
+        $this->post($this->url().'/einladung')->assertSessionHas('status', 'Einladung an 2 Personen versendet.');
         Mail::assertSent(BoardHearingInvitationMail::class, fn (BoardHearingInvitationMail $mail): bool => $mail->hasTo('schulleitung@primar.example'));
     }
 
@@ -393,6 +393,42 @@ final class BoardHearingTest extends TestCase
         $this->signIn('admin');
         $this->get('/admin/mail/protokoll')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('mails', fn ($mails): bool => collect($mails)->contains('type', 'Gesprächstermin Übertritt')));
+    }
+
+    /** #864: Die Vorschau zeigt Betreff und Text genau so, wie die Einladung hinausgeht, auch nach einer Änderung. */
+    public function test_vorschau_gleicht_der_versendeten_einladung(): void
+    {
+        $this->referred();
+        $this->signIn('school_head');
+        $invite = function (string $intro, string $participants): void {
+            $values = [];
+            $this->get($this->pageUrl())->assertOk()->assertInertia(function (AssertableInertia $page) use (&$values): void {
+                $values = $page->toArray()['props']['cases'][0]['hearing']['mail_values'];
+            });
+            $this->assertStringContainsString($intro, $values['einleitung']);
+            $this->assertStringContainsString(now()->addDays(14)->locale('de')->isoFormat('dddd, DD.MM.YYYY'), $values['termin']);
+            $this->assertSame($participants, $values['teilnehmende']);
+            $preview = $this->postJson('/vorschau/mail/gespraechstermin', ['values' => $values])->assertOk()->json();
+
+            Mail::fake();
+            $this->post($this->url(suffix: '/einladung'))->assertSessionHasNoErrors();
+            $mails = Mail::sent(BoardHearingInvitationMail::class);
+            $this->assertNotEmpty($mails);
+            foreach ($mails as $mail) {
+                $this->assertSame($values, $mail->previewValues());
+                $this->assertSame($mail->envelope()->subject, $preview['subject']);
+                $this->assertEquals($mail->content()->with['blocks'], $preview['blocks']);
+            }
+        };
+        $both = 'Erfundene Schulleitung (Schulleitung Primarschule), Erfundene Sek-Lehrperson (Lehrperson Sekundarschule)';
+
+        $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
+        $invite('Sie sind zu folgendem Gespräch', $both);
+        // nochmals ohne Änderung: kein «geändert»
+        $invite('Sie sind zu folgendem Gespräch', $both);
+        // geändert, ohne Ort und ohne Lehrperson der Sek
+        $this->put($this->url(), $this->data($this->hearing()->lock_version, ['place' => '', 'secondary_teacher_name' => '', 'secondary_teacher_email' => '']))->assertSessionHasNoErrors();
+        $invite('haben sich geändert', 'Erfundene Schulleitung (Schulleitung Primarschule)');
     }
 
     public function test_geaendert_seit_einladung_und_veralteter_auftrag(): void

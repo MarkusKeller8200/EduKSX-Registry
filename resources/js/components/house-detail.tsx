@@ -41,6 +41,7 @@ import {
 } from '@/lib/house-seats';
 import { FOCUS_RING } from '@/lib/focus';
 import { kinder } from '@/lib/kinder';
+import { softHyphens } from '@/lib/soft-hyphens';
 
 /** Bezeichnung, mit eingeschalteter Klasseneinteilung als Link auf die Klassenliste */
 export function ClassName({
@@ -92,14 +93,22 @@ function HeadsPanel({
     const form = useHeadsForm(house, undefined, onDirty);
     useEffect(() => {
         if (focus) {
-            title.current?.focus();
+            // Nach dem Wechsel vom Standort aus: der ganze Bereich in Sicht, nicht nur der Titel über der Fusszeile (#855)
+            const frame = requestAnimationFrame(() => {
+                title.current?.focus({ preventScroll: true });
+                title.current
+                    ?.closest('aside')
+                    ?.scrollIntoView({ block: 'start' });
+            });
+
+            return () => cancelAnimationFrame(frame);
         }
     }, [focus]);
 
     return (
         <aside
             aria-labelledby={id}
-            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6"
+            className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card sm:p-6"
         >
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -112,7 +121,7 @@ function HeadsPanel({
                         Schulleitung zuweisen
                     </h3>
                     <p className="text-sm wrap-anywhere text-muted-foreground">
-                        {house.name}
+                        {softHyphens(house.name)}
                     </p>
                 </div>
                 <IconButton
@@ -300,7 +309,7 @@ export function HouseDetail({
                                 id={id}
                                 className="font-title text-2xl font-bold wrap-anywhere"
                             >
-                                {house.name}
+                                {softHyphens(house.name)}
                             </h2>
                             <SourceBadge source={house.source} />
                             {house.archived ? (

@@ -119,10 +119,14 @@ export function CreateVariant({
                     </p>
                     <ol className="list-decimal pl-5">
                         <li>Wer nicht zusammen sein soll, wird getrennt.</li>
+                        <li>
+                            Schulhauswunsch, den die Schule als «Berücksichtigt»
+                            vermerkt hat.
+                        </li>
                         <li>Schulhausregel der Primarschule.</li>
                         <li>
-                            Übrige Wünsche: Schulhaus, mit einer Person, bei
-                            einer Lehrperson.
+                            Übrige und noch offene Wünsche: Schulhaus, mit einer
+                            Person, bei einer Lehrperson.
                         </li>
                         <li>Möglichst gleich grosse Klassen.</li>
                         <li>

@@ -266,7 +266,7 @@ final class TransitionAssistantTest extends TestCase
         // ohne read_sensitive: keine Zahl, neutraler Stand, kein «überfällig», kein Link (Auflagen 242, 261)
         foreach (['reader', 'editor', 'secretariat'] as $role) {
             $ze2 = $this->step('plan_second_decision', $role);
-            $this->assertNull($ze2['progress']);
+            $this->assertSame('Den Stand sieht die Schulleitung.', $ze2['progress']);
             $this->assertSame('open', $ze2['state']);
             $this->assertFalse($ze2['overdue']);
             $this->assertNull($ze2['link']);
@@ -276,7 +276,92 @@ final class TransitionAssistantTest extends TestCase
         // Sekretariat: nur Wünsche, nichts zu Schulpflege und Rekurs (Auflage 266)
         $this->assertSame('0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'secretariat')['progress']);
         $this->assertSame('1 ZE2-Fall (Eltern im ZE1 nicht einverstanden), 0 mit Lehrperson, 0 mitgeteilt', $this->step('plan_second_decision', 'admin')['progress']);
-        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurs; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+        $this->assertSame('1 an die Schulpflege überwiesen, 1 Rekurs, 1 noch hängig; 0 Wünsche, davon 0 offen', $this->step('appeals_and_requests', 'school_head')['progress']);
+    }
+
+    public function test_rekurse_und_wuensche_offen_bis_der_entscheid_eroeffnet_ist(): void
+    {
+        $this->submitted($this->student, ParentConsent::Disagreed->value);
+        $this->round->forceFill(['placement_requests_due_on' => now()->subDay()->toDateString()])->save();
+        $case = PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'parent_consent' => null, 'referred_on' => now()->subDays(3)->toDateString(), 'decided_on' => now()->subDays(2)->toDateString()]);
+        $state = fn (string $role): string => $this->step('appeals_and_requests', $role)['state'];
+        // beschlossen, aber noch nicht eröffnet (#862)
+        $this->assertSame('running', $state('school_head'));
+        // ohne read_sensitive verrät der Stand nichts über den Fall (Auflage 242)
+        $this->assertSame('done', $state('secretariat'));
+
+        $case->forceFill(['notified_on' => now()->subDay()->toDateString()])->save();
+        $this->assertSame('done', $state('school_head'));
+        $case->forceFill(['appeal_filed_on' => now()->toDateString()])->save();
+        $this->assertSame('running', $state('school_head'));
+    }
+
+    /** #862: Liegt nur noch ein Fall bei der Schulpflege, zählt deren Termin, nicht die abgelaufene Frist der Gesuche. */
+    public function test_fall_bei_der_schulpflege_ist_nicht_wegen_der_gesuche_ueberfaellig(): void
+    {
+        $this->submitted($this->student, ParentConsent::Disagreed->value);
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted', 'parent_consent' => null, 'referred_on' => now()->subDays(3)->toDateString(), 'decided_on' => null]);
+        $wish = PlacementWish::factory()->create(['transition_student_id' => $this->student->id, 'outcome' => 'considered']);
+        $gesuche = now()->subDays(5)->toDateString();
+        $due = now()->addDays(20)->toDateString();
+        $this->round->forceFill(['placement_requests_due_on' => $gesuche, 'board_decision_due_on' => $due, 'board_meeting_on' => null])->save();
+        $step = $this->step('appeals_and_requests', 'school_head');
+        $this->assertSame(['running', false, $due], [$step['state'], $step['overdue'], $step['deadline']]);
+
+        // ohne Termin der Schulpflege keine Frist
+        $this->round->forceFill(['board_decision_due_on' => null])->save();
+        $step = $this->step('appeals_and_requests', 'school_head');
+        $this->assertSame(['running', false, null], [$step['state'], $step['overdue'], $step['deadline']]);
+
+        // Entscheid eröffnet, Rekurs hängig: Die Schule wartet, also keine Frist und nie «überfällig»
+        $this->round->forceFill(['board_decision_due_on' => now()->subDay()->toDateString()])->save();
+        $this->assertTrue($this->step('appeals_and_requests', 'school_head')['overdue']);
+        PlacementDecision::query()->where('stage', 3)->update(['decided_on' => now()->subDays(2)->toDateString(), 'notified_on' => now()->subDay()->toDateString(), 'appeal_filed_on' => now()->toDateString()]);
+        $step = $this->step('appeals_and_requests', 'school_head');
+        $this->assertSame(['running', false, null], [$step['state'], $step['overdue'], $step['deadline']]);
+
+        // ein offener Wunsch nach der Frist bleibt überfällig
+        $wish->forceFill(['outcome' => 'open'])->save();
+        $step = $this->step('appeals_and_requests', 'school_head');
+        $this->assertSame(['running', true, $gesuche], [$step['state'], $step['overdue'], $step['deadline']]);
+    }
+
+    /** #868: Wer den Stand von «ZE2 planen» nicht sieht, erhält den nächsten Schritt; Übersicht und Ablauf nennen denselben. */
+    public function test_schritt_mit_unbekanntem_stand_ist_nie_der_aktuelle(): void
+    {
+        $this->round->forceFill(['info_event_on' => now()->addDays(1), 'preliminary_talk_due_on' => now()->addDays(2), 'assessment_due_on' => now()->addDays(3),
+            'board_meeting_on' => now()->addDays(90), 'effective_on' => now()->addDays(200)])->save();
+        foreach ([$this->ahorn, $this->birken] as $municipality) {
+            MunicipalityDelivery::query()->forceCreate(['organization_id' => $this->round->organization_id, 'transition_round_id' => $this->round->id,
+                'sending_municipality_id' => $municipality->id, 'due_on' => now()->addDays(5)->toDateString(), 'invited_at' => now(), 'delivered_at' => now()]);
+        }
+        $this->signIn('admin');
+        $this->confirm($this->ahorn);
+        $this->confirm($this->birken);
+        foreach (TransitionStudent::query()->where('transition_round_id', $this->round->id)->get() as $student) {
+            $this->submitted($student, $student->is($this->student) ? ParentConsent::Disagreed->value : 'agreed')->forceFill(['reviewed_at' => now()])->save();
+        }
+        TransitionClass::query()->where('transition_round_id', $this->round->id)->get()
+            ->each(fn (TransitionClass $class) => $class->forceFill(['status' => 'submitted'])->save());
+
+        /** @return array{0: list<string>, 1: list<string>, 2: bool} aktueller Schritt im Ablauf und in der Übersicht, Stand von ZE2 sichtbar */
+        $current = function (string $role): array {
+            $this->signIn($role);
+            $keys = fn (array $items): array => array_column(array_filter($items, fn (array $item): bool => $item['current']), 'key');
+            $steps = $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ablauf')->assertOk()->viewData('page')['props']['steps'];
+            $tasks = $this->get('/verwaltung/zuteilung')->assertOk()->viewData('page')['props']['tasks'];
+
+            return [$keys($steps), $keys($tasks), array_column($tasks, 'known', 'key')['plan_second_decision']];
+        };
+        $next = ['appeals_and_requests'];
+        $this->assertSame([['plan_second_decision'], ['plan_second_decision'], true], $current('school_head'));
+        $this->assertSame([$next, $next, false], $current('secretariat'));
+
+        // alle mitgeteilt: auch die Schulleitung ist beim nächsten Schritt
+        $plan = SecondTalkPlan::factory()->create(['transition_student_id' => $this->student->id]);
+        $plan->forceFill(['notified_at' => now(), 'notified_version' => $plan->lock_version + 1])->save();
+        $this->assertSame([$next, $next, true], $current('school_head'));
+        $this->assertSame([$next, $next, false], $current('secretariat'));
     }
 
     public function test_klassenabschluss_wartet_auf_den_zweiten_entscheid(): void

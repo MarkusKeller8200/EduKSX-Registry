@@ -55,6 +55,10 @@ type Selected = {
     without_teacher: string[];
 };
 
+/** ohne offenen Punkt; «ready_child» geht an die Adresse des Kindes (#865) */
+const isReady = (child: Child) =>
+    child.state === 'ready' || child.state === 'ready_child';
+
 const TITLE = 'Briefe an die Eltern';
 const ALL = 'alle';
 
@@ -158,7 +162,11 @@ export default function ClassLetters({
                                 Der Brief nennt Klasse, Schulhaus und
                                 Klassenlehrperson. Wer mit dem Kind an derselben
                                 Adresse wohnt, erhält einen gemeinsamen Brief,
-                                alle anderen einen eigenen. Prüft vorher, dass
+                                alle anderen einen eigenen. Ist keine Adresse
+                                der Eltern erfasst, geht ein Brief «An die
+                                Erziehungsberechtigten von …» an die Adresse des
+                                Kindes; getrennt lebende Eltern erhalten so
+                                keinen eigenen. Bitte prüfen Sie vorher, dass
                                 der Name der Klasse nicht ungewollt die
                                 Abteilung verrät. Die Registry versendet nichts.
                             </p>
@@ -218,8 +226,11 @@ function Letters({
     useEffect(() => {
         heading.current?.focus();
     }, []);
-    const ready = selected.children.filter((c) => c.state === 'ready');
-    const open = selected.children.filter((c) => c.state !== 'ready');
+    const ready = selected.children.filter(isReady);
+    const open = selected.children.filter((c) => !isReady(c));
+    const toChild = selected.children.filter(
+        (c) => c.state === 'ready_child',
+    ).length;
     const moved = selected.children.filter((c) => c.moved);
     const all = selected.id === ALL;
 
@@ -278,9 +289,15 @@ function Letters({
                     title={`Bei ${kindern(open.length)} ist noch etwas offen`}
                 >
                     Diese Kinder stehen in der Liste zuoberst. «Zustellung
-                    klären» heisst: Eine Adresse fehlt, stimmt nicht überein
-                    oder jemand soll keine Post erhalten. Bitte auf der Seite
-                    des Kindes und unter «Elternzugänge» nachsehen.
+                    klären» heisst: Adressen stimmen nicht überein, sind
+                    unvollständig, die Kontaktangaben sind geschützt oder jemand
+                    soll keine Post erhalten. Bitte auf der Seite des Kindes und
+                    unter «Elternzugänge» nachsehen.
+                </Alert>
+            ) : null}
+            {toChild > 0 ? (
+                <Alert variant="info">
+                    {`Bei ${kindern(toChild)} ist keine Adresse der Eltern erfasst: Der Brief geht an die Adresse des Kindes. Bitte prüfen Sie, ob getrennt lebende Eltern einen eigenen brauchen.`}
                 </Alert>
             ) : null}
             {moved.length > 0 ? (
@@ -367,11 +384,7 @@ function Letters({
                         <TableCell numeric>{child.letters}</TableCell>
                         <TableCell>
                             <Badge
-                                variant={
-                                    child.state === 'ready'
-                                        ? 'success'
-                                        : 'warning'
-                                }
+                                variant={isReady(child) ? 'success' : 'warning'}
                             >
                                 {child.label}
                             </Badge>

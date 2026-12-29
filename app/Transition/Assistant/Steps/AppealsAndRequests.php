@@ -3,6 +3,7 @@
 namespace App\Transition\Assistant\Steps;
 
 use App\Models\PlacementWish;
+use App\Support\Quantity;
 use App\Transition\Assistant\BaseStep;
 use App\Transition\Assistant\RoundSnapshot;
 use App\Transition\Assistant\StepState;
@@ -40,6 +41,10 @@ final class AppealsAndRequests extends BaseStep
 
     public function state(RoundSnapshot $snapshot): StepState
     {
+        // Fall bei der Schulpflege oder Rekurs ohne Entscheid: noch nicht fertig (#862). Ohne das Recht dafür sagt der Hinweis, dass er fehlt.
+        if (self::pending($snapshot) > 0) {
+            return StepState::Running;
+        }
         $wishes = self::wishes($snapshot);
         // Frist vorbei und kein Wunsch da: nichts zu prüfen
         if ($wishes['total'] === 0 && $snapshot->round->placement_requests_due_on !== null && Deadline::passed($snapshot->round->placement_requests_due_on)) {
@@ -54,7 +59,8 @@ final class AppealsAndRequests extends BaseStep
         $parts = [];
         $counts = $snapshot->sensitiveCounts();
         if ($counts !== null) {
-            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.($counts['appeals'] === 1 ? '1 Rekurs' : $counts['appeals'].' Rekurse');
+            $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.Quantity::of($counts['appeals'], 'Rekurs', 'Rekurse')
+                .($counts['pending'] > 0 ? ', '.$counts['pending'].' noch hängig' : '');
         }
         if ($snapshot->granted('placement_wishes.write')) {
             $wishes = self::wishes($snapshot);
@@ -121,11 +127,23 @@ final class AppealsAndRequests extends BaseStep
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
-        return $snapshot->round->placement_requests_due_on;
+        if (self::pending($snapshot) === 0 || self::wishes($snapshot)['open'] > 0) {
+            return $snapshot->round->placement_requests_due_on;
+        }
+
+        // Wünsche bearbeitet: Es zählt der Termin der Schulpflege. Beim Rekurs wartet die Schule auf die Rekursinstanz, ohne Frist.
+        return ($snapshot->sensitiveCounts()['unopened'] ?? 0) > 0 ? $snapshot->round->board_decision_due_on ?? $snapshot->round->board_meeting_on : null;
+    }
+
+    private static function pending(RoundSnapshot $snapshot): int
+    {
+        return $snapshot->sensitiveCounts()['pending'] ?? 0;
     }
 
     public function note(RoundSnapshot $snapshot): string
     {
-        return 'Schulpflege und Rekurse sowie Zuteilungswünsche haben je eine Seite unter «Zuteilung»; erfassen lässt sich beides auch beim Kind.';
+        // immer derselbe Satz, auch ohne Fälle (Auflage 242)
+        return 'Schulpflege und Rekurse sowie Zuteilungswünsche haben je eine Seite unter «Zuteilung»; erfassen lässt sich beides auch beim Kind.'
+            .($snapshot->sensitive() ? '' : ' Der Stand hier gilt nur für die Wünsche. Fälle bei der Schulpflege sieht die Schulleitung.');
     }
 }

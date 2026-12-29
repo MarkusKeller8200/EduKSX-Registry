@@ -11,6 +11,7 @@ use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\CsvDownload;
 use App\Support\Organization;
+use App\Support\Quantity;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportErrors;
@@ -565,11 +566,11 @@ class ImportController extends Controller
         $left = ($counts['skipped'] ?? 0) - ($counts['completed'] ?? 0);
 
         return redirect()->route($this->route('result'), $run)->with('status', sprintf(
-            'Import übernommen: %d Kinder (davon %d ohne Klasse, %d mit BISTA-Lücken), %d Erziehungsberechtigte; neu erfasst: Schulhäuser %d, Klassen %d, Lehrpersonen %d; %s%s nicht übernommen.',
-            $counts['students'] ?? 0, $counts['unassigned'] ?? 0, $counts['bista_incomplete'] ?? 0, $counts['guardians'] ?? 0,
+            'Import übernommen: %s (davon %d ohne Klasse, %d mit BISTA-Lücken), %d Erziehungsberechtigte; neu erfasst: Schulhäuser %d, Klassen %d, Lehrpersonen %d; %s%s nicht übernommen.',
+            Quantity::of($counts['students'] ?? 0, 'Kind', 'Kinder'), $counts['unassigned'] ?? 0, $counts['bista_incomplete'] ?? 0, $counts['guardians'] ?? 0,
             $counts['schools'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0,
             ($counts['completed'] ?? 0) > 0 ? 'bei '.($counts['completed'] === 1 ? '1 schon erfassten Kind' : $counts['completed'].' schon erfassten Kindern').' fehlende Angaben ergänzt; ' : '',
-            $left === 1 ? '1 Zeile' : $left.' Zeilen',
+            Quantity::of($left, 'Zeile', 'Zeilen'),
         ));
     }
 

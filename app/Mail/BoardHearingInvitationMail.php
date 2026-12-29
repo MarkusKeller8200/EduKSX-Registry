@@ -4,6 +4,8 @@ namespace App\Mail;
 
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\TemplatedMail;
+use App\Models\BoardHearing;
+use App\Models\TransitionStudent;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 
@@ -34,6 +36,33 @@ final class BoardHearingInvitationMail extends Mailable
         public readonly array $participants,
         public readonly bool $changed = false,
     ) {}
+
+    /** Die Einladung zu einem Termin: Versand und Vorschau nutzen denselben Text (#864). */
+    public static function for(BoardHearing $hearing, TransitionStudent $student, bool $changed): self
+    {
+        $participants = [$hearing->school_head_name.' (Schulleitung Primarschule)'];
+        if ($hearing->secondary_teacher_name !== null) {
+            $participants[] = $hearing->secondary_teacher_name.' (Lehrperson Sekundarschule)';
+        }
+        $scheduled = $hearing->scheduled_at->copy();
+        $scheduled->locale('de');
+
+        return new self(
+            self::childLabel($student->given_name, $student->family_name),
+            $student->className(),
+            $student->schoolName(),
+            $scheduled->isoFormat('dddd, DD.MM.YYYY').', '.$scheduled->format('H:i').' Uhr',
+            $hearing->place ?? 'wird noch mitgeteilt',
+            $participants,
+            $changed,
+        );
+    }
+
+    /** @return array<string, string> Werte der Vorlage für die Vorschau vor dem Versand (#864) */
+    public function previewValues(): array
+    {
+        return $this->templateValues();
+    }
 
     /** Kind nur als «Vorname N.» (Initiale des Nachnamens). */
     public static function childLabel(string $givenName, string $familyName): string

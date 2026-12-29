@@ -197,7 +197,7 @@ export default function ClassAnnouncement({
                         ) : (
                             <p>
                                 Der Termin gilt für alle Schulhäuser. Ihn legt
-                                nur die Verwaltung fest.
+                                nur die Administration fest.
                             </p>
                         )}
                         <WindowNote
@@ -210,7 +210,7 @@ export default function ClassAnnouncement({
                         window?.state !== 'over' &&
                         missingDates.length > 0 ? (
                             <Alert variant="warning">
-                                {`Im Terminplan fehlt: ${missingDates.map((label) => `«${label}»`).join(', ')}. Prüft, ob die Eltern den übrigen Elternzugang in dieser Zeit noch brauchen.`}
+                                {`Im Terminplan fehlt: ${missingDates.map((label) => `«${label}»`).join(', ')}. Bitte prüfen Sie, ob die Eltern den übrigen Elternzugang in dieser Zeit noch brauchen.`}
                             </Alert>
                         ) : null}
                     </PageSection>
@@ -221,10 +221,11 @@ export default function ClassAnnouncement({
                             panel={false}
                             description={
                                 <p>
-                                    Die Registry sendet erst, wenn ihr es
-                                    auslöst. Wer keinen Zugang hat, braucht
-                                    einen Brief. Prüft vorher, dass der Name der
-                                    Klasse nicht ungewollt die Abteilung verrät.
+                                    Die Registry sendet erst, wenn Sie es
+                                    auslösen. Wer keinen Zugang hat, braucht
+                                    einen Brief. Bitte prüfen Sie vorher, dass
+                                    der Name der Klasse nicht ungewollt die
+                                    Abteilung verrät.
                                 </p>
                             }
                         >

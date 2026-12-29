@@ -28,6 +28,12 @@ interface AssistantStep
 
     public function state(RoundSnapshot $snapshot): StepState;
 
+    /**
+     * Sieht dieses Konto den Stand? Sonst ist er neutral «offen» und der Schritt nie der aktuelle (#868); hängt nur am Recht, nie an
+     * den Daten (Auflage 242).
+     */
+    public function known(RoundSnapshot $snapshot): bool;
+
     /** Fortschritt in Worten, nur Zahlen (z. B. «3 von 5 Gemeinden»); null = keiner. */
     public function progress(RoundSnapshot $snapshot): ?string;
 

@@ -8,6 +8,19 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-28: Korrekturen aus dem Schlusstest
+
+Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 20 Befunde sind die Issues #851–#870.
+
+| Punkt | Status |
+| --- | --- |
+| Alle 20 Korrekturen (#851–#870, Auflagen 2226–2228, U98 und U104 ergänzt, keine Migration) | Im Test |
+| Klassenbriefe ohne erfasste Adresse der Eltern gehen an die Adresse des Kindes (#865). Vor dem Druck die gekennzeichneten Kinder auf getrennt lebende Eltern prüfen | Im Test |
+| Vorschlag: Nur ein als «Berücksichtigt» vermerkter Schulhauswunsch geht der Schulhausregel vor (#861). Liste und Vorschlag rechnen gleich; wer eines ändert, ändert beide (`AssignmentSuggestion`, `ClassAssignmentController::board`) | Im Test |
+| Zusätzlicher digitaler Versand nach der Unterschrift vor Ort bleibt möglich (Auflage 610), aber nur mit eigenem Knopf und Bestätigung (#858) | Im Test |
+| Nicht geprüft: echtes Deepsign, echter Mailversand, Import in CMI und Escola | Offen |
+| Freie Nummern: Auflagen ab 2229, Konzept ab U124, Architektur ab AD90 | – |
+
 ## Nachtrag 2026-12-28: Elternzugang neu gestaltet
 
 | Punkt | Status |
@@ -27,7 +40,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | --- | --- |
 | Vor dem Update: `EDUKSX_EMERGENCY_CONTACTS` setzen, Datenbank sichern (`DEPLOY.md`) | Offen |
 | Nach dem Update: Schulleitungen den Schulhäusern zuordnen, mit dem neuen Rollenmodell das Manifest erneut freigeben, vorliegende Bestätigungen erfassen (#780) | Offen |
-| Schlusstest über alle Rollen, ein Durchgang an der veröffentlichten Version. Beginn erst auf ausdrückliches Wort der Projektverantwortlichen | Offen |
+| Schlusstest über alle Rollen, ein Durchgang an der veröffentlichten Version: durchgeführt am 28.12.2026, 20 Befunde (#851–#870) | Erledigt |
 | Update `tecnickcom/tcpdf` 7.0.34 (PR 515) in 0.8.0; danach die Formulare als PDF ansehen | Offen |
 
 ## Nachtrag 2026-12-28: Formulare V8 und Vorschau

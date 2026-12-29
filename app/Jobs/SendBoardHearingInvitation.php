@@ -71,21 +71,7 @@ final class SendBoardHearingInvitation implements ShouldQueue
 
             return;
         }
-        $scheduled = $hearing->scheduled_at->copy();
-        $scheduled->locale('de');
-        $participants = [$hearing->school_head_name.' (Schulleitung Primarschule)'];
-        if ($hearing->secondary_teacher_name !== null) {
-            $participants[] = $hearing->secondary_teacher_name.' (Lehrperson Sekundarschule)';
-        }
-        $mail = new BoardHearingInvitationMail(
-            BoardHearingInvitationMail::childLabel($student->given_name, $student->family_name),
-            $student->className(),
-            $student->schoolName(),
-            $scheduled->isoFormat('dddd, DD.MM.YYYY').', '.$scheduled->format('H:i').' Uhr',
-            $hearing->place ?? 'wird noch mitgeteilt',
-            $participants,
-            $this->changed,
-        );
+        $mail = BoardHearingInvitationMail::for($hearing, $student, $this->changed);
         Mail::to($email)->send($mail);
         $this->protocol($student, $email, 'sent', mailer: MailRouting::currentMailer($mail));
     }

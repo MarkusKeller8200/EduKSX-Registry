@@ -20,7 +20,8 @@ import {
     Textarea,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { PageSection, TablePanel } from '@/components/page-layout';
+import { PrimaryBand } from '@/components/primary-band';
 import PrimarySchoolHeads from '@/components/primary-school-heads';
 import type { SchoolHead } from '@/components/primary-school-heads';
 import PrimaryLayout from '@/layouts/primary-layout';
@@ -284,17 +285,11 @@ export default function PrimaryClasses({
     return (
         <PrimaryLayout>
             <Head title="Schulhäuser und Klassen" />
-            <PageBand
+            <PrimaryBand
                 title="Schulhäuser und Klassen"
                 back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
-                badges={
-                    <>
-                        <Badge variant="outline">{round.name}</Badge>
-                        <Badge variant="outline">
-                            Schulgemeinde: {municipality}
-                        </Badge>
-                    </>
-                }
+                round={round.name}
+                municipality={municipality}
                 actions={
                     <>
                         {editable ? (
@@ -319,7 +314,7 @@ export default function PrimaryClasses({
                         Formular ein.
                     </p>
                 ) : null}
-            </PageBand>
+            </PrimaryBand>
 
             {expired ? (
                 <Alert variant="info">

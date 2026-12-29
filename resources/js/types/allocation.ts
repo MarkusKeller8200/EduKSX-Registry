@@ -20,6 +20,8 @@ export type AllocationTask = {
     /** null: keine Zahl, z. B. ohne Recht dazu */
     measure: { done: number; total: number; text: string } | null;
     progress: string | null;
+    /** Das Konto sieht den Stand; sonst steht der Schritt neutral da */
+    known: boolean;
     deadline: string | null;
     links: { href: string; label: string }[];
     note: string | null;

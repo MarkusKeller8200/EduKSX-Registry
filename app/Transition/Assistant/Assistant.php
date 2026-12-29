@@ -12,7 +12,7 @@ use App\Transition\Deadline;
  * Assistent «Ablauf» je Einschulung (#110, Plan P1): Schritte aus der {@see StepRegistry} mit berechnetem Stand
  * (offen, in Bearbeitung, abgeschlossen, folgt; Zusatz «überfällig» bei Frist vorbei, «nähert sich» ab 14 Tagen vorher,
  * beides nur, solange der Schritt nicht abgeschlossen ist), Stelle, Frist und Link.
- * Aktueller Schritt = erster sichtbarer Schritt, der weder erledigt ist noch folgt. Speichert nichts.
+ * Aktueller Schritt = erster sichtbarer Schritt, der weder erledigt ist noch folgt und dessen Stand das Konto sieht. Speichert nichts.
  */
 final class Assistant
 {
@@ -54,7 +54,7 @@ final class Assistant
      * Ablauf kann einen anderen meinen.
      *
      * @param  list<string>  $keys
-     * @return list<array{number: int, key: string, label: string, office: string, status: string, status_label: string, reason: string|null, measure: array{done: int, total: int, text: string}|null, progress: string|null, deadline: string|null, links: list<array{href: string, label: string}>, note: string|null, current: bool}>
+     * @return list<array{number: int, key: string, label: string, office: string, status: string, status_label: string, reason: string|null, measure: array{done: int, total: int, text: string}|null, progress: string|null, deadline: string|null, links: list<array{href: string, label: string}>, note: string|null, current: bool, known: bool}>
      */
     public function cockpit(RoundSnapshot $snapshot, array $keys): array
     {
@@ -67,7 +67,7 @@ final class Assistant
             $actionable = in_array($base['state'], [StepState::Open->value, StepState::Running->value], true);
             $attention = $actionable ? $step->attention($snapshot) : null;
             $status = TaskStatus::of(StepState::from($base['state']), $base['overdue'], $base['due_soon'], $attention !== null);
-            $current = ! $currentFound && $actionable;
+            $current = ! $currentFound && $actionable && $step->known($snapshot);
             $currentFound = $currentFound || $current;
             $tasks[] = [
                 'number' => $base['number'],
@@ -83,6 +83,7 @@ final class Assistant
                 'links' => $step->links($snapshot),
                 'note' => $step->note($snapshot),
                 'current' => $current,
+                'known' => $step->known($snapshot),
             ];
         }
 
@@ -111,7 +112,7 @@ final class Assistant
             $actionable = $state === StepState::Open || $state === StepState::Running;
             // nach dem Abschluss mahnt keine Frist mehr, und kein Schritt ist mehr der nächste
             $pressing = $actionable && $deadline !== null;
-            $current = ! $currentFound && $actionable;
+            $current = ! $currentFound && $actionable && $step->known($snapshot);
             $currentFound = $currentFound || $current;
             $result[] = ['step' => $step, 'ended' => $ended, 'base' => [
                 'number' => $index + 1,

@@ -22,6 +22,7 @@ import type {
     Rules,
 } from '@/lib/house-forecast';
 import { kinder } from '@/lib/kinder';
+import { softHyphens } from '@/lib/soft-hyphens';
 
 export const sizeLabel = (key: string): string =>
     key === 'mixed' ? 'gemischte Klassen' : `Abteilung ${key}`;
@@ -127,7 +128,7 @@ export function HouseCard({
                 </span>
                 <div className="min-w-0 flex-1">
                     <h3 className="font-title text-xl font-bold wrap-anywhere">
-                        {house.name}
+                        {softHyphens(house.name)}
                     </h3>
                     <p className="text-sm text-muted-foreground">
                         {schoolCount(row.schools)}

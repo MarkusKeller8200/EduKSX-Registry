@@ -157,6 +157,7 @@ export default function Closing({
                         importFiles={importFiles}
                         transfer={transfer}
                         classAssignment={classAssignment}
+                        effects={closing}
                         compareUrl={url(round.id, true)}
                         signedDecisions={signedDecisions}
                     />

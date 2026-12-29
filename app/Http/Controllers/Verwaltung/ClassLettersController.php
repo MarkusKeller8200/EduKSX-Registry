@@ -48,7 +48,7 @@ class ClassLettersController extends Controller
                 'place' => $class['place'],
                 'children' => count($class['entries']),
                 'letters' => ClassLetters::count([$class]),
-                'clarify' => count(array_filter($class['entries'], fn (array $e): bool => $e['state'] !== ClassLetters::READY)),
+                'clarify' => count(array_filter($class['entries'], fn (array $e): bool => ! in_array($e['state'], ClassLetters::DONE, true))),
             ], $classes)),
             'selected' => $selected === null ? null : [
                 'id' => $id,

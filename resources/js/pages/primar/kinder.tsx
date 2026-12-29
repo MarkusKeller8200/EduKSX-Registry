@@ -2,7 +2,6 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
-    Badge,
     Button,
     buttonClasses,
     Checkbox,
@@ -20,7 +19,8 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import { PageSection, TablePanel } from '@/components/page-layout';
+import { PrimaryBand } from '@/components/primary-band';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
@@ -207,17 +207,11 @@ export default function PrimaryStudents({
     return (
         <PrimaryLayout>
             <Head title="Kinder prüfen" />
-            <PageBand
+            <PrimaryBand
                 title="Kinder prüfen"
                 back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
-                badges={
-                    <>
-                        <Badge variant="outline">{round.name}</Badge>
-                        <Badge variant="outline">
-                            Schulgemeinde: {municipality}
-                        </Badge>
-                    </>
-                }
+                round={round.name}
+                municipality={municipality}
                 actions={
                     <>
                         {delivery.editable ? (

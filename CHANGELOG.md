@@ -35,6 +35,22 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **Persönliche Links (#846):** Das Token aus der E-Mail blieb auf der Seite «E-Mail-Adresse bestätigen» in der Adresszeile und im Verlauf des
   Browsers stehen. Es verschwindet jetzt auf allen Seiten sofort.
+- **Korrekturen aus dem Schlusstest (#851–#870):**
+  - **Klassenbriefe (#865):** Ist keine Adresse der Eltern erfasst, geht ein Brief «An die Erziehungsberechtigten von …» an die Adresse des
+    Kindes. Die Liste nennt fehlende Angaben je Kind, und der Import weist auf fehlende Adressen hin. **Vor dem Drucken:** prüfen, ob getrennt
+    lebende Eltern einen eigenen Brief brauchen.
+  - **Automatischer Vorschlag (#861):** Ein Schulhauswunsch, den die Schule als «Berücksichtigt» vermerkt hat, geht der Schulhausregel vor.
+  - **Ablauf und Zuteilung (#862, #868):** «Rekurse und Wünsche prüfen» bleibt in Arbeit, bis Entscheide eröffnet und Rekurse entschieden sind.
+    Schritte, deren Stand ein Konto nicht sieht, gelten für dieses Konto nicht mehr als aktueller Schritt.
+  - **Schulpflege (#863, #864):** Nach «Einladung senden» steht das Formular nur noch einmal da. Die Vorschau zeigt genau die E-Mail, die
+    hinausgeht.
+  - **Unterschrift (#857, #858):** Passt ein eingetippter Name nicht zur Person, fragt die Seite nach. Was schon vor Ort unterschrieben ist,
+    geht nur auf ausdrücklichen Wunsch zusätzlich zur digitalen Unterschrift.
+  - **Abschluss (#869, #870):** Die Rückfrage zeigt kurze Listen. Die Seite sagt, bis wann die CMI-Datei die Klassenlehrpersonen der Sek enthält.
+  - **Lernende einteilen und Schulhäuser (#855, #859, #860, #867):** Die Liste beginnt auf dem ersten Bildschirm, lange Namen von Schulhäusern
+    trennen richtig, und «Zuweisen» zeigt den Bereich der Schulleitung sofort.
+  - **Schulverwaltung Primar (#851):** Seitenkopf mit Titelbild wie bei «Klassenlisten importieren», ausser im Stil «Klassisch».
+  - **Texte (#852, #853, #854, #856, #866):** Einzahl und Mehrzahl statt Klammern, überall «Sie», und «Administration», wo nur sie das Recht hat.
 
 ## [0.7.0] – 2026-12-28
 
@@ -107,8 +123,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   ohne Link). Die Hilfe ist nach Rollen gegliedert und zeigt Bildschirmfotos mit erfundenen Daten. Neue Einstellung «E-Mail für Fragen
   zum Datenschutz». Die Daten der Registry sind nicht zur Weiterverwendung freigegeben. Auflage 2166.
 - **Eigenes Recht für Schulhäuser und Schulleitungen (#439, Teil 1):** Schulhäuser, ihre Schulleitungen, Bilder, Farben, Schulhausregeln und
-  Klassengrössen pflegt neu nur die Verwaltung; auch «Einteilung abschliessen» gehört dazu. Schulleitungen lesen diese Seiten, teilen Lernende ein
-  und pflegen die Sek-Klassen ihres Schulhauses. Niemand ordnet sich selbst ein Schulhaus zu. «Schulhäuser und Sek-Klassen» zeigt der Verwaltung,
+  Klassengrössen pflegt neu nur die Administration; auch «Einteilung abschliessen» gehört dazu. Schulleitungen lesen diese Seiten, teilen Lernende ein
+  und pflegen die Sek-Klassen ihres Schulhauses. Niemand ordnet sich selbst ein Schulhaus zu. «Schulhäuser und Sek-Klassen» zeigt der Administration,
   was noch fehlt: Kinder ohne Schulhaus, Primarschulhäuser ohne Regel, Schulleitungen ohne Schulhaus. Das Protokoll hält altes und neues
   Schulhaus fest. **Nach dem Update:** jede Schulleitung ihrem Schulhaus zuordnen (siehe `DEPLOY.md`).
 - **Schulleitung sieht nur Kinder ihres Schulhauses (#439, Teil 2):** Führt die Schule mehrere Schulhäuser, zeigen Listen, Zahlen, Dateien, Statistik
@@ -116,7 +132,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Verwaltung und Sekretariat sehen weiterhin alle. Das Protokoll zu Schulleitungen und Regeln bleibt neu 5 Jahre. Auflagen 1551–1558, 2167–2170.
 - **Klasseneinteilung je Schulhaus (#439, Teil 3):** Mit mehreren Schulhäusern teilt eine Schulleitung nur Kinder ein, die sie sieht, und öffnet nur
   Klassenlisten und Briefe ihres Schulhauses. Andere Schulhäuser erscheinen mit der Gesamtzahl. Ein Kind kann in ein anderes Schulhaus wechseln;
-  die Klasse wählt dann dessen Schulleitung. Ganz entfernen kann eine Einteilung nur die Verwaltung, auch Varianten und Vorschlag liegen bei ihr.
+  die Klasse wählt dann dessen Schulleitung. Ganz entfernen kann eine Einteilung nur die Administration, auch Varianten und Vorschlag liegen bei ihr.
   Auflagen 1559, 2171.
 - **Schullaufbahn je Schulhaus (#439, Teil 4):** Auch in der Schullaufbahn sieht eine Schulleitung nur Personen ihres Schulhauses und solche ohne
   Schulhaus, in Liste, Suche und Auskunft. Wechselt eine Person das Schulhaus, sieht die frühere Schulleitung auch ihre Daten aus dem Übertritt nicht

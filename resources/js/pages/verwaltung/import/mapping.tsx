@@ -18,6 +18,7 @@ import {
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { plural } from '@/lib/class-review';
 import { ImportBack } from '@/components/import-back';
 import type { ImportLayout } from '@/components/import-frame';
 import {
@@ -135,6 +136,13 @@ export default function ImportMapping({
         errors[`map.${field.key}`] !== undefined;
     const open = fields.filter(needsAttention);
     const mapped = fields.filter((field) => map[field.key] !== '');
+    // ohne diese Spalten kennen Briefe wie die Klassenzuteilung nur die Adresse des Kindes (#865)
+    const parentAddress = fields.filter((field) =>
+        /^guardian[12]_(street_address|postal_code|locality)$/.test(field.key),
+    );
+    const withoutParentAddress =
+        parentAddress.length > 0 &&
+        parentAddress.every((field) => map[field.key] === '');
     const recalled = fields.filter(
         (field) =>
             remembered.includes(field.key) &&
@@ -254,7 +262,7 @@ export default function ImportMapping({
                 <WizardCard
                     number={1}
                     title="Spalten zuordnen"
-                    subtitle={`${run.municipality} · ${run.row_count} Zeilen`}
+                    subtitle={`${run.municipality} · ${plural(run.row_count, 'Zeile', 'Zeilen')}`}
                     back={<ImportBack discardUrl={urls.discard} />}
                     note={
                         <p
@@ -288,6 +296,15 @@ export default function ImportMapping({
                                 ? '1 Zuordnung ist'
                                 : `${recalled.length} Zuordnungen sind`}{' '}
                             vom letzten Import von {run.municipality} gemerkt.
+                        </Alert>
+                    ) : null}
+                    {withoutParentAddress ? (
+                        <Alert variant="info">
+                            Die Liste enthält keine Adresse der Eltern. Der
+                            Import geht trotzdem. Der Brief «Klassenzuteilung»
+                            geht dann an die Adresse des Kindes, getrennt
+                            lebende Eltern erhalten keinen eigenen. In anderen
+                            Briefen fehlt die Adresse.
                         </Alert>
                     ) : null}
                     <ToggleGroup<View>

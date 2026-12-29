@@ -250,7 +250,7 @@ export default function SchoolHouseRules({
                 </Alert>
             ) : !manage ? (
                 <Alert variant="info">
-                    Die Regeln pflegt die Verwaltung. Sie können sie hier
+                    Die Regeln pflegt die Administration. Sie können sie hier
                     ansehen.
                 </Alert>
             ) : null}

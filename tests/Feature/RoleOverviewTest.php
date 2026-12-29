@@ -169,7 +169,7 @@ final class RoleOverviewTest extends TestCase
         // Zusatzrollen öffnen Seiten nur zusammen mit einer anderen Rolle und zeigen nur ihren eigenen Teil
         $this->assertSame('Schulverwaltung Primarschule', $roles['primary_staff_manager']['with']);
         $this->assertSame(['read', 'create', 'update', 'delete'], $this->access('Schulgemeinde', 'primary_staff_manager'));
-        $this->assertNull($this->access('Kinder', 'primary_staff_manager'));
+        $this->assertNull($this->access('Lernende', 'primary_staff_manager'));
         $this->assertSame(['read', 'create', 'update'], $this->access('Vorgeschlagene Zugänge', 'transition_access_reviewer'));
         $this->assertNotNull($this->access('Zugang für Lehrpersonen vorschlagen', 'primary_proposer'));
         $this->assertNotNull($this->access('Schulgemeinde', 'primary_office_inviter'));

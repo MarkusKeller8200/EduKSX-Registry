@@ -69,7 +69,8 @@ class ClassesController extends Controller
             'municipality' => $delivery->municipality->name,
             'editable' => ManualEntry::editable($delivery),
             'expired' => $delivery->isExpired(),
-            'completed_on' => $delivery->completed_at?->toDateString(),
+            // nur ein eigener Abschluss, nicht der selbsttätige nach Ablauf der Frist
+            'completed_on' => $delivery->completed_automatically ? null : $delivery->completed_at?->toDateString(),
             'schools' => $schools->map(fn (SendingSchool $school): array => [
                 'id' => $school->id,
                 'name' => $school->name,

@@ -203,7 +203,7 @@ final class PageAccess
             ],
             'Schulverwaltung' => [
                 'Übersicht' => ['read' => ['primar.index'], 'update' => ['primar.abschliessen']],
-                'Kinder' => ['read' => ['primar.kinder', 'primar.kinder.edit'], 'create' => ['primar.kinder.store'], 'update' => ['primar.kinder.update', 'primar.kinder.klasse', 'primar.kinder.bista'], 'delete' => ['primar.kinder.destroy']],
+                'Lernende' => ['read' => ['primar.kinder', 'primar.kinder.edit'], 'create' => ['primar.kinder.store'], 'update' => ['primar.kinder.update', 'primar.kinder.klasse', 'primar.kinder.bista'], 'delete' => ['primar.kinder.destroy']],
                 'Schulhäuser und Klassen' => [
                     'read' => ['primar.klassen'],
                     'create' => ['primar.klassen.store', 'primar.klassen.lehrpersonen.store', 'primar.schulhaeuser.store', 'primar.schulleitungen.store'],

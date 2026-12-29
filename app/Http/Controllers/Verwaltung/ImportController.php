@@ -315,6 +315,7 @@ class ImportController extends Controller
             'run' => $this->runProps($run),
             'urls' => $this->urls($run),
             'layout' => $this->layout(),
+            'reopens' => $this->reopens($request, $run),
             'summary' => [
                 'rows' => $rows->count(),
                 'valid' => $valid->count(),
@@ -618,6 +619,12 @@ class ImportController extends Controller
 
     /** Ergebnis und Protokoll enthalten keine Angaben der Kinder: Das Recht imports.write an der Route genügt. */
     protected function authorizeFinished(Request $request, ImportRun $run): void {}
+
+    /** Öffnet die Übernahme eine abgeschlossene Lieferung der Person wieder (#903)? */
+    protected function reopens(Request $request, ImportRun $run): bool
+    {
+        return false;
+    }
 
     /** Verwerfen löscht nur und bleibt darum möglich. */
     protected function authorizeDiscard(Request $request, ImportRun $run): void {}

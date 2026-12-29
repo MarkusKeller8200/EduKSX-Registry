@@ -277,7 +277,13 @@ final class PrimaryDeliveryTest extends TestCase
         ])->assertRedirect()->headers->get('Location');
         $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
         $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null)])->assertRedirect();
-        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$run->id.'/ergebnis');
+        // Vorschau kündigt das Wiederöffnen an; ohne Bestätigung wird nichts übernommen (#903, Auflage 2261)
+        $this->get('/primar/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page->where('reopens', true));
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertRedirect('/primar/importe/'.$run->id.'/vorschau')->assertSessionHasErrors('confirm_reopen');
+        $this->assertSame(0, TransitionStudent::query()->count());
+        $this->assertNotNull($this->delivery->refresh()->completed_at);
+
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen', ['confirm_reopen' => true])->assertRedirect('/primar/importe/'.$run->id.'/ergebnis');
         // Ausnahme RS9: kein Schreibrecht je Gruppe nötig, das Protokoll nennt sie trotzdem
         $applied = (array) json_decode((string) DB::table('security_events')->where('action', 'imports.applied')->value('details'), true);
         $this->assertSame([['languages', 'origins'], []], [$applied['written_groups'], $applied['denied_groups']]);
@@ -321,5 +327,77 @@ final class PrimaryDeliveryTest extends TestCase
             ->assertSessionHasErrors(['recheck' => 'Noch nichts importiert. 1 Kind dieser Liste ist inzwischen schon erfasst, zum Beispiel durch einen anderen Import. Bitte die Zeilen nochmals prüfen und danach importieren.']);
         $this->assertNull($this->delivery->refresh()->delivered_at);
         $this->assertSame(1, TransitionStudent::query()->count());
+    }
+
+    public function test_erneuter_import_nach_dem_abschluss_ueberschreibt_nichts(): void
+    {
+        $student = $this->student('Muster', class: $this->class);
+        $student->forceFill(['born_on' => '2015-03-12', 'street_address' => 'Musterweg 1', 'postal_code' => '8888', 'locality' => 'Musterhausen'])->save();
+        $this->delivery->forceFill(['completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        $content = "Name;Vorname;Geburtsdatum;Name Mutter;Adresse;PLZ;Ort\r\nMuster;Mia;12.03.2015;Muster;Andere Strasse 9;9999;Anderswo\r\n";
+        $this->post($this->url('/liste'), ['file' => UploadedFile::fake()->createWithContent('liste.csv', $content)])->assertSessionHasNoErrors();
+        $run = ImportRun::query()->sole();
+        $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertSessionHasNoErrors();
+        $this->post('/primar/importe/'.$run->id.'/uebernehmen', ['confirm_reopen' => true])->assertSessionHasNoErrors();
+
+        $student->refresh();
+        $this->assertSame(['Musterweg 1', '8888', 'Musterhausen', $this->class->id], [$student->street_address, $student->postal_code, $student->locality, $student->transition_class_id]);
+        $this->assertSame(1, TransitionStudent::query()->count());
+    }
+
+    public function test_startseite_nennt_den_stand_der_lieferung(): void
+    {
+        $state = function (string $expected, bool $continues = false): void {
+            $this->get('/primar')->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('deliveries.0.state', $expected)
+                ->where('deliveries.0.continue_url', fn (?string $url): bool => ($url !== null) === $continues));
+        };
+        $this->delivery->forceFill(['delivered_at' => null, 'delivered_by_id' => null])->save();
+        $state('not_started');
+
+        // ein Import der Sekundarschule verrät sich hier nicht (Auflage 250)
+        $run = new ImportRun(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id]);
+        $run->forceFill(['started_by_id' => User::factory()->create(['role' => 'editor'])->id, 'status' => 'mapping', 'file_sha256' => str_repeat('a', 64), 'file_format' => 'csv', 'file_encoding' => 'utf-8', 'source_columns' => []])->save();
+        $state('not_started');
+        $run->forceFill(['started_by_id' => $this->office->id])->save();
+        $state('in_progress', true);
+
+        $this->delivery->forceFill(['delivered_at' => now(), 'delivered_by_id' => $this->office->id])->save();
+        $student = $this->student('Lücke', class: $this->class);
+        $state('incomplete');
+        $this->complete($student);
+        $state('in_progress');
+        $this->delivery->forceFill(['due_on' => now()->subDay()->toDateString()])->save();
+        $state('overdue');
+        $this->delivery->forceFill(['completed_at' => now(), 'completed_by_id' => $this->office->id])->save();
+        $state('completed');
+        // nach Ablauf bleibt ein eigener Abschluss sichtbar, sonst ist die Lieferung geschlossen
+        $this->delivery->forceFill(['due_on' => now()->subDays(40)->toDateString()])->save();
+        $state('completed');
+        $this->delivery->forceFill(['completed_automatically' => true])->save();
+        $state('expired');
+    }
+
+    public function test_ungueltige_ahv_nummer_heisst_ungueltig_ohne_wert(): void
+    {
+        $wrong = substr(StudentsWithoutClassTest::validSocialSecurityNumber(), 0, -1);
+        $digit = (int) substr(StudentsWithoutClassTest::validSocialSecurityNumber(), -1);
+        $number = $wrong.(($digit + 1) % 10);
+        $this->student('Falsch')->forceFill(['social_security_number' => $number])->save();
+        $this->student('Leer');
+        // «nicht eintretend» bleibt unerkennbar (Auflage 1435)
+        $this->student('Weg')->forceFill(['social_security_number' => $number, 'not_entering_at' => now()])->save();
+
+        $response = $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('students.0.missing', ['social_security_number', 'gender', 'isr'])
+            ->where('students.0.invalid', ['social_security_number'])
+            ->where('students.1.invalid', [])
+            ->where('students.2.missing', [])
+            ->where('students.2.invalid', []));
+        $this->assertStringNotContainsString($number, (string) $response->getContent());
+
+        // geschlossen lässt sich nichts mehr korrigieren: nur noch «fehlt» (Auflage 2262)
+        $this->delivery->forceFill(['due_on' => now()->subDays(40)->toDateString()])->save();
+        $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.invalid', []));
     }
 }

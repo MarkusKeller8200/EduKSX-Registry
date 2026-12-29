@@ -19,7 +19,15 @@ import {
     TableRow,
     Textarea,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
+import { User, Users } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { ContactLink } from '@/components/contact-link';
+import { IconCard } from '@/components/icon-card';
+import { StatusRow } from '@/components/primary-delivery';
+import { SchoolHouseCard } from '@/components/school-house-card';
+import { TextLink } from '@/components/text-link';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { PrimaryBand } from '@/components/primary-band';
 import PrimarySchoolHeads from '@/components/primary-school-heads';
@@ -128,8 +136,8 @@ const teacherValues = (t: Teacher) => ({
 
 /**
  * Schulhäuser und Klassen einer Einschulung (#180, Entscheid D1): Schulhäuser der Gemeinde, Klassen mit
- * Klassenlehrperson(en) und Anzahl Kinder, Lehrpersonen der Gemeinde mit dienstlicher Notiz. Nach dem Abschluss nur
- * lesen. Lehrpersonen anderer Gemeinden erscheinen ohne Namen.
+ * Klassenlehrperson(en) und Anzahl Lernender, Lehrpersonen der Gemeinde mit dienstlicher Notiz. Nach dem Abschluss nur
+ * lesen. In «Campus» je Schulhaus eine Karte (#906), in «Klassisch» nummerierte Abschnitte. Lehrpersonen anderer Gemeinden erscheinen ohne Namen.
  */
 export default function PrimaryClasses({
     round,
@@ -282,6 +290,270 @@ export default function PrimaryClasses({
         string | undefined
     >;
 
+    const classic = useStil() === 'klassisch';
+    const studentsUrl = (klass: Klass) => `${base}/kinder?klasse=${klass.id}`;
+    const classLink = (klass: Klass) => (
+        <TextLink
+            href={studentsUrl(klass)}
+            aria-label={`Lernende der Klasse ${klass.name} anzeigen`}
+        >
+            {klass.name}
+        </TextLink>
+    );
+    const schoolActions = (school: School) => (
+        <ButtonRow>
+            <Button
+                onClick={() => openClass(school.id, null)}
+                aria-label={`Neue Klasse im ${school.name}`}
+            >
+                Neue Klasse
+            </Button>
+            {school.renamable ? (
+                <Button
+                    variant="outline"
+                    onClick={() => openSchool(school)}
+                    aria-label={`${school.name} umbenennen`}
+                >
+                    Umbenennen …
+                </Button>
+            ) : null}
+            {school.deletable ? (
+                <Button
+                    variant="outline"
+                    onClick={() =>
+                        setConfirm({
+                            title: 'Schulhaus löschen?',
+                            description: `${school.name} wird gelöscht.`,
+                            label: 'Löschen',
+                            url: `${base}/schulhaeuser/${school.id}`,
+                        })
+                    }
+                    aria-label={`${school.name} löschen`}
+                >
+                    Löschen …
+                </Button>
+            ) : null}
+        </ButtonRow>
+    );
+    const teacherList = (klass: Klass) =>
+        klass.teachers.length === 0 ? (
+            'keine'
+        ) : (
+            <ul className="flex flex-col gap-1">
+                {klass.teachers.map((t) => (
+                    <li
+                        key={t.id}
+                        className="flex flex-wrap items-center gap-2"
+                    >
+                        <span>{teacherText(t)}</span>
+                        {t.proposed ? (
+                            <Badge variant="outline">
+                                Zugang vorgeschlagen
+                            </Badge>
+                        ) : proposing === 'open' && t.own ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label={`Zugang für ${t.name ?? 'die Lehrperson'} vorschlagen, Klasse ${klass.name}`}
+                                onClick={() =>
+                                    setProposing({
+                                        url: `${base}/klassen/${klass.id}/lehrpersonen/${t.id}/vorschlag`,
+                                        name: t.name ?? '',
+                                        klass: klass.name,
+                                    })
+                                }
+                            >
+                                Zugang vorschlagen …
+                            </Button>
+                        ) : null}
+                        {editable && t.detachable ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                aria-label={`${t.name ?? 'Lehrperson'} aus Klasse ${klass.name} lösen`}
+                                onClick={() =>
+                                    setConfirm({
+                                        title: 'Lehrperson aus der Klasse lösen?',
+                                        description: `${t.name ?? 'Die Lehrperson'} ist danach nicht mehr Klassenlehrperson der Klasse ${klass.name}.`,
+                                        label: 'Lösen',
+                                        url: `${base}/klassen/${klass.id}/lehrpersonen/${t.id}`,
+                                    })
+                                }
+                            >
+                                Lösen …
+                            </Button>
+                        ) : null}
+                    </li>
+                ))}
+            </ul>
+        );
+    const classActions = (school: School, klass: Klass) => (
+        <div className="flex flex-wrap items-center gap-2">
+            <ButtonRow
+                className={
+                    classic ? undefined : 'sm:grid-flow-row sm:grid-cols-2'
+                }
+            >
+                <Button
+                    variant="outline"
+                    onClick={() => openAssign(klass)}
+                    aria-label={`Lehrperson zuordnen: Klasse ${klass.name}`}
+                >
+                    Lehrperson zuordnen …
+                </Button>
+                {klass.deletable ? (
+                    <Button
+                        variant="outline"
+                        onClick={() => openClass(school.id, klass)}
+                        aria-label={`Klasse ${klass.name} bearbeiten`}
+                    >
+                        Bearbeiten …
+                    </Button>
+                ) : null}
+                {klass.deletable ? (
+                    <Button
+                        variant="outline"
+                        onClick={() =>
+                            setConfirm({
+                                title: 'Klasse löschen?',
+                                description:
+                                    klass.students > 0
+                                        ? `Die Klasse ${klass.name} wird gelöscht. ${klass.students} ${klass.students === 1 ? 'lernende Person kommt' : 'Lernende kommen'} auf «ohne Klasse».`
+                                        : `Die Klasse ${klass.name} wird gelöscht.`,
+                                label: 'Löschen',
+                                url: `${base}/klassen/${klass.id}`,
+                            })
+                        }
+                        aria-label={`Klasse ${klass.name} löschen`}
+                    >
+                        Löschen …
+                    </Button>
+                ) : null}
+            </ButtonRow>
+            {klass.deletable ? null : (
+                <span className="text-sm text-muted-foreground">
+                    Bezeichnung und Schulhaus ändert jetzt die Sekundarschule.
+                </span>
+            )}
+        </div>
+    );
+    const teacherTable = (
+        <Table scrollLabel="Lehrpersonen der Schulgemeinde">
+            <TableCaption className={classic ? undefined : 'sr-only'}>
+                Klassenlehrpersonen Ihrer Schulgemeinde in dieser Einschulung
+            </TableCaption>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Kontakt</TableHead>
+                    <TableHead>Notiz</TableHead>
+                    <TableHead>Klassen</TableHead>
+                    {editable ? <TableHead>Aktionen</TableHead> : null}
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {teachers.length === 0 ? (
+                    <TableEmpty colSpan={editable ? 5 : 4}>
+                        Noch keine Lehrperson erfasst. Ordnen Sie einer Klasse
+                        eine Lehrperson zu.
+                    </TableEmpty>
+                ) : (
+                    teachers.map((t) => (
+                        <TableRow key={t.id}>
+                            <TableCell>
+                                {t.given_name} {t.family_name}
+                                {t.invited ? (
+                                    <span className="block text-sm text-muted-foreground">
+                                        eingeladen
+                                    </span>
+                                ) : null}
+                            </TableCell>
+                            <TableCell>
+                                <span className="flex flex-col">
+                                    <ContactLink kind="mail" value={t.email} />
+                                    {t.phone !== null ? (
+                                        <ContactLink
+                                            kind="phone"
+                                            value={t.phone}
+                                        />
+                                    ) : null}
+                                </span>
+                            </TableCell>
+                            <TableCell>{t.note ?? '–'}</TableCell>
+                            <TableCell>
+                                {t.classes.length > 0
+                                    ? t.classes.join(', ')
+                                    : 'keine'}
+                            </TableCell>
+                            {editable ? (
+                                <TableCell>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => openTeacher(t)}
+                                            aria-label={`${t.given_name} ${t.family_name} bearbeiten`}
+                                        >
+                                            Bearbeiten …
+                                        </Button>
+                                        {t.deletable ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setConfirm({
+                                                        title: 'Lehrperson löschen?',
+                                                        description: `${t.given_name} ${t.family_name} wird gelöscht.`,
+                                                        label: 'Löschen',
+                                                        url: `${base}/lehrpersonen/${t.id}`,
+                                                    })
+                                                }
+                                                aria-label={`${t.given_name} ${t.family_name} löschen`}
+                                            >
+                                                Löschen …
+                                            </Button>
+                                        ) : null}
+                                    </div>
+                                </TableCell>
+                            ) : null}
+                        </TableRow>
+                    ))
+                )}
+            </TableBody>
+        </Table>
+    );
+    const buttons = (
+        <>
+            {editable ? (
+                <Button onClick={() => openSchool('new')}>
+                    Neues Schulhaus
+                </Button>
+            ) : null}
+            <Link
+                href={`${base}/kinder`}
+                className={buttonClasses({ variant: 'outline' })}
+            >
+                <Users aria-hidden />
+                Lernende prüfen
+            </Link>
+        </>
+    );
+    const status =
+        expired && completedOn === null ? (
+            <Alert variant="info">
+                Die Frist ist abgelaufen, die Lieferung ist geschlossen. Für
+                Änderungen braucht es eine neue Frist der Sekundarschule.
+            </Alert>
+        ) : completedOn !== null ? (
+            <Alert variant="success">
+                <strong>
+                    Datenlieferung am {formatDate(completedOn)} abgeschlossen
+                </strong>
+                . Sie können die Angaben nur noch lesen.
+                {expired
+                    ? ' Die Frist ist abgelaufen, für Änderungen braucht es eine neue Frist der Sekundarschule.'
+                    : null}
+            </Alert>
+        ) : null;
+
     return (
         <PrimaryLayout>
             <Head title="Schulhäuser und Klassen" />
@@ -290,21 +562,7 @@ export default function PrimaryClasses({
                 back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
                 round={round.name}
                 municipality={municipality}
-                actions={
-                    <>
-                        {editable ? (
-                            <Button onClick={() => openSchool('new')}>
-                                Neues Schulhaus
-                            </Button>
-                        ) : null}
-                        <Link
-                            href={`${base}/kinder`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Kinder prüfen
-                        </Link>
-                    </>
-                }
+                actions={classic ? buttons : undefined}
             >
                 {editable ? (
                     <p>
@@ -316,17 +574,11 @@ export default function PrimaryClasses({
                 ) : null}
             </PrimaryBand>
 
-            {expired ? (
-                <Alert variant="info">
-                    Die Frist ist abgelaufen, die Lieferung ist geschlossen. Für
-                    Änderungen braucht es eine neue Frist der Sekundarschule.
-                </Alert>
-            ) : completedOn !== null ? (
-                <Alert variant="info">
-                    Lieferung abgeschlossen am {formatDate(completedOn)}. Die
-                    Angaben lassen sich nicht mehr ändern.
-                </Alert>
-            ) : null}
+            {classic ? (
+                status
+            ) : (
+                <StatusRow status={status}>{buttons}</StatusRow>
+            )}
             {pageError !== undefined ? (
                 <Alert variant="destructive">{pageError}</Alert>
             ) : null}
@@ -343,312 +595,168 @@ export default function PrimaryClasses({
                 <p>Noch keine Schulhäuser erfasst.</p>
             ) : null}
 
-            {schools.map((school, index) => (
-                <PageSection
-                    key={school.id}
-                    id={`schulhaus-${school.id}`}
-                    number={index + 1}
-                    title={school.name}
-                    panel={false}
-                    description={
-                        editable ? (
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    onClick={() => openClass(school.id, null)}
-                                    aria-label={`Neue Klasse im ${school.name}`}
+            {classic ? (
+                <>
+                    {schools.map((school, index) => (
+                        <PageSection
+                            key={school.id}
+                            id={`schulhaus-${school.id}`}
+                            number={index + 1}
+                            title={school.name}
+                            panel={false}
+                            description={
+                                editable ? schoolActions(school) : undefined
+                            }
+                        >
+                            <TablePanel>
+                                <Table
+                                    scrollLabel={`Klassen im ${school.name}`}
                                 >
-                                    Neue Klasse
-                                </Button>
-                                {school.renamable ? (
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => openSchool(school)}
-                                        aria-label={`${school.name} umbenennen`}
-                                    >
-                                        Umbenennen …
-                                    </Button>
-                                ) : null}
-                                {school.deletable ? (
-                                    <Button
-                                        variant="outline"
-                                        onClick={() =>
-                                            setConfirm({
-                                                title: 'Schulhaus löschen?',
-                                                description: `${school.name} wird gelöscht.`,
-                                                label: 'Löschen',
-                                                url: `${base}/schulhaeuser/${school.id}`,
-                                            })
-                                        }
-                                        aria-label={`${school.name} löschen`}
-                                    >
-                                        Löschen …
-                                    </Button>
-                                ) : null}
-                            </div>
-                        ) : undefined
-                    }
-                >
-                    <TablePanel>
-                        <Table scrollLabel={`Klassen im ${school.name}`}>
-                            <TableCaption>
-                                Klassen im {school.name}
-                            </TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Klasse</TableHead>
-                                    <TableHead>Lehrpersonen</TableHead>
-                                    <TableHead>Kinder</TableHead>
-                                    {editable ? (
-                                        <TableHead>Aktionen</TableHead>
-                                    ) : null}
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {school.classes.length === 0 ? (
-                                    <TableEmpty colSpan={editable ? 4 : 3}>
-                                        Noch keine Klasse in dieser Einschulung.
-                                    </TableEmpty>
-                                ) : (
-                                    school.classes.map((klass) => (
-                                        <TableRow key={klass.id}>
-                                            <TableCell>{klass.name}</TableCell>
-                                            <TableCell>
-                                                {klass.teachers.length === 0 ? (
-                                                    'keine'
-                                                ) : (
-                                                    <ul className="flex flex-col gap-1">
-                                                        {klass.teachers.map(
-                                                            (t) => (
-                                                                <li
-                                                                    key={t.id}
-                                                                    className="flex flex-wrap items-center gap-2"
-                                                                >
-                                                                    <span>
-                                                                        {teacherText(
-                                                                            t,
-                                                                        )}
-                                                                    </span>
-                                                                    {t.proposed ? (
-                                                                        <Badge variant="outline">
-                                                                            Zugang
-                                                                            vorgeschlagen
-                                                                        </Badge>
-                                                                    ) : proposing ===
-                                                                          'open' &&
-                                                                      t.own ? (
-                                                                        <Button
-                                                                            size="sm"
-                                                                            variant="outline"
-                                                                            aria-label={`Zugang für ${t.name ?? 'die Lehrperson'} vorschlagen, Klasse ${klass.name}`}
-                                                                            onClick={() =>
-                                                                                setProposing(
-                                                                                    {
-                                                                                        url: `${base}/klassen/${klass.id}/lehrpersonen/${t.id}/vorschlag`,
-                                                                                        name:
-                                                                                            t.name ??
-                                                                                            '',
-                                                                                        klass: klass.name,
-                                                                                    },
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            Zugang
-                                                                            vorschlagen
-                                                                            …
-                                                                        </Button>
-                                                                    ) : null}
-                                                                    {editable &&
-                                                                    t.detachable ? (
-                                                                        <Button
-                                                                            size="sm"
-                                                                            variant="outline"
-                                                                            aria-label={`${t.name ?? 'Lehrperson'} aus Klasse ${klass.name} lösen`}
-                                                                            onClick={() =>
-                                                                                setConfirm(
-                                                                                    {
-                                                                                        title: 'Lehrperson aus der Klasse lösen?',
-                                                                                        description: `${t.name ?? 'Die Lehrperson'} ist danach nicht mehr Klassenlehrperson der Klasse ${klass.name}.`,
-                                                                                        label: 'Lösen',
-                                                                                        url: `${base}/klassen/${klass.id}/lehrpersonen/${t.id}`,
-                                                                                    },
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            Lösen
-                                                                            …
-                                                                        </Button>
-                                                                    ) : null}
-                                                                </li>
-                                                            ),
-                                                        )}
-                                                    </ul>
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                {klass.students}
-                                            </TableCell>
+                                    <TableCaption>
+                                        Klassen im {school.name}
+                                    </TableCaption>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Klasse</TableHead>
+                                            <TableHead>Lehrpersonen</TableHead>
+                                            <TableHead numeric>
+                                                Lernende
+                                            </TableHead>
                                             {editable ? (
-                                                <TableCell>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        <Button
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                openAssign(
-                                                                    klass,
-                                                                )
-                                                            }
-                                                            aria-label={`Lehrperson zuordnen: Klasse ${klass.name}`}
-                                                        >
-                                                            Lehrperson zuordnen
-                                                            …
-                                                        </Button>
-                                                        {klass.deletable ? (
-                                                            <Button
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    openClass(
-                                                                        school.id,
-                                                                        klass,
-                                                                    )
-                                                                }
-                                                                aria-label={`Klasse ${klass.name} bearbeiten`}
-                                                            >
-                                                                Bearbeiten …
-                                                            </Button>
-                                                        ) : null}
-                                                        {klass.deletable ? (
-                                                            <Button
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    setConfirm({
-                                                                        title: 'Klasse löschen?',
-                                                                        description:
-                                                                            klass.students >
-                                                                            0
-                                                                                ? `Die Klasse ${klass.name} wird gelöscht. ${klass.students} ${klass.students === 1 ? 'Kind kommt' : 'Kinder kommen'} auf «ohne Klasse».`
-                                                                                : `Die Klasse ${klass.name} wird gelöscht.`,
-                                                                        label: 'Löschen',
-                                                                        url: `${base}/klassen/${klass.id}`,
-                                                                    })
-                                                                }
-                                                                aria-label={`Klasse ${klass.name} löschen`}
-                                                            >
-                                                                Löschen …
-                                                            </Button>
-                                                        ) : (
-                                                            <span className="self-center text-sm text-muted-foreground">
-                                                                Bezeichnung und
-                                                                Schulhaus ändert
-                                                                jetzt die
-                                                                Sekundarschule.
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </TableCell>
+                                                <TableHead>Aktionen</TableHead>
                                             ) : null}
                                         </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </TablePanel>
-                </PageSection>
-            ))}
-
-            <PageSection
-                id="lehrpersonen"
-                number={schools.length + 1}
-                title="Lehrpersonen"
-                panel={false}
-            >
-                <TablePanel>
-                    <Table scrollLabel="Lehrpersonen der Schulgemeinde">
-                        <TableCaption>
-                            Klassenlehrpersonen Ihrer Schulgemeinde in dieser
-                            Einschulung
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Kontakt</TableHead>
-                                <TableHead>Notiz</TableHead>
-                                <TableHead>Klassen</TableHead>
-                                {editable ? (
-                                    <TableHead>Aktionen</TableHead>
-                                ) : null}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {teachers.length === 0 ? (
-                                <TableEmpty colSpan={editable ? 5 : 4}>
-                                    Noch keine Lehrperson erfasst. Ordnen Sie
-                                    einer Klasse eine Lehrperson zu.
-                                </TableEmpty>
-                            ) : (
-                                teachers.map((t) => (
-                                    <TableRow key={t.id}>
-                                        <TableCell>
-                                            {t.given_name} {t.family_name}
-                                            {t.invited ? (
-                                                <span className="block text-sm text-muted-foreground">
-                                                    eingeladen
-                                                </span>
-                                            ) : null}
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="flex flex-col">
-                                                <span>{t.email}</span>
-                                                {t.phone !== null ? (
-                                                    <span className="text-sm text-muted-foreground">
-                                                        {t.phone}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>{t.note ?? '–'}</TableCell>
-                                        <TableCell>
-                                            {t.classes.length > 0
-                                                ? t.classes.join(', ')
-                                                : 'keine'}
-                                        </TableCell>
-                                        {editable ? (
-                                            <TableCell>
-                                                <div className="flex flex-wrap gap-2">
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            openTeacher(t)
-                                                        }
-                                                        aria-label={`${t.given_name} ${t.family_name} bearbeiten`}
-                                                    >
-                                                        Bearbeiten …
-                                                    </Button>
-                                                    {t.deletable ? (
-                                                        <Button
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setConfirm({
-                                                                    title: 'Lehrperson löschen?',
-                                                                    description: `${t.given_name} ${t.family_name} wird gelöscht.`,
-                                                                    label: 'Löschen',
-                                                                    url: `${base}/lehrpersonen/${t.id}`,
-                                                                })
-                                                            }
-                                                            aria-label={`${t.given_name} ${t.family_name} löschen`}
-                                                        >
-                                                            Löschen …
-                                                        </Button>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {school.classes.length === 0 ? (
+                                            <TableEmpty
+                                                colSpan={editable ? 4 : 3}
+                                            >
+                                                Noch keine Klasse in dieser
+                                                Einschulung.
+                                            </TableEmpty>
+                                        ) : (
+                                            school.classes.map((klass) => (
+                                                <TableRow key={klass.id}>
+                                                    <TableCell>
+                                                        {classLink(klass)}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {teacherList(klass)}
+                                                    </TableCell>
+                                                    <TableCell numeric>
+                                                        {klass.students}
+                                                    </TableCell>
+                                                    {editable ? (
+                                                        <TableCell>
+                                                            {classActions(
+                                                                school,
+                                                                klass,
+                                                            )}
+                                                        </TableCell>
                                                     ) : null}
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </TablePanel>
+                        </PageSection>
+                    ))}
+
+                    <PageSection
+                        id="lehrpersonen"
+                        number={schools.length + 1}
+                        title="Lehrpersonen"
+                        panel={false}
+                    >
+                        <TablePanel>{teacherTable}</TablePanel>
+                    </PageSection>
+                </>
+            ) : (
+                <>
+                    {schools.length > 0 ? (
+                        <ul className="grid items-start gap-4 lg:grid-cols-2">
+                            {schools.map((school, index) => (
+                                <li
+                                    key={school.id}
+                                    id={`schulhaus-${school.id}`}
+                                    className="scroll-mt-20"
+                                >
+                                    <SchoolHouseCard
+                                        name={school.name}
+                                        tone={
+                                            index % 2 === 0 ? 'violet' : 'teal'
+                                        }
+                                        actions={
+                                            editable
+                                                ? schoolActions(school)
+                                                : null
+                                        }
+                                        empty={school.classes.length === 0}
+                                    >
+                                        {school.classes.map((klass) => (
+                                            <li
+                                                key={klass.id}
+                                                className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
+                                            >
+                                                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                                                    <Link
+                                                        href={studentsUrl(
+                                                            klass,
+                                                        )}
+                                                        className={buttonClasses(
+                                                            {
+                                                                variant:
+                                                                    'default',
+                                                            },
+                                                        )}
+                                                        aria-label={`Lernende der Klasse ${klass.name} anzeigen`}
+                                                    >
+                                                        {klass.name}
+                                                    </Link>
+                                                    <span>
+                                                        {klass.students === 1
+                                                            ? '1 lernende Person'
+                                                            : `${klass.students} Lernende`}
+                                                    </span>
+                                                    <div className="flex min-w-0 items-center gap-2 sm:border-l sm:border-border sm:pl-5">
+                                                        <User
+                                                            className="size-5 shrink-0 text-link"
+                                                            aria-hidden
+                                                        />
+                                                        {klass.teachers
+                                                            .length === 0
+                                                            ? 'Keine Klassenlehrperson'
+                                                            : teacherList(
+                                                                  klass,
+                                                              )}
+                                                    </div>
                                                 </div>
-                                            </TableCell>
-                                        ) : null}
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
+                                                {editable
+                                                    ? classActions(
+                                                          school,
+                                                          klass,
+                                                      )
+                                                    : null}
+                                            </li>
+                                        ))}
+                                    </SchoolHouseCard>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                    <div id="lehrpersonen" className="scroll-mt-20">
+                        <IconCard
+                            icon={Users}
+                            tone="violet"
+                            title="Klassenlehrpersonen"
+                        >
+                            {teacherTable}
+                        </IconCard>
+                    </div>
+                </>
+            )}
 
             <PrimarySchoolHeads
                 number={schools.length + 2}

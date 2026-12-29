@@ -4,54 +4,47 @@ import {
     AlertDialog,
     Button,
     buttonClasses,
+    Card,
     Checkbox,
+    cn,
     Dialog,
     Field,
     Input,
     NativeSelect,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
+import { Check, GraduationCap, TriangleAlert, Users } from '@eduksx/ui/lucide';
+import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { PageSection, TablePanel } from '@/components/page-layout';
+import { ICON_TONES, IconCard, type IconTone } from '@/components/icon-card';
+import { PageSection } from '@/components/page-layout';
 import { PrimaryBand } from '@/components/primary-band';
+import { ReimportButton, StatusRow } from '@/components/primary-delivery';
+import { PrimaryStudentsTable } from '@/components/primary-students-table';
+import { SaveButton } from '@/components/save-button';
 import PrimaryLayout from '@/layouts/primary-layout';
+import { FOCUS_RING } from '@/lib/focus';
+import { hasChanges } from '@/lib/form-changes';
+import type { PrimaryDeliveryState } from '@/lib/primary-delivery';
+import {
+    classLabel,
+    inView,
+    isFiltered,
+    NO_FILTER,
+    type BistaField,
+    type PrimaryStudent,
+    type StudentFilter,
+    type StudentView,
+} from '@/lib/primary-students';
 import type { SharedProps } from '@/types/shared';
 import { formatDate } from '@/types/shared';
-import { SaveButton } from '@/components/save-button';
-import { hasChanges } from '@/lib/form-changes';
-import { kindern } from '@/lib/kinder';
-
-type BistaField =
-    | 'social_security_number'
-    | 'family_name'
-    | 'given_name'
-    | 'gender'
-    | 'born_on'
-    | 'nationality_code'
-    | 'first_language_code'
-    | 'isr';
-
-type Student = {
-    id: string;
-    family_name: string;
-    given_name: string;
-    class_id: string | null;
-    class: string;
-    school: string;
-    missing: BistaField[];
-};
 
 type Props = {
     round: { id: string; name: string };
     municipality: string;
     delivery: {
+        state: PrimaryDeliveryState;
+        due_on: string;
         delivered_on: string | null;
         completed_on: string | null;
         expired: boolean;
@@ -60,7 +53,7 @@ type Props = {
         editable: boolean;
         schools_without_head: string[];
     };
-    students: Student[];
+    students: PrimaryStudent[];
     classes: { id: string; name: string; school: string }[];
     schools: { id: string; name: string }[];
     labels: Record<BistaField, string>;
@@ -79,28 +72,12 @@ const EMPTY_BISTA: Record<BistaField, string> = {
     isr: '',
 };
 
-/** BISTA-Ampel als Text (WCAG 1.4.1): vollständig, fehlt …, zählt nicht. */
-function bistaText(student: Student, labels: Props['labels']): string {
-    if (student.missing.length === 0) {
-        return 'nichts nachzutragen';
-    }
-    const fields = student.missing.map((f) => labels[f]).join(', ');
-
-    return `fehlt: ${fields}`;
-}
-
-/** Klasse mit Schulhaus, weil «6a» in mehreren Schulhäusern vorkommt. */
-function classText(student: Student): string {
-    return student.school !== ''
-        ? `${student.school}, ${student.class}`
-        : student.class;
-}
-
 /**
- * Kinder der eigenen Gemeinde nach dem Hochladen (#159 Teil B): Kinder «ohne Klasse» einer Klasse zuteilen
+ * «Lernende prüfen» (#159 Teil B, #904), früher «Kinder prüfen»: Stand der Lieferung, Kennzahlen als Filter und Tabelle; in
+ * «Klassisch» die bisherigen nummerierten Abschnitte mit denselben Funktionen. Lernende «ohne Klasse» einer Klasse zuteilen
  * (Mehrfachauswahl), fehlende BISTA-Angaben nachtragen (nur leere Felder, vorhandene Werte werden nie angezeigt) und
  * die Lieferung abschliessen. Abschliessen geht erst, wenn kein eintretendes Kind BISTA-Lücken hat. Vor dem Abschluss
- * Kinder auch von Hand erfassen und bearbeiten (#180, eigene Seite je Kind).
+ * auch von Hand erfassen und bearbeiten (#180, eigene Seite je Kind).
  */
 export default function PrimaryStudents({
     round,
@@ -118,23 +95,21 @@ export default function PrimaryStudents({
     const unassigned = students.filter((s) => s.class_id === null);
     const [selected, setSelected] = useState<string[]>([]);
     const [assigning, setAssigning] = useState(false);
-    const [editing, setEditing] = useState<Student | null>(null);
+    const [editing, setEditing] = useState<PrimaryStudent | null>(null);
     const [completing, setCompleting] = useState(false);
-    const [query, setQuery] = useState('');
-    const [classFilter, setClassFilter] = useState('');
-    const [onlyMissing, setOnlyMissing] = useState(false);
-    const classNames = [...new Set(students.map(classText))]
-        .filter((name) => name !== '')
-        .sort((a, b) => a.localeCompare(b, 'de-CH', { numeric: true }));
-    const needle = query.trim().toLocaleLowerCase('de-CH');
-    const shown = students.filter(
-        (s) =>
-            `${s.family_name} ${s.given_name} ${s.family_name}`
-                .toLocaleLowerCase('de-CH')
-                .includes(needle) &&
-            (classFilter === '' || classText(s) === classFilter) &&
-            (!onlyMissing || s.missing.length > 0),
-    );
+    const classic = useStil() === 'klassisch';
+    const { url } = usePage();
+    const [filter, setFilter] = useState<StudentFilter>(() => {
+        // «Fehlende Angaben prüfen» auf der Übersicht, Klasse aus «Schulhäuser und Klassen»
+        const wanted = new URLSearchParams(url.split('?')[1]?.split('#')[0]);
+        const klass = classes.find((c) => c.id === wanted.get('klasse'));
+
+        return {
+            ...NO_FILTER,
+            onlyMissing: wanted.has('fehlend'),
+            className: klass ? classLabel(klass.school, klass.name) : '',
+        };
+    });
     const open =
         !delivery.expired &&
         delivery.completed_on === null &&
@@ -176,7 +151,7 @@ export default function PrimaryStudents({
         });
     };
 
-    const openBista = (student: Student) => {
+    const openBista = (student: PrimaryStudent) => {
         // nicht reset(): Nach dem Speichern sind die Angaben des letzten Kindes die Vorgabe
         bista.setData({ ...EMPTY_BISTA });
         bista.clearErrors();
@@ -204,85 +179,45 @@ export default function PrimaryStudents({
 
     const bistaErrors = bista.errors as Record<string, string | undefined>;
 
-    return (
-        <PrimaryLayout>
-            <Head title="Kinder prüfen" />
-            <PrimaryBand
-                title="Kinder prüfen"
-                back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
-                round={round.name}
-                municipality={municipality}
-                actions={
-                    <>
-                        {delivery.editable ? (
-                            <Link
-                                href={`${base}/kinder/neu`}
-                                className={buttonClasses({
-                                    variant: 'default',
-                                })}
-                            >
-                                Kind erfassen
-                            </Link>
-                        ) : null}
-                        <Link
-                            href={`${base}/klassen`}
-                            className={buttonClasses({ variant: 'outline' })}
-                        >
-                            Schulhäuser und Klassen
-                        </Link>
-                        {delivery.delivered_on === null && !delivery.expired ? (
-                            <Link
-                                href={`${base}/liste`}
-                                className={buttonClasses({
-                                    variant: 'outline',
-                                })}
-                            >
-                                Klassenliste importieren
-                            </Link>
-                        ) : null}
-                        {open && delivery.can_complete ? (
-                            <Button onClick={() => setCompleting(true)}>
-                                Lieferung abschliessen
-                            </Button>
-                        ) : null}
-                    </>
-                }
-            />
-
-            {delivery.expired ? (
-                <Alert variant="info">
-                    Die Frist ist abgelaufen, die Lieferung ist geschlossen. Für
-                    Änderungen braucht es eine neue Frist der Sekundarschule.
-                </Alert>
-            ) : delivery.completed_on !== null ? (
-                <Alert variant="success">
-                    Lieferung abgeschlossen am{' '}
-                    {formatDate(delivery.completed_on)}. Wenn Sie die Liste
-                    erneut hochladen, ist die Lieferung wieder offen und muss
-                    neu abgeschlossen werden. Früher erfasste Angaben sehen Sie
-                    dann nicht mehr.
-                    <br />
-                    Zieht ein Kind neu zu, gibt es zwei Wege: Melden Sie das
-                    Kind der Sekundarschule telefonisch, nicht per E-Mail, oder
-                    laden Sie die ergänzte Liste hoch:{' '}
-                    <Link href={`${base}/liste`} className="underline">
-                        Klassenliste erneut importieren
-                    </Link>
-                </Alert>
-            ) : delivery.bista_incomplete > 0 ? (
-                <Alert variant="warning">
-                    Bei {delivery.bista_incomplete}{' '}
-                    {delivery.bista_incomplete === 1 ? 'Kind' : 'Kindern'}{' '}
-                    fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte
-                    nachtragen; erst dann können Sie die Lieferung abschliessen.
-                </Alert>
-            ) : open ? (
-                <Alert variant="info">
-                    Die Lieferung ist noch offen. Prüfen Sie die Kinder und
-                    wählen Sie danach «Lieferung abschliessen».
-                </Alert>
+    const buttons = (
+        <>
+            {delivery.editable ? (
+                <Link
+                    href={`${base}/kinder/neu`}
+                    className={buttonClasses({
+                        variant: open ? 'outline' : 'default',
+                    })}
+                >
+                    Kind erfassen
+                </Link>
             ) : null}
-            {open && delivery.schools_without_head.length > 0 ? (
+            <Link
+                href={`${base}/klassen`}
+                className={buttonClasses({ variant: 'outline' })}
+            >
+                Schulhäuser und Klassen
+            </Link>
+            {delivery.delivered_on === null && !delivery.expired ? (
+                <Link
+                    href={`${base}/liste`}
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    Klassenliste importieren
+                </Link>
+            ) : null}
+            {open && delivery.can_complete ? (
+                <Button onClick={() => setCompleting(true)}>
+                    Lieferung abschliessen
+                </Button>
+            ) : null}
+        </>
+    );
+
+    const headless = open && delivery.schools_without_head.length > 0;
+    const status = deliveryStatus(delivery, open);
+    const notices = (
+        <>
+            {headless ? (
                 <Alert variant="warning">
                     Noch keine Schulleitung erfasst:{' '}
                     {delivery.schools_without_head.join(', ')}. Die
@@ -300,235 +235,209 @@ export default function PrimaryStudents({
             {errors.delivery !== undefined ? (
                 <Alert variant="destructive">{errors.delivery}</Alert>
             ) : null}
+        </>
+    );
 
-            <PageSection
-                id="ohne"
-                number={1}
-                title={`Kinder ohne Klasse (${unassigned.length})`}
-                description={
-                    unassigned.length > 0 && delivery.editable ? (
-                        <p>
-                            Wählen Sie Kinder und teilen Sie sie einer Klasse
-                            zu. Die Sekundarschule kann die Klassen erst prüfen,
-                            wenn kein Kind mehr ohne Klasse ist.
-                        </p>
-                    ) : undefined
-                }
-                columns={1}
-            >
-                {unassigned.length > 0 && !delivery.editable ? (
+    const withoutClass = (
+        <PageSection
+            id="ohne"
+            number={classic ? 1 : undefined}
+            title={`Lernende ohne Klasse (${unassigned.length})`}
+            description={
+                unassigned.length > 0 && delivery.editable ? (
                     <p>
-                        Die Lieferung ist geschlossen. Diese Kinder teilt die
-                        Sekundarschule zu.
+                        Wählen Sie Lernende und teilen Sie sie einer Klasse zu.
+                        Die Sekundarschule kann die Klassen erst prüfen, wenn
+                        niemand mehr ohne Klasse ist.
                     </p>
-                ) : unassigned.length > 0 ? (
-                    <>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <Checkbox
-                                label="Alle wählen"
-                                checked={selected.length === unassigned.length}
-                                indeterminate={
-                                    selected.length > 0 &&
-                                    selected.length < unassigned.length
-                                }
-                                onChange={(e) =>
-                                    setSelected(
-                                        e.target.checked
-                                            ? unassigned.map((s) => s.id)
-                                            : [],
-                                    )
-                                }
-                            />
-                            <Button
-                                disabled={selected.length === 0}
-                                onClick={() => setAssigning(true)}
-                            >
-                                Klasse zuteilen ({selected.length})
-                            </Button>
-                        </div>
-                        <ul className="flex flex-col gap-1">
-                            {unassigned.map((s) => (
-                                <li key={s.id}>
-                                    <Checkbox
-                                        label={`${s.family_name} ${s.given_name}`}
-                                        checked={selected.includes(s.id)}
-                                        onChange={(e) =>
-                                            toggle(s.id, e.target.checked)
-                                        }
-                                    />
-                                </li>
-                            ))}
-                        </ul>
-                    </>
-                ) : (
-                    <p>Alle Kinder sind einer Klasse zugeteilt.</p>
-                )}
-            </PageSection>
-
-            <PageSection
-                number={2}
-                title="Kinder der Schulgemeinde"
-                panel={false}
-            >
-                {students.length > 0 ? (
-                    <div className="flex flex-wrap items-end gap-4">
-                        <Field label="Name suchen">
-                            <Input
-                                type="search"
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                            />
-                        </Field>
-                        <Field label="Klasse">
-                            <NativeSelect
-                                value={classFilter}
-                                onChange={(e) => setClassFilter(e.target.value)}
-                            >
-                                <option value="">Alle Klassen</option>
-                                {classNames.map((name) => (
-                                    <option key={name} value={name}>
-                                        {name}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </Field>
-                        {delivery.bista_incomplete > 0 ? (
-                            <Checkbox
-                                label="Nur mit fehlenden Angaben"
-                                checked={onlyMissing}
-                                onChange={(e) =>
-                                    setOnlyMissing(e.target.checked)
-                                }
-                            />
-                        ) : null}
-                        <p className="text-sm" role="status">
-                            {shown.length} von {kindern(students.length)}
-                        </p>
-                    </div>
-                ) : null}
-                <TablePanel>
-                    <Table scrollLabel="Kinder der Schulgemeinde">
-                        <TableCaption>
-                            Kinder der Schulgemeinde mit Klasse und BISTA-Stand
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Vorname</TableHead>
-                                <TableHead>Klasse</TableHead>
-                                <TableHead>BISTA</TableHead>
-                                <TableHead>Aktion</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {students.length === 0 ? (
-                                <TableEmpty colSpan={5}>
-                                    Noch keine Kinder. Laden Sie die Liste hoch
-                                    oder erfassen Sie die Kinder einzeln.
-                                </TableEmpty>
-                            ) : shown.length === 0 ? (
-                                <TableEmpty colSpan={5}>
-                                    Kein Kind passt zu dieser Auswahl.
-                                </TableEmpty>
-                            ) : (
-                                shown.map((s) => (
-                                    <TableRow key={s.id}>
-                                        <TableCell>{s.family_name}</TableCell>
-                                        <TableCell>{s.given_name}</TableCell>
-                                        <TableCell>{classText(s)}</TableCell>
-                                        <TableCell>
-                                            <span
-                                                className={
-                                                    s.missing.length === 0
-                                                        ? 'text-success'
-                                                        : 'text-destructive'
-                                                }
-                                            >
-                                                {bistaText(s, labels)}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-2">
-                                                {delivery.editable ? (
-                                                    <Link
-                                                        href={`${base}/kinder/${s.id}`}
-                                                        className={buttonClasses(
-                                                            {
-                                                                variant:
-                                                                    'outline',
-                                                            },
-                                                        )}
-                                                        aria-label={`Bearbeiten: ${s.family_name} ${s.given_name}`}
-                                                    >
-                                                        Bearbeiten
-                                                    </Link>
-                                                ) : null}
-                                                {delivery.editable &&
-                                                s.missing.length > 0 ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            openBista(s)
-                                                        }
-                                                        aria-label={`BISTA-Angaben nachtragen: ${s.family_name} ${s.given_name}`}
-                                                    >
-                                                        Nachtragen …
-                                                    </Button>
-                                                ) : null}
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
-
-            {delivery.expired ? null : open ? (
-                <PageSection
-                    number={3}
-                    title="Lieferung abschliessen"
-                    description={
-                        <p>
-                            Mit dem Abschluss bestätigen Sie, dass die Liste
-                            vollständig ist. Die Sekundarschule sieht den Stand.
-                            Die erfassten Angaben sehen Sie danach nicht mehr.
-                        </p>
-                    }
-                    columns={1}
-                >
-                    <div>
+                ) : undefined
+            }
+            columns={1}
+        >
+            {unassigned.length > 0 && !delivery.editable ? (
+                <p>
+                    Die Lieferung ist geschlossen. Diese Lernenden teilt die
+                    Sekundarschule zu.
+                </p>
+            ) : unassigned.length > 0 ? (
+                <>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Checkbox
+                            label="Alle wählen"
+                            checked={selected.length === unassigned.length}
+                            indeterminate={
+                                selected.length > 0 &&
+                                selected.length < unassigned.length
+                            }
+                            onChange={(e) =>
+                                setSelected(
+                                    e.target.checked
+                                        ? unassigned.map((s) => s.id)
+                                        : [],
+                                )
+                            }
+                        />
                         <Button
-                            disabled={!delivery.can_complete}
-                            onClick={() => setCompleting(true)}
+                            disabled={selected.length === 0}
+                            onClick={() => setAssigning(true)}
                         >
-                            Lieferung abschliessen
+                            Klasse zuteilen ({selected.length})
                         </Button>
                     </div>
-                    {!delivery.can_complete ? (
-                        <p className="text-sm">
-                            Noch nicht möglich: zuerst die fehlenden
-                            BISTA-Angaben nachtragen.
-                        </p>
-                    ) : null}
-                </PageSection>
-            ) : delivery.completed_on !== null ? (
+                    <ul className="flex flex-col gap-1">
+                        {unassigned.map((s) => (
+                            <li key={s.id}>
+                                <Checkbox
+                                    label={`${s.family_name} ${s.given_name}`}
+                                    checked={selected.includes(s.id)}
+                                    onChange={(e) =>
+                                        toggle(s.id, e.target.checked)
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            ) : (
+                <p>Alle Lernenden sind einer Klasse zugeteilt.</p>
+            )}
+        </PageSection>
+    );
+
+    const table = (
+        <PrimaryStudentsTable
+            students={students}
+            labels={labels}
+            filter={filter}
+            onFilter={setFilter}
+            viewSelect={classic}
+            actions={
+                delivery.editable
+                    ? (s) => (
+                          <div className="grid w-60 grid-cols-2 gap-2">
+                              <Link
+                                  href={`${base}/kinder/${s.id}`}
+                                  className={buttonClasses({
+                                      variant: 'outline',
+                                  })}
+                                  aria-label={`Bearbeiten: ${s.family_name} ${s.given_name}`}
+                              >
+                                  Bearbeiten
+                              </Link>
+                              {s.missing.length > 0 ? (
+                                  <Button
+                                      variant="outline"
+                                      onClick={() => openBista(s)}
+                                      aria-label={`BISTA-Angaben nachtragen: ${s.family_name} ${s.given_name}`}
+                                  >
+                                      Nachtragen …
+                                  </Button>
+                              ) : null}
+                          </div>
+                      )
+                    : undefined
+            }
+        />
+    );
+
+    const closing = open ? (
+        <PageSection
+            id="abschliessen"
+            number={classic ? 3 : undefined}
+            title="Lieferung abschliessen"
+            description={
                 <p>
-                    <Link
-                        href={`${base}/liste`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        Liste erneut hochladen
-                    </Link>
+                    Mit dem Abschluss bestätigen Sie, dass die Liste vollständig
+                    ist. Die Sekundarschule sieht den Stand. Die erfassten
+                    Angaben sehen Sie danach nicht mehr.
+                </p>
+            }
+            columns={1}
+        >
+            <div>
+                <Button
+                    disabled={!delivery.can_complete}
+                    onClick={() => setCompleting(true)}
+                >
+                    Lieferung abschliessen
+                </Button>
+            </div>
+            {!delivery.can_complete ? (
+                <p className="text-sm">
+                    Noch nicht möglich: zuerst die fehlenden BISTA-Angaben
+                    nachtragen.
                 </p>
             ) : null}
+        </PageSection>
+    ) : delivery.completed_on !== null && !delivery.expired ? (
+        <Alert
+            variant="warning"
+            title="Klassenliste erneut importieren"
+            action={<ReimportButton href={`${base}/liste`} name={round.name} />}
+        >
+            <p>
+                Ein erneuter Import öffnet die Lieferung wieder. Früher erfasste
+                Angaben sehen Sie dann nicht mehr. Schliessen Sie die Lieferung
+                danach erneut ab.
+            </p>
+            <p className="mt-2">
+                Zieht jemand neu zu, gibt es zwei Wege: Melden Sie die lernende
+                Person der Sekundarschule telefonisch, nicht per E-Mail, oder
+                importieren Sie die ergänzte Klassenliste.
+            </p>
+        </Alert>
+    ) : null;
+
+    return (
+        <PrimaryLayout>
+            <Head title="Lernende prüfen" />
+            <PrimaryBand
+                title="Lernende prüfen"
+                back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
+                round={round.name}
+                municipality={municipality}
+                actions={classic ? buttons : undefined}
+            />
+            {classic ? (
+                <>
+                    {status}
+                    {notices}
+                    {withoutClass}
+                    <PageSection
+                        number={2}
+                        title="Lernende der Schulgemeinde"
+                        columns={1}
+                    >
+                        {table}
+                    </PageSection>
+                    {closing}
+                </>
+            ) : (
+                <>
+                    <StatusRow status={status}>{buttons}</StatusRow>
+                    {notices}
+                    <StudentFigures
+                        students={students}
+                        filter={filter}
+                        onFilter={setFilter}
+                    />
+                    {unassigned.length > 0 ? withoutClass : null}
+                    <IconCard
+                        icon={GraduationCap}
+                        tone="violet"
+                        title="Lernende der Schulgemeinde"
+                    >
+                        {table}
+                    </IconCard>
+                    {closing}
+                </>
+            )}
 
             <Dialog
                 open={assigning}
                 onOpenChange={(o) => setAssigning(o)}
                 title="Klasse zuteilen"
-                description={`${selected.length} ${selected.length === 1 ? 'Kind' : 'Kinder'} gewählt.`}
+                description={`${selected.length} ${selected.length === 1 ? 'lernende Person' : 'Lernende'} gewählt.`}
                 footer={
                     <>
                         <Button
@@ -614,7 +523,7 @@ export default function PrimaryStudents({
                             ) : null}
                             <Field
                                 label="Name der Klasse"
-                                hint="Gibt es die Klasse im Schulhaus schon, kommen die Kinder in diese Klasse."
+                                hint="Gibt es die Klasse im Schulhaus schon, kommen die Lernenden in diese Klasse."
                                 error={assign.errors.class_name}
                                 required
                             >
@@ -651,7 +560,7 @@ export default function PrimaryStudents({
                 open={editing !== null}
                 onOpenChange={(o) => (o ? null : setEditing(null))}
                 title={`BISTA-Angaben nachtragen: ${editing?.family_name ?? ''} ${editing?.given_name ?? ''}`}
-                description="Es werden nur die fehlenden Angaben abgefragt. Vorhandene Angaben bleiben unverändert."
+                description={`Es werden nur die fehlenden Angaben abgefragt. ${(editing?.invalid.length ?? 0) > 0 ? 'Die ungültige AHV-Nummer wird ersetzt, andere vorhandene Angaben bleiben unverändert.' : 'Vorhandene Angaben bleiben unverändert.'}`}
                 footer={
                     <>
                         <Button
@@ -732,7 +641,7 @@ export default function PrimaryStudents({
                 open={completing}
                 onOpenChange={(o) => setCompleting(o)}
                 title="Lieferung abschliessen?"
-                description="Die Sekundarschule sieht, dass die Liste vollständig ist. Wenn Sie die Liste später erneut hochladen, ist die Lieferung wieder offen."
+                description="Die Sekundarschule sieht, dass die Liste vollständig ist. Wenn Sie die Liste später erneut importieren, ist die Lieferung wieder offen."
                 confirmLabel="Abschliessen"
                 onConfirm={() =>
                     router.post(
@@ -743,5 +652,137 @@ export default function PrimaryStudents({
                 }
             />
         </PrimaryLayout>
+    );
+}
+
+/** Stand der Datenlieferung, getrennt von den Angaben zu den Lernenden (#904). */
+function deliveryStatus(delivery: Props['delivery'], open: boolean) {
+    if (delivery.expired && delivery.state !== 'completed') {
+        return (
+            <Alert variant="info">
+                Die Frist ist abgelaufen, die Lieferung ist geschlossen. Für
+                Änderungen braucht es eine neue Frist der Sekundarschule.
+            </Alert>
+        );
+    }
+    if (delivery.completed_on !== null) {
+        return (
+            <Alert variant="success">
+                Datenlieferung am {formatDate(delivery.completed_on)}{' '}
+                abgeschlossen
+                {delivery.expired
+                    ? '. Die Frist ist abgelaufen, für Änderungen braucht es eine neue Frist der Sekundarschule.'
+                    : null}
+            </Alert>
+        );
+    }
+    const late =
+        delivery.state === 'overdue'
+            ? `Die Abgabefrist war am ${formatDate(delivery.due_on)}. `
+            : '';
+    if (delivery.bista_incomplete > 0) {
+        return (
+            <Alert variant="warning">
+                {late}Bei {delivery.bista_incomplete}{' '}
+                {delivery.bista_incomplete === 1
+                    ? 'lernenden Person'
+                    : 'Lernenden'}{' '}
+                fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte
+                nachtragen; erst dann können Sie die Lieferung abschliessen.
+            </Alert>
+        );
+    }
+
+    return open || late !== '' ? (
+        <Alert variant={late === '' ? 'info' : 'warning'}>
+            {late}
+            {open
+                ? 'Die Lieferung ist noch offen. Prüfen Sie die Lernenden und wählen Sie danach «Lieferung abschliessen».'
+                : 'Sie können die Klassenliste trotzdem noch importieren.'}
+        </Alert>
+    ) : null;
+}
+
+/** Kennzahlen, die beim Anklicken die Tabelle filtern; ein zweiter Klick hebt die Auswahl auf (#904). */
+function StudentFigures({
+    students,
+    filter,
+    onFilter,
+}: {
+    students: PrimaryStudent[];
+    filter: StudentFilter;
+    onFilter: (filter: StudentFilter) => void;
+}) {
+    const count = (view: StudentView) =>
+        students.filter((s) => inView(s, view)).length;
+    const figures: {
+        view: StudentView;
+        label: string;
+        icon: LucideIcon;
+        tone: IconTone;
+    }[] = [
+        { view: 'all', label: 'Lernende', icon: Users, tone: 'sky' },
+        {
+            view: 'unassigned',
+            label: 'ohne Klasse',
+            icon: count('unassigned') === 0 ? Check : TriangleAlert,
+            tone: count('unassigned') === 0 ? 'emerald' : 'amber',
+        },
+        {
+            view: 'ahv',
+            label: 'ohne gültige AHV-Nummer',
+            icon: count('ahv') === 0 ? Check : TriangleAlert,
+            tone: count('ahv') === 0 ? 'emerald' : 'amber',
+        },
+    ];
+
+    return (
+        <ul
+            aria-label="Kennzahlen, filtern die Tabelle"
+            className="grid gap-4 md:grid-cols-3"
+        >
+            {figures.map(({ view, label, icon: Icon, tone }) => (
+                <li key={view}>
+                    <button
+                        type="button"
+                        aria-pressed={
+                            view === 'all'
+                                ? !isFiltered(filter)
+                                : filter.view === view
+                        }
+                        onClick={() =>
+                            onFilter(
+                                // allein, damit die Tabelle so viele zeigt wie die Kennzahl
+                                filter.view === view
+                                    ? NO_FILTER
+                                    : { ...NO_FILTER, view },
+                            )
+                        }
+                        className={cn(
+                            'group block h-full w-full cursor-pointer rounded-xl text-left',
+                            FOCUS_RING,
+                        )}
+                    >
+                        <Card className="flex h-full flex-row items-center justify-start gap-4 p-4 group-hover:border-primary-mark group-aria-pressed:border-primary-mark group-aria-pressed:ring-1 group-aria-pressed:ring-primary-mark">
+                            <span
+                                aria-hidden
+                                className={cn(
+                                    'flex size-12 shrink-0 items-center justify-center rounded-xl',
+                                    ICON_TONES[tone],
+                                )}
+                            >
+                                <Icon className="size-6" />
+                            </span>
+                            <span className="flex min-w-0 flex-col">
+                                <span className="font-title text-3xl leading-tight font-bold tabular-nums">
+                                    {count(view)}
+                                </span>{' '}
+                                <span>{label}</span>
+                            </span>
+                        </Card>
+                    </button>
+                </li>
+            ))}
+        </ul>
     );
 }

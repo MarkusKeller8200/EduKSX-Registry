@@ -7,8 +7,8 @@ use EduKSX\Core\Settings\Settings;
 use Throwable;
 
 /**
- * Sprachen des Elternzugangs neben Deutsch (#842, U123). Je Sprache ein Systemschalter, Vorgabe aus: Eltern sehen eine Sprache erst, wenn eine
- * sprachkundige Person sie geprüft hat (Auflage 2224). Welche Sprache jemand wählt, erfährt der Server nie (Auflage 2223).
+ * Sprachen des Elternzugangs neben Deutsch (#842, U123). Je Sprache ein Systemschalter, Vorgabe an: alle acht sind seit dem 29.12.2026
+ * nach einer Stichprobe freigegeben (Auflage 2224). Eine neue Sprache kommt erst nach ihrer Prüfung in die Liste. Welche Sprache jemand wählt, erfährt der Server nie (Auflage 2223).
  */
 final class ParentLanguages
 {
@@ -34,8 +34,8 @@ final class ParentLanguages
         foreach (self::NAMES as $code => $name) {
             $settings->define(self::key($code), [
                 'type' => 'bool', 'label' => $name.' im Elternzugang anbieten', 'group' => RegistrySettings::GROUP_PARENT_LANGUAGES,
-                'default' => false,
-                'hint' => 'Erst einschalten, wenn eine sprachkundige Person die Prüfliste durchgesehen hat. An: Eltern können die Seiten des Elternzugangs auf '.$name.' lesen. Verbindlich bleibt die deutsche Fassung, E-Mails und Briefe bleiben deutsch.',
+                'default' => true,
+                'hint' => 'An: Eltern können die Seiten des Elternzugangs auf '.$name.' lesen. Verbindlich bleibt die deutsche Fassung, E-Mails und Briefe bleiben deutsch. Ausschalten, wenn eine Übersetzung nicht stimmt.',
             ]);
         }
     }
@@ -46,7 +46,7 @@ final class ParentLanguages
         try {
             $settings = app(Settings::class);
 
-            return array_values(array_filter(array_keys(self::NAMES), fn (string $code): bool => $settings->bool(self::key($code))));
+            return array_values(array_filter(array_keys(self::NAMES), fn (string $code): bool => $settings->isReadable(self::key($code)) && $settings->bool(self::key($code))));
         } catch (Throwable) {
             return [];
         }

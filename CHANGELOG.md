@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Acht Sprachen im Elternzugang ab Werk an (#888):** Eltern wählen Albanisch, Englisch, Italienisch, Portugiesisch, Serbisch, Tamil, Türkisch oder
+  Ukrainisch, ohne dass die Schule etwas einschaltet. Die Übersetzungen sind nach einer Stichprobe freigegeben, verbindlich bleibt die deutsche
+  Fassung. **Nach dem Update:** Auch bisher ausgeschaltete Sprachen sind an. Was nicht erscheinen soll, unter Administration ›
+  Einstellungen ausschalten.
 - **Erziehungsberechtigt und informationsberechtigt (#877):** Je Person steht vor der Beziehung zum Kind, ob sie erziehungsberechtigt ist: Ja, Nein,
   nur informationsberechtigt, oder Nein. Wer nur informationsberechtigt ist, sieht den Elternzugang, meldet aber nichts, wählt keinen Termin und
   unterschreibt nicht. Wer keines von beiden ist, hat keinen Zugang und erhält keine Mitteilungen. Neu zur Wahl stehen Pflegemutter,

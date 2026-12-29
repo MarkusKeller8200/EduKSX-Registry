@@ -322,7 +322,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
         $this->assertGreaterThanOrEqual(6, $checked);
 
         $overview = $this->get('/eltern/uebersicht')->viewData('page')['props'];
-        $this->assertSame([], array_diff(array_keys($overview), ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', 'parentWishes', 'parentLimited', 'parentReadOnly', ...OverviewController::PROPS]));
+        $this->assertSame([], array_diff(array_keys($overview), ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', 'parentWishes', 'parentLimited', 'parentReadOnly', 'parentLanguages', ...OverviewController::PROPS]));
         $this->assertNull($overview['other_person']);
         $this->assertNull($overview['preliminary_talk']);
         $this->assertNull($overview['provisional']);

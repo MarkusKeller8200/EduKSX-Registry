@@ -10,6 +10,7 @@ use App\Transition\Parents\ParentLanguages;
 use App\Transition\Process\WishReason;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\TestCase;
@@ -25,29 +26,59 @@ class ParentLanguageTest extends TestCase
         config(['registry.parents.enabled' => true]);
     }
 
-    public function test_ab_werk_ist_keine_sprache_freigegeben(): void
+    /** @param list<string> $codes nur diese Sprachen einschalten */
+    private function release(array $codes): void
     {
-        $this->assertSame([], ParentLanguages::released());
+        $values = [];
+        foreach (array_keys(ParentLanguages::NAMES) as $code) {
+            $values[ParentLanguages::key($code)] = in_array($code, $codes, true);
+        }
+        app(Settings::class)->set($values, null);
+    }
+
+    public function test_ab_werk_sind_alle_sprachen_freigegeben(): void
+    {
+        $this->assertSame(array_keys(ParentLanguages::NAMES), ParentLanguages::released());
         foreach (array_keys(ParentLanguages::NAMES) as $code) {
             $definition = app(Settings::class)->definition(ParentLanguages::key($code));
-            $this->assertFalse($definition->default);
+            $this->assertTrue($definition->default);
             $this->assertSame(RegistrySettings::GROUP_PARENT_LANGUAGES, $definition->group);
         }
+        $this->get('/eltern')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('parentLanguages', array_keys(ParentLanguages::NAMES)));
+    }
+
+    public function test_ohne_freigegebene_sprache_fehlt_die_auswahl(): void
+    {
+        $this->release([]);
+
+        $this->assertSame([], ParentLanguages::released());
         $this->get('/eltern')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->missing('parentLanguages'));
     }
 
     public function test_unlesbare_einstellungen_geben_keine_sprache_frei(): void
     {
-        app(Settings::class)->set([ParentLanguages::key('uk') => true], null);
         $this->app->bind(Settings::class, fn () => throw new RuntimeException('nicht lesbar'));
         $this->app->forgetInstance(Settings::class);
 
         $this->assertSame([], ParentLanguages::released());
     }
 
+    public function test_ohne_lesbare_tabelle_gilt_die_vorgabe_an_nicht(): void
+    {
+        Schema::rename('settings', 'settings_weg');
+        app(Settings::class)->flush();
+
+        try {
+            $this->assertSame([], ParentLanguages::released());
+        } finally {
+            Schema::rename('settings_weg', 'settings');
+            app(Settings::class)->flush();
+        }
+    }
+
     public function test_nur_freigegebene_sprachen_und_nur_im_elternzugang(): void
     {
-        app(Settings::class)->set([ParentLanguages::key('uk') => true, ParentLanguages::key('sq') => true], null);
+        $this->release(['uk', 'sq']);
 
         $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page->missing('parentLanguages'));
         $this->get('/hilfe')->assertInertia(fn (AssertableInertia $page) => $page->missing('parentLanguages'));

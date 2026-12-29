@@ -2,6 +2,7 @@ import { Badge } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import { PictureBand } from '@/components/picture-band';
+import type { TitlePageKey } from '@/lib/title-pictures';
 
 /**
  * Seitenkopf der Schulverwaltung Primar (#851): in «Campus» mit Titelbild wie «Klassenlisten importieren», in «Klassisch» das
@@ -9,6 +10,7 @@ import { PictureBand } from '@/components/picture-band';
  */
 export function PrimaryBand({
     title,
+    page,
     round,
     municipality,
     plain = false,
@@ -17,6 +19,7 @@ export function PrimaryBand({
     children,
 }: {
     title: string;
+    page: TitlePageKey;
     round?: string;
     municipality?: string | null;
     /** in «Klassisch» nur der Name, ohne «Schulgemeinde:» */
@@ -35,7 +38,7 @@ export function PrimaryBand({
     return (
         <PictureBand
             title={title}
-            picture="municipality"
+            page={page}
             eyebrow={round}
             back={back}
             badges={badge}

@@ -41,6 +41,7 @@ export function MunicipalityClassic({
     return (
         <>
             <PrimaryBand
+                page="primary_municipality"
                 title="Schulgemeinde und Personen"
                 back={{ href: '/primar', label: 'Zurück zu den Listen' }}
                 municipality={municipality.name}

@@ -11,6 +11,16 @@ use App\Transition\SubjectAccess\SubjectAccessTexts;
  */
 final class PrivacyNotice
 {
+    /**
+     * Fassung der Texte auf `/datenschutz` (#924), auch auf der Kurzfassung für Eltern. Ändert sich der Inhalt, Version und Datum anpassen:
+     * erste Zahl bei neuem Zweck, neuen Angaben oder Empfängern, sonst die zweite. PublicPagesTest erinnert daran.
+     * Eigene Löschfristen einer Instanz (Konfiguration) ändern die Fassung nicht.
+     */
+    public const VERSION = '1.0';
+
+    /** Letzte Änderung des Inhalts */
+    public const UPDATED = '2026-12-29';
+
     /** Überschrift der Gruppe → Kategorie der Auskunft → Bezeichnung auf der Seite */
     public const GROUPS = [
         'Angaben zum Kind' => [
@@ -39,10 +49,17 @@ final class PrivacyNotice
     /** Kategorien mit gleichem Inhalt wie eine andere */
     public const SAME = ['guardian' => 'guardians'];
 
-    /** @return array{groups: list<array{title: string, items: list<array{label: string, purpose: string, legal_basis: string, retention: string}>}>, staff: array{teacher_months: int, log_days: int, log_years: int}, earlier: string, provisional: string, contact: string, school_url: string|null, glossary: string|null} */
+    /** @return array{version: string, updated: string} */
+    public static function edition(): array
+    {
+        return ['version' => self::VERSION, 'updated' => self::UPDATED];
+    }
+
+    /** @return array{edition: array{version: string, updated: string}, groups: list<array{title: string, items: list<array{label: string, purpose: string, legal_basis: string, retention: string}>}>, staff: array{teacher_months: int, log_days: int, log_years: int}, earlier: string, provisional: string, contact: string, school_url: string|null, glossary: string|null} */
     public static function props(): array
     {
         return [
+            'edition' => self::edition(),
             'groups' => array_map(fn (string $title, array $items): array => ['title' => $title, 'items' => array_map(
                 fn (string $key, string $label): array => ['label' => $label] + SubjectAccessTexts::for($key), array_keys($items), $items)],
                 array_keys(self::GROUPS), self::GROUPS),

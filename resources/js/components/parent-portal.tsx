@@ -6,12 +6,15 @@ import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { SeasonControl } from '@/components/season-control';
-import { SeasonPicture } from '@/components/season-picture';
-import { useSeason } from '@/hooks/use-season';
+import {
+    TitlePicture,
+    hasSeason,
+    useTitlePictures,
+} from '@/components/title-picture';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalTeacher } from '@/lib/parent-portal';
 import { useParentPreview } from '@/lib/parent-preview';
-import { TITLE_PICTURES } from '@/lib/title-pictures';
+import type { TitlePageKey } from '@/lib/title-pictures';
 import { useParentText } from '@/lib/parent-language';
 
 /**
@@ -24,15 +27,17 @@ export function ParentHero({
     eyebrow,
     title,
     subtitle,
+    page = 'parent_portal',
     widthClassName,
 }: {
     eyebrow?: string;
     title: string;
     subtitle?: string;
+    page?: TitlePageKey;
     /** Breite und Ausrichtung wie der Inhalt der Seite */
     widthClassName: string;
 }) {
-    const { season, paused } = useSeason();
+    const shown = useTitlePictures()(page);
 
     return (
         <div
@@ -45,10 +50,8 @@ export function ParentHero({
                 data-slot="parent-hero"
                 className="relative overflow-hidden border-b border-border bg-accent xl:rounded-xl xl:border"
             >
-                <SeasonPicture
-                    picture={TITLE_PICTURES.school}
-                    season={season}
-                    still={paused}
+                <TitlePicture
+                    shown={shown}
                     className="absolute! inset-x-0 bottom-0 h-32 mask-t-from-60% mask-t-to-100% sm:inset-y-0 sm:left-auto sm:h-full sm:w-3/4 sm:mask-t-from-100% sm:mask-l-from-55% sm:mask-l-to-100% dark:brightness-75"
                 />
                 <div
@@ -72,7 +75,9 @@ export function ParentHero({
                     ) : null}
                 </div>
                 {/* nach dem Text, sonst liegt dieser über dem Knopf */}
-                <SeasonControl className="absolute right-3 bottom-3" />
+                {hasSeason(shown) ? (
+                    <SeasonControl className="absolute right-3 bottom-3" />
+                ) : null}
             </header>
         </div>
     );
@@ -82,19 +87,23 @@ export function ParentHero({
 export function PortalIcon({
     icon: Icon,
     color,
+    small = false,
 }: {
     icon: LucideIcon;
     color: ValueColor;
+    /** für dichte Listen */
+    small?: boolean;
 }) {
     return (
         <span
             aria-hidden
             className={cn(
-                'flex size-14 shrink-0 items-center justify-center rounded-xl sm:size-16',
+                'flex shrink-0 items-center justify-center rounded-xl',
+                small ? 'size-11 sm:size-12' : 'size-14 sm:size-16',
                 VALUE_COLOR_CLASSES[color].badge,
             )}
         >
-            <Icon className="size-7 sm:size-8" />
+            <Icon className={small ? 'size-6' : 'size-7 sm:size-8'} />
         </span>
     );
 }
@@ -194,14 +203,30 @@ export function PortalCard({
 /** Hinweis mit Symbol, ohne Alarm */
 export function PortalNote({
     icon: Icon = Info,
+    caution = false,
     children,
 }: {
     icon?: LucideIcon;
+    /** hervorgehoben, z. B. «keine AHV-Nummern per E-Mail» */
+    caution?: boolean;
     children: ReactNode;
 }) {
     return (
-        <div className="flex items-start gap-3 rounded-xl bg-info-soft p-4 text-foreground">
-            <Icon className="mt-0.5 size-5 shrink-0 text-info" aria-hidden />
+        <div
+            className={cn(
+                'flex items-start gap-3 rounded-xl p-4 text-foreground',
+                caution
+                    ? 'border border-warning bg-warning-soft'
+                    : 'bg-info-soft',
+            )}
+        >
+            <Icon
+                className={cn(
+                    'mt-0.5 size-5 shrink-0',
+                    caution ? 'text-warning' : 'text-info',
+                )}
+                aria-hidden
+            />
             <div className="min-w-0">{children}</div>
         </div>
     );

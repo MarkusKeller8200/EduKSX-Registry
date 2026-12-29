@@ -58,7 +58,7 @@ export function ImportWizard({
                 <PictureHero
                     eyebrow={round}
                     title="Klassenlisten importieren"
-                    picture={layout === 'primary' ? 'municipality' : 'school'}
+                    page={layout === 'primary' ? 'primary_import' : 'import'}
                     tools={classic ? tools : undefined}
                 />
                 {classic ? null : tools}

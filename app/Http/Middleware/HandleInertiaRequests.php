@@ -25,6 +25,7 @@ use App\Support\Appearance;
 use App\Support\AppVersion;
 use App\Support\Features;
 use App\Support\RegistrySettings;
+use App\Support\TitlePictures;
 use App\Testing\TestMode;
 use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TeacherAccounts;
@@ -100,6 +101,8 @@ class HandleInertiaRequests extends Middleware
             'footer' => fn (): array => $this->footer(),
             // Erscheinungsbild (#251, #785, DS11): Vorgaben und wählbare Themes der Schule, keine Personendaten
             'appearance' => fn (): array => Appearance::current(),
+            // Ausgetauschte Titelbilder (#932): nur Abweichungen von der Vorgabe, ohne Konto nur Seiten der Klassenlehrpersonen und Eltern (Auflage 2330)
+            'titlePictures' => fn (): array => TitlePictures::chosen($user !== null),
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
             ...($user instanceof User ? self::navCounts($request, $user) : []),

@@ -361,7 +361,7 @@ export default function RoundClasses({
             <PictureHero
                 eyebrow={round.name}
                 title="Klassen und LP-Zugänge"
-                picture="school"
+                page="classes"
                 badges={
                     <>
                         <Badge variant="outline">{count(classes.length)}</Badge>

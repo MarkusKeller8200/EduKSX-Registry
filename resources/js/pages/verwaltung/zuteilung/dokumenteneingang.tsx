@@ -46,7 +46,7 @@ export default function DocumentIntake({
             <Head title="Dokumenteneingang" />
             <PictureHero
                 title="Dokumenteneingang"
-                picture="school"
+                page="document_intake"
                 back={{ href: '/verwaltung/zuteilung', label: 'Zuteilung' }}
                 badges={<p>Unterschriebene Formulare zuordnen</p>}
             />

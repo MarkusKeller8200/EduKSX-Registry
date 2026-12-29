@@ -1,35 +1,18 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import {
-    Button,
-    Dialog,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@eduksx/ui';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { Button, Card, Dialog } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
+import { Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
-import AdminLayout from '@/layouts/admin-layout';
-import { formatDate, type SharedProps } from '@/types/shared';
+import { EarlierRounds } from '@/components/earlier-rounds';
+import { PageSection, TablePanel } from '@/components/page-layout';
+import { PictureHero } from '@/components/picture-hero';
+import { EarlierRoundList, RoundCard } from '@/components/round-cards';
 import { RoundFields, type RoundFormData } from '@/components/round-form';
-
-type Round = {
-    id: string;
-    name: string;
-    school_year: string;
-    submission_due_on: string;
-    links_valid_until_on: string;
-    status: string;
-    status_label: string;
-    access_ended: boolean;
-    classes_count: number;
-    /** null, sobald die Übertrittsdaten gelöscht werden (#669) */
-    students_count: number | null;
-};
+import { RoundsTable } from '@/components/rounds-table';
+import AdminLayout from '@/layouts/admin-layout';
+import { splitRounds } from '@/lib/rounds';
+import type { RoundSummary } from '@/lib/rounds';
+import type { SharedProps } from '@/types/shared';
 
 const DEADLINE_KEYS = [
     'placement_requests_due_on',
@@ -41,8 +24,9 @@ const DEADLINE_KEYS = [
 type DeadlineKey = (typeof DEADLINE_KEYS)[number];
 
 /**
- * V1 «Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): Liste der Einschulungen je Schuljahr,
- * «Neues Schuljahr anlegen» (Story B1). Die übrigen Bereiche stehen im Menü (#572).
+ * V1 «Vorbereitung und Planung» (#155, Schritt 1 der Info-Seite «Schritte»): eine Karte je Schuljahr, abgeschlossene
+ * zugeklappt unter «Frühere Schuljahre» (#925), «Neues Schuljahr anlegen» (Story B1). «Klassisch» behält Kopfband und
+ * Tabelle. Die übrigen Bereiche stehen im Menü (#572).
  */
 export default function RoundsIndex({
     rounds,
@@ -50,13 +34,15 @@ export default function RoundsIndex({
     defaultReminderDays,
     defaultDeadlines,
 }: {
-    rounds: Round[];
+    rounds: RoundSummary[];
     nextSchoolYear: number;
     defaultReminderDays: number | null;
     /** Vorgaben aus Administration › Einstellungen (#63); null = kein Vorschlag */
     defaultDeadlines: Record<DeadlineKey, string | null>;
 }) {
     const { auth } = usePage<SharedProps>().props;
+    const classic = useStil() === 'klassisch';
+    const { current, earlier } = splitRounds(rounds);
     const canWrite = auth?.can['transition_rounds.write'] === true;
     // «Neues Schuljahr anlegen» im Menü des Schuljahrs öffnet das Formular direkt (#619)
     const [open, setOpen] = useState(
@@ -106,104 +92,89 @@ export default function RoundsIndex({
         });
     };
 
+    const create = canWrite ? (
+        <Button onClick={() => setOpen(true)}>
+            <Plus className="size-4" aria-hidden />
+            Neues Schuljahr anlegen
+        </Button>
+    ) : undefined;
+    const empty =
+        (earlier.length > 0
+            ? 'Zurzeit läuft keine Einschulung. '
+            : 'Noch keine Einschulung. ') +
+        (canWrite
+            ? 'Legen Sie das kommende Schuljahr mit «Neues Schuljahr anlegen» an.'
+            : 'Das kommende Schuljahr legt die Schulverwaltung Sek oder die Administration an.');
+
     return (
         <AdminLayout>
             <Head title="Vorbereitung und Planung" />
-            <PageBand
+            <PictureHero
                 title="Vorbereitung und Planung"
-                actions={
-                    canWrite ? (
-                        <Button onClick={() => setOpen(true)}>
-                            Neues Schuljahr anlegen
-                        </Button>
-                    ) : null
-                }
-            />
-            <PageSection
-                title="Schuljahre"
-                panel={false}
-                description={
-                    <p>
-                        Eine Einschulung je Schuljahr. Über «Ablauf» sehen Sie
-                        den Stand jedes Schritts.
+                page="rounds"
+                badges={
+                    <p className={classic ? 'text-sm' : undefined}>
+                        Pro Schuljahr gibt es eine Einschulung.
                     </p>
                 }
-            >
-                <TablePanel>
-                    <Table scrollLabel="Einschulungen">
-                        <TableCaption>Schuljahre</TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Einschulung</TableHead>
-                                <TableHead>Schuljahr</TableHead>
-                                <TableHead>Frist ZE1</TableHead>
-                                <TableHead>Zugänge gültig bis</TableHead>
-                                <TableHead numeric>Klassen</TableHead>
-                                <TableHead numeric>Kinder</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Ablauf</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {rounds.length === 0 ? (
-                                <TableEmpty colSpan={8}>
-                                    {canWrite
-                                        ? 'Noch keine Einschulung. Legen Sie das kommende Schuljahr mit «Neues Schuljahr anlegen» an.'
-                                        : 'Noch keine Einschulung. Das kommende Schuljahr legt die Schulverwaltung Sek oder die Administration an.'}
-                                </TableEmpty>
-                            ) : (
-                                rounds.map((round) => (
-                                    <TableRow key={round.id}>
-                                        <TableCell>
-                                            <Link
-                                                href={`/verwaltung/einschulungen/${round.id}`}
-                                                className="underline underline-offset-4"
-                                            >
-                                                {round.name}
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell>
-                                            {round.school_year}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(
-                                                round.submission_due_on,
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {formatDate(
-                                                round.links_valid_until_on,
-                                            )}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {round.classes_count}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {round.students_count ?? '–'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {round.status_label}
-                                            {round.status === 'open' &&
-                                            round.access_ended
-                                                ? ' – bitte abschliessen'
-                                                : null}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Link
-                                                href={`/verwaltung/einschulungen/${round.id}/ablauf`}
-                                                aria-label={`Ablauf von ${round.name}`}
-                                                className="underline underline-offset-4"
-                                            >
-                                                Ablauf
-                                            </Link>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
+                action={classic ? create : undefined}
+            />
+            {classic ? (
+                <PageSection
+                    title="Schuljahre"
+                    panel={false}
+                    description={
+                        <p>
+                            Über «Ablauf» sehen Sie den Stand der einzelnen
+                            Schritte.
+                        </p>
+                    }
+                >
+                    <TablePanel>
+                        <RoundsTable
+                            title="Schuljahre"
+                            rounds={current}
+                            empty={empty}
+                        />
+                    </TablePanel>
+                </PageSection>
+            ) : (
+                <section
+                    aria-labelledby="schuljahre"
+                    className="flex flex-col gap-4"
+                >
+                    <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                        <h2
+                            id="schuljahre"
+                            className="font-title text-2xl font-bold"
+                        >
+                            Schuljahre
+                        </h2>
+                        {create}
+                    </div>
+                    {current.length === 0 ? (
+                        <Card className="p-4 sm:p-6">
+                            <p>{empty}</p>
+                        </Card>
+                    ) : (
+                        current.map((round) => (
+                            <RoundCard key={round.id} round={round} />
+                        ))
+                    )}
+                </section>
+            )}
+            {earlier.length > 0 ? (
+                <EarlierRounds count={earlier.length}>
+                    {classic ? (
+                        <RoundsTable
+                            title="Frühere Schuljahre"
+                            rounds={earlier}
+                        />
+                    ) : (
+                        <EarlierRoundList rounds={earlier} />
+                    )}
+                </EarlierRounds>
+            ) : null}
             <Dialog
                 open={open}
                 onOpenChange={setOpen}

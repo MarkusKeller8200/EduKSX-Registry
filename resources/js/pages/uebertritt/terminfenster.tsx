@@ -326,7 +326,7 @@ export default function SlotPlanning({
             <PictureHero
                 eyebrow={klass.school}
                 title={`Terminfenster · Klasse ${klass.name}`}
-                picture="talk"
+                page="teacher_slots"
                 badges={
                     <>
                         <Badge variant="outline">{klass.round}</Badge>

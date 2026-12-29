@@ -84,7 +84,7 @@ export default function BoardCases({
             <PictureHero
                 eyebrow={round.name}
                 title="Schulpflege und Rekurse"
-                picture="talk"
+                page="board"
                 back={{ href: '/verwaltung/zuteilung', label: 'Zuteilung' }}
                 tools={
                     <RoundPicker

@@ -9,7 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
-/** Eigenes Bild ausliefern und annehmen (Schulgemeinde #621, Schulhaus #720), nur für Angemeldete mit Recht. */
+/** Eigenes Bild ausliefern und annehmen (Schulgemeinde #621, Schulhaus #720, Titelbild #932). Wer es sehen darf, prüft der Controller. */
 trait HandlesOwnPicture
 {
     /** Lange zwischenspeichern nur unter der Adresse mit dem aktuellen Stand, nie in gemeinsamen Zwischenspeichern. */

@@ -29,6 +29,7 @@ import { PersonInvitationPanel } from '@/components/parent-person-invitation';
 import type { PersonInvitation } from '@/components/parent-person-invitation';
 import { PORTAL_BUTTON, PortalNote } from '@/components/parent-portal';
 import ParentLayout from '@/layouts/parent-layout';
+import PhoneLink from '@/components/phone-link';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalHeader } from '@/lib/parent-portal';
@@ -306,13 +307,11 @@ function OfficeContact({ office }: { office: NonNullable<Props['office']> }) {
         <div className="flex flex-col">
             <p className="font-semibold">{office.name}</p>
             {office.phone ? (
-                <a
-                    href={`tel:${office.phone.replace(/[^\d+]/g, '')}`}
+                <PhoneLink
+                    phone={office.phone}
                     className={link}
-                >
-                    <Phone className="size-5 shrink-0" aria-hidden />
-                    {office.phone}
-                </a>
+                    icon={<Phone className="size-5 shrink-0" aria-hidden />}
+                />
             ) : null}
             {office.email ? (
                 <a href={`mailto:${office.email}`} className={link}>

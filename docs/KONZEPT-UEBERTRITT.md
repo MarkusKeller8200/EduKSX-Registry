@@ -155,6 +155,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U138 | Klassenlisten aus der Escola der Primarschule laden (#896, ergänzt U42) | Zweite Quelle neben der Datei: eigenes Escola-Konto der Primarschule, 6. Klassen wählen, gleiche Angaben wie ab Datei, danach der bestehende Import oder Excel im Format der Vorlage. Nur mit Kürzel der Escola je Schulgemeinde und eingeschaltetem Systemschalter, ab Werk aus. Der Abruf läuft über EduKSX-Connectors (dort OFFEN). Echte Daten erst, wenn 2291 und 2292 erfüllt sind | BESCHLOSSEN 2026-12-29 (Kacheln); Umsetzung Registry #896, Im Test |
 | U139 | Seite «Schulgemeinde» der Primar (#907) | «Campus»: Register «Gemeinde und Personen» und «Einstellungen»; «Klassisch»: nummerierte Abschnitte mit denselben Funktionen. Einstellungen ohne Wirkung nennen den Grund, eigene Signatur und Brief-Logo lassen sich auf die Vorgaben der Sekundarschule zurücksetzen | Auftrag Projektverantwortliche:r 29.12.2026 (Entwürfe im Chat); Bilder freigegeben 2026-12-29 (Kachel); Umsetzung #907, Im Test |
 | U141 | Ansicht der Eltern im Menü (#913, ergänzt U120) | «Übertritt › Ansicht der Eltern» mit einem Unterpunkt je Seite des Elternzugangs, für Administration und Verwaltung mit `parent_access.write`. Die Seiten öffnen wie bei den Eltern ohne Menü, darüber steht die Leiste «Vorschau» mit «Zurück zur Verwaltung». Immer eine erfundene Beispielfamilie (`ExampleFamily`), nie die Sicht einer echten Familie. Nichts wird gespeichert oder verschickt. «Gesuch» nur mit eingeschaltetem Schalter | BESCHLOSSEN 2026-12-29 (Kachel); Umsetzung #913, Im Test |
+| U144 | Datenschutz in Kürze mit Themen (#924, ergänzt U120 und U123) | Sieben Themen mit Symbol: auf grossen Bildschirmen zum Aufklappen, das erste offen; auf dem Handy je Thema eine eigene Ansicht mit Link zurück. Titelbild «Schild mit Schloss». In jedem Stil gleich aufgebaut wie der übrige Elternzugang. Information und Einwilligung bleiben getrennt. Die ausführliche Fassung trägt Version und Datum | Auftrag Projektverantwortliche:r 2026-12-29 (Entwurf im Chat); Umsetzung #924, Im Test |
 | U143 | Übertrittsformular der Klassenlehrperson (#919) | Menübereich «Zuteilung» mit «Provisorische Zuteilung» und der geöffneten Person mit ihren Schritten: Daten prüfen, Gespräch, Zuteilungsentscheid 1, Abschluss, bei Bedarf Sonderpädagogische Massnahmen, Zweitgespräch und Zuteilungsentscheid 2. Personenwechsel im Kopf behält den Schritt und speichert nach Rückfrage. Bereiche aufklappbar mit Kurzfassung, solche mit Fehler immer offen. Abgeschlossen: Angaben als Text. Stand des Formulars und der Unterschriften getrennt; vor Ort unterschreibt jede Person in einem eigenen Fenster. «Klassisch» mit denselben Funktionen | Auftrag Projektverantwortliche:r 29.12.2026 (Entwürfe im Chat); Bilder freigegeben 2026-12-29 (Kachel); Umsetzung #919, Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
@@ -653,6 +654,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-29: U120 geändert, der Elternzugang folgt Stil und Theme (#876); U125 Bildverwendung (#878), Datenschutz-Auflagen 2235–2236.
 - 2026-12-29: U130 Erziehungsberechtigt und informationsberechtigt, acht Beziehungen (#877), Datenschutz-Auflagen 2237–2239.
 - 2026-12-29: U141 Ansicht der Eltern im Menü (#913); Datenschutz-Auflagen 2300–2302.
+- 2026-12-29: U144 Datenschutz in Kürze mit Themen (#924); Datenschutz-Auflage 2320.
 
 ## Datenschutz-Erweiterung
 
@@ -878,7 +880,9 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 
 ## Vorbereitung und Planung als Planungscockpit (#619)
 
-- `/verwaltung/einschulung/planung` leitet auf die laufende Einschulung (Menüpunkt); ohne Einschulung auf die Liste der Schuljahre.
+- Der Menüpunkt führt auf die Liste der Schuljahre (Entscheid 29.12.2026, #925). `/verwaltung/einschulung/planung` leitet weiterhin auf die laufende Einschulung; ohne Einschulung auf die Liste der Schuljahre.
+- Liste der Schuljahre `/verwaltung/einschulungen` (#925): «Campus» eine Karte je offenes oder vorbereitetes Schuljahr, offene zuerst; «Klassisch» die Tabelle.
+  Abgeschlossene stehen in beiden Stilen zugeklappt unter «Frühere Schuljahre» (`splitRounds`), eine wieder geöffnete Einschulung wieder oben.
 - Drei Reiter (`?reiter=`): Übersicht (nächster Schritt aus `Assistant::next()` mit Link, Karte «Planung prüfen», nächste drei Termine),
   Terminplan und Einstellungen. Bearbeitet wird in einem Fenster (`EditSheet`, KONZEPT-ADMIN AD88), Eröffnen, Abschliessen und Löschen fragen wie bisher nach.
 - Terminplan: Zeitachse, Tabelle, Kalender. Ein Zeitraum zählt als ein Termin. Als «Frist» gelten Felder auf `_due_on` und

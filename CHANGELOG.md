@@ -9,6 +9,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Titelbilder austauschen (#932):** Administration › Titelbilder zeigt neu jede Seite mit ihrem Titelbild. «Bild ändern» wählt eine andere
+  Zeichnung oder ein eigenes Bild, auf Wunsch gleich für alle Seiten mit demselben Bild. Den Ausschnitt eines eigenen Bildes stellt man mit der Maus oder mit
+  Reglern ein; Schnee, Blüten oder Blätter der Jahreszeit bewegen sich auf Wunsch auch über dem eigenen Bild. Zurück zur Vorgabe geht jederzeit. Ändern können Konten mit dem Recht für Einstellungen. **Vor dem Update:** eine Migration.
+- **«Vorbereitung und Planung» mit einer Karte je Schuljahr (#925):** Die Liste der Schuljahre zeigt in «Campus» je Einschulung eine Karte mit Status, Frist ZE1, Ende
+  der Zugänge, Klassen und Lernenden, dazu «Einschulung öffnen» und «Ablauf anzeigen». Abgeschlossene Schuljahre stehen zugeklappt unter «Frühere
+  Schuljahre». In «Klassisch» bleibt die Tabelle, mit denselben Funktionen. Der Menüpunkt führt neu auf diese Seite statt direkt auf die laufende Einschulung.
 - **Elternzugänge ansehen und neu auslösen (#916):** Unter «Elternzugänge» öffnet die Schulverwaltung neu «Zugang ansehen»: Was ist bestätigt, gesendet und gedruckt,
   was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
   neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.
@@ -43,6 +49,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Datenschutz in Kürze neu gestaltet (#924):** Eltern finden die sieben Themen mit Symbol zum Aufklappen, auf dem Handy öffnet jedes als eigene Ansicht. E-Mail, Telefon
+  und Website der Schule sind direkt antippbar, der Hinweis zu AHV-Nummern und Gesundheitsangaben ist hervorgehoben. Die ausführliche Datenschutzseite trägt neu eine
+  Version und das Datum der letzten Änderung. Die Seite informiert nur, die Einwilligung für Bilder bleibt getrennt unter «Angaben».
 - **Übertrittsformular der Klassenlehrperson (#919):** Die Schritte des Formulars stehen neu im Menü unter «Zuteilung», bei der geöffneten Person und mit
   Fortschritt. Im Kopf wechseln Klassenlehrpersonen zur nächsten Person, der Schritt bleibt; offene Eingaben werden nach einer Rückfrage gespeichert.
   Bereiche lassen sich zuklappen und zeigen dann das Wichtigste. Abgeschlossene Formulare zeigen die Angaben als Text, der Stand des Formulars und
@@ -100,6 +109,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   ändern. Klassenlehrperson und Sekretariat sehen, was gilt. Antworten zwei Personen verschieden, gilt Nein. **Vor dem Update:** eine Migration.
 - **Stil und Theme im Elternzugang (#876):** Der Elternzugang erscheint in der Vorgabe der Schule, ab Werk «Campus» und «EduKSX - Blau», statt immer in
   Grün. Eltern wählen im Fenster «Erscheinungsbild» etwas anderes. Der Stand der Angaben behält in jedem Theme dieselben Farben.
+
+### Behoben
+
+- **Telefonnummern zum Antippen (#928):** Nummern wie «+41 (0)44 …» wählen überall richtig, auch auf Hilfe, Impressum und Datenschutz. Stehen zwei Nummern
+  in einem Feld, erscheinen sie als Text statt als falscher Link.
 
 ## [0.7.1] – 2026-12-29
 

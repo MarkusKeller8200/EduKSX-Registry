@@ -2,11 +2,11 @@
 """Erzeugt die Titelbilder der Sekundarschule in Ebenen: für «Vorbereitung und Planung» (#619), mit Briefkasten und
 fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635),
 dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658), mit zwei Kindern für «Dashboard» (#662), mit
-Wegweiser für «Ablauf» (#664) und mit Lehrperson und Eltern für «Meine Klasse» (#673).
+Wegweiser für «Ablauf» (#664), mit Kalender, Buch und Stift für die Schuljahre (#925) und mit Lehrperson und Eltern für «Meine Klasse» (#673).
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (briefkasten, eltern, flieger, kinder, wegweiser bzw. gespraech), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (briefkasten, eltern, flieger, kalender, kinder, schild, wegweiser bzw. gespraech), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
@@ -130,6 +130,47 @@ def wegweiser(winter):
     s.append('<g fill="#7a4a26"><circle cx="520" cy="117" r="1.7"/><circle cx="520" cy="135" r="1.7"/><circle cx="520" cy="153" r="1.7"/><circle cx="520" cy="171" r="1.7"/></g>')
     if winter:
         s.append('<path d="M510 99c1-7 19-7 20 0c-5 3-14 3-20 0zM478 113c1-6 20-4 34-5s34-2 46 5c-10 3-18-1-30 1s-36 3-50-1zM486 149c2-6 20-4 32-5s32-1 46 4c-10 4-20 0-32 1s-34 4-46 0z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def kalender(winter):
+    """Tischkalender mit Haken, Buch und Stift vor dem Schulhaus (#925); ohne Zahlen und Beschriftung."""
+    s = ['<ellipse cx="545" cy="218" rx="92" ry="6" fill="#2b4a35" opacity=".22"/>']
+    # Buch, liegend hinter dem Kalender
+    s.append('<path d="M556 190L612 180L634 196V210L578 221L556 205z" fill="#7a4fc0"/><path d="M578 207L634 196V208L578 219z" fill="#f4efe4"/><path d="M579 211L633 200.500M579 215L633 204.500" stroke="#cfc6b6" stroke-width=".9"/>')
+    s.append('<path d="M556 190L612 180L634 196L578 207z" fill="#9a70dc"/><path d="M568 192L608 185L618 192L578 199z" fill="#b798ea"/><path d="M556 190v15l22 16v-3l-19-14v-12z" fill="#6338a6"/>')
+    # Kalender: Fuss, Rückseite, Blatt
+    s.append('<path d="M474 114L458 214H474L490 122z" fill="#1f5fae"/><path d="M462 208L566 208L570 217H458z" fill="#1b549b"/>')
+    s.append('<rect x="472" y="112" width="96" height="102" rx="8" fill="#3b86db"/><path d="M472 120a8 8 0 0 1 8-8h80a8 8 0 0 1 8 8v14h-96z" fill="#2a6fc2"/><rect x="479" y="135" width="82" height="72" rx="4" fill="#fff"/>')
+    for zeile in range(4):
+        for spalte in range(5):
+            x, y = 485 + spalte * 14.6, 141 + zeile * 16
+            if (zeile, spalte) == (2, 3):
+                s.append(f'<rect x="{r(x - 2)}" y="{r(y - 2)}" width="15.500" height="15" rx="3" fill="#0f9d76"/><path d="M{r(x + 1.5)} {r(y + 5.5)}l3.200 3.200l5.800-6.500" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
+            else:
+                s.append(f'<rect x="{r(x)}" y="{r(y)}" width="11.500" height="11" rx="2" fill="{"#cfe0f4" if zeile else "#dfe9f6"}"/>')
+    s.append(''.join(f'<path d="M{x} 124V108a4 4 0 0 1 8 0v10" stroke="#8a97a2" stroke-width="3" stroke-linecap="round" fill="none"/>' for x in (488, 516, 544)))
+    # Stift im Gras
+    s.append('<g transform="translate(562 222) rotate(-14)"><path d="M0 0L14-5V5z" fill="#f0d2ab"/><path d="M0 0L5-1.800V1.800z" fill="#36424c"/><rect x="14" y="-5" width="48" height="10" fill="#f7c52b"/><path d="M14 1.500h48V5H14z" fill="#dba511"/><rect x="62" y="-5" width="5" height="10" fill="#b9c4ce"/><path d="M67-5h5a4 5 0 0 1 0 10h-5z" fill="#f08fb0"/></g>')
+    if winter:
+        s.append('<path d="M470 116c2-8 12-9 22-8s20-3 32-2s24-2 36 0c8 1 12 5 10 10c-8 4-14-1-24 1s-18 3-30 0s-34 5-46-1zM556 190c8-6 34-10 54-12c6 3 10 6 14 10c-12 5-22 3-34 6s-24 4-34-4z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def schild(winter):
+    """Schild mit Schloss und offenes Buch auf der Wiese (#924), für den Datenschutz."""
+    s = ['<ellipse cx="548" cy="217" rx="82" ry="6" fill="#2b4a35" opacity=".22"/>']
+    # Buch: Einband, Seiten links und rechts, Zeilen
+    s.append('<path d="M534 178C556 168 578 170 592 182C606 170 628 168 650 178V214C628 205 606 207 592 218C578 207 556 205 534 214z" fill="#4c4a9c"/>')
+    s.append('<path d="M539 173C558 164 578 166 592 178V212C578 201 558 200 539 208z" fill="#fff"/><path d="M645 173C626 164 606 166 592 178V212C606 201 626 200 645 208z" fill="#eceafa"/>')
+    s.append('<path d="M602 180c12-6 24-7 36-4M602 188c12-6 24-7 36-4M602 196c12-6 24-7 36-4" fill="none" stroke="#a9a4dc" stroke-width="1.600" stroke-linecap="round"/>')
+    # Schild: Rand, Fläche, dunklere Hälfte
+    s.append('<path d="M508 84C524 97 543 103 562 104V148C562 183 541 205 508 218C475 205 454 183 454 148V104C473 103 492 97 508 84z" fill="#1d5fa8"/>')
+    s.append('<path d="M508 93C523 104 539 109 555 110V148C555 178 537 198 508 210C479 198 461 178 461 148V110C477 109 493 104 508 93z" fill="#4a9be0"/><path d="M508 93C523 104 539 109 555 110V148C555 178 537 198 508 210z" fill="#2f7fca"/>')
+    # Schloss
+    s.append('<path d="M496 146V136C496 120 520 120 520 136V146" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/><rect x="487" y="144" width="42" height="33" rx="6" fill="#fff"/><path d="M508 154a5 5 0 0 1 2.600 9.300l1.200 7h-7.600l1.200-7A5 5 0 0 1 508 154z" fill="#1d5fa8"/>')
+    if winter:
+        s.append('<path d="M452 107c2-8 20-3 34-11c10-6 14-15 22-15s12 9 22 15c14 8 32 3 34 11c-8 5-18-1-28-3s-16-9-28-9s-18 7-28 9s-20 8-28 3z" fill="#fff"/>')
     return ''.join(s)
 
 
@@ -331,5 +372,9 @@ if __name__ == '__main__':
         schreibe(f'sekundarschule-flieger-{name}', W, H, [papierflieger(), eltern_und_kind(name)])
     schreibe('sekundarschule-wegweiser', W, H, [wegweiser(False)])
     schreibe('sekundarschule-wegweiser-winter', W, H, [wegweiser(True)])
+    schreibe('sekundarschule-kalender', W, H, [kalender(False)])
+    schreibe('sekundarschule-kalender-winter', W, H, [kalender(True)])
     schreibe('sekundarschule-briefkasten', W, H, [briefkasten(False)])
     schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])
+    schreibe('sekundarschule-schild', W, H, [schild(False)])
+    schreibe('sekundarschule-schild-winter', W, H, [schild(True)])

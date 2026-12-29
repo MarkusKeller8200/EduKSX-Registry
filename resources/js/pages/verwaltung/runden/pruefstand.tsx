@@ -51,7 +51,7 @@ export default function FormReviewList({
             <PictureHero
                 eyebrow={round.name}
                 title="Zuteilungsentscheid 1"
-                picture="school"
+                page="decision_1"
                 back={{ href: '/verwaltung/zuteilung', label: 'Zuteilung' }}
                 badges={
                     classic ? (

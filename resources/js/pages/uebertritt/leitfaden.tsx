@@ -231,7 +231,7 @@ export default function TransitionGuide({
             <PictureHero
                 eyebrow={round}
                 title="Leitfaden zum Übertritt"
-                picture="school"
+                page="teacher_guide"
             />
             <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
                 <Card

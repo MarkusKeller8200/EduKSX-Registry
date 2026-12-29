@@ -60,6 +60,7 @@ export default function PrimaryStart({
         <PrimaryLayout>
             <Head title="Listen für die Sekundarschule" />
             <PrimaryBand
+                page="primary_overview"
                 title="Listen für die Sekundarschule"
                 municipality={municipality}
             />

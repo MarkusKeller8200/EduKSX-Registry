@@ -404,6 +404,7 @@ export default function PrimaryStudents({
         <PrimaryLayout>
             <Head title="Lernende prüfen" />
             <PrimaryBand
+                page="primary_students"
                 title="Lernende prüfen"
                 back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
                 round={round.name}

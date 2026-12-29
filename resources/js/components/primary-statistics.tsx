@@ -57,7 +57,7 @@ export function PrimaryStatistics({
         <>
             <PrimaryOverviewHero
                 title="Statistik"
-                picture="municipality"
+                page="primary_statistics"
                 url="/primar/statistik"
                 municipality={municipality}
                 rounds={rounds}

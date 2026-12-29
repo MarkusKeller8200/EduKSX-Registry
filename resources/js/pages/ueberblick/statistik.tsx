@@ -81,7 +81,11 @@ export default function OwnStatistics({
             <Head title="Statistik" />
             <PictureBand
                 title="Statistik"
-                picture={area === 'teacher' ? 'talk' : 'municipality'}
+                page={
+                    area === 'teacher'
+                        ? 'teacher_statistics'
+                        : 'primary_statistics'
+                }
                 eyebrow={round?.name}
                 classicBadges={
                     round !== null ? (

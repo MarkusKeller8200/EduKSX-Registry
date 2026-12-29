@@ -67,7 +67,7 @@ export default function OwnWorkflow({
             {round === null || classic ? (
                 <PictureBand
                     title="Ablauf"
-                    picture="signpost"
+                    page="primary_workflow"
                     classicBadges={
                         round !== null ? (
                             <Badge variant="outline">{round.name}</Badge>
@@ -80,7 +80,7 @@ export default function OwnWorkflow({
             ) : (
                 <PrimaryOverviewHero
                     title="Ablauf des Übertritts"
-                    picture="signpost"
+                    page="primary_workflow"
                     url="/primar/ablauf"
                     municipality={municipality}
                     rounds={rounds}

@@ -558,6 +558,7 @@ export default function PrimaryClasses({
         <PrimaryLayout>
             <Head title="Schulhäuser und Klassen" />
             <PrimaryBand
+                page="primary_classes"
                 title="Schulhäuser und Klassen"
                 back={{ href: '/primar', label: 'Zurück zur Übersicht' }}
                 round={round.name}

@@ -63,9 +63,9 @@ describe('Sitemap: Einstieg für Seiten ohne feste Adresse', () => {
     });
 
     it('verlinkt direkte Adressen weiter direkt', () => {
-        const node = page(sek(), '/verwaltung/einschulungen');
+        const node = page(sek(), '/verwaltung/unterschriebene-entscheide');
 
-        expect(node?.href).toBe('/verwaltung/einschulungen');
+        expect(node?.href).toBe('/verwaltung/unterschriebene-entscheide');
         expect(node?.entry).toBeUndefined();
     });
 

@@ -164,7 +164,7 @@ export default function ClassAnnouncement({
             <PictureHero
                 eyebrow={round.name}
                 title={TITLE}
-                picture="letters"
+                page="class_announcement"
                 back={{
                     href: assignmentPath(round.id),
                     label: 'Lernende einteilen',

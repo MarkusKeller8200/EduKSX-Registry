@@ -73,7 +73,7 @@ export default function ParentReports({
             <PictureHero
                 eyebrow={round.name}
                 title="Rückmeldungen der Eltern"
-                picture="feedback"
+                page="parent_messages"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',

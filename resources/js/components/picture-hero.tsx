@@ -5,10 +5,13 @@ import { ChevronLeft } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
 import { ClassicBand } from '@/components/classic-band';
 import { SeasonControl } from '@/components/season-control';
-import { SeasonPicture } from '@/components/season-picture';
-import { useSeason } from '@/hooks/use-season';
+import {
+    TitlePicture,
+    hasSeason,
+    useTitlePictures,
+} from '@/components/title-picture';
 import { FOCUS_RING } from '@/lib/focus';
-import { TITLE_PICTURES, type TitlePictureKey } from '@/lib/title-pictures';
+import type { TitlePageKey } from '@/lib/title-pictures';
 
 /** Bild über dem Text (schmal) bzw. rechts dahinter, zum Text hin auslaufend */
 const PICTURE_CLASS =
@@ -21,7 +24,7 @@ const TITLE_CLASS =
 /**
  * Seitenkopf mit Bild: Überzeile und Titel links, das Bild läuft rechts hinter dem Text aus. Das Bild ist Schmuck
  * (leerer Alternativtext); auf Handy und Tablet steht es über dem Text. Farben und Titelschrift folgen dem gewählten Stil.
- * Das gezeichnete Bild folgt der Jahreszeit und bewegt sich; das Symbol unten rechts wechselt sie (#654).
+ * Ein gezeichnetes Bild folgt der Jahreszeit und bewegt sich; das Symbol unten rechts wechselt sie (#654).
  *
  * Der Kopf ist auf jeder Seite gleich hoch, damit beim Seitenwechsel nichts springt: Unsichtbare Platzhalter halten den Platz
  * des vollsten Kopfs frei (Rücksprung, Überzeile, zwei Titelzeilen, eine Zeile Kennzeichen und Aktion).
@@ -40,9 +43,9 @@ type PictureHeroProps = {
     /** Überzeile, z. B. «Primarschulgemeinde» */
     eyebrow?: string;
     title: string;
-    /** gezeichnetes Bild aus `lib/title-pictures.ts` */
-    picture: TitlePictureKey;
-    /** Adresse eines eigenen Bildes; ersetzt das gezeichnete, ohne Jahreszeit. Am besten 5:2 mit dem Motiv rechts */
+    /** Seite aus `resources/title-pages.json`; ihr Bild wählt die Administration (#932) */
+    page: TitlePageKey;
+    /** Adresse des eigenen Bildes einer Schulgemeinde; geht dem Bild der Seite vor. Am besten 5:2 mit dem Motiv rechts */
     image?: string | null;
     /** Rücksprung zur übergeordneten Seite */
     back?: { href: string; label: string };
@@ -56,14 +59,15 @@ type PictureHeroProps = {
 function PictureHeader({
     eyebrow,
     title,
-    picture,
+    page,
     image = null,
     back,
     badges,
     action,
     tools,
 }: PictureHeroProps) {
-    const { season, paused } = useSeason();
+    const pictureOf = useTitlePictures();
+    const shown = image === null ? pictureOf(page) : { image };
 
     return (
         // ohne overflow-hidden: Ein Menü in `tools` ragt über den Kopf hinaus
@@ -72,27 +76,11 @@ function PictureHeader({
             className="relative flex flex-col rounded-xl border border-border bg-(--stil-hero) bg-(image:--stil-hero-bild) lg:flex-row lg:items-center"
         >
             <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-3/4">
-                {image === null ? (
-                    <>
-                        <SeasonPicture
-                            picture={TITLE_PICTURES[picture]}
-                            season={season}
-                            still={paused}
-                            className={PICTURE_CLASS}
-                        />
-                        {/* liegt auf dem Bild, ohne Einfluss auf die Höhe des Kopfs */}
-                        <SeasonControl className="absolute right-3 bottom-3" />
-                    </>
-                ) : (
-                    <img
-                        src={image}
-                        alt=""
-                        className={cn(
-                            'object-cover object-[85%_100%]',
-                            PICTURE_CLASS,
-                        )}
-                    />
-                )}
+                <TitlePicture shown={shown} className={PICTURE_CLASS} />
+                {/* liegt auf dem Bild, ohne Einfluss auf die Höhe des Kopfs */}
+                {hasSeason(shown) ? (
+                    <SeasonControl className="absolute right-3 bottom-3" />
+                ) : null}
             </div>
             {/* schmal: lange Titel umbrechen, statt über das Bild zu laufen (Kontrast im Dunkeln) */}
             <div className="relative w-full px-5 pt-1 pb-5 lg:w-[45%] lg:px-8 lg:py-5">

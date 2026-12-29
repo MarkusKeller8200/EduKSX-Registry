@@ -50,7 +50,11 @@ export function TeacherStatistics({
 
     return (
         <>
-            <ClassHeader class={klass} title="Statistik meiner Klasse" />
+            <ClassHeader
+                class={klass}
+                page="teacher_statistics"
+                title="Statistik meiner Klasse"
+            />
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <FigureCard
                     icon={Users}

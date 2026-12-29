@@ -158,7 +158,7 @@ export default function PlacementWishesPage({
             <PictureHero
                 eyebrow={round.name}
                 title="Zuteilungswünsche"
-                picture="parents"
+                page="wishes"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',

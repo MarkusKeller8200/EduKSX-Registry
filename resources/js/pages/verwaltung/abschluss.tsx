@@ -75,7 +75,7 @@ export default function Closing({
                         ? { href: url(round.id), label: TITLE }
                         : undefined
                 }
-                picture="bridge"
+                page="closing"
                 badges={
                     round !== null ? (
                         <Badge variant="outline">{round.status_label}</Badge>

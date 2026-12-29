@@ -27,7 +27,12 @@ export type DetailRow = {
     reported: string | null;
 };
 
-export type DetailStatus = 'check' | 'confirmed' | 'submitted' | 'hidden';
+export type DetailStatus =
+    | 'check'
+    | 'confirmed'
+    | 'submitted'
+    | 'hidden'
+    | 'info';
 
 export type DetailArea = {
     key: 'child' | 'contact' | 'school' | 'guardians' | 'emergency';
@@ -40,4 +45,6 @@ export type DetailChoices = {
     relationships: { value: string; label: string }[];
     /** Vorschläge; null ohne Brief */
     suggestions: { country: string[]; language: string[] } | null;
+    /** JJJJ-MM: Hier öffnet der Kalender für das Geburtsdatum des Kindes */
+    birthMonth: string;
 };

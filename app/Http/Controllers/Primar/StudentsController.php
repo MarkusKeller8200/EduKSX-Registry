@@ -24,6 +24,8 @@ use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Manual\StudentInput;
 use App\Transition\NameKey;
+use App\Transition\Parents\AddressRelease;
+use App\Transition\Parents\Details\DetailRights;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -178,7 +180,7 @@ class StudentsController extends Controller
         }
         $data = $request->validate([
             'social_security_number' => ['nullable', 'string', 'max:20'],
-            'gender' => ['nullable', Rule::in(['male', 'female'])],
+            'gender' => ['nullable', Rule::in(['male', 'female', 'diverse'])],
             'nationality_code' => ['nullable', 'string', 'max:60'],
             'first_language_code' => ['nullable', 'string', 'max:60'],
             'isr' => ['nullable', Rule::in(['yes', 'no'])],
@@ -273,7 +275,7 @@ class StudentsController extends Controller
         $delivery = ManualEntry::delivery($user, $round);
         $input = StudentInput::validated($request, $round);
         // erstes Kind von Hand: Stand «geliefert» und Mitteilung an die Sek höchstens einmal (Auflage 512)
-        $student = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($input): TransitionStudent {
+        $student = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($input, $user): TransitionStudent {
             StudentInput::assertNoDuplicate($delivery, $input['student']);
             $classId = $this->classId($delivery, $input['class_id']);
             $student = new TransitionStudent([
@@ -282,7 +284,7 @@ class StudentsController extends Controller
                 'transition_class_id' => $classId,
             ] + $input['student']);
             $student->save();
-            $this->saveGuardians($student, $input['guardians']);
+            $this->saveGuardians($student, $input['guardians'], new Actor('user', $user->id));
 
             return $student;
         }, deliver: true);
@@ -315,7 +317,7 @@ class StudentsController extends Controller
         $delivery = ManualEntry::delivery($user, $round);
         $target = ManualEntry::students($delivery)->whereKey($student)->firstOrFail();
         $input = StudentInput::validated($request, $round);
-        $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $input, $request): array {
+        $fields = $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target, $input, $request, $user): array {
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $fresh->assertLockVersion($request->input('lock_version'));
             // was die Sek ergänzt oder geändert hat, sieht und überschreibt die Gemeinde nicht (RS9, Auflage 1421)
@@ -331,14 +333,15 @@ class StudentsController extends Controller
                 throw ValidationException::withMessages(['class_id' => TransitionCodes::wanted() ? 'Die Klasse ändert jetzt die Sekundarschule.' : self::CLASS_LOCKED]);
             }
             // nur Felder des Formulars: AHV-Nummer, Geschlecht, ISR und weitere Angaben bleiben (Entscheid D3)
-            $fresh->fill($values + ['transition_class_id' => $classId]);
-            $fields = array_keys($fresh->getDirty());
-            $fresh->save();
+            // vor dem Speichern: Eine neue Adresse nimmt den Haken «Darf die Adresse sehen» weg und ändert damit die Personen
             $version = $request->input('guardians_version');
             if (is_string($version) && $version !== self::guardiansVersion($fresh)) {
                 throw ValidationException::withMessages(['delivery' => ManualEntry::STALE]);
             }
-            if ($this->saveGuardians($fresh, $input['guardians'])) {
+            $fresh->fill($values + ['transition_class_id' => $classId]);
+            $fields = array_keys($fresh->getDirty());
+            $fresh->save();
+            if ($this->saveGuardians($fresh, $input['guardians'], new Actor('user', $user->id))) {
                 $fields[] = 'guardians';
             }
             if ($fields !== []) {
@@ -458,6 +461,7 @@ class StudentsController extends Controller
                     'first_name' => $guardian->first_name,
                     'email' => in_array('email', DeliveryFields::hidden($guardian), true) ? null : $guardian->email,
                     'mobile_phone' => in_array('mobile_phone', DeliveryFields::hidden($guardian), true) ? null : $guardian->mobile_phone,
+                    'address_released' => $guardian->address_released_at !== null,
                     'hidden' => array_values(array_intersect(DeliveryFields::hidden($guardian), ['email', 'mobile_phone'])),
                 ])->values()->all(),
             ],
@@ -492,9 +496,10 @@ class StudentsController extends Controller
      *
      * @param  array<int, array<string, string|null>>  $guardians
      */
-    private function saveGuardians(TransitionStudent $student, array $guardians): bool
+    private function saveGuardians(TransitionStudent $student, array $guardians, Actor $actor): bool
     {
         $changed = false;
+        $unseen = array_intersect(DeliveryFields::hidden($student), DetailRights::ADDRESS) !== [];
         $existing = $student->guardians()->get()->keyBy('position');
         // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
         $byPosition = [];
@@ -533,6 +538,8 @@ class StudentsController extends Controller
 
                 continue;
             }
+            // eine Adresse, die sie nicht sieht, gibt die Primarschule nicht frei; ein bestehender Haken bleibt
+            $released = ($values['address_released'] ?? null) === '1' && ($current?->address_released_at !== null || ! $unseen);
             $attributes = [
                 'relationship_type' => $values['relationship'] ?? RelationshipType::Guardian->value,
                 'last_name' => $values['last_name'],
@@ -546,13 +553,15 @@ class StudentsController extends Controller
                     $current->save();
                     $changed = true;
                 }
+                // eigener Eintrag im Protokoll; das Formular der Klassenlehrperson bleibt gültig
+                AddressRelease::set($current, $released, $actor);
 
                 continue;
             }
             if ($current !== null) {
                 $current->delete();
             }
-            TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            AddressRelease::set(TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]), $released, $actor);
             $changed = true;
         }
 

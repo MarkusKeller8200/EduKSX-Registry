@@ -99,6 +99,18 @@ describe('Hinweise vor dem Entscheid', () => {
         ).not.toBeNull();
     });
 
+    it('fehlt die Angabe beim Kind, weist die Meldung darauf hin', () => {
+        const missing = hintsOf(
+            message({
+                kind: 'address',
+                changes: [
+                    { ...message({}).changes[0], current: null, reported: 'x' },
+                ],
+            }),
+        );
+        expect(missing[0]).toContain('ob sie absichtlich fehlt');
+    });
+
     it('Adresse: wer danach mehr sieht, und was dazu noch gemeldet ist', () => {
         const child = hintsOf(message({ kind: 'address' }));
         expect(child).toHaveLength(1);

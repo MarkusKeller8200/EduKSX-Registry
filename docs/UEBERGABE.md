@@ -1,12 +1,24 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-28 (Version 0.7.0)** – Release 0.7.0 vom 28.12.2026, nächste Version 0.8.0 (Meilenstein Nr. 13),
+Stand: **2026-12-29 (Version 0.7.1)** – Release 0.7.1 vom 29.12.2026, nächste Version 0.8.0 (Meilenstein Nr. 13),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
 aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-29: Release 0.7.1
+
+Freigabe Projektverantwortliche:r vom 29.12.2026. Alle Issues des Meilensteins 0.7.1 sind geschlossen (#838–#842, #846, #851–#870, #872, #874);
+«Im Test» in den Nachträgen unten gilt für sie als erledigt.
+
+| Punkt | Status |
+| --- | --- |
+| Vor dem Update: Datenbank sichern, vier Migrationen (2026_12_28_101000 bis 101300) | Offen |
+| Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878), nach 0.8.0 verschoben | Offen |
+| Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881), `triage`, 0.8.0 | Offen |
+| Bilder der Anleitung zum Elternzugang zeigen noch 0.7.0 | Offen |
 
 ## Nachtrag 2026-12-28: Korrekturen aus dem Schlusstest
 
@@ -19,7 +31,7 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Vorschlag: Nur ein als «Berücksichtigt» vermerkter Schulhauswunsch geht der Schulhausregel vor (#861). Liste und Vorschlag rechnen gleich; wer eines ändert, ändert beide (`AssignmentSuggestion`, `ClassAssignmentController::board`) | Im Test |
 | Zusätzlicher digitaler Versand nach der Unterschrift vor Ort bleibt möglich (Auflage 610), aber nur mit eigenem Knopf und Bestätigung (#858) | Im Test |
 | Nicht geprüft: echtes Deepsign, echter Mailversand, Import in CMI und Escola | Offen |
-| Freie Nummern: Auflagen ab 2229, Konzept ab U124, Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2235, Konzept ab U125, Architektur ab AD90 | – |
 
 ## Nachtrag 2026-12-28: Elternzugang neu gestaltet
 
@@ -28,6 +40,8 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2210–2212, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
 | Menü des Elternzugangs auf grossen Bildschirmen als Knöpfe unter dem Bild, eigene Breite (#872) | Im Test |
 | «Angaben» nach der Vorlage V8 (#841, U121, Auflagen 2213–2216, eine Migration). Neues Feld: `DetailFields` und CHECK von `parent_report_items` | Im Test |
+| «Angaben» je Feld ändern, Adresse des Kindes, Schule und Unterricht (#874, U124, Auflagen 2229–2234, eine Migration). Liste der Gemeinden für den Heimatort jährlich mit `scripts/gemeinden.py` erneuern | Im Test |
+| Escola: Wert für «divers» beim Geschlecht klären, bis dahin bleibt das Feld im Export leer (#874) | Offen |
 | Zweite Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222, zwei Migrationen). Schalter «Einladung einer zweiten Person im Elternzugang erlauben», Vorgabe aus; Einschalten erst nach der Folgenabschätzung der Schule | Im Test |
 | Acht weitere Sprachen (#842, U123, Auflagen 2223–2225, keine Migration). Neue Texte der Elternseiten immer mit `t`, `tx` oder `msg` aus `lib/parent-language.ts`, Meldungen des Servers in `locales/parents/texts.json` eintragen und in alle Sprachen übersetzen; `node scripts/eltern-sprachen.mjs` und der Test zeigen, was fehlt | Im Test |
 | Übersetzungen durch sprachkundige Personen prüfen lassen, danach je Sprache einschalten (Auflage 2224) | Offen |

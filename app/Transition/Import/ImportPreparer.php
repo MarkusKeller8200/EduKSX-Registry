@@ -571,7 +571,7 @@ final class ImportPreparer
         }
     }
 
-    /** «m», «männlich», «Knabe» → male; «w», «weiblich», «Mädchen» → female; sonst null. */
+    /** «m», «männlich», «Knabe» → male; «w», «weiblich», «Mädchen» → female; «d», «divers» → diverse; sonst null. */
     public static function gender(string $value): ?string
     {
         $normalized = ImportFields::normalize($value);
@@ -579,6 +579,7 @@ final class ImportPreparer
         return match (true) {
             in_array($normalized, ['m', 'maennlich', 'mann', 'knabe', 'junge', 'male', 'herr'], true) => 'male',
             in_array($normalized, ['w', 'f', 'weiblich', 'frau', 'maedchen', 'female'], true) => 'female',
+            in_array($normalized, ['d', 'divers', 'diverse'], true) => 'diverse',
             default => null,
         };
     }

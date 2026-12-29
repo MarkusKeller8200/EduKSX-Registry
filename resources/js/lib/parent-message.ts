@@ -86,6 +86,14 @@ export function hintsOf(message: ParentMessage): string[] {
         );
     }
     if (message.kind === 'address') {
+        if (
+            message.person === null &&
+            message.changes.every((c) => c.current === null)
+        ) {
+            hints.push(
+                'Beim Kind fehlt diese Angabe. Bitte klären, ob sie absichtlich fehlt, zum Beispiel weil das Kind nicht bei dieser Person wohnt.',
+            );
+        }
         if (message.reveals) {
             hints.push(revealText(message));
         }

@@ -696,6 +696,7 @@ export default function PrimaryStudents({
                                 >
                                     <option value="female">weiblich</option>
                                     <option value="male">männlich</option>
+                                    <option value="diverse">divers</option>
                                 </NativeSelect>
                             ) : field === 'isr' ? (
                                 <NativeSelect

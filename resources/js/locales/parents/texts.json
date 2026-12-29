@@ -161,7 +161,18 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.",
-        "Schuljahr {0}"
+        "Schuljahr {0}",
+        "Schweiz",
+        "Deutschland",
+        "Italien",
+        "Portugal",
+        "Spanien",
+        "Österreich",
+        "Frankreich",
+        "Grossbritannien",
+        "Türkei",
+        "Serbien",
+        "Eritrea"
     ],
     "components": [
         "{0} öffnen",

@@ -1,12 +1,14 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-28: Version **0.7.0** (Release vom 28.12.2026); nächste Version 0.8.0 (Meilenstein Nr. 13), daneben Meilenstein
+> Stand 2026-12-29: Version **0.7.1** (Release vom 29.12.2026, Korrekturen und neuer Elternzugang); nächste Version 0.8.0 (Meilenstein Nr. 13), daneben Meilenstein
 > «Echtbetrieb» (Nr. 5). Neu mit 0.7.0: siehe Einträge vom 28.12.2026. Neu mit 0.6.0, unter anderem: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
 > aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
 > `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
+> 2026-12-29: «Angaben» im Elternzugang je Feld ändern, Adresse des Kindes mit Haken der Schulverwaltung Primar, «Schule und Unterricht» bei der Klassenlehrperson (#874, U124, Auflagen 2229–2234). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-28: Korrekturen aus dem Schlusstest von 0.7.0 (#851–#870, Auflagen 2226–2228), unter anderem Klassenbriefe ohne Adresse der Eltern (#865) und Schulhauswunsch vor der Regel (#861). Keine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Formulare V8 (#825, U114, Auflagen 2190–2201) und Vorschau vor jedem Versand und Druck (#837). Eine Migration, Manifest unverändert. Status: Im Test.

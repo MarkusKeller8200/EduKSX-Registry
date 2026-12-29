@@ -7,6 +7,33 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
+  Nur diese Personen unterschreiben, vor Ort, digital oder auf Papier. War nur eine Person da, genügt ihre Unterschrift. Fehlt eine nötige
+  Unterschrift, steht beim Dokument «Unvollständig». Bereits abgeschlossene Formulare verlangen wie bisher beide Unterschriften.
+  **Vor dem Update:** eine Migration.
+- **Entscheid der Schulpflege ohne Anhörung (#830):** Ist keine Anhörung festgehalten, warnt das Formular und verlangt einen Grund: «Verzicht» oder
+  «nicht erschienen». Ein geplanter Termin zählt nicht als Anhörung. Früher erfasste Entscheide bleiben gültig. **Vor dem Update:** eine Migration.
+- **Höchstens drei Niveaufächer (#826):** Die Einstellungen und die Planung einer Einschulung lehnen ein viertes Fach ab. Auf den Formularen V8
+  fehlen Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
+- **Blatt «Personaldaten» (#847):** Der Abschnitt «Besondere Angaben» (Gesundheit, Ernährung, Konfession) entfällt. Wohnt eine
+  erziehungsberechtigte Person an einer anderen Adresse als das Kind oder fehlt eine Adresse, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
+
+## [0.7.1] – 2026-12-29
+
+**In Kürze**
+
+- Der Elternzugang ist neu gestaltet: Eltern sehen zuerst den nächsten Schritt. Er ist für Handy und Computer gebaut.
+- Eltern prüfen ihre Angaben und ändern einzelne Felder mit dem Stift. Das Sekretariat prüft jede Änderung, bevor sie gilt.
+- Der Elternzugang ist in acht weiteren Sprachen vorbereitet, und Eltern können eine zweite Person einladen. Beides ist ausgeschaltet.
+- Klassenlehrpersonen prüfen «Schule und Unterricht» neu im ersten Schritt ihres Formulars.
+- Briefe zur Klassenzuteilung gibt es auch, wenn die Adresse der Eltern fehlt. Sie gehen dann an die Adresse des Kindes.
+- Ein berücksichtigter Schulhauswunsch zählt beim automatischen Vorschlag mehr als die Schulhausregel.
+- 20 Fehler und Verbesserungen aus dem Schlusstest sind erledigt.
+- **Vor dem Update:** Datenbank sichern. Das Update bringt vier Migrationen mit.
+- **Nach dem Update:** Vor dem Druck der Klassenbriefe prüfen, ob getrennt lebende Eltern einen eigenen Brief brauchen. Sprachen erst nach Prüfung der Übersetzung einschalten, die Einladung einer zweiten Person erst nach der Datenschutz-Folgenabschätzung.
+
 ### Neu
 
 - **Zweite erziehungsberechtigte Person einladen (#846):** Ist im Elternzugang nur eine Person erfasst, lädt sie die zweite mit Vorname, Name und
@@ -26,16 +53,17 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
-- **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
-  Nur diese Personen unterschreiben, vor Ort, digital oder auf Papier. War nur eine Person da, genügt ihre Unterschrift. Fehlt eine nötige
-  Unterschrift, steht beim Dokument «Unvollständig». Bereits abgeschlossene Formulare verlangen wie bisher beide Unterschriften.
-  **Vor dem Update:** eine Migration.
-- **Entscheid der Schulpflege ohne Anhörung (#830):** Ist keine Anhörung festgehalten, warnt das Formular und verlangt einen Grund: «Verzicht» oder
-  «nicht erschienen». Ein geplanter Termin zählt nicht als Anhörung. Früher erfasste Entscheide bleiben gültig. **Vor dem Update:** eine Migration.
-- **Höchstens drei Niveaufächer (#826):** Die Einstellungen und die Planung einer Einschulung lehnen ein viertes Fach ab. Auf den Formularen V8
-  fehlen Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
-- **Blatt «Personaldaten» (#847):** Der Abschnitt «Besondere Angaben» (Gesundheit, Ernährung, Konfession) entfällt. Wohnt eine
-  erziehungsberechtigte Person an einer anderen Adresse als das Kind oder fehlt eine Adresse, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
+- **«Angaben» im Elternzugang (#874):** Eltern ändern jedes Feld einzeln mit dem Stift daneben. Ein leeres Feld zeigt «–». Beim Geschlecht
+  gibt es «divers», auch beim Import, in der Primarschule und auf den Formularen. Bei der Nationalität stehen die Schweiz und die zehn
+  häufigsten Länder zuerst. Den Heimatort finden Eltern über PLZ oder Anfangsbuchstaben, ausserhalb der Schweiz gilt das Land. Die
+  AHV-Nummer prüft die Seite beim Eintippen, der Kalender beginnt im passenden Jahrgang.
+- **Adresse des Kindes im Elternzugang (#874):** «Musterstr. 1» und «Musterstrasse 1» gelten als gleiche Adresse. Weicht eine Adresse nur
+  wenig ab, weist die Kinderseite das Sekretariat darauf hin. Fehlt die Adresse des Kindes, schlagen Eltern mit «Meine Adresse übernehmen»
+  ihre eigene vor. Wohnt eine Person nicht beim Kind, kann die Schulverwaltung der Primarschule beim Erfassen «Darf die Adresse des Kindes
+  im Elternzugang sehen» ankreuzen. Die Person sieht dann nur Strasse, PLZ und Ort.
+- **«Schule und Unterricht» prüft die Klassenlehrperson (#874):** Die Angaben stehen neu im ersten Schritt ihres Formulars. Eltern sehen Schulhaus,
+  Klasse und Klassenlehrperson nur zur Information.
+  **Vor dem Update:** eine Migration. **Nach dem Update:** Der Export für Escola lässt das Geschlecht bei «divers» leer.
 - **Menü im Elternzugang auf grossen Bildschirmen (#872):** Übersicht, Angaben, Termin und Rückmeldung sind gleich breite Knöpfe unter dem
   Titelbild. Bild und oberste Zeile sind so breit wie der Inhalt. Der Elternzugang startet «Darstellungsoptimiert», auch wenn im
   gleichen Browser für die übrige Registry eine andere Breite gewählt ist. Auf Handy und Tablet bleibt das Menü unten.

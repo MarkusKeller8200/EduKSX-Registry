@@ -1301,6 +1301,7 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
         Route::middleware('throttle:30,1')->group(function (): void {
             Route::post('/angaben/bestaetigen', [ParentDetailsController::class, 'confirm'])->name('eltern.details.confirm');
             Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
+            Route::post('/angaben/adresse', [ParentDetailsController::class, 'adoptAddress'])->name('eltern.details.address');
             Route::put('/angaben/freigabe', [ParentDetailsController::class, 'share'])->name('eltern.details.share');
             Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
         });

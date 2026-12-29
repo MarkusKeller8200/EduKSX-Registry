@@ -484,6 +484,7 @@ final class FormsV8
         return match ($value) {
             'female' => 'weiblich',
             'male' => 'männlich',
+            'diverse' => 'divers',
             default => null,
         };
     }

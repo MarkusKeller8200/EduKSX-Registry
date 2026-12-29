@@ -10,6 +10,7 @@ use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
@@ -36,6 +37,7 @@ use App\Transition\Form\Output;
 use App\Transition\Form\ReviewState;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
+use App\Transition\Parents\ChildAddress;
 use App\Transition\Process\BoardCases;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
@@ -396,6 +398,9 @@ class TransitionClassController extends Controller
             'student' => $view,
             // «Kontaktangaben geschützt» (#841): nur mit Personalien
             'contact_protected' => isset($view['personal']) ? $student->contact_protected_at !== null : null,
+            // vermutlich gleiche Adresse mit Tippfehler (#874): Der Elternzugang zeigt dann nichts, die Verwaltung prüft
+            'similar_addresses' => ! isset($view['personal']) ? [] : $student->guardians->filter(fn (TransitionGuardian $g): bool => ChildAddress::similar($g, $student))
+                ->map(fn (TransitionGuardian $g): string => trim($g->first_name.' '.$g->last_name))->values()->all(),
             // AHV-Nummer erfassen, korrigieren, löschen (RS11): nur mit Schreibrecht; Hinweise nur mit Leserecht
             'social_security_number' => SocialSecurityNumberController::props($user, $student, isset($view['social_security_number'])),
             'status' => $stage->value,

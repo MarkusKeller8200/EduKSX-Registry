@@ -500,6 +500,7 @@ final class RegistryDataClasses
                 'locality' => self::P,
                 'phone' => self::P,
                 'personal_data_reviewed_at' => self::I,
+                'schooling_reviewed_at' => self::I,
                 'external_ref' => self::P,
                 'platform_id' => self::I,
                 'lock_version' => self::I,
@@ -545,6 +546,8 @@ final class RegistryDataClasses
                 'lock_version' => self::I,
                 // Vermerk «keine Zustellung» (#327, Auflage 1235): ohne Grund, Historie ohne Wert
                 'no_delivery_at' => self::S,
+                // «Darf die Adresse des Kindes sehen» (#874): ohne Grund, Historie ohne Wert
+                'address_released_at' => self::S,
             ],
             'transition_forms' => $standard + [
                 'transition_student_id' => self::I,

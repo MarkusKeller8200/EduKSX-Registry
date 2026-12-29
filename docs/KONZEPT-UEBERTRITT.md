@@ -154,6 +154,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U136 | Seiten der Schulverwaltung der Primarschule (#903, #904, #906) | Je Einschulung ein Stand der Lieferung (noch nicht begonnen, in Bearbeitung, unvollständig, Frist überschritten, abgeschlossen, nach Ablauf geschlossen) mit genau einer hervorgehobenen Aktion. Bei fehlenden Angaben führt sie immer zu diesen, auch nach der Frist, weil sich die Lieferung sonst nicht abschliessen lässt. Ein erneuter Import nach dem Abschluss zeigt die Änderungen und braucht eine Bestätigung; Erfasstes überschreibt er nie. «Klassisch» behält Tabellen und nummerierte Abschnitte mit denselben Funktionen | Auftrag Projektverantwortliche:r vom 29.12.2026 (Chat, Entwürfe); Umsetzung Im Test |
 | U138 | Klassenlisten aus der Escola der Primarschule laden (#896, ergänzt U42) | Zweite Quelle neben der Datei: eigenes Escola-Konto der Primarschule, 6. Klassen wählen, gleiche Angaben wie ab Datei, danach der bestehende Import oder Excel im Format der Vorlage. Nur mit Kürzel der Escola je Schulgemeinde und eingeschaltetem Systemschalter, ab Werk aus. Der Abruf läuft über EduKSX-Connectors (dort OFFEN). Echte Daten erst, wenn 2291 und 2292 erfüllt sind | BESCHLOSSEN 2026-12-29 (Kacheln); Umsetzung Registry #896, Im Test |
 | U139 | Seite «Schulgemeinde» der Primar (#907) | «Campus»: Register «Gemeinde und Personen» und «Einstellungen»; «Klassisch»: nummerierte Abschnitte mit denselben Funktionen. Einstellungen ohne Wirkung nennen den Grund, eigene Signatur und Brief-Logo lassen sich auf die Vorgaben der Sekundarschule zurücksetzen | Auftrag Projektverantwortliche:r 29.12.2026 (Entwürfe im Chat); Bilder freigegeben 2026-12-29 (Kachel); Umsetzung #907, Im Test |
+| U141 | Ansicht der Eltern im Menü (#913, ergänzt U120) | «Übertritt › Ansicht der Eltern» mit einem Unterpunkt je Seite des Elternzugangs, für Administration und Verwaltung mit `parent_access.write`. Die Seiten öffnen wie bei den Eltern ohne Menü, darüber steht die Leiste «Vorschau» mit «Zurück zur Verwaltung». Immer eine erfundene Beispielfamilie (`ExampleFamily`), nie die Sicht einer echten Familie. Nichts wird gespeichert oder verschickt. «Gesuch» nur mit eingeschaltetem Schalter | BESCHLOSSEN 2026-12-29 (Kachel); Umsetzung #913, Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -650,6 +651,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-29: U124 «Angaben» je Feld, Adresse des Kindes, Schule und Unterricht (#874); Datenschutz-Auflagen 2229–2234.
 - 2026-12-29: U120 geändert, der Elternzugang folgt Stil und Theme (#876); U125 Bildverwendung (#878), Datenschutz-Auflagen 2235–2236.
 - 2026-12-29: U130 Erziehungsberechtigt und informationsberechtigt, acht Beziehungen (#877), Datenschutz-Auflagen 2237–2239.
+- 2026-12-29: U141 Ansicht der Eltern im Menü (#913); Datenschutz-Auflagen 2300–2302.
 
 ## Datenschutz-Erweiterung
 
@@ -841,7 +843,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
   öffnen), «Offene Klassen erinnern» und «Übertrittsdaten löschen».
 - Menü «Übertritt»: Vorbereitung und Planung · Schulgemeinde (mit Stand der Klassenliste je
   Gemeinde) · Klassenlisten importieren (bis #626 «Kinder importieren», mit den eingelesenen Listen) · Klassen und Zugänge (vorher «Zuteilung › Klassen und
-  Kinder») · Elternzugänge · Rückmeldungen der Eltern (bis #658 «Meldungen der Eltern») · Abschluss und Datenübernahme (bis #644 «Abschluss und
+  Kinder») · Elternzugänge · Rückmeldungen der Eltern (bis #658 «Meldungen der Eltern») · Ansicht der Eltern (#913) · Abschluss und Datenübernahme (bis #644 «Abschluss und
   Export»: Lernendenliste, Importdateien CMI und Escola, Abschlusskontrolle).
 - «Abschluss und Datenübernahme» (`/verwaltung/abschluss`, `RoundExportController`) zeigt die aktuelle Einschulung, mit Auswahl
   wie unter «Überblick»; Route mit `transition_rounds.read`, `transition_students.export` und

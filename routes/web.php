@@ -111,6 +111,7 @@ use App\Http\Controllers\Verwaltung\NotEnteringController;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
 use App\Http\Controllers\Verwaltung\ParentAccessController;
+use App\Http\Controllers\Verwaltung\ParentPreviewController;
 use App\Http\Controllers\Verwaltung\ParentReportController;
 use App\Http\Controllers\Verwaltung\PlacementExportController;
 use App\Http\Controllers\Verwaltung\PlacementWishController;
@@ -154,6 +155,7 @@ use App\Support\ReleaseNotes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Parents\ParentDates;
+use App\Transition\Parents\ParentPortal;
 use App\Transition\Planning\PlanningChecklist;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -898,6 +900,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         */
         Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_access.write'])->group(function (): void {
             Route::get('/einschulungen/{round}/elternzugaenge', [ParentAccessController::class, 'index'])->whereUuid('round')->name('runden.parent_accesses');
+            // Ansicht der Eltern (#913, Auflage 2300): Seiten des Elternzugangs mit einer erfundenen Familie, nur lesen
+            foreach (ParentPreviewController::PAGES as $page) {
+                Route::get('/elternansicht/'.$page, ParentPreviewController::class)->defaults('page', $page)->name('parent_preview.'.$page);
+            }
             Route::middleware(['two-factor.fresh:extended', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/entsperren', [ParentAccessController::class, 'unlock'])->whereUuid('access')->name('parent_accesses.unlock');
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
@@ -1320,7 +1326,7 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
     Route::post('/abmelden', [ParentLoginController::class, 'logout'])->name('eltern.logout');
     Route::get('/abgemeldet', [ParentLoginController::class, 'signedOut'])->name('eltern.signed-out');
     // Datenschutz in Kürze in den Sprachen des Elternzugangs (#891): ohne Anmeldung, ohne Personendaten; verbindlich ist /datenschutz
-    Route::get('/datenschutz', fn () => Inertia::render('eltern/datenschutz', ['school' => $school = RegistrySettings::schoolContact(), 'contact' => RegistrySettings::privacyContact() ?: $school['email'], 'schoolUrl' => RegistrySettings::privacyUrl()]))->name('eltern.privacy');
+    Route::get('/datenschutz', fn () => Inertia::render('eltern/datenschutz', ParentPortal::privacy()))->name('eltern.privacy');
     // Eingeladene zweite Person (#846): Link und Code, ohne Sitzung des Elternzugangs; 404, solange der Systemschalter aus ist
     Route::controller(ParentPersonInvitationController::class)->group(function (): void {
         Route::get('/einladung', 'show')->name('eltern.invitation');

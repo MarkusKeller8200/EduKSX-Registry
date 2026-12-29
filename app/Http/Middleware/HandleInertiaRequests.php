@@ -116,8 +116,8 @@ class HandleInertiaRequests extends Middleware
             // Menüpunkt «Eltern» der Klassenlehrperson (#224): nur mit eingeschaltetem Elternzugang, sonst fehlt die
             // Angabe ganz (Auflage 730)
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
-            // Menüpunkt «Einteilungsgesuch» im Elternzugang (#746): nur mit dem Systemschalter, sonst fehlt die Angabe ganz
-            ...($request->is('eltern/*') && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
+            // Menüpunkt «Einteilungsgesuch» im Elternzugang (#746) und unter «Ansicht der Eltern» (#913): nur mit dem Systemschalter, sonst fehlt die Angabe ganz
+            ...(($request->is('eltern/*') || ($user instanceof User && ParentAccessService::enabled() && AccountRights::has($user, 'parent_access.write'))) && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
             // Freigegebene Sprachen des Elternzugangs (#842): fehlt ohne Freigabe; die Wahl selbst bleibt im Browser (Auflage 2223)
             ...($request->is('eltern', 'eltern/*') && ($languages = ParentLanguages::released()) !== [] ? ['parentLanguages' => $languages] : []),
             // Elternzugang ohne Brief (#745): kürzeres Menü; der Zugang steht erst nach der Prüfung der Sitzung fest

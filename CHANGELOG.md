@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Ansicht der Eltern (#913):** Unter «Übertritt › Ansicht der Eltern» sehen Administration und Schulverwaltung die Seiten des Elternzugangs so, wie sie
+  bei den Eltern erscheinen, auch in den anderen Sprachen. Gezeigt wird eine erfundene Beispielfamilie. Gespeichert oder verschickt wird nichts.
+  Der Menüpunkt erscheint nur bei eingeschaltetem Elternzugang.
 - **Rollen und Berechtigungen (#912):** Unter Administration sieht man neu, welche Benutzerrollen es gibt, was sie dürfen, wer sie vergibt und wie viele Konten sie
   haben. «Zugriff je Seite» zeigt je Rolle, welche Seiten sie öffnet, ob sie dort liest, erstellt, ändert oder löscht, und ob sie auf Schulhaus, Schulgemeinde,
   Klasse oder das eigene Kind beschränkt ist. Beide Seiten zeigen nur an. Sie stehen Konten offen, die Benutzer verwalten.

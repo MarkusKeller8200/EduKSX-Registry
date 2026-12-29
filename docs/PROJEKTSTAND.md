@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: «Ansicht der Eltern» im Menü für Administration und Verwaltung, Beispielfamilie ohne Speichern (#913, U141, Auflagen 2300–2302). Keine Migration. Status: Im Test.
+>
 > 2026-12-29: Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293), nur ansehen, keine Migration. Status: Im Test.
 >
 > 2026-12-29: Seiten der Schulverwaltung der Primarschule neu (#903, #904, #906, U136, Auflagen 2261–2265): Übersicht mit Lieferstatus, «Lernende prüfen», «Schulhäuser und Klassen», Bestätigung und Vorschau beim erneuten Import nach dem Abschluss. Keine Migration. Status: Im Test.

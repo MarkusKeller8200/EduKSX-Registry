@@ -13,6 +13,7 @@ use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
@@ -79,7 +80,7 @@ class SignatureController extends Controller
         if ($result['created'] === []) {
             $problems = $result['problems'][$documentKind] ?? [];
             if (! HouseScope::has($this->user($request), $student, 'placement_decisions.read_sensitive')) {
-                $problems = str_replace(SignatureWorkflow::GUARDIAN_UNREACHABLE, SignatureWorkflow::GUARDIAN_UNREACHABLE_NEUTRAL, $problems);
+                $problems = str_replace([SignatureWorkflow::GUARDIAN_UNREACHABLE, TalkWaiver::REOPEN], SignatureWorkflow::GUARDIAN_UNREACHABLE_NEUTRAL, $problems);
             }
             throw ValidationException::withMessages(['signature' => SignatureWorkflow::kindLabel($documentKind, SchoolModel::schoolFormFor($student)).': '.implode(' ', $problems)]);
         }

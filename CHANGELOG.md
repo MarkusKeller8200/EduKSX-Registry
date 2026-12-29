@@ -9,6 +9,13 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Verzicht auf das Übertrittsgespräch (#879):** Die Schulverwaltung der Primarschule kann unter «Gemeinde» erlauben, dass Eltern auf das Gespräch mit
+  der Klassenlehrperson verzichten. Ab Werk ist das aus. Bei einem Verzicht unterschreiben alle erfassten erziehungsberechtigten Personen das
+  Übertrittsformular digital mit Deepsign, vor Ort und auf Papier geht es dann nicht. Der bisherige Korrespondenzweg ist nicht mehr wählbar, bereits
+  abgeschlossene Formulare bleiben unverändert. **Vor dem Einschalten:** mit der Schulpflege klären, ob der Verzicht zulässig ist.
+  **Vor dem Update:** eine Migration.
+- **Datenschutz in Kürze in den Sprachen des Elternzugangs (#891):** Eltern lesen auf einer Seite in ihrer Sprache, was die Schule mit den Angaben macht und
+  welche Rechte sie haben. Verbindlich bleibt die ausführliche deutsche Fassung, die Seite verlinkt sie.
 - **Widerruf der Bildverwendung beim Sekretariat (#886):** Melden Eltern einen Widerruf auf Papier, am Telefon oder per E-Mail, erfasst ihn das
   Sekretariat auf der Kinderseite, für alles oder nur für die Weitergabe in der Klasse. Ein Ja geben nur die Eltern selbst im Elternzugang.
 - **Freigabe der Adresse des Kindes entfernen (#881):** Das Sekretariat der Sekundarschule entfernt auf der Kinderseite den Haken «Adresse des Kindes

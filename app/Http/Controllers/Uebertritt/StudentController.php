@@ -40,6 +40,7 @@ use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\Process\SecondTalkRequests;
 use App\Transition\Process\TalkDateMails;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\ReadLog;
 use App\Transition\RelationshipType;
@@ -175,6 +176,8 @@ class StudentController extends Controller
             'preliminary_talk_shared' => $form?->preliminary_talk_shared_at !== null,
             // Datum per E-Mail mitteilen (#744): null, solange der Schalter aus ist
             'talk_mail' => TalkDateMails::props($student),
+            // «Kein Gespräch gewünscht» zur Wahl (#879)
+            'talk_waiver_allowed' => TalkWaiver::allowed($student),
             'ze1' => $this->decisionProps($first) + [
                 'conversation_mode' => $first->conversation_mode ?? '',
                 // Abteilungswunsch der Eltern bei «nicht einverstanden» (#214, Auflage 674): nur hier, eigenes Kind
@@ -524,6 +527,8 @@ class StudentController extends Controller
                 'signers' => $signers,
                 // warum es bei zwei erfassten Personen beide Unterschriften braucht (#831), sonst null
                 'attendance_note' => Attendance::note($student, $document),
+                // Verzicht auf das Gespräch (#879): nur mit Deepsign
+                'digital_only' => TalkWaiver::digitalOnly($student, $document) ? TalkWaiver::DIGITAL_ONLY : null,
             ];
         }
 

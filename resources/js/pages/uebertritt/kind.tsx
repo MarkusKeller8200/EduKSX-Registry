@@ -244,6 +244,8 @@ type Props = Omit<FormData, 'remarks'> & {
     } | null;
     /** Bildverwendung (#878): geltendes Ergebnis; null = Elternzugang aus */
     image_consent: ImageConsent | null;
+    /** Eltern dürfen auf das Gespräch verzichten (#879) */
+    talk_waiver_allowed: boolean;
     /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */
     parent_preinfo: 'none' | 'agreed' | 'discuss' | null;
 };
@@ -646,9 +648,9 @@ export default function TransitionStudentForm(props: Props) {
     }, [step]);
     const next = steps[stepIndex + 1]?.id ?? null;
     const previous = stepIndex > 0 ? steps[stepIndex - 1].id : null;
-    // Einigung auf dem Korrespondenzweg (U35): kein Gesprächsdatum und kein Ort
-    const byCorrespondence =
-        form.data.ze1.conversation_mode === 'correspondence';
+    // ohne Gespräch: Verzicht (#879), früher Korrespondenzweg (U35); kein Gesprächsdatum und kein Ort
+    const talkMode = form.data.ze1.conversation_mode;
+    const withoutTalk = talkMode === 'waived' || talkMode === 'correspondence';
 
     const set = (
         section: 'personal' | 'ze1' | 'ze2' | 'remarks',
@@ -1690,36 +1692,46 @@ export default function TransitionStudentForm(props: Props) {
                         </StepPart>
 
                         <StepPart title="Elterngespräch">
-                            <ChoiceGroup
-                                legend="Art des Elterngesprächs"
-                                name="ze1-conversation-mode"
-                                value={
-                                    byCorrespondence
-                                        ? 'correspondence'
-                                        : 'in_person'
-                                }
-                                disabled={readOnly}
-                                error={errors['ze1.conversation_mode']}
-                                options={[
-                                    {
-                                        value: 'in_person',
-                                        label: 'Im Gespräch',
-                                    },
-                                    {
-                                        value: 'correspondence',
-                                        label: 'Auf dem Korrespondenzweg',
-                                    },
-                                ]}
-                                onChange={(v) =>
-                                    set('ze1', 'conversation_mode', v)
-                                }
-                            />
-                            {byCorrespondence ? (
+                            {props.talk_waiver_allowed || withoutTalk ? (
+                                <ChoiceGroup
+                                    legend="Art des Elterngesprächs"
+                                    name="ze1-conversation-mode"
+                                    value={withoutTalk ? talkMode : 'in_person'}
+                                    disabled={readOnly}
+                                    error={errors['ze1.conversation_mode']}
+                                    options={[
+                                        {
+                                            value: 'in_person',
+                                            label: 'Im Gespräch',
+                                        },
+                                        ...(props.talk_waiver_allowed ||
+                                        talkMode === 'waived'
+                                            ? [
+                                                  {
+                                                      value: 'waived',
+                                                      label: 'Kein Gespräch gewünscht',
+                                                  },
+                                              ]
+                                            : []),
+                                        ...(talkMode === 'correspondence'
+                                            ? [
+                                                  {
+                                                      value: 'correspondence',
+                                                      label: 'Auf dem Korrespondenzweg',
+                                                  },
+                                              ]
+                                            : []),
+                                    ]}
+                                    onChange={(v) =>
+                                        set('ze1', 'conversation_mode', v)
+                                    }
+                                />
+                            ) : null}
+                            {withoutTalk ? (
                                 <p className="text-sm">
-                                    Auf dem Korrespondenzweg braucht es kein
-                                    Gesprächsdatum und keinen Ort. Die Eltern
-                                    bestätigen ihre Erklärung mit der
-                                    Unterschrift.
+                                    {talkMode === 'waived'
+                                        ? 'Die Eltern verzichten auf das Gespräch. Alle erfassten Erziehungsberechtigten unterschreiben das Formular mit Deepsign, dafür braucht es ihre E-Mail-Adressen. Papier und Unterschrift vor Ort genügen nicht.'
+                                        : 'Auf dem Korrespondenzweg gab es kein Gesprächsdatum und keinen Ort.'}
                                 </p>
                             ) : (
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -1731,7 +1743,7 @@ export default function TransitionStudentForm(props: Props) {
                                     {ze1.field('conversation_place', 'Ort')}
                                 </div>
                             )}
-                            {byCorrespondence ? null : (
+                            {withoutTalk ? null : (
                                 <AttendanceChoice
                                     persons={persons}
                                     present={form.data.ze1.guardians_present}

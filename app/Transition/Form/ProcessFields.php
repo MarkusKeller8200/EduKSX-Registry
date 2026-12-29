@@ -4,8 +4,10 @@ namespace App\Transition\Form;
 
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
+use App\Models\TransitionStudent;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\TalkDateMails;
+use App\Transition\Process\TalkWaiver;
 use Illuminate\Validation\Rule;
 
 /**
@@ -77,7 +79,7 @@ final class ProcessFields
         } else {
             $mode = ConversationMode::tryFrom((string) ($first->getOriginal('conversation_mode') ?? ''));
         }
-        if ($mode === ConversationMode::Correspondence) {
+        if ($mode !== null && in_array($mode->value, ConversationMode::WITHOUT_TALK, true)) {
             $first->forceFill(['conversation_mode' => $mode->value, 'conversation_held_on' => null, 'conversation_place' => null]);
 
             return;
@@ -85,9 +87,28 @@ final class ProcessFields
         $first->forceFill(['conversation_mode' => $mode->value ?? ($first->conversation_held_on !== null ? ConversationMode::InPerson->value : null)]);
     }
 
-    /** Korrespondenzweg gewählt: kein Gesprächsdatum nötig. */
-    public static function byCorrespondence(?PlacementDecision $first): bool
+    /** Früher auf dem Korrespondenzweg oder Verzicht (#879): ohne Gesprächsdatum. */
+    public static function withoutTalk(?PlacementDecision $first): bool
     {
-        return $first?->conversation_mode === ConversationMode::Correspondence->value;
+        return in_array($first?->conversation_mode, ConversationMode::WITHOUT_TALK, true);
+    }
+
+    /**
+     * Ohne Gespräch lässt sich nur neu wählen, was die Schulgemeinde zulässt (#879); eine schon gespeicherte Art bleibt bis zum Abschluss.
+     *
+     * @param  array<string, mixed>  $ze1
+     */
+    public static function modeProblem(TransitionStudent $student, ?PlacementDecision $first, array $ze1): ?string
+    {
+        $mode = (string) ($ze1['conversation_mode'] ?? '');
+        if ($mode === (string) $first?->conversation_mode) {
+            return null;
+        }
+
+        return match ($mode) {
+            ConversationMode::Correspondence->value => TalkWaiver::CORRESPONDENCE_ENDED,
+            ConversationMode::Waived->value => TalkWaiver::allowed($student) ? null : TalkWaiver::NOT_ALLOWED,
+            default => null,
+        };
     }
 }

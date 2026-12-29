@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -94,6 +95,9 @@ final class PaperConfirmation
         }
         if (self::confirmedOn($student, $document) !== null) {
             return self::ALREADY;
+        }
+        if (TalkWaiver::digitalOnly($student, $document)) {
+            throw ValidationException::withMessages(['form' => TalkWaiver::DIGITAL_ONLY]);
         }
         $decision = null;
         if ($document !== DocumentCodes::FORM) {

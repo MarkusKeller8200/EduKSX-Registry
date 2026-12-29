@@ -15,6 +15,7 @@ use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Process\ConversationMode;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\RelationshipType;
 use App\Transition\SchoolModel;
 use Illuminate\Http\Request;
@@ -78,6 +79,9 @@ class FormPdf
 
     /** Elterngespräch beim ZE1 auf dem Korrespondenzweg (#66, U35): Text statt Datum im Formular und im ZE1 */
     public const CORRESPONDENCE = 'auf dem Korrespondenzweg';
+
+    /** Verzicht auf das Elterngespräch (#879) */
+    public const WAIVED = 'kein Gespräch gewünscht';
 
     public function __construct(
         private readonly OverlayPdf $overlay = new OverlayPdf,
@@ -494,6 +498,9 @@ class FormPdf
     {
         if ($decision->stage === 1 && $decision->conversation_mode === ConversationMode::Correspondence->value) {
             return self::CORRESPONDENCE;
+        }
+        if (TalkWaiver::chosen($decision)) {
+            return self::WAIVED;
         }
 
         return self::date($decision->conversation_held_on);

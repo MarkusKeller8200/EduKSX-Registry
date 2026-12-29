@@ -16,7 +16,11 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
+import { UserCog } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { ContactLink } from '@/components/contact-link';
+import { IconCard } from '@/components/icon-card';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
@@ -68,6 +72,7 @@ export default function PrimarySchoolHeads({
     const [editing, setEditing] = useState<SchoolHead | 'new' | null>(null);
     const [deleting, setDeleting] = useState<SchoolHead | null>(null);
     const form = useForm({ ...EMPTY });
+    const classic = useStil() === 'klassisch';
     const errors = form.errors as Record<string, string | undefined>;
     // je Schulhaus mindestens eine Zeile, auch ohne Schulleitung
     const rows: {
@@ -103,92 +108,107 @@ export default function PrimarySchoolHeads({
         }
     };
 
-    return (
-        <PageSection
-            id="schulleitungen"
-            number={number}
-            title="Schulleitungen"
-            panel={false}
-            description={
-                <p>
-                    Die Sekundarschule lädt die Schulleitung ein, wenn ein
-                    zweites Gespräch nötig wird. Sie erhält dadurch kein Konto.
-                </p>
-            }
-        >
-            <TablePanel>
-                <Table scrollLabel="Schulleitungen je Schulhaus">
-                    <TableCaption>
-                        Schulleitungen je Schulhaus in dieser Einschulung
-                    </TableCaption>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Schulhaus</TableHead>
-                            <TableHead>Schulleitung</TableHead>
-                            <TableHead>E-Mail</TableHead>
-                            {editable ? <TableHead>Aktionen</TableHead> : null}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.length === 0 ? (
-                            <TableEmpty colSpan={editable ? 4 : 3}>
-                                Noch keine Schulhäuser erfasst.
-                            </TableEmpty>
-                        ) : (
-                            rows.map(({ school, head }) => (
-                                <TableRow key={head?.id ?? school.id}>
-                                    <TableCell>{school.name}</TableCell>
-                                    <TableCell>
-                                        {head !== null
-                                            ? `${head.given_name} ${head.family_name}`
-                                            : 'noch nicht erfasst'}
-                                    </TableCell>
-                                    <TableCell>{head?.email ?? '–'}</TableCell>
-                                    {editable ? (
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-2">
+    const note =
+        'Die Sekundarschule lädt die Schulleitung ein, wenn ein zweites Gespräch nötig wird. Sie erhält dadurch kein Konto. Senden Sie keine Angaben zu Lernenden per E-Mail.';
+    const table = (
+        <Table scrollLabel="Schulleitungen je Schulhaus">
+            <TableCaption className={classic ? undefined : 'sr-only'}>
+                Schulleitungen je Schulhaus in dieser Einschulung
+            </TableCaption>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Schulhaus</TableHead>
+                    <TableHead>Schulleitung</TableHead>
+                    <TableHead>E-Mail</TableHead>
+                    {editable ? <TableHead>Aktionen</TableHead> : null}
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {rows.length === 0 ? (
+                    <TableEmpty colSpan={editable ? 4 : 3}>
+                        Noch keine Schulhäuser erfasst.
+                    </TableEmpty>
+                ) : (
+                    rows.map(({ school, head }) => (
+                        <TableRow key={head?.id ?? school.id}>
+                            <TableCell>{school.name}</TableCell>
+                            <TableCell>
+                                {head !== null
+                                    ? `${head.given_name} ${head.family_name}`
+                                    : 'noch nicht erfasst'}
+                            </TableCell>
+                            <TableCell>
+                                {head ? (
+                                    <ContactLink
+                                        kind="mail"
+                                        value={head.email}
+                                    />
+                                ) : (
+                                    '–'
+                                )}
+                            </TableCell>
+                            {editable ? (
+                                <TableCell>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            variant="outline"
+                                            onClick={() =>
+                                                open('new', school.id)
+                                            }
+                                            aria-label={`Schulleitung erfassen: ${school.name}`}
+                                        >
+                                            Erfassen …
+                                        </Button>
+                                        {head !== null ? (
+                                            <>
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => open(head)}
+                                                    aria-label={`${head.given_name} ${head.family_name} bearbeiten`}
+                                                >
+                                                    Bearbeiten …
+                                                </Button>
                                                 <Button
                                                     variant="outline"
                                                     onClick={() =>
-                                                        open('new', school.id)
+                                                        setDeleting(head)
                                                     }
-                                                    aria-label={`Schulleitung erfassen: ${school.name}`}
+                                                    aria-label={`${head.given_name} ${head.family_name} löschen`}
                                                 >
-                                                    Erfassen …
+                                                    Löschen …
                                                 </Button>
-                                                {head !== null ? (
-                                                    <>
-                                                        <Button
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                open(head)
-                                                            }
-                                                            aria-label={`${head.given_name} ${head.family_name} bearbeiten`}
-                                                        >
-                                                            Bearbeiten …
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setDeleting(
-                                                                    head,
-                                                                )
-                                                            }
-                                                            aria-label={`${head.given_name} ${head.family_name} löschen`}
-                                                        >
-                                                            Löschen …
-                                                        </Button>
-                                                    </>
-                                                ) : null}
-                                            </div>
-                                        </TableCell>
-                                    ) : null}
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </TablePanel>
+                                            </>
+                                        ) : null}
+                                    </div>
+                                </TableCell>
+                            ) : null}
+                        </TableRow>
+                    ))
+                )}
+            </TableBody>
+        </Table>
+    );
+
+    return (
+        <>
+            {classic ? (
+                <PageSection
+                    id="schulleitungen"
+                    number={number}
+                    title="Schulleitungen"
+                    panel={false}
+                    description={<p>{note}</p>}
+                >
+                    <TablePanel>{table}</TablePanel>
+                </PageSection>
+            ) : (
+                <div id="schulleitungen" className="scroll-mt-20">
+                    <IconCard icon={UserCog} tone="teal" title="Schulleitungen">
+                        {table}
+                        <Alert variant="info">{note}</Alert>
+                    </IconCard>
+                </div>
+            )}
 
             <Dialog
                 open={editing !== null}
@@ -303,6 +323,6 @@ export default function PrimarySchoolHeads({
                     }
                 }}
             />
-        </PageSection>
+        </>
     );
 }

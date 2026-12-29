@@ -17,6 +17,7 @@ use App\Transition\Access\TransitionCodes;
 use App\Transition\Bista;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Delivery\PrimaryDeliveryState;
 use App\Transition\Form\FormReviewService;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\GuardianAuthority;
@@ -45,7 +46,8 @@ use Inertia\Response;
  * «ohne Klasse» einer Klasse zuteilen (Mehrfachauswahl), fehlende BISTA-Angaben nachtragen und die Lieferung
  * abschliessen. Gemeinde und Lieferauftrag kommen aus dem Konto (MunicipalityDeliveries::openFor), sonst 404
  * (Auflage 250). Angezeigt werden nur Name, Vorname, Klasse und welche BISTA-Felder fehlen – nie vorhandene Werte der
- * Kategorien K2, K3 und K5 (Auflage 460). Sicherheitsereignisse nur mit IDs, Anzahl und Feldnamen (Auflage 461).
+ * Kategorien K2, K3 und K5 (Auflage 460). Eine erfasste, aber ungültige AHV-Nummer gilt als fehlend und heisst «ungültig»
+ * (#904, Auflage 2262). Sicherheitsereignisse nur mit IDs, Anzahl und Feldnamen (Auflage 461).
  *
  * Von Hand (#180): Kind erfassen, ändern und löschen auf einer eigenen Seite je Kind (Entscheid D1). Ausnahme zu
  * Auflage 460 (Entscheid D2, Auflage 503): Die Seite eines einzelnen Kindes zeigt vor dem Abschluss die gelieferten
@@ -93,6 +95,8 @@ class StudentsController extends Controller
             'round' => ['id' => $round->id, 'name' => $round->name],
             'municipality' => $delivery->municipality->name,
             'delivery' => [
+                'state' => PrimaryDeliveryState::of($delivery, $missing)->value,
+                'due_on' => $delivery->due_on->toDateString(),
                 'delivered_on' => $delivery->delivered_at?->toDateString(),
                 'completed_on' => $delivery->completed_at?->toDateString(),
                 'completed_automatically' => $delivery->completed_automatically,
@@ -115,6 +119,8 @@ class StudentsController extends Controller
                 'school' => $student->schoolName(),
                 // «nicht eintretend» setzt die Sek: Die Gemeinde sieht nur, dass nichts nachzutragen ist (RS9, Auflage 1435)
                 'missing' => $student->isNotEntering() ? [] : Bista::missing($student->bista_missing_mask),
+                // davon erfasst, aber ungültig (#904): nur der Name des Felds, nie der Wert, und nur solange es sich korrigieren lässt (2262)
+                'invalid' => $student->isNotEntering() || ! ManualEntry::editable($delivery) ? [] : Bista::invalid($student),
             ])->values()->all(),
             'classes' => $classes->map(fn (TransitionClass $class): array => [
                 'id' => $class->id, 'name' => $class->name, 'school' => $class->school->name,

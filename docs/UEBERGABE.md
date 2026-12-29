@@ -18,6 +18,15 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), nach Freigabe der Primar-Seite | Offen |
 | 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Nicht mergen vor der Freigabe der Bilder Alt/Neu | In Arbeit |
 
+## Nachtrag 2026-12-29: Rollen und Berechtigungen
+
+| Punkt | Status |
+| --- | --- |
+| Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293) | Im Test |
+
+Neue Adressen unter `admin`, `verwaltung`, `primar`, `uebertritt` und `eltern` immer in `App\Access\PageAccess` einer Seite zuordnen, sonst schlägt `RoleOverviewTest` fehl.
+Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHECKED`.
+
 ## Nachtrag 2026-12-29: Seite «Schulgemeinde» der Primar
 
 | Punkt | Status |
@@ -53,7 +62,10 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
 | Klassenlisten aus Escola laden, Teil Registry (#896, 0.9.0, U138, Auflagen 2280–2292, Migration 2026_12_29_040000), Schalter ab Werk aus. Ob der Weg offen ist, entscheidet nur `EscolaLists` | Im Test |
 | Abruf der Klassenlisten in EduKSX-Connectors ([#386](https://github.com/MarkusKeller8200/EduKSX-Connectors/issues/386)) und Klärung durch die Schule (Auflage 2292, #45), erst dann einschalten | Offen |
-| Freie Nummern: Auflagen ab 2293, Konzept ab U140, Architektur ab AD90 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Ansicht der Eltern im Menü (#913, U141, Auflagen 2300–2302). Neue Angaben einer Elternseite auch in `ExampleFamily` ergänzen, sonst scheitert `ParentPreviewTest` | Im Test |
+| Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Im Test |
+| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
+| Freie Nummern: Auflagen 2294–2299 und ab 2303, Konzept U140 und ab U142, Architektur ab AD91 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

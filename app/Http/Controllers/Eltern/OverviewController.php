@@ -111,11 +111,15 @@ class OverviewController extends Controller
      */
     private static function dates(TransitionRound $round, bool $wishes): array
     {
-        $note = $wishes
+        return array_map(fn (array $d): array => ['label' => $d['label'], 'from' => $d['from'], 'to' => $d['to'],
+            'place' => $d['place'], 'note' => $d['key'] === 'placement_requests_due_on' ? self::wishNote($wishes) : null], ParentDates::of($round));
+    }
+
+    /** Hinweis zum Termin für Einteilungswünsche, auch für «Ansicht der Eltern» (#913) */
+    public static function wishNote(bool $wishes): string
+    {
+        return $wishes
             ? 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, geben Sie bis dann hier unter «Einteilungsgesuch» ein. Sie können sie auch der Klassenlehrperson im Gespräch melden.'
             : 'Wünsche zur Einteilung, zum Beispiel zum Schulhaus, melden Sie bis dann der Klassenlehrperson. Sie leitet sie an die Sekundarschule weiter.';
-
-        return array_map(fn (array $d): array => ['label' => $d['label'], 'from' => $d['from'], 'to' => $d['to'],
-            'place' => $d['place'], 'note' => $d['key'] === 'placement_requests_due_on' ? $note : null], ParentDates::of($round));
     }
 }

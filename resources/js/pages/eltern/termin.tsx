@@ -31,6 +31,7 @@ import {
     slotsByDay,
     timeSpan,
 } from '@/lib/parent-portal';
+import { useParentPreview } from '@/lib/parent-preview';
 import type {
     BookingState,
     PortalAppointment,
@@ -102,6 +103,7 @@ export default function ParentBooking({
     session,
 }: Props) {
     const { t, ts } = useParentText();
+    const { path } = useParentPreview();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [cancel, setCancel] = useState(false);
     const [waive, setWaive] = useState(false);
@@ -149,7 +151,7 @@ export default function ParentBooking({
                 {appointment && !appointment.past ? (
                     <div className="grid gap-3 md:w-fit md:auto-cols-fr md:grid-flow-col">
                         <a
-                            href="/eltern/termin/kalender"
+                            href={path('/eltern/termin/kalender')}
                             download
                             className={buttonClasses({
                                 size: 'lg',

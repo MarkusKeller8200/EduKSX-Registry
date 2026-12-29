@@ -77,22 +77,23 @@ function Figure({
     children: ReactNode;
 }) {
     return (
-        <div className="flex min-w-0 items-center gap-4 border-t border-border py-4 sm:odd:border-r sm:odd:pr-6 sm:even:pl-6">
-            <span
-                aria-hidden
-                className={cn(
-                    'flex size-12 shrink-0 items-center justify-center rounded-xl',
-                    ICON_TONES[tone],
-                )}
-            >
-                <Icon className="size-6" />
-            </span>
-            <div className="min-w-0">
-                <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="font-title text-2xl leading-tight font-bold tabular-nums">
-                    {children}
-                </dd>
-            </div>
+        // <dt> und <dd> stehen direkt in der Gruppe, sonst gehören sie nicht zur Liste (WCAG 1.3.1); darum liegt das Symbol im <dt>
+        <div className="group/figure relative flex min-h-20 min-w-0 flex-col justify-center border-t border-border py-4 pl-16 sm:odd:border-r sm:odd:pr-6 sm:even:pl-22">
+            <dt className="text-sm text-muted-foreground">
+                <span
+                    aria-hidden
+                    className={cn(
+                        'absolute top-1/2 left-0 flex size-12 -translate-y-1/2 items-center justify-center rounded-xl sm:group-even/figure:left-6',
+                        ICON_TONES[tone],
+                    )}
+                >
+                    <Icon className="size-6" />
+                </span>
+                {label}
+            </dt>
+            <dd className="font-title text-2xl leading-tight font-bold tabular-nums">
+                {children}
+            </dd>
         </div>
     );
 }

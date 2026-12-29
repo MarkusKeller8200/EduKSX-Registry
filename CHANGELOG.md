@@ -9,6 +9,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Titelbilder auf allen Seiten von Primar, Klassenlehrperson und Eltern (#895):** 13 Seiten, darunter Statistik, Ablauf, Gespräch je Kind und die
+  Anmeldung der Eltern, zeigen in «Campus» neu ein Titelbild wie die übrigen Seiten. «Klassisch» bleibt für Primar und Klassenlehrperson unverändert.
 - **Acht Sprachen im Elternzugang ab Werk an (#888):** Eltern wählen Albanisch, Englisch, Italienisch, Portugiesisch, Serbisch, Tamil, Türkisch oder
   Ukrainisch, ohne dass die Schule etwas einschaltet. Die Übersetzungen sind nach einer Stichprobe freigegeben, verbindlich bleibt die deutsche
   Fassung. **Nach dem Update:** Auch bisher ausgeschaltete Sprachen sind an. Was nicht erscheinen soll, unter Administration ›

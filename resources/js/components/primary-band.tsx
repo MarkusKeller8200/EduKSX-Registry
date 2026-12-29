@@ -1,8 +1,7 @@
 import { Badge } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
-import { PageBand } from '@/components/page-layout';
-import { PictureHero } from '@/components/picture-hero';
+import { PictureBand } from '@/components/picture-band';
 
 /**
  * Seitenkopf der Schulverwaltung Primar (#851): in «Campus» mit Titelbild wie «Klassenlisten importieren», in «Klassisch» das
@@ -32,51 +31,27 @@ export function PrimaryBand({
             {classic && plain ? municipality : `Schulgemeinde: ${municipality}`}
         </Badge>
     ) : null;
-    if (classic) {
-        return (
-            <PageBand
-                title={title}
-                back={back}
-                badges={
-                    round || badge ? (
-                        <>
-                            {round ? (
-                                <Badge variant="outline">{round}</Badge>
-                            ) : null}
-                            {badge}
-                        </>
-                    ) : undefined
-                }
-                actions={actions}
-            >
-                {children}
-            </PageBand>
-        );
-    }
 
     return (
-        <>
-            <PictureHero
-                eyebrow={round}
-                title={title}
-                picture="municipality"
-                back={back}
-                badges={badge}
-            />
-            {children || actions ? (
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                    {children ? (
-                        <div className="max-w-3xl text-sm text-muted-foreground">
-                            {children}
-                        </div>
-                    ) : null}
-                    {actions ? (
-                        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                            {actions}
-                        </div>
-                    ) : null}
-                </div>
-            ) : null}
-        </>
+        <PictureBand
+            title={title}
+            picture="municipality"
+            eyebrow={round}
+            back={back}
+            badges={badge}
+            classicBadges={
+                round || badge ? (
+                    <>
+                        {round ? (
+                            <Badge variant="outline">{round}</Badge>
+                        ) : null}
+                        {badge}
+                    </>
+                ) : undefined
+            }
+            actions={actions}
+        >
+            {children}
+        </PictureBand>
     );
 }

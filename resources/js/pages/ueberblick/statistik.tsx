@@ -12,7 +12,8 @@ import {
 } from '@eduksx/ui';
 import { OverviewLayout, RoundSelect } from '@/components/overview-layout';
 import type { OverviewArea, OverviewRound } from '@/components/overview-layout';
-import { PageBand, TablePanel } from '@/components/page-layout';
+import { TablePanel } from '@/components/page-layout';
+import { PictureBand } from '@/components/picture-band';
 
 /**
  * Überblick › Statistik für Schulverwaltung Primar (eigene Gemeinde) und Klassenlehrpersonen (eigene Klasse), #564.
@@ -34,16 +35,18 @@ export default function OwnStatistics({
     return (
         <OverviewLayout area={area}>
             <Head title="Statistik" />
-            <PageBand
+            <PictureBand
                 title="Statistik"
-                badges={
+                picture={area === 'teacher' ? 'talk' : 'municipality'}
+                eyebrow={round?.name}
+                classicBadges={
                     round !== null ? (
                         <Badge variant="outline">{round.name}</Badge>
                     ) : undefined
                 }
             >
                 {note}
-            </PageBand>
+            </PictureBand>
             {round === null ? (
                 <Alert variant="info">
                     Zurzeit gibt es keine Einschulung für Sie.

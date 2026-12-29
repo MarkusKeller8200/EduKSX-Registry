@@ -10,8 +10,10 @@ import {
     NativeSelect,
     Textarea,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import DemoHint from '@/components/demo-hint';
-import { PageBand, PageSection, SectionNote } from '@/components/page-layout';
+import { PageSection, SectionNote } from '@/components/page-layout';
+import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
 import { SaveButton } from '@/components/save-button';
 import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
@@ -64,6 +66,7 @@ const EMPTY: Measure = {
  * Abklärungsakten» ist eine Kenntnisnahme auf Papier, keine Einwilligung, keine Uploads. Seitentitel ohne Namen.
  */
 export default function TransitionSpecialNeeds(props: Props) {
+    const classic = useStil() === 'klassisch';
     const form = useForm<
         Values & {
             lock_version: number;
@@ -106,8 +109,14 @@ export default function TransitionSpecialNeeds(props: Props) {
     return (
         <TransitionLayout>
             <Head title="Beilage «Fördermassnahmen» – Übertritt" />
-            <PageBand
-                title={`Sonderpädagogische Massnahmen – ${props.student.name}`}
+            <PictureBand
+                picture="talk"
+                eyebrow="Sonderpädagogische Massnahmen"
+                title={
+                    classic
+                        ? `Sonderpädagogische Massnahmen – ${props.student.name}`
+                        : props.student.name
+                }
                 back={{
                     href: `/uebertritt/kinder/${props.student.id}`,
                     label: 'Zurück zum Formular',

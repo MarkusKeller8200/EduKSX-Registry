@@ -1,7 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Alert, Badge, Button, Field, Input } from '@eduksx/ui';
 import type { FormEvent } from 'react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
+import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
 
 type Props = {
@@ -32,7 +33,8 @@ export default function TransitionCode({
     return (
         <TransitionLayout signedIn={stepUp}>
             <Head title="Code – Übertritt" />
-            <PageBand
+            <PictureBand
+                picture="school"
                 title={stepUp ? 'Code erneut bestätigen' : 'Anmelden mit Code'}
                 badges={
                     <Badge variant="outline">
@@ -42,7 +44,7 @@ export default function TransitionCode({
             >
                 Übertritt in die Sekundarstufe
                 {contact !== '' ? `, ${contact}` : null}.
-            </PageBand>
+            </PictureBand>
             {stepUp ? (
                 <Alert variant="info">
                     Die Beilage «Fördermassnahmen» ist besonders geschützt.

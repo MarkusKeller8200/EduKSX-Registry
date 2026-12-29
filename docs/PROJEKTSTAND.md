@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+>
 > 2026-12-29: Datei für DeepSign von Hand erst nach Bestätigung (#847, U131, Auflagen 2251–2253), schwache Scans besser erkannt (#844). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-29: Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2249), Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126), höchstens drei Niveaufächer (#826, U127), Blatt «Personaldaten» ohne besondere Angaben (#847, U128, Auflagen 2240–2242). Zwei Migrationen, Manifest unverändert. Status: Im Test.

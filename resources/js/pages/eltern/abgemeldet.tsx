@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import { useParentText } from '@/lib/parent-language';
 
@@ -15,9 +15,8 @@ export default function ParentSignedOut({
 }) {
     const { t } = useParentText();
     return (
-        <ParentLayout>
+        <ParentLayout hero={{ title: t('Zugang Übertritt') }}>
             <Head title={t('Abgemeldet – Zugang Übertritt')} />
-            <PageBand title={t('Zugang Übertritt')} />
             <PageSection number={1} title={t('Wieder anmelden')} columns={1}>
                 <p>
                     {withoutLetter

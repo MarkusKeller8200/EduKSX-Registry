@@ -2,7 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Alert, Button, Field, Input } from '@eduksx/ui';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import { forgetLinkToken, linkToken } from '@/lib/link-token';
 import { useParentText } from '@/lib/parent-language';
@@ -52,14 +52,21 @@ export default function ParentCode({
     const error = form.errors.code ?? errors.token;
 
     return (
-        <ParentLayout>
-            <Head title={t('Zugang Übertritt')} />
-            <PageBand title={t('Zugang Übertritt')}>
-                {t(
+        <ParentLayout
+            hero={{
+                title: t('Zugang Übertritt'),
+                subtitle: t(
                     'Angaben zum Übertritt in die Sekundarstufe für Erziehungsberechtigte.',
-                )}
-                {contact !== '' ? t(' Absender: {0}.', contact) : null}
-            </PageBand>
+                ),
+            }}
+        >
+            <Head title={t('Zugang Übertritt')} />
+            {/* unter dem Bild: Name und Anschrift der Schule sind dafür zu lang */}
+            {contact !== '' ? (
+                <p className="text-sm text-muted-foreground">
+                    {t(' Absender: {0}.', contact).trim()}
+                </p>
+            ) : null}
             {hasToken && !pending && !error ? (
                 <p aria-busy="true">{t('Wird geladen …')}</p>
             ) : pending ? (

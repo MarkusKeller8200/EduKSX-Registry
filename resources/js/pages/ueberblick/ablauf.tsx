@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { Alert, Badge } from '@eduksx/ui';
 import { OverviewLayout, RoundSelect } from '@/components/overview-layout';
 import type { OverviewArea, OverviewRound } from '@/components/overview-layout';
-import { PageBand } from '@/components/page-layout';
+import { PictureBand } from '@/components/picture-band';
 import { formatRange } from '@/lib/schedule-format';
 import type { ScheduleEntry } from '@/lib/schedule-format';
 
@@ -28,16 +28,18 @@ export default function OwnWorkflow({
     return (
         <OverviewLayout area={area}>
             <Head title="Ablauf" />
-            <PageBand
+            <PictureBand
                 title="Ablauf"
-                badges={
+                picture="signpost"
+                eyebrow={round?.name}
+                classicBadges={
                     round !== null ? (
                         <Badge variant="outline">{round.name}</Badge>
                     ) : undefined
                 }
             >
                 Die Schritte des Übertritts mit den Terminen und Ihrem Stand.
-            </PageBand>
+            </PictureBand>
             {round === null ? (
                 <Alert variant="info">
                     Zurzeit gibt es keine Einschulung für Sie.

@@ -102,7 +102,7 @@ trait ParentAccessFixtures
     protected function assertParentProps(TestResponse $response, array $allowed): array
     {
         $props = $response->viewData('page')['props'];
-        $shared = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance'];
+        $shared = ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', 'parentReadOnly'];
         $this->assertSame([], array_values(array_diff(array_keys($props), [...$shared, ...$allowed])));
         $this->assertNull($props['auth']);
         $this->assertNull($props['shell']);

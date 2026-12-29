@@ -16,6 +16,7 @@ export type DetailRow = {
         | 'past'
         | 'gender'
         | 'relationship'
+        | 'authority'
         | 'country'
         | 'language'
         | 'ahv'
@@ -43,6 +44,8 @@ export type DetailArea = {
 
 export type DetailChoices = {
     relationships: { value: string; label: string }[];
+    /** Antworten auf «Erziehungsberechtigt» (#877) */
+    authorities: { value: string; label: string }[];
     /** Vorschläge; null ohne Brief */
     suggestions: { country: string[]; language: string[] } | null;
     /** JJJJ-MM: Hier öffnet der Kalender für das Geburtsdatum des Kindes */

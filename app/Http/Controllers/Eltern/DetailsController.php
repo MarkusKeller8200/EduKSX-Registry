@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Support\CodeNames;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\Details\DetailPage;
 use App\Transition\Parents\Details\DetailRights;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Second\PersonInvitations;
@@ -28,7 +30,7 @@ use Inertia\Response;
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'suggestions', 'birth_month', 'office', 'session', 'limited'];
+    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'authorities', 'read_only', 'suggestions', 'birth_month', 'images', 'office', 'session', 'limited'];
 
     public function show(Request $request): Response
     {
@@ -36,7 +38,8 @@ class DetailsController extends Controller
         $rights = new DetailRights($access);
         $page = new DetailPage($access, $rights);
         $limited = $rights->limited;
-        $other = $limited ? null : TransitionGuardian::query()->where('transition_student_id', $access->transition_student_id)
+        $readOnly = $rights->readOnly;
+        $other = $limited || $readOnly ? null : TransitionGuardian::query()->where('transition_student_id', $access->transition_student_id)
             ->where('id', '!=', $access->transition_guardian_id)->first();
 
         return Inertia::render('eltern/angaben', [
@@ -45,16 +48,26 @@ class DetailsController extends Controller
             // entschiedene Meldungen: nur Feld und Stand, der Wert ist gelöscht
             'decided' => array_values(array_map(fn (array $r): array => ['id' => $r['id'], 'label' => $r['label'], 'status' => $r['status']],
                 array_filter($page->reports, fn (array $r): bool => $r['status'] !== ParentReportItem::OPEN))),
-            'other_person' => $limited ? null : self::other($rights, $other),
-            'sharing' => $limited ? null : $access->contact_shared_at !== null,
+            'other_person' => $limited || $readOnly ? null : self::other($rights, $other),
+            'sharing' => $limited || $readOnly ? null : $access->contact_shared_at !== null,
             'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             // mit Schalter lädt die Person die zweite ein (#846), sonst meldet sie sie selbst
-            'invitation' => $limited || $other !== null || ! PersonInvitations::enabled() ? null : PersonInvitations::stateFor($access),
-            'can_report_second' => ! PersonInvitations::enabled() && ! $limited && $other === null && ParentReports::canReportSecond($access->student),
-            'relationships' => $limited ? [] : array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
+            'invitation' => $limited || $readOnly || $other !== null || ! PersonInvitations::enabled() ? null : PersonInvitations::stateFor($access),
+            'can_report_second' => ! PersonInvitations::enabled() && ! $limited && ! $readOnly && $other === null && ParentReports::canReportSecond($access->student),
+            'relationships' => $limited ? [] : RelationshipType::parentOptions(),
+            'authorities' => $limited ? [] : GuardianAuthority::options(),
+            'read_only' => $readOnly,
             'suggestions' => $limited ? null : ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
             // Kalender: Mitte des Jahrgangs, der auf dieses Schuljahr in die Sekundarschule kommt (August bis Juli, zwölfjährig)
             'birth_month' => ($access->student->round->school_year_start - 12).'-01',
+            // Bildverwendung (#878): nur die eigenen Antworten
+            'images' => $limited || $readOnly ? null : [
+                // Angabe aus der Gemeindeliste, solange die Person nicht selbst geantwortet hat
+                'recorded' => $access->guardian->image_answered_at !== null ? null : ($access->student->details->personal['image_use'] ?? null),
+                'recording' => $access->guardian->image_answered_at === null ? null : $access->guardian->image_recording,
+                'sharing' => $access->guardian->image_answered_at === null ? null : $access->guardian->image_sharing,
+                'answered_on' => $access->guardian->image_answered_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+            ],
             'office' => $limited ? null : DetailPage::office(),
             'session' => ParentSession::remaining($request),
             'limited' => $limited,
@@ -126,6 +139,20 @@ class DetailsController extends Controller
             : 'Ihre Freigabe ist aufgehoben.');
     }
 
+    /** Bildverwendung beantworten oder ändern (#878, Auflage 2235); gilt sofort, ohne Prüfung durch das Sekretariat. */
+    public function images(Request $request): RedirectResponse
+    {
+        $answers = $request->validate([
+            'recording' => ['required', 'boolean'],
+            'sharing' => ['required', 'boolean'],
+        ], ['required' => 'Bitte Ja oder Nein wählen.']);
+        $access = ParentSession::access($request);
+        ParentReports::assertOpen($access);
+        ImageConsent::answer($access, (bool) $answers['recording'], (bool) $answers['sharing']);
+
+        return back()->with('status', 'Ihre Antworten zur Bildverwendung sind gespeichert.');
+    }
+
     /** Zweite Person melden; mit der Einladung (#846) gibt es diesen Weg nicht. */
     public function second(Request $request, ParentReports $reports): RedirectResponse
     {
@@ -133,6 +160,7 @@ class DetailsController extends Controller
         $data = $request->validate([
             'last_name' => ['nullable', 'string', 'max:300'],
             'first_name' => ['nullable', 'string', 'max:300'],
+            'authority' => ['nullable', 'string', 'max:20'],
             'relationship_type' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'string', 'max:300'],
             'mobile_phone' => ['nullable', 'string', 'max:300'],

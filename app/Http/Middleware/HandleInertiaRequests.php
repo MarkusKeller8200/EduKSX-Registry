@@ -122,6 +122,8 @@ class HandleInertiaRequests extends Middleware
             ...($request->is('eltern', 'eltern/*') && ($languages = ParentLanguages::released()) !== [] ? ['parentLanguages' => $languages] : []),
             // Elternzugang ohne Brief (#745): kürzeres Menü; der Zugang steht erst nach der Prüfung der Sitzung fest
             ...($request->is('eltern/*') && LoginWithoutLetter::allowed() ? ['parentLimited' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access)] : []),
+            // nur informationsberechtigt (#877): Menü ohne Termin, Rückmeldung und Gesuch
+            ...($request->is('eltern/*') && ParentAccessService::enabled() ? ['parentReadOnly' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && ! $access->guardian->parental()] : []),
         ];
     }
 

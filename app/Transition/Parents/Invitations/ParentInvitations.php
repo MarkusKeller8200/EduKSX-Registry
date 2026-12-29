@@ -43,7 +43,7 @@ final class ParentInvitations
     {
         return $access !== null
             // Vermerk «keine Zustellung» (#327, Auflage 1236)
-            && $guardian->no_delivery_at === null
+            && ! $guardian->blocked()
             && $access->no_access_at === null
             && $access->locked_at === null
             && $access->revoked_at === null
@@ -54,7 +54,7 @@ final class ParentInvitations
     public static function needsLetter(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
         // «keine Zustellung» (#327): auch kein Brief über die Klassenlehrperson
-        return $guardian->no_delivery_at === null && $access?->no_access_at === null && $access?->revoked_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
+        return ! $guardian->blocked() && $access?->no_access_at === null && $access?->revoked_at === null && ! ($access !== null && ParentAccessService::confirmed($access, $guardian));
     }
 
     /**
@@ -67,7 +67,7 @@ final class ParentInvitations
         if (self::needsLetter($access, $guardian)) {
             return 'plain';
         }
-        if ($access === null || $access->no_access_at !== null || $access->revoked_at !== null || $guardian->no_delivery_at !== null) {
+        if ($access === null || $access->no_access_at !== null || $access->revoked_at !== null || $guardian->blocked()) {
             return null;
         }
 
@@ -90,7 +90,9 @@ final class ParentInvitations
         $invited = $student->guardians->map(fn (TransitionGuardian $g): ?ParentAccess => $accesses->get($g->id))
             ->filter(fn (?ParentAccess $a): bool => $a?->invited_at !== null);
         $current = $student->conversationAppointment?->scheduled_at;
-        $changed = $invited->contains(fn (ParentAccess $a): bool => ! self::sameMoment($a->invited_for, $current));
+        // ein geänderter Termin betrifft nur Erziehungsberechtigte (#877)
+        $parental = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental())->pluck('id');
+        $changed = $invited->filter(fn (?ParentAccess $a): bool => $parental->contains($a?->transition_guardian_id))->contains(fn (ParentAccess $a): bool => ! self::sameMoment($a->invited_for, $current));
         /** @var Carbon|null $last */
         $last = $invited->max(fn (ParentAccess $a): ?Carbon => $a->invited_at);
 

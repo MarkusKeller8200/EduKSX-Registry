@@ -9,7 +9,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
-- **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
+- **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei erziehungsberechtigte Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
   Nur diese Personen unterschreiben, vor Ort, digital oder auf Papier. War nur eine Person da, genügt ihre Unterschrift. Fehlt eine nötige
   Unterschrift, steht beim Dokument «Unvollständig». Bereits abgeschlossene Formulare verlangen wie bisher beide Unterschriften.
   **Vor dem Update:** eine Migration.
@@ -19,6 +19,15 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   fehlen Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
 - **Blatt «Personaldaten» (#847):** Der Abschnitt «Besondere Angaben» (Gesundheit, Ernährung, Konfession) entfällt. Wohnt eine
   erziehungsberechtigte Person an einer anderen Adresse als das Kind oder fehlt eine Adresse, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
+- **Erziehungsberechtigt und informationsberechtigt (#877):** Je Person steht vor der Beziehung zum Kind, ob sie erziehungsberechtigt ist: Ja, Nein,
+  nur informationsberechtigt, oder Nein. Wer nur informationsberechtigt ist, sieht den Elternzugang, meldet aber nichts, wählt keinen Termin und
+  unterschreibt nicht. Wer keines von beiden ist, hat keinen Zugang und erhält keine Mitteilungen. Neu zur Wahl stehen Pflegemutter,
+  Pflegevater und die Partnerin oder der Partner der Mutter und des Vaters. Bestehende Personen gelten als erziehungsberechtigt.
+  **Vor dem Update:** eine Migration. **Nach dem Update:** Personen ohne Erziehungsberechtigung auf der Kinderseite anpassen.
+- **Bildverwendung im Elternzugang (#878):** Eltern beantworten zwei Fragen zu Foto-, Film- und Tonaufnahmen und können ihre Antwort jederzeit
+  ändern. Klassenlehrperson und Sekretariat sehen, was gilt. Antworten zwei Personen verschieden, gilt Nein. **Vor dem Update:** eine Migration.
+- **Stil und Theme im Elternzugang (#876):** Der Elternzugang erscheint in der Vorgabe der Schule, ab Werk «Campus» und «EduKSX - Blau», statt immer in
+  Grün. Eltern wählen im Fenster «Erscheinungsbild» etwas anderes. Der Stand der Angaben behält in jedem Theme dieselben Farben.
 
 ## [0.7.1] – 2026-12-29
 

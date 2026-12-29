@@ -64,17 +64,17 @@ final class ParentAddressCheck
         if ($guardians->isEmpty()) {
             return [self::NO_GUARDIAN];
         }
-        if ($guardians->every(fn (TransitionGuardian $g): bool => $g->no_delivery_at !== null)) {
+        if ($guardians->every(fn (TransitionGuardian $g): bool => $g->blocked())) {
             return [self::NOBODY];
         }
         $issues = [];
-        if ($guardians->count() === 1 && $guardians->first()->no_delivery_at === null) {
+        if ($guardians->count() === 1 && ! $guardians->first()->blocked()) {
             $issues[] = self::ONLY_ONE;
         }
         $addresses = [];
         foreach ($guardians as $guardian) {
             /** @var TransitionGuardian $guardian */
-            if ($guardian->no_delivery_at !== null) {
+            if ($guardian->blocked()) {
                 continue;
             }
             $email = trim((string) $guardian->email);

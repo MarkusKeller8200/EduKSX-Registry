@@ -6,6 +6,7 @@ use App\Documents\DocumentDocx;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\GuardianAuthority;
 use App\Transition\Process\BoardDecisionLetter;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +32,8 @@ class BoardDecisionLetterController extends Controller
     private function respond(TransitionStudent $student, string $guardian, callable $render, string $type, string $disposition): Response
     {
         $recipient = $student->guardians()->whereKey($guardian)->firstOrFail();
+        // kein Brief an nicht berechtigte Personen (#877)
+        abort_if($recipient->authority === GuardianAuthority::None, 404);
         try {
             $content = $render($recipient);
         } catch (ValidationException $e) {

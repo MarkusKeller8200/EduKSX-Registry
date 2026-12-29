@@ -7,11 +7,13 @@ import {
     PortalPanel,
 } from '@/components/parent-portal';
 import ParentLayout from '@/layouts/parent-layout';
+import { AUTHORITY_NOTE } from '@/lib/guardian-authority';
 import { msg, useParentText } from '@/lib/parent-language';
 
 type Fields = {
     first_name: string;
     last_name: string;
+    authority: string;
     relationship_type: string;
     street_address: string;
     postal_code: string;
@@ -65,16 +67,19 @@ const OPTIONAL = [
 export default function PersonInvitationForm({
     person,
     relationships,
+    authorities,
     minutes,
 }: {
     person: { first_name: string; last_name: string; email: string };
     relationships: { value: string; label: string }[];
+    authorities: { value: string; label: string }[];
     minutes: number;
 }) {
     const { t, ts } = useParentText();
     const form = useForm<Fields>({
         first_name: person.first_name,
         last_name: person.last_name,
+        authority: '',
         relationship_type: '',
         street_address: '',
         postal_code: '',
@@ -159,6 +164,27 @@ export default function PersonInvitationForm({
                                     form.setData('last_name', e.target.value)
                                 }
                             />
+                        </Field>
+                        <Field
+                            label={t('Erziehungsberechtigt')}
+                            className="sm:col-span-2"
+                            hint={t(AUTHORITY_NOTE)}
+                            error={ts(errors.authority)}
+                            required
+                        >
+                            <NativeSelect
+                                value={form.data.authority}
+                                placeholder={t('Bitte wählen')}
+                                onChange={(e) =>
+                                    form.setData('authority', e.target.value)
+                                }
+                            >
+                                {authorities.map((a) => (
+                                    <option key={a.value} value={a.value}>
+                                        {ts(a.label)}
+                                    </option>
+                                ))}
+                            </NativeSelect>
                         </Field>
                         <Field
                             label={t('Beziehung zum Kind')}

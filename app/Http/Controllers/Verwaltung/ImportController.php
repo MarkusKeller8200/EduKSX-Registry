@@ -407,7 +407,7 @@ class ImportController extends Controller
     private static function options(string $type): ?array
     {
         return match ($type) {
-            'relationship' => array_map(fn (RelationshipType $case): array => ['value' => $case->value, 'label' => $case->label()], RelationshipType::cases()),
+            'relationship' => RelationshipType::options(),
             'gender' => [['value' => 'female', 'label' => 'weiblich'], ['value' => 'male', 'label' => 'männlich'], ['value' => 'diverse', 'label' => 'divers']],
             'yesno' => [['value' => 'yes', 'label' => 'Ja'], ['value' => 'no', 'label' => 'Nein']],
             default => null,

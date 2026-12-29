@@ -534,7 +534,7 @@ class FormPdf
         }
         abort_unless(in_array($position, ['1', '2'], true), 404);
         $guardian = $student->guardians->firstWhere('position', (int) $position);
-        abort_if($guardian === null || $guardian->no_delivery_at !== null, 404);
+        abort_if($guardian === null || ! $guardian->parental() || $guardian->no_delivery_at !== null, 404);
 
         return (int) $position;
     }
@@ -592,7 +592,7 @@ class FormPdf
      */
     private function parents(TransitionStudent $student): array
     {
-        $guardians = $student->guardians->sortBy('position')->values();
+        $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental())->sortBy('position')->values();
         $slots = [];
         foreach ([RelationshipType::Father->value => 'father', RelationshipType::Mother->value => 'mother'] as $type => $slot) {
             $match = $guardians->first(fn (TransitionGuardian $g): bool => $g->relationship_type->value === $type);

@@ -8,10 +8,12 @@ use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\GuardianAuthority;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Vermerk «keine Zustellung» je erziehungsberechtigte Person (#327, U70, Auflagen 1235, 1236): Die Person erhält keine
@@ -49,5 +51,26 @@ class GuardianDeliveryController extends Controller
             $running => '«Keine Zustellung» vermerkt. Achtung: Eine digitale Unterschrift läuft noch; bitte zurückziehen und erneut senden, damit die Person keine Einladung von Deepsign mehr erhält.',
             default => '«Keine Zustellung» vermerkt. Die Person erhält keine Mitteilungen der Registry mehr.',
         }.($hasAccess ? ' Ein bereits bestätigter Elternzugang bleibt nutzbar; sperren mit «kein Elternzugang».' : ''));
+    }
+
+    /** Berechtigung einer Person (#877, U130): Historie ohne Wert, Sicherheitsprotokoll mit IDs und neuer Stufe (im Modell). */
+    public function authority(Request $request, TransitionStudent $student, int $position): RedirectResponse
+    {
+        $data = $request->validate(['authority' => ['required', Rule::enum(GuardianAuthority::class)]]);
+        RoundLock::assertWritable($student->round, 'authority');
+        $guardian = TransitionGuardian::query()->where('transition_student_id', $student->id)->where('position', $position)->firstOrFail();
+        $authority = GuardianAuthority::from($data['authority']);
+        if ($guardian->authority === $authority) {
+            return back();
+        }
+        $guardian->forceFill(['authority' => $authority])->save();
+        $running = $authority !== GuardianAuthority::Parental && SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->whereIn('status', SignatureRequest::WITHDRAWABLE)->exists();
+
+        return back()->with('status', match ($authority) {
+            GuardianAuthority::Parental => 'Gespeichert. Die Person ist erziehungsberechtigt.',
+            GuardianAuthority::Information => 'Gespeichert. Die Person sieht den Elternzugang, kann aber nichts melden, keinen Termin wählen und nicht unterschreiben.',
+            GuardianAuthority::None => 'Gespeichert. Die Person hat keinen Elternzugang und erhält keine Mitteilungen.',
+        }.($running ? ' Achtung: Eine digitale Unterschrift läuft noch; bitte zurückziehen und erneut senden, damit nur Erziehungsberechtigte unterschreiben.' : ''));
     }
 }

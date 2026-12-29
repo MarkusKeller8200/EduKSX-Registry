@@ -44,6 +44,8 @@ type Props = {
     /** provisorische Zuteilung, nur mit Freigabe der Schule und der KLP (#294) */
     provisional: { division: string; levels: string } | null;
     sections: OverviewSections;
+    /** nur informationsberechtigt: nur lesen (#877) */
+    read_only: boolean;
     dates: {
         label: string;
         from: string;
@@ -69,11 +71,12 @@ export default function ParentOverview({
     preliminary_talk: preliminaryTalk,
     provisional,
     sections,
+    read_only: readOnly,
     dates,
     session,
 }: Props) {
     const { locale, t, ts, tx } = useParentText();
-    const step = nextStep(sections, appointment);
+    const step = nextStep(sections, appointment, readOnly);
     const name = portal.given_name;
     const coming = upcoming(dates, todayIso());
     const { details, booking, response, wishes } = sections;
@@ -98,6 +101,7 @@ export default function ParentOverview({
                 step={step}
                 name={name}
                 appointment={appointment}
+                readOnly={readOnly}
                 note={
                     step === 'details' && otherPerson
                         ? otherPerson.recorded
@@ -132,50 +136,54 @@ export default function ParentOverview({
                         title={t('Angaben')}
                         action={t('Angaben ansehen')}
                     >
-                        {details.open_reports > 0
-                            ? t(
-                                  'Ihre Korrektur ist eingegangen. Die Schule prüft sie.',
-                              )
-                            : t(
-                                  'Von Ihnen bestätigt am {0}.',
-                                  formatDate(details.confirmed_on),
-                              )}
+                        {readOnly
+                            ? t('Alle erfassten Angaben im Überblick.')
+                            : details.open_reports > 0
+                              ? t(
+                                    'Ihre Korrektur ist eingegangen. Die Schule prüft sie.',
+                                )
+                              : t(
+                                    'Von Ihnen bestätigt am {0}.',
+                                    formatDate(details.confirmed_on),
+                                )}
                     </PortalCard>
                 ) : null}
-                <PortalCard
-                    href="/eltern/termin"
-                    icon={CalendarDays}
-                    color="sky"
-                    title={t('Gesprächstermin')}
-                    action={
-                        appointment === null &&
-                        !booking.waived &&
-                        booking.free_slots > 0
-                            ? t('Termin auswählen')
-                            : t('Termin ansehen')
-                    }
-                >
-                    {appointment ? (
-                        <>
-                            {t(
-                                '{0}, {1} Uhr',
-                                longDate(appointment.date, locale),
-                                appointment.time,
-                            )}
-                            {appointment.place ? (
-                                <span className="block text-muted-foreground">
-                                    {appointment.place}
-                                </span>
-                            ) : null}
-                        </>
-                    ) : booking.waived ? (
-                        t('Sie verzichten auf einen Termin.')
-                    ) : booking.free_slots > 0 ? (
-                        t('Sie können einen Termin auswählen.')
-                    ) : (
-                        t('Noch kein Termin festgelegt.')
-                    )}
-                </PortalCard>
+                {booking ? (
+                    <PortalCard
+                        href="/eltern/termin"
+                        icon={CalendarDays}
+                        color="sky"
+                        title={t('Gesprächstermin')}
+                        action={
+                            appointment === null &&
+                            !booking.waived &&
+                            booking.free_slots > 0
+                                ? t('Termin auswählen')
+                                : t('Termin ansehen')
+                        }
+                    >
+                        {appointment ? (
+                            <>
+                                {t(
+                                    '{0}, {1} Uhr',
+                                    longDate(appointment.date, locale),
+                                    appointment.time,
+                                )}
+                                {appointment.place ? (
+                                    <span className="block text-muted-foreground">
+                                        {appointment.place}
+                                    </span>
+                                ) : null}
+                            </>
+                        ) : booking.waived ? (
+                            t('Sie verzichten auf einen Termin.')
+                        ) : booking.free_slots > 0 ? (
+                            t('Sie können einen Termin auswählen.')
+                        ) : (
+                            t('Noch kein Termin festgelegt.')
+                        )}
+                    </PortalCard>
+                ) : null}
                 {response ? (
                     <PortalCard
                         href="/eltern/rueckmeldung"
@@ -368,11 +376,13 @@ function StepCard({
     name,
     appointment,
     note,
+    readOnly,
 }: {
     step: NextStep;
     name: string;
     appointment: PortalAppointment | null;
     note: string | null;
+    readOnly: boolean;
 }) {
     const texts = useParentText();
     const { t } = texts;
@@ -383,17 +393,17 @@ function StepCard({
         <section
             aria-labelledby="naechster-schritt"
             data-step={step}
-            className="flex flex-col gap-4 rounded-xl border border-success/30 bg-success-soft p-4 text-foreground sm:p-6 lg:flex-row lg:items-center lg:gap-8"
+            className="flex flex-col gap-4 rounded-xl border border-primary/30 bg-accent p-4 text-foreground sm:p-6 lg:flex-row lg:items-center lg:gap-8"
         >
             <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-6">
                 <Icon
-                    className="size-12 shrink-0 text-success sm:size-16"
+                    className="size-12 shrink-0 text-accent-foreground sm:size-16"
                     strokeWidth={1.75}
                     aria-hidden
                 />
                 <div className="flex min-w-0 flex-col gap-1">
                     <h2 id="naechster-schritt" className="flex flex-col gap-1">
-                        <span className="text-sm font-bold tracking-wide text-success uppercase">
+                        <span className="text-sm font-bold tracking-wide text-accent-foreground uppercase">
                             {t('Ihr nächster Schritt')}
                         </span>
                         <span className="font-title text-2xl leading-tight font-bold sm:text-3xl">
@@ -404,7 +414,11 @@ function StepCard({
                         </span>
                     </h2>
                     <p className="text-lg">
-                        {stepText(texts, step, name, appointment)}
+                        {readOnly
+                            ? t(
+                                  'Sie sind informationsberechtigt: Hier sehen Sie den Stand des Übertritts. Melden und Termine wählen können nur Erziehungsberechtigte.',
+                              )
+                            : stepText(texts, step, name, appointment)}
                     </p>
                     {note ? <p>{note}</p> : null}
                 </div>

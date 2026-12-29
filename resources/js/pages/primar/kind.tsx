@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { AUTHORITY_HINT } from '@/lib/guardian-authority';
 import {
     Alert,
     AlertDialog,
@@ -29,13 +30,15 @@ type StudentField =
     | 'phone';
 
 type Guardian = {
+    /** erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877) */
+    authority: string;
     relationship: string;
     last_name: string;
     first_name: string;
     email: string;
     mobile_phone: string;
     address_released: boolean;
-    hidden: ('email' | 'mobile_phone')[];
+    hidden: ('authority' | 'email' | 'mobile_phone')[];
 };
 
 type GuardianText = Exclude<keyof Guardian, 'hidden' | 'address_released'>;
@@ -57,20 +60,23 @@ type Props = {
         hidden: StudentField[];
         hidden_guardians: number;
         guardians: {
+            authority: string | null;
             relationship: string;
             last_name: string;
             first_name: string | null;
             email: string | null;
             mobile_phone: string | null;
             address_released: boolean;
-            hidden: ('email' | 'mobile_phone')[];
+            hidden: ('authority' | 'email' | 'mobile_phone')[];
         }[];
     } | null;
     relationships: { value: string; label: string }[];
+    authorities: { value: string; label: string }[];
     labels: Record<StudentField, string>;
 };
 
 const EMPTY_GUARDIAN: Guardian = {
+    authority: 'parental',
     relationship: '',
     last_name: '',
     first_name: '',
@@ -81,7 +87,8 @@ const EMPTY_GUARDIAN: Guardian = {
 };
 
 const GUARDIAN_LABELS: Record<GuardianText, string> = {
-    relationship: 'Beziehung',
+    authority: 'Erziehungsberechtigt',
+    relationship: 'Beziehung zum Kind',
     last_name: 'Name',
     first_name: 'Vorname',
     email: 'E-Mail',
@@ -131,7 +138,8 @@ const HIDDEN_HINT =
 const id = (field: string) => `f-${field.replaceAll('.', '-')}`;
 
 const guardianHidden = (g: Guardian, name: GuardianText) =>
-    (name === 'email' || name === 'mobile_phone') && g.hidden.includes(name);
+    (name === 'authority' || name === 'email' || name === 'mobile_phone') &&
+    g.hidden.includes(name);
 
 /**
  * Kind von Hand erfassen oder bearbeiten (#180, Entscheid D1): eigene Seite mit den Abschnitten Personalien, weitere
@@ -145,6 +153,7 @@ export default function PrimaryStudent({
     classes,
     student,
     relationships,
+    authorities,
     labels,
 }: Props) {
     const base = `/primar/einschulungen/${round.id}`;
@@ -152,6 +161,7 @@ export default function PrimaryStudent({
     const initialGuardians: Guardian[] =
         student !== null && student.guardians.length > 0
             ? student.guardians.map((g) => ({
+                  authority: g.authority ?? '',
                   relationship: g.relationship,
                   last_name: g.last_name,
                   first_name: g.first_name ?? '',
@@ -355,8 +365,38 @@ export default function PrimaryStudent({
                                 Person {index + 1}
                             </legend>
                             <Field
+                                id={id(`guardians.${index}.authority`)}
+                                label="Erziehungsberechtigt"
+                                className="sm:col-span-2"
+                                hint={AUTHORITY_HINT}
+                                error={errors[`guardians.${index}.authority`]}
+                            >
+                                <NativeSelect
+                                    placeholder={
+                                        guardianHidden(g, 'authority')
+                                            ? 'Von der Sekundarschule festgelegt'
+                                            : undefined
+                                    }
+                                    disabled={guardianHidden(g, 'authority')}
+                                    value={g.authority}
+                                    onChange={(e) =>
+                                        setGuardian(
+                                            index,
+                                            'authority',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    {authorities.map((a) => (
+                                        <option key={a.value} value={a.value}>
+                                            {a.label}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </Field>
+                            <Field
                                 id={id(`guardians.${index}.relationship`)}
-                                label="Beziehung"
+                                label="Beziehung zum Kind"
                                 error={
                                     errors[`guardians.${index}.relationship`]
                                 }

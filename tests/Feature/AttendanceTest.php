@@ -337,6 +337,28 @@ final class AttendanceTest extends TestCase
         $this->assertNull($this->present(2));
     }
 
+    public function test_nur_erziehungsberechtigte_zaehlen(): void
+    {
+        $student = $this->submitted('2');
+        $this->assertSame([2], Attendance::required($student, 'ze1'));
+
+        // Person 2 ist neu nur informationsberechtigt: Anwesenheit vergessen, Person 1 unterschreibt allein, auch digital
+        $student->guardians->firstWhere('position', 2)->update(['authority' => 'information']);
+        $student = $this->fresh();
+        $this->assertNull($this->present());
+        $this->assertSame([1], Attendance::required($student, 'ze1'));
+        $this->assertNull(Attendance::note($student, 'ze1'));
+        $plan = app(SignatureWorkflow::class)->plan($student, $this->teacher)[SignatureRequest::KIND_FORM];
+        $this->assertSame(['erika@eltern.example'], array_column(array_filter($plan['recipients'], fn (array $r): bool => $r['role'] === 'guardian'), 'email'));
+
+        // eine erziehungsberechtigte Person: keine Angabe nötig, auch wenn jemand sie mitschickt
+        $this->student->form()->update(['submitted_at' => null]);
+        $payload = $this->payload(['guardians_present' => [2]]);
+        $payload['guardians']['2']['authority'] = 'information';
+        $this->put($this->url(), $payload)->assertSessionHasNoErrors();
+        $this->assertNull($this->present());
+    }
+
     public function test_nicht_eintretend_loescht_die_anwesenheit(): void
     {
         $this->assertContains('guardians_present', NotEnteringService::DECISION_COLUMNS);

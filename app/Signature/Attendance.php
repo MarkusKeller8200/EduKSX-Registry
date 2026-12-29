@@ -13,7 +13,7 @@ use App\Transition\Form\ProcessFields;
  * - Gespeichert wird nur bei zwei erfassten Personen und nur die Position (`placement_decisions.guardians_present`), ohne Grund.
  *   Einziger Zweck: festlegen, wessen Unterschrift ein Dokument braucht. Keine Auswertung, kein Export, nicht im Elternzugang.
  * - Unbekannt (leer, Korrespondenzweg, frühere Formulare): Es braucht wie bisher die Unterschriften aller erfassten Personen.
- * - Sagt nichts über die Erziehungsberechtigung und ersetzt nie die Erklärung der Eltern (`parent_consent`).
+ * - Berücksichtigt nur erziehungsberechtigte Personen (#877), sagt nichts über deren Sorgerecht und ersetzt nie die Erklärung der Eltern (`parent_consent`).
  */
 final class Attendance
 {
@@ -105,7 +105,7 @@ final class Attendance
     }
 
     /**
-     * Anwesenheit vergessen, wenn eine Person wegfällt oder den Namen wechselt (Auflage 2247): Die Position steht dann vielleicht für
+     * Anwesenheit vergessen, wenn eine Person wegfällt, den Namen oder die Berechtigung wechselt (Auflage 2247): Die Position steht dann vielleicht für
      * jemand anderen. Sind alle Dokumente zu diesem Gespräch schon vor Ort vollständig unterschrieben, bleibt es dabei. Eine neue Person
      * braucht das nicht: Gespeichert wird nur bei zwei Personen, und beim Wegfall der früheren ist die Angabe schon gelöscht.
      */

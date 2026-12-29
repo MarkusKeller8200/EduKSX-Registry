@@ -161,7 +161,8 @@ final class OnsiteSignatures
     {
         $guardian = $student->guardians->firstWhere('position', $position);
 
-        return $guardian !== null && trim($guardian->first_name.' '.$guardian->last_name) !== '' ? $guardian : null;
+        // nur informationsberechtigte Personen unterschreiben nicht (#877)
+        return $guardian !== null && $guardian->parental() && trim($guardian->first_name.' '.$guardian->last_name) !== '' ? $guardian : null;
     }
 
     /**
@@ -187,6 +188,10 @@ final class OnsiteSignatures
     {
         $rows = self::of($student)[$document] ?? [];
         $last = null;
+        // niemand erziehungsberechtigt: ohne diese Unterschrift ist kein Dokument vollständig (#877)
+        if ($student->guardians->isNotEmpty() && ! $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental())) {
+            return null;
+        }
         foreach (array_keys(self::signers($student, $document)) as $role) {
             $row = $rows[$role] ?? null;
             if ($row === null) {

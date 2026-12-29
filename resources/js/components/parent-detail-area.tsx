@@ -307,6 +307,7 @@ export function DetailAreaContent({
 const fixed = ({ type, value }: DetailRow): boolean =>
     type === 'gender' ||
     type === 'relationship' ||
+    type === 'authority' ||
     ['Ja', 'Nein', 'Erfasst (hier nicht angezeigt)'].includes(value ?? '');
 
 function DetailValue({ row, onEdit }: { row: DetailRow; onEdit: () => void }) {
@@ -385,6 +386,11 @@ function initial(row: DetailRow, choices: DetailChoices): string {
             return parseDate(value) ?? '';
         case 'gender':
             return GENDERS.find(({ label }) => label === value)?.value ?? '';
+        case 'authority':
+            return (
+                choices.authorities.find(({ label }) => label === value)
+                    ?.value ?? ''
+            );
         case 'relationship':
             return (
                 choices.relationships.find(({ label }) => label === value)
@@ -834,8 +840,17 @@ function DetailInput({
             />
         );
     }
-    if (row.type === 'gender' || row.type === 'relationship') {
-        const options = row.type === 'gender' ? GENDERS : choices.relationships;
+    if (
+        row.type === 'gender' ||
+        row.type === 'relationship' ||
+        row.type === 'authority'
+    ) {
+        const options =
+            row.type === 'gender'
+                ? GENDERS
+                : row.type === 'authority'
+                  ? choices.authorities
+                  : choices.relationships;
 
         return (
             <NativeSelect

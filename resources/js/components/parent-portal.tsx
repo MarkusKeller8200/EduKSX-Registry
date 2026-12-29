@@ -15,7 +15,7 @@ import { useParentText } from '@/lib/parent-language';
 
 /**
  * Bausteine des Elternzugangs (#838–#840, U120): mobil zuerst, grosse Flächen, in jedem Stil gleich aufgebaut. Farben nur
- * aus Tokens; die Hauptfarbe des Elternzugangs setzt resources/css/elternportal.css.
+ * aus Tokens; die Hauptfarbe kommt vom gewählten Theme (#876).
  */
 
 /** Kopf mit dem Bild der Jahreszeit, auf grossen Bildschirmen so breit wie der Inhalt, sonst über die ganze Breite; das Bild ist Schmuck und läuft zum Text hin aus. */

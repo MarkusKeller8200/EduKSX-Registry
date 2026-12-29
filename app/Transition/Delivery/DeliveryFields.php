@@ -5,6 +5,7 @@ namespace App\Transition\Delivery;
 use App\Models\MunicipalityDelivery;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\GuardianAuthority;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,7 +19,7 @@ final class DeliveryFields
 {
     public const STUDENT = ['external_ref', 'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality', 'phone'];
 
-    public const GUARDIAN = ['relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone'];
+    public const GUARDIAN = ['authority', 'relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone'];
 
     private static bool $recording = false;
 
@@ -95,6 +96,7 @@ final class DeliveryFields
     {
         $value = $model->getAttribute($field);
 
-        return $value !== null && $value !== '';
+        // «erziehungsberechtigt» ist die Vorgabe; nur eine Einschränkung ist eine eigene Angabe (#877)
+        return $value !== null && $value !== '' && $value !== GuardianAuthority::Parental;
     }
 }

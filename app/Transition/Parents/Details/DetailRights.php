@@ -37,10 +37,14 @@ final class DetailRights
     /** Adresse des Kindes fehlt, die eigene ist erfasst: Die Person darf sie vorschlagen */
     public readonly bool $address;
 
+    /** nur informationsberechtigt (#877): sieht das Gleiche, meldet aber nichts */
+    public readonly bool $readOnly;
+
     private readonly bool $protected;
 
     public function __construct(private readonly ParentAccess $access)
     {
+        $this->readOnly = ! $access->guardian->parental();
         $this->limited = LoginWithoutLetter::applies($access);
         $this->protected = $this->limited || ContactProtection::applies($access->student);
         $this->home = ! $this->protected && ChildAddress::visibleTo($access->guardian, $access->student);
@@ -50,6 +54,11 @@ final class DetailRights
 
     /** Darf die Person zu diesem Feld etwas melden (und sieht sie es darum)? */
     public function allows(string $target, string $field): bool
+    {
+        return ! $this->readOnly && $this->visible($target, $field);
+    }
+
+    private function visible(string $target, string $field): bool
     {
         if ($this->limited) {
             return in_array($field, LoginWithoutLetter::FIELDS[$target] ?? [], true);
@@ -67,7 +76,7 @@ final class DetailRights
     /** Zeigt die Seite dieses Feld, auch wenn die Person nichts dazu melden darf? */
     public function shows(string $target, string $field): bool
     {
-        return $this->allows($target, $field)
+        return $this->visible($target, $field)
             || ($target === DetailFields::STUDENT && ($this->released || $this->address) && in_array($field, self::ADDRESS, true));
     }
 

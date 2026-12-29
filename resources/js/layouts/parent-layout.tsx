@@ -110,15 +110,19 @@ export default function ParentLayout({
     const { t, ts, language } = useParentText();
     useParentPageLanguage();
     const page = usePage<SharedProps>();
-    const { flash, parentWishes, parentLimited } = page.props;
+    const { flash, parentWishes, parentLimited, parentReadOnly } = page.props;
     const nav =
         !signedIn || only !== undefined
             ? []
-            : parentLimited
-              ? PARENT_NAV.filter(({ href }) => href !== '/eltern/rueckmeldung')
-              : parentWishes
-                ? [...PARENT_NAV, WISHES_NAV]
-                : PARENT_NAV;
+            : parentReadOnly
+              ? PARENT_NAV.slice(0, 2)
+              : parentLimited
+                ? PARENT_NAV.filter(
+                      ({ href }) => href !== '/eltern/rueckmeldung',
+                  )
+                : parentWishes
+                  ? [...PARENT_NAV, WISHES_NAV]
+                  : PARENT_NAV;
     const url = page.url.split('?')[0];
     const [view, setView] = useParentViewWidth();
     const [align] = usePageAlign();

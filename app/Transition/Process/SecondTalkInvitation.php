@@ -173,7 +173,7 @@ final class SecondTalkInvitation
 
         return $student->guardians->filter(
             // Vermerk «keine Zustellung» (#327, Auflage 1236)
-            fn (TransitionGuardian $g): bool => $g->receivesMail() && filter_var($g->email, FILTER_VALIDATE_EMAIL) !== false,
+            fn (TransitionGuardian $g): bool => $g->parental() && $g->receivesMail() && filter_var($g->email, FILTER_VALIDATE_EMAIL) !== false,
         )->sortBy('position')->values()->toBase();
     }
 

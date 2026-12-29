@@ -213,7 +213,7 @@ final class SignatureWorkflow
             if ($unreachable) {
                 $problems[] = self::GUARDIAN_UNREACHABLE;
             } elseif ($guardians->isEmpty()) {
-                $problems[] = 'Für die Eltern ist keine E-Mail-Adresse erfasst (oder «keine Zustellung» vermerkt).';
+                $problems[] = 'Für keine erziehungsberechtigte Person ist eine E-Mail-Adresse erfasst (oder «keine Zustellung» vermerkt).';
             }
             foreach ($guardians as $guardian) {
                 $recipients[] = ['role' => 'guardian', 'role_label' => $guardian->relationship_type->label(), 'name' => trim($guardian->first_name.' '.$guardian->last_name), 'email' => (string) $guardian->email];
@@ -1092,7 +1092,9 @@ final class SignatureWorkflow
     private function invitedGuardians(TransitionStudent $student, string $kind): array
     {
         $known = Attendance::known($student, OnsiteSignatures::documentFor($student, $kind));
-        $needed = $known === null ? $student->guardians : $student->guardians->whereIn('position', $known);
+        // nur Erziehungsberechtigte unterschreiben (#877)
+        $parental = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental());
+        $needed = $known === null ? $parental : $parental->whereIn('position', $known);
         $reachable = $needed->filter(fn (TransitionGuardian $g): bool => $g->receivesMail());
 
         return [$reachable, $known !== null && $reachable->count() < count($known)];
@@ -1135,8 +1137,8 @@ final class SignatureWorkflow
     {
         $email = match ($signee->role) {
             'teacher' => $signee->teacher?->email,
-            // «keine Zustellung» gilt auch noch unmittelbar vor dem Versand (#831, Auflage 2246)
-            'guardian' => $signee->guardian?->receivesMail() ? $signee->guardian->email : null,
+            // «keine Zustellung» und fehlende Erziehungsberechtigung gelten auch noch unmittelbar vor dem Versand (#831, #877, Auflage 2246)
+            'guardian' => $signee->guardian?->parental() && $signee->guardian->receivesMail() ? $signee->guardian->email : null,
             'secondary_teacher' => $second?->secondary_teacher_email,
             'school_head' => $second?->school_head_email,
             default => null,

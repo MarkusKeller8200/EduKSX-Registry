@@ -253,7 +253,7 @@ final class ImportAssistantTest extends TestCase
 
         $fields = collect((array) $this->getJson($this->url($run, '/vorschau/zeilen/'.$this->line($run, 2)->id))->assertOk()->json('fields'))->keyBy('key');
         $this->assertSame('Musterland', $fields['nationality_code']['value']);
-        $this->assertSame(['mother', 'father', 'guardian'], array_column($fields['guardian1_relationship']['options'], 'value'));
+        $this->assertSame(['mother', 'father', 'foster_mother', 'foster_father', 'fathers_partner_f', 'mothers_partner_m', 'mothers_partner_f', 'fathers_partner_m', 'guardian'], array_column($fields['guardian1_relationship']['options'], 'value'));
         $event = (string) DB::table('security_events')->where('action', 'imports.row_read')->value('details');
         $this->assertStringContainsString('nationality_code', $event);
         foreach (['Lia', 'Muster', '2015'] as $value) {

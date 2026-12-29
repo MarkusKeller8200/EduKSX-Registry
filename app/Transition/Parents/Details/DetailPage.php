@@ -60,7 +60,7 @@ final class DetailPage
     /** @return list<string> Bereiche, welche die Person bestätigen kann */
     public static function confirmable(DetailRights $rights): array
     {
-        return array_values(array_filter(array_keys(DetailFields::AREAS), fn (string $area): bool => match (true) {
+        return $rights->readOnly ? [] : array_values(array_filter(array_keys(DetailFields::AREAS), fn (string $area): bool => match (true) {
             $rights->limited => in_array($area, [DetailFields::CHILD, DetailFields::GUARDIANS], true),
             $area === DetailFields::SCHOOL => false,
             in_array($area, [DetailFields::CONTACT, DetailFields::EMERGENCY], true) => $rights->home,
@@ -70,6 +70,9 @@ final class DetailPage
 
     private function status(string $area): string
     {
+        if ($this->rights->readOnly) {
+            return self::INFO;
+        }
         if ($area === DetailFields::SCHOOL || ($area === DetailFields::CONTACT && ! $this->rights->home)) {
             $open = $area === DetailFields::CONTACT && array_any(DetailRights::ADDRESS, fn (string $field): bool => $this->open(DetailFields::STUDENT, $field) !== null);
 
@@ -104,11 +107,15 @@ final class DetailPage
             if (! $this->rights->shows($target, $field) && ! ($number && ! $this->rights->limited)) {
                 continue;
             }
-            if ($field === 'image_note' || $field === 'custody_note') {
-                array_push($rows, ...$this->beforeNote($field));
+            $open = $this->open($target, $field);
+            // Bildverwendung hat eigene Fragen (#878); ein früher gemeldeter Hinweis bleibt sichtbar, bis er entschieden ist
+            if (($field === 'image_note' && $open === null) || ($this->rights->readOnly && DetailFields::isNote($target, $field) && $field !== 'custody_note')) {
+                continue;
+            }
+            if ($field === 'custody_note') {
+                array_push($rows, ...$this->beforeNote());
             }
             $value = DetailFields::current($target, $field, $this->access->student, $this->access->guardian);
-            $open = $this->open($target, $field);
             $rows[] = [
                 'target' => $target,
                 'field' => $field,
@@ -134,11 +141,8 @@ final class DetailPage
      *
      * @return list<Row>
      */
-    private function beforeNote(string $field): array
+    private function beforeNote(): array
     {
-        if ($field === 'image_note') {
-            return [self::fixed('Bildverwendung', $this->access->student->details->personal['image_use'] ?? null)];
-        }
         $details = (array) $this->access->guardian->details;
         $yesNo = fn (string $key): ?string => match ($details[$key] ?? null) {
             'yes' => 'Ja', 'no' => 'Nein', default => null

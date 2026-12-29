@@ -27,7 +27,7 @@ final class EmailConfirmations
     /** Fehlt bei dieser Person noch die Anfrage (gültige Adresse, nicht bestätigt, kein offener Bestätigungslink, kein Vermerk, Zugang weder gesperrt noch widerrufen)? */
     public static function requestable(?ParentAccess $access, TransitionGuardian $guardian): bool
     {
-        if (! ParentAccessService::validEmail($guardian->email) || $guardian->no_delivery_at !== null) {
+        if (! ParentAccessService::validEmail($guardian->email) || $guardian->blocked()) {
             return false;
         }
 
@@ -85,8 +85,8 @@ final class EmailConfirmations
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist keine gültige E-Mail-Adresse erfasst.']);
         }
         // Vermerk «keine Zustellung» (#327, Auflage 1236)
-        if ($guardian->no_delivery_at !== null) {
-            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        if ($guardian->blocked()) {
+            throw ValidationException::withMessages(['parent_access' => $guardian->blockedReason()]);
         }
         $access = $this->accesses->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {

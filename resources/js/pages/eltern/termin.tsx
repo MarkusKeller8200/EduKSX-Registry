@@ -299,7 +299,14 @@ function AppointmentDetails({
             ),
         },
         ...(appointment.place
-            ? [{ icon: MapPin, label: t('Ort'), value: appointment.place }]
+            ? [
+                  {
+                      icon: MapPin,
+                      // nicht «Ort»: Das ist in den Übersetzungen der Wohnort
+                      label: t('Ort:').replace(/:$/, ''),
+                      value: appointment.place,
+                  },
+              ]
             : []),
         ...(teachers && teachers.length > 0
             ? [

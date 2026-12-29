@@ -26,6 +26,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Menü im Elternzugang auf grossen Bildschirmen (#872):** Übersicht, Angaben, Termin und Rückmeldung sind gleich breite Knöpfe unter dem
+  Titelbild. Bild und oberste Zeile sind so breit wie der Inhalt. Der Elternzugang startet «Darstellungsoptimiert», auch wenn im
+  gleichen Browser für die übrige Registry eine andere Breite gewählt ist. Auf Handy und Tablet bleibt das Menü unten.
 - **Elternzugang neu gestaltet (#838, #839, #840):** Die Seiten der Eltern sind für das Handy gebaut und sehen einheitlich aus. Die Übersicht
   begrüsst persönlich, zeigt den nächsten Schritt mit einem grossen Knopf, die Termine und die Klassenlehrperson mit E-Mail-Adresse. Das
   Menü steht auf dem Handy am unteren Rand. Beim Termin wählen Eltern eine Zeit und buchen mit einem eigenen Knopf; den Termin
@@ -33,6 +36,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Elternzugang (#872):** «Angaben» behauptet nach dem Erfassen einer zweiten Person nicht mehr, sie habe schon einen eigenen Zugang. «Ort» beim
+  Termin ist in den Übersetzungen der Treffpunkt, nicht der Wohnort.
 - **Persönliche Links (#846):** Das Token aus der E-Mail blieb auf der Seite «E-Mail-Adresse bestätigen» in der Adresszeile und im Verlauf des
   Browsers stehen. Es verschwindet jetzt auf allen Seiten sofort.
 - **Korrekturen aus dem Schlusstest (#851–#870):**

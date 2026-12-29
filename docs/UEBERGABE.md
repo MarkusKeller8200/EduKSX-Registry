@@ -26,6 +26,7 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Punkt | Status |
 | --- | --- |
 | Übersicht, Termin und Rückmeldung neu, gemeinsamer Kopf und Menü (#838–#840, U120, Auflagen 2210–2212, keine Migration). Neue Elternseiten mit `hero` am `ParentLayout` und den Bausteinen aus `components/parent-portal.tsx` bauen, in jedem Stil gleich | Im Test |
+| Menü des Elternzugangs auf grossen Bildschirmen als Knöpfe unter dem Bild, eigene Breite (#872) | Im Test |
 | «Angaben» nach der Vorlage V8 (#841, U121, Auflagen 2213–2216, eine Migration). Neues Feld: `DetailFields` und CHECK von `parent_report_items` | Im Test |
 | Zweite Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222, zwei Migrationen). Schalter «Einladung einer zweiten Person im Elternzugang erlauben», Vorgabe aus; Einschalten erst nach der Folgenabschätzung der Schule | Im Test |
 | Acht weitere Sprachen (#842, U123, Auflagen 2223–2225, keine Migration). Neue Texte der Elternseiten immer mit `t`, `tx` oder `msg` aus `lib/parent-language.ts`, Meldungen des Servers in `locales/parents/texts.json` eintragen und in alle Sprachen übersetzen; `node scripts/eltern-sprachen.mjs` und der Test zeigen, was fehlt | Im Test |

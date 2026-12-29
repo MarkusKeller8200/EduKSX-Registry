@@ -334,7 +334,7 @@ function OtherGuardian({
                 <p>
                     {person.recorded
                         ? t(
-                              'Eine andere Person ist erfasst. Ihre Angaben sehen Sie hier nicht. Sie hat einen eigenen Zugang.',
+                              'Eine andere Person ist erfasst. Ihre Angaben sehen Sie hier nicht.',
                           )
                         : t('Es ist keine andere Person erfasst.')}
                 </p>

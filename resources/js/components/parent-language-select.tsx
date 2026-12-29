@@ -42,9 +42,14 @@ export function useParentPageLanguage(): void {
  */
 export function ParentLanguageSelect({
     widthClassName,
+    inline = false,
+    className,
 }: {
     /** Breite und Ausrichtung wie der Inhalt der Seite */
-    widthClassName: string;
+    widthClassName?: string;
+    /** ohne eigenes Band, neben dem Pfad */
+    inline?: boolean;
+    className?: string;
 }) {
     const id = useId();
     const languages = useParentLanguages();
@@ -56,10 +61,16 @@ export function ParentLanguageSelect({
     }
 
     return (
-        <div className="border-b border-border bg-background">
+        <div
+            className={cn(
+                !inline && 'border-b border-border bg-background',
+                className,
+            )}
+        >
             <div
                 className={cn(
-                    'flex w-full flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6',
+                    'flex w-full flex-wrap items-center justify-end gap-x-3 gap-y-1',
+                    !inline && 'px-4 py-1.5 sm:px-6',
                     widthClassName,
                 )}
             >

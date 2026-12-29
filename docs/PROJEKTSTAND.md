@@ -9,6 +9,8 @@
 
 > 2026-12-29: Datenschutz in Kürze für Eltern mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Keine Migration. Status: Im Test.
 >
+> 2026-12-29: Übertrittsformular der Klassenlehrperson: Schritte im Menü «Zuteilung», Personenwechsel im Kopf, aufklappbare Bereiche, Datenansicht nach dem Abschluss, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319, `form-menu.tsx`, `form-part.tsx`, `form-read-view.tsx`, `FormProgress`). Keine Migration. Status: Im Test.
+>
 > 2026-12-29: Klassenlehrperson: Statistik mit Kennzahlen, Hinweis, Fortschrittsbalken und Links auf die gefilterte Übersicht, zwei Kennzahlen mehr im Cockpit (#915, `teacher-statistics.tsx`). Auflage 1566 präzisiert, keine Migration. Status: Im Test.
 >
 > 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: Im Test. Offen: dieselbe Zeitachse für Sekundarschule und Klassenlehrperson (#902).

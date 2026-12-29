@@ -8,6 +8,15 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Übertrittsformular der Klassenlehrperson
+
+| Punkt | Status |
+| --- | --- |
+| Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Im Test |
+| Welche Schritte es gibt, steht nur in `lib/form-steps.ts`, ihr Fortschritt nur in `FormProgress`. Neue Schritte an beiden Orten ergänzen, das Kurzzeichen in der Adresse bleibt neutral (Auflage 2317) | – |
+| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929, triage) | Offen |
+| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922, triage) | Offen |
+
 ## Nachtrag 2026-12-29: Titelbilder für Primar, Klassenlehrperson und Eltern
 
 | Punkt | Status |

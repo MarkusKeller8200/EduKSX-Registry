@@ -1,6 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
 import { Alert, AlertDialog, Button } from '@eduksx/ui';
+import { Heart } from '@eduksx/ui/lucide';
 import { useState } from 'react';
+import { FormPart } from '@/components/form-part';
 import { type Option, WishChoiceFields } from '@/components/placement-wishes';
 import { formatDate } from '@/types/shared';
 
@@ -48,13 +50,12 @@ export function ParentWishesSection({
     const [deleteError, setDeleteError] = useState<string | null>(null);
 
     return (
-        <section
-            className="flex flex-col gap-3 rounded-md border border-border p-4"
-            aria-labelledby="parent-wishes-heading"
+        <FormPart
+            title="Zuteilungswünsche der Eltern"
+            headingId="parent-wishes-heading"
+            icon={Heart}
+            tone="violet"
         >
-            <h3 id="parent-wishes-heading" className="text-lg font-semibold">
-                Zuteilungswünsche der Eltern
-            </h3>
             <p className="text-sm">{wishes.hint}</p>
             {wishes.direct !== null ? (
                 <Alert variant="info">
@@ -162,6 +163,6 @@ export function ParentWishesSection({
                     setDeleting(null);
                 }}
             />
-        </section>
+        </FormPart>
     );
 }

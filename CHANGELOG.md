@@ -46,6 +46,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Datenschutz in Kürze neu gestaltet (#924):** Eltern finden die sieben Themen mit Symbol zum Aufklappen, auf dem Handy öffnet jedes als eigene Ansicht. E-Mail, Telefon
   und Website der Schule sind direkt antippbar, der Hinweis zu AHV-Nummern und Gesundheitsangaben ist hervorgehoben. Die ausführliche Datenschutzseite trägt neu eine
   Version und das Datum der letzten Änderung. Die Seite informiert nur, die Einwilligung für Bilder bleibt getrennt unter «Angaben».
+- **Übertrittsformular der Klassenlehrperson (#919):** Die Schritte des Formulars stehen neu im Menü unter «Zuteilung», bei der geöffneten Person und mit
+  Fortschritt. Im Kopf wechseln Klassenlehrpersonen zur nächsten Person, der Schritt bleibt; offene Eingaben werden nach einer Rückfrage gespeichert.
+  Bereiche lassen sich zuklappen und zeigen dann das Wichtigste. Abgeschlossene Formulare zeigen die Angaben als Text, der Stand des Formulars und
+  der Unterschriften steht getrennt. Vor Ort unterschreibt jede Person einzeln in einem grossen Fenster. «Klassisch» behält sein Aussehen, mit
+  denselben Funktionen.
 - **Titelbilder auf allen Seiten von Primar, Klassenlehrperson und Eltern (#895):** 13 Seiten, darunter Statistik, Ablauf, Gespräch je Kind und die
   Anmeldung der Eltern, zeigen in «Campus» neu ein Titelbild wie die übrigen Seiten. «Klassisch» bleibt für Primar und Klassenlehrperson
   unverändert, der Elternzugang zeigt das Bild in jedem Stil.

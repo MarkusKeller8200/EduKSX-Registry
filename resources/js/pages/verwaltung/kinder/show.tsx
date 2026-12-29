@@ -5,6 +5,8 @@ import {
     personalDocuments,
 } from '@/components/form-documents';
 import { DOCUMENT_PATH } from '@/lib/document-path';
+import { ImageConsentResult } from '@/components/image-consent-result';
+import type { ImageConsent } from '@/components/image-consent-result';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Badge,
@@ -161,6 +163,7 @@ type StudentView = {
         phone: string | null;
         reviewed_at: string | null;
         guardians: Guardian[];
+        image_consent: ImageConsent;
     };
     /** Sprache und Herkunft: je ein eigenes Recht (#322), ohne Recht fehlt der Schlüssel */
     first_language_code?: string | null;
@@ -978,6 +981,12 @@ function StudentPage(props: Props) {
                             </dd>
                             <dt className="font-medium">Telefon</dt>
                             <dd>{student.personal.phone ?? '–'}</dd>
+                            <dt className="font-medium">Bildverwendung</dt>
+                            <dd>
+                                <ImageConsentResult
+                                    consent={student.personal.image_consent}
+                                />
+                            </dd>
                             {student.personal.guardians.map((g) => (
                                 <div key={g.position} className="contents">
                                     <dt className="font-medium">

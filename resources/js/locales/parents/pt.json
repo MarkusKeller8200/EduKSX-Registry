@@ -347,7 +347,25 @@
         "Gemeinde suchen": "Procurar município",
         "Keine Gemeinde gefunden": "Nenhum município encontrado",
         "Braucht es bei der Schweiz nicht.": "Não é necessário no caso da Suíça.",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Verifique cada secção. Se algo estiver errado ou em falta, altere-o com o lápis ao lado."
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Verifique cada secção. Se algo estiver errado ou em falta, altere-o com o lápis ao lado.",
+        "Ja, wir sind einverstanden.": "Sim, concordamos.",
+        "Nein, wir sind nicht einverstanden.": "Não, não concordamos.",
+        "Foto-, Film- und Tonaufnahmen": "Gravações de fotografia, filme e som",
+        "Beantwortet": "Respondido",
+        "Noch nicht beantwortet": "Ainda sem resposta",
+        "Bitte entscheiden Sie gemeinsam mit Ihrem Kind über die Erstellung und Verwendung von Aufnahmen im Schulalltag.": "Decida em conjunto com o seu filho ou a sua filha sobre a realização e a utilização de gravações no dia a dia escolar.",
+        "Bisher erfasst: {0}. Ihre Antworten ersetzen diese Angabe.": "Registado até agora: {0}. As suas respostas substituem este dado.",
+        "1. Erstellung von Aufnahmen": "1. Realização de gravações",
+        "Darf Ihr Kind bei freiwilligen Foto-, Film- und Tonaufnahmen im Rahmen des Schulalltags erkennbar sein?": "O seu filho ou a sua filha pode ser reconhecível em gravações voluntárias de fotografia, filme e som no dia a dia escolar?",
+        "2. Weitergabe innerhalb der Klasse": "2. Partilha dentro da turma",
+        "Dürfen Aufnahmen, auf denen Ihr Kind erkennbar ist, den Mitgliedern der Klasse zum persönlichen Gebrauch zur Verfügung gestellt werden?": "As gravações em que o seu filho ou a sua filha é reconhecível podem ser disponibilizadas aos membros da turma para uso pessoal?",
+        "Eine Veröffentlichung oder Weitergabe an Dritte ist untersagt.": "É proibido publicá-las ou transmiti-las a terceiros.",
+        "Datenschutz und rechtliche Grundlagen": "Proteção de dados e bases legais",
+        "Die Einwilligungen sind freiwillig und können jederzeit für die Zukunft widerrufen werden. Gesetzlich zulässige Aufnahmen für schulische und pädagogische Zwecke bleiben davon unberührt.": "Os consentimentos são voluntários e podem ser revogados a qualquer momento para o futuro. As gravações permitidas por lei para fins escolares e pedagógicos não são afetadas.",
+        "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Pode revogar o consentimento aqui ou, depois de concluída a transição, na secretaria. Se dois encarregados de educação responderem de forma diferente, vale o Não.",
+        "(öffnet ein neues Fenster)": "(abre uma nova janela)",
+        "Antworten speichern": "Guardar respostas",
+        "Ihre Antworten vom {0}": "As suas respostas de {0}"
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Não funcionou. O código não está certo ou o acesso já não é válido. Por favor, verifique o código e tente novamente. Pode pedir ajuda ao professor da turma ou, depois da transição, à escola secundária.",
@@ -505,6 +523,8 @@
         "Grossbritannien": "Grã-Bretanha",
         "Türkei": "Turquia",
         "Serbien": "Sérvia",
-        "Eritrea": "Eritreia"
+        "Eritrea": "Eritreia",
+        "Bitte Ja oder Nein wählen.": "Escolha Sim ou Não.",
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "As suas respostas sobre a utilização de imagens foram guardadas."
     }
 }

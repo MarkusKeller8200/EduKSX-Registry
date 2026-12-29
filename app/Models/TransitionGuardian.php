@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Parents\AddressRelease;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -33,6 +34,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $platform_id
  * @property Carbon|null $no_delivery_at Vermerk «keine Zustellung» (#327, U70, Auflage 1235), ohne Grund
  * @property Carbon|null $address_released_at Haken der Schulverwaltung Primar: darf die Adresse des Kindes sehen (#874)
+ * @property bool|null $image_recording Antwort im Elternzugang: Aufnahmen erlaubt (#878); null = nicht beantwortet
+ * @property bool|null $image_sharing Antwort im Elternzugang: Aufnahmen in der Klasse weitergeben (#878)
+ * @property Carbon|null $image_answered_at
  * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
  * @property int $lock_version
  * @property-read TransitionStudent $student
@@ -60,6 +64,9 @@ class TransitionGuardian extends Model
         static::updating(function (self $guardian): void {
             if ($guardian->isDirty(['last_name', 'first_name', 'email']) && ! $guardian->isDirty('address_released_at')) {
                 $guardian->address_released_at = null;
+            }
+            if ($guardian->isDirty(['last_name', 'first_name'])) {
+                ImageConsent::personChanged($guardian);
             }
         });
         // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
@@ -91,6 +98,9 @@ class TransitionGuardian extends Model
             'lock_version' => 'integer',
             'no_delivery_at' => 'datetime',
             'address_released_at' => 'datetime',
+            'image_recording' => 'boolean',
+            'image_sharing' => 'boolean',
+            'image_answered_at' => 'datetime',
         ];
     }
 

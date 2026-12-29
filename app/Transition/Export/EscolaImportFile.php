@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Features;
 use App\Support\SchoolYear;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\RelationshipType;
 use Illuminate\Database\Eloquent\Collection;
@@ -291,7 +292,8 @@ final class EscolaImportFile
             'place_of_origin' => $p('place_of_origin'),
             'residence_permit' => null,   // wird nicht weitergegeben (RS7, 1427): die Spalte der Vorlage bleibt leer
             'moved_in_on' => self::date($p('moved_in_on')),
-            'image_use' => $p('image_use'),
+            // Antworten im Elternzugang gehen der Angabe der Gemeinde vor (#878)
+            'image_use' => ImageConsent::text($student) ?? $p('image_use'),
             'emergency1_phone' => $p('emergency1_phone'),
             'emergency1_person' => $p('emergency1_person'),
             'emergency2_phone' => $p('emergency2_phone'),

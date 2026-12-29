@@ -10,6 +10,7 @@ use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\Details\DetailPage;
 use App\Transition\Parents\Details\DetailRights;
+use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Second\PersonInvitations;
@@ -28,7 +29,7 @@ use Inertia\Response;
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'suggestions', 'birth_month', 'office', 'session', 'limited'];
+    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'suggestions', 'birth_month', 'images', 'office', 'session', 'limited'];
 
     public function show(Request $request): Response
     {
@@ -55,6 +56,14 @@ class DetailsController extends Controller
             'suggestions' => $limited ? null : ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
             // Kalender: Mitte des Jahrgangs, der auf dieses Schuljahr in die Sekundarschule kommt (August bis Juli, zwölfjährig)
             'birth_month' => ($access->student->round->school_year_start - 12).'-01',
+            // Bildverwendung (#878): nur die eigenen Antworten
+            'images' => $limited ? null : [
+                // Angabe aus der Gemeindeliste, solange die Person nicht selbst geantwortet hat
+                'recorded' => $access->guardian->image_answered_at !== null ? null : ($access->student->details->personal['image_use'] ?? null),
+                'recording' => $access->guardian->image_recording,
+                'sharing' => $access->guardian->image_sharing,
+                'answered_on' => $access->guardian->image_answered_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+            ],
             'office' => $limited ? null : DetailPage::office(),
             'session' => ParentSession::remaining($request),
             'limited' => $limited,
@@ -124,6 +133,20 @@ class DetailsController extends Controller
         return back()->with('status', $share
             ? 'Die andere erziehungsberechtigte Person darf Ihren Namen und Ihre E-Mail-Adresse sehen.'
             : 'Ihre Freigabe ist aufgehoben.');
+    }
+
+    /** Bildverwendung beantworten oder ändern (#878, Auflage 2235); gilt sofort, ohne Prüfung durch das Sekretariat. */
+    public function images(Request $request): RedirectResponse
+    {
+        $answers = $request->validate([
+            'recording' => ['required', 'boolean'],
+            'sharing' => ['required', 'boolean'],
+        ], ['required' => 'Bitte Ja oder Nein wählen.']);
+        $access = ParentSession::access($request);
+        ParentReports::assertOpen($access);
+        ImageConsent::answer($access, (bool) $answers['recording'], (bool) $answers['sharing']);
+
+        return back()->with('status', 'Ihre Antworten zur Bildverwendung sind gespeichert.');
     }
 
     /** Zweite Person melden; mit der Einladung (#846) gibt es diesen Weg nicht. */

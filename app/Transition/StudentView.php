@@ -9,6 +9,7 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
+use App\Transition\Parents\ImageConsent;
 
 /**
  * Angaben eines Kindes für die Verwaltung Sek nach Kategorie (Datenschutz-Auflagen 33 ff.): K1 Grunddaten immer
@@ -37,6 +38,8 @@ final class StudentView
                 'locality' => $student->locality,
                 'phone' => $student->phone,
                 'reviewed_at' => $student->personal_data_reviewed_at?->toIso8601String(),
+                // Bildverwendung (#878): geltendes Ergebnis, ohne wer was geantwortet hat
+                'image_consent' => ImageConsent::summary($student),
                 'guardians' => $student->guardians()->get()->map(fn (TransitionGuardian $g): array => [
                     'position' => $g->position,
                     'relationship' => $g->relationship_type->label(),

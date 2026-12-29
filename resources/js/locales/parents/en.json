@@ -347,7 +347,25 @@
         "Gemeinde suchen": "Search for a municipality",
         "Keine Gemeinde gefunden": "No municipality found",
         "Braucht es bei der Schweiz nicht.": "Not needed for Switzerland.",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Please check each section. If something is wrong or missing, change it with the pencil next to it."
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Please check each section. If something is wrong or missing, change it with the pencil next to it.",
+        "Ja, wir sind einverstanden.": "Yes, we agree.",
+        "Nein, wir sind nicht einverstanden.": "No, we do not agree.",
+        "Foto-, Film- und Tonaufnahmen": "Photo, film and sound recordings",
+        "Beantwortet": "Answered",
+        "Noch nicht beantwortet": "Not answered yet",
+        "Bitte entscheiden Sie gemeinsam mit Ihrem Kind über die Erstellung und Verwendung von Aufnahmen im Schulalltag.": "Please decide together with your child about making and using recordings in everyday school life.",
+        "Bisher erfasst: {0}. Ihre Antworten ersetzen diese Angabe.": "Recorded so far: {0}. Your answers replace this detail.",
+        "1. Erstellung von Aufnahmen": "1. Making recordings",
+        "Darf Ihr Kind bei freiwilligen Foto-, Film- und Tonaufnahmen im Rahmen des Schulalltags erkennbar sein?": "May your child be recognisable in voluntary photo, film and sound recordings made in everyday school life?",
+        "2. Weitergabe innerhalb der Klasse": "2. Sharing within the class",
+        "Dürfen Aufnahmen, auf denen Ihr Kind erkennbar ist, den Mitgliedern der Klasse zum persönlichen Gebrauch zur Verfügung gestellt werden?": "May recordings in which your child is recognisable be made available to the members of the class for personal use?",
+        "Eine Veröffentlichung oder Weitergabe an Dritte ist untersagt.": "Publishing them or passing them on to third parties is prohibited.",
+        "Datenschutz und rechtliche Grundlagen": "Data protection and legal basis",
+        "Die Einwilligungen sind freiwillig und können jederzeit für die Zukunft widerrufen werden. Gesetzlich zulässige Aufnahmen für schulische und pädagogische Zwecke bleiben davon unberührt.": "Your consent is voluntary and can be withdrawn at any time for the future. This does not affect recordings for school and teaching purposes that are permitted by law.",
+        "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "You can withdraw your consent here, or at the school office once the transfer is completed. If two parents or legal guardians answer differently, No applies.",
+        "(öffnet ein neues Fenster)": "(opens a new window)",
+        "Antworten speichern": "Save answers",
+        "Ihre Antworten vom {0}": "Your answers of {0}"
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "That did not work. The code is wrong, or your access is no longer valid. Please check the code and try again. The class teacher can help you. After the transfer, the secondary school can help you.",
@@ -505,6 +523,8 @@
         "Grossbritannien": "United Kingdom",
         "Türkei": "Türkiye",
         "Serbien": "Serbia",
-        "Eritrea": "Eritrea"
+        "Eritrea": "Eritrea",
+        "Bitte Ja oder Nein wählen.": "Please choose Yes or No.",
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Your answers on the use of images have been saved."
     }
 }

@@ -347,7 +347,25 @@
         "Gemeinde suchen": "நகராட்சியைத் தேடவும்",
         "Keine Gemeinde gefunden": "நகராட்சி எதுவும் கிடைக்கவில்லை",
         "Braucht es bei der Schweiz nicht.": "சுவிட்சர்லாந்துக்குத் தேவையில்லை.",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "ஒவ்வொரு பகுதியையும் சரிபார்க்கவும். ஏதாவது தவறாக இருந்தால் அல்லது இல்லாவிட்டால், அருகிலுள்ள பென்சில் மூலம் மாற்றவும்."
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "ஒவ்வொரு பகுதியையும் சரிபார்க்கவும். ஏதாவது தவறாக இருந்தால் அல்லது இல்லாவிட்டால், அருகிலுள்ள பென்சில் மூலம் மாற்றவும்.",
+        "Ja, wir sind einverstanden.": "ஆம், நாங்கள் சம்மதிக்கிறோம்.",
+        "Nein, wir sind nicht einverstanden.": "இல்லை, நாங்கள் சம்மதிக்கவில்லை.",
+        "Foto-, Film- und Tonaufnahmen": "புகைப்படம், காணொளி மற்றும் ஒலிப் பதிவுகள்",
+        "Beantwortet": "பதிலளிக்கப்பட்டது",
+        "Noch nicht beantwortet": "இன்னும் பதிலளிக்கப்படவில்லை",
+        "Bitte entscheiden Sie gemeinsam mit Ihrem Kind über die Erstellung und Verwendung von Aufnahmen im Schulalltag.": "பாடசாலை அன்றாட வாழ்வில் பதிவுகளை எடுப்பது மற்றும் பயன்படுத்துவது பற்றி உங்கள் பிள்ளையுடன் சேர்ந்து முடிவு செய்யவும்.",
+        "Bisher erfasst: {0}. Ihre Antworten ersetzen diese Angabe.": "இதுவரை பதிவானது: {0}. உங்கள் பதில்கள் இந்த விவரத்துக்குப் பதிலாக அமையும்.",
+        "1. Erstellung von Aufnahmen": "1. பதிவுகளை எடுத்தல்",
+        "Darf Ihr Kind bei freiwilligen Foto-, Film- und Tonaufnahmen im Rahmen des Schulalltags erkennbar sein?": "பாடசாலை அன்றாட வாழ்வில் விருப்பத்தின் பேரில் எடுக்கப்படும் புகைப்படம், காணொளி, ஒலிப் பதிவுகளில் உங்கள் பிள்ளை அடையாளம் காணக்கூடியவாறு இருக்கலாமா?",
+        "2. Weitergabe innerhalb der Klasse": "2. வகுப்புக்குள் பகிர்தல்",
+        "Dürfen Aufnahmen, auf denen Ihr Kind erkennbar ist, den Mitgliedern der Klasse zum persönlichen Gebrauch zur Verfügung gestellt werden?": "உங்கள் பிள்ளை அடையாளம் காணக்கூடிய பதிவுகளை வகுப்பு உறுப்பினர்களுக்குத் தனிப்பட்ட பயன்பாட்டுக்காக வழங்கலாமா?",
+        "Eine Veröffentlichung oder Weitergabe an Dritte ist untersagt.": "வெளியிடுவதும் மூன்றாம் தரப்பினருக்கு வழங்குவதும் தடைசெய்யப்பட்டுள்ளது.",
+        "Datenschutz und rechtliche Grundlagen": "தரவுப் பாதுகாப்பும் சட்ட அடிப்படையும்",
+        "Die Einwilligungen sind freiwillig und können jederzeit für die Zukunft widerrufen werden. Gesetzlich zulässige Aufnahmen für schulische und pädagogische Zwecke bleiben davon unberührt.": "சம்மதங்கள் விருப்பத்துக்கு உட்பட்டவை; எதிர்காலத்துக்காக எப்போது வேண்டுமானாலும் திரும்பப் பெறலாம். பாடசாலை மற்றும் கற்பித்தல் நோக்கங்களுக்காகச் சட்டம் அனுமதிக்கும் பதிவுகள் இதனால் பாதிக்கப்படாது.",
+        "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "சம்மதத்தை இங்கே திரும்பப் பெறலாம்; மாற்றம் நிறைவடைந்த பின் பாடசாலைச் செயலகத்தில் பெறலாம். இரண்டு பெற்றோர் அல்லது பாதுகாவலர்கள் வேறுபட்ட பதில் அளித்தால், இல்லை என்பதே செல்லுபடியாகும்.",
+        "(öffnet ein neues Fenster)": "(புதிய சாளரத்தில் திறக்கும்)",
+        "Antworten speichern": "பதில்களைச் சேமிக்கவும்",
+        "Ihre Antworten vom {0}": "{0} அன்று நீங்கள் அளித்த பதில்கள்"
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "இது சரிவரவில்லை. குறியீடு பொருந்தவில்லை, அல்லது அணுகல் இனிச் செல்லாது. குறியீட்டைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும். வகுப்பு ஆசிரியர் உங்களுக்கு உதவுவார். இடைநிலைக் கல்விக்கு மாறிய பிறகு இடைநிலைப் பாடசாலை உதவும்.",
@@ -505,6 +523,8 @@
         "Grossbritannien": "ஐக்கிய இராச்சியம்",
         "Türkei": "துருக்கி",
         "Serbien": "செர்பியா",
-        "Eritrea": "எரித்திரியா"
+        "Eritrea": "எரித்திரியா",
+        "Bitte Ja oder Nein wählen.": "ஆம் அல்லது இல்லை என்பதைத் தேர்ந்தெடுக்கவும்.",
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "படப் பயன்பாடு பற்றிய உங்கள் பதில்கள் சேமிக்கப்பட்டன."
     }
 }

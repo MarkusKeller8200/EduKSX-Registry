@@ -23,6 +23,8 @@ import {
     DetailCard,
     DetailStatusLabel,
 } from '@/components/parent-detail-area';
+import { ParentImageConsent } from '@/components/parent-image-consent';
+import type { ImageAnswers } from '@/components/parent-image-consent';
 import { PersonInvitationPanel } from '@/components/parent-person-invitation';
 import type { PersonInvitation } from '@/components/parent-person-invitation';
 import { PORTAL_BUTTON, PortalNote } from '@/components/parent-portal';
@@ -52,6 +54,8 @@ type Props = Omit<DetailChoices, 'birthMonth'> & {
     can_report_second: boolean;
     /** Einladung der zweiten Person (#846); null ohne Systemschalter oder wenn sie erfasst ist */
     invitation: PersonInvitation | null;
+    /** Bildverwendung (#878): eigene Antworten */
+    images: ImageAnswers | null;
     office: { name: string; phone: string; email: string } | null;
     session: ParentSessionTime;
     /** Anmeldung ohne Brief: nur ein Teil der Angaben (#745) */
@@ -188,6 +192,13 @@ export default function ParentDetails(props: Props) {
                         </DetailAreaContent>
                     </DetailCard>
                 ))}
+                {props.images ? (
+                    <ParentImageConsent
+                        answers={props.images}
+                        open={open.includes('images')}
+                        onToggle={() => toggle('images')}
+                    />
+                ) : null}
                 {office ? (
                     <DetailCard
                         title={t('Besondere Angaben')}

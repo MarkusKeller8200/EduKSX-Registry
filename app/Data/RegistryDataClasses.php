@@ -548,6 +548,10 @@ final class RegistryDataClasses
                 'no_delivery_at' => self::S,
                 // «Darf die Adresse des Kindes sehen» (#874): ohne Grund, Historie ohne Wert
                 'address_released_at' => self::S,
+                // Bildverwendung (#878): Einwilligung der Person, Historie ohne Wert
+                'image_recording' => self::S,
+                'image_sharing' => self::S,
+                'image_answered_at' => self::S,
             ],
             'transition_forms' => $standard + [
                 'transition_student_id' => self::I,

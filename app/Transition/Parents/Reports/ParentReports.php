@@ -707,7 +707,7 @@ final class ParentReports
     }
 
     /** @throws ValidationException */
-    private static function assertOpen(ParentAccess $access): void
+    public static function assertOpen(ParentAccess $access): void
     {
         if (! ParentAccessService::studentOpen($access->student)) {
             throw ValidationException::withMessages(['report' => 'Für dieses Kind sind keine Meldungen mehr möglich.']);

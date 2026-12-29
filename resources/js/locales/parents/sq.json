@@ -347,7 +347,25 @@
         "Gemeinde suchen": "Kërko komunën",
         "Keine Gemeinde gefunden": "Nuk u gjet asnjë komunë",
         "Braucht es bei der Schweiz nicht.": "Nuk nevojitet për Zvicrën.",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Ju lutemi kontrolloni çdo pjesë. Nëse diçka nuk është e saktë ose mungon, ndryshojeni me lapsin pranë saj."
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Ju lutemi kontrolloni çdo pjesë. Nëse diçka nuk është e saktë ose mungon, ndryshojeni me lapsin pranë saj.",
+        "Ja, wir sind einverstanden.": "Po, jemi dakord.",
+        "Nein, wir sind nicht einverstanden.": "Jo, nuk jemi dakord.",
+        "Foto-, Film- und Tonaufnahmen": "Fotografi, filmime dhe regjistrime zanore",
+        "Beantwortet": "E përgjigjur",
+        "Noch nicht beantwortet": "Ende pa përgjigje",
+        "Bitte entscheiden Sie gemeinsam mit Ihrem Kind über die Erstellung und Verwendung von Aufnahmen im Schulalltag.": "Ju lutemi vendosni së bashku me fëmijën tuaj për bërjen dhe përdorimin e regjistrimeve në përditshmërinë shkollore.",
+        "Bisher erfasst: {0}. Ihre Antworten ersetzen diese Angabe.": "E regjistruar deri tani: {0}. Përgjigjet tuaja e zëvendësojnë këtë të dhënë.",
+        "1. Erstellung von Aufnahmen": "1. Bërja e regjistrimeve",
+        "Darf Ihr Kind bei freiwilligen Foto-, Film- und Tonaufnahmen im Rahmen des Schulalltags erkennbar sein?": "A lejohet që fëmija juaj të jetë i dallueshëm në fotografi, filmime dhe regjistrime zanore vullnetare në përditshmërinë shkollore?",
+        "2. Weitergabe innerhalb der Klasse": "2. Ndarja brenda klasës",
+        "Dürfen Aufnahmen, auf denen Ihr Kind erkennbar ist, den Mitgliedern der Klasse zum persönlichen Gebrauch zur Verfügung gestellt werden?": "A lejohet që regjistrimet ku fëmija juaj është i dallueshëm t’u vihen në dispozicion anëtarëve të klasës për përdorim personal?",
+        "Eine Veröffentlichung oder Weitergabe an Dritte ist untersagt.": "Ndalohet publikimi ose dhënia te palë të treta.",
+        "Datenschutz und rechtliche Grundlagen": "Mbrojtja e të dhënave dhe baza ligjore",
+        "Die Einwilligungen sind freiwillig und können jederzeit für die Zukunft widerrufen werden. Gesetzlich zulässige Aufnahmen für schulische und pädagogische Zwecke bleiben davon unberührt.": "Pëlqimet janë vullnetare dhe mund të tërhiqen në çdo kohë për të ardhmen. Regjistrimet e lejuara me ligj për qëllime shkollore dhe pedagogjike nuk preken nga kjo.",
+        "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Pëlqimin mund ta tërhiqni këtu, ndërsa pas përfundimit të kalimit te sekretaria. Nëse dy prindër ose kujdestarë ligjorë përgjigjen ndryshe, vlen Jo.",
+        "(öffnet ein neues Fenster)": "(hapet në një dritare të re)",
+        "Antworten speichern": "Ruaj përgjigjet",
+        "Ihre Antworten vom {0}": "Përgjigjet tuaja të datës {0}"
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nuk funksionoi. Kodi nuk përputhet ose qasja nuk vlen më. Ju lutemi kontrolloni kodin dhe provoni përsëri. Ndihmë merrni nga mësuesi ose mësuesja e klasës, pas kalimit nga shkolla e mesme e ulët.",
@@ -505,6 +523,8 @@
         "Grossbritannien": "Britania e Madhe",
         "Türkei": "Turqia",
         "Serbien": "Serbia",
-        "Eritrea": "Eritrea"
+        "Eritrea": "Eritrea",
+        "Bitte Ja oder Nein wählen.": "Ju lutemi zgjidhni Po ose Jo.",
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Përgjigjet tuaja për përdorimin e pamjeve janë ruajtur."
     }
 }

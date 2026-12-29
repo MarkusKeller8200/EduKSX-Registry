@@ -1302,6 +1302,7 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
             Route::post('/angaben/korrektur', [ParentDetailsController::class, 'report'])->name('eltern.details.report');
             Route::post('/angaben/adresse', [ParentDetailsController::class, 'adoptAddress'])->name('eltern.details.address');
             Route::put('/angaben/freigabe', [ParentDetailsController::class, 'share'])->name('eltern.details.share');
+            Route::put('/angaben/bildverwendung', [ParentDetailsController::class, 'images'])->name('eltern.details.images');
             Route::post('/angaben/zweite-person', [ParentDetailsController::class, 'second'])->name('eltern.details.second');
         });
         // Zweite Person einladen (#846): 404, solange der Systemschalter aus ist

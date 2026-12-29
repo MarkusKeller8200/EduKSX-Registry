@@ -347,7 +347,25 @@
         "Gemeinde suchen": "Potražite opštinu",
         "Keine Gemeinde gefunden": "Nije pronađena nijedna opština",
         "Braucht es bei der Schweiz nicht.": "Za Švajcarsku nije potrebno.",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Molimo proverite svaki odeljak. Ako nešto nije tačno ili nedostaje, promenite to olovkom pored podatka."
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Molimo proverite svaki odeljak. Ako nešto nije tačno ili nedostaje, promenite to olovkom pored podatka.",
+        "Ja, wir sind einverstanden.": "Da, saglasni smo.",
+        "Nein, wir sind nicht einverstanden.": "Ne, nismo saglasni.",
+        "Foto-, Film- und Tonaufnahmen": "Foto, filmski i zvučni snimci",
+        "Beantwortet": "Odgovoreno",
+        "Noch nicht beantwortet": "Još nije odgovoreno",
+        "Bitte entscheiden Sie gemeinsam mit Ihrem Kind über die Erstellung und Verwendung von Aufnahmen im Schulalltag.": "Molimo odlučite zajedno sa svojim detetom o pravljenju i korišćenju snimaka u školskoj svakodnevici.",
+        "Bisher erfasst: {0}. Ihre Antworten ersetzen diese Angabe.": "Do sada upisano: {0}. Vaši odgovori zamenjuju ovaj podatak.",
+        "1. Erstellung von Aufnahmen": "1. Pravljenje snimaka",
+        "Darf Ihr Kind bei freiwilligen Foto-, Film- und Tonaufnahmen im Rahmen des Schulalltags erkennbar sein?": "Da li Vaše dete sme da bude prepoznatljivo na dobrovoljnim foto, filmskim i zvučnim snimcima u školskoj svakodnevici?",
+        "2. Weitergabe innerhalb der Klasse": "2. Deljenje unutar razreda",
+        "Dürfen Aufnahmen, auf denen Ihr Kind erkennbar ist, den Mitgliedern der Klasse zum persönlichen Gebrauch zur Verfügung gestellt werden?": "Da li snimci na kojima je Vaše dete prepoznatljivo smeju da se daju članovima razreda za ličnu upotrebu?",
+        "Eine Veröffentlichung oder Weitergabe an Dritte ist untersagt.": "Objavljivanje ili davanje trećim licima je zabranjeno.",
+        "Datenschutz und rechtliche Grundlagen": "Zaštita podataka i pravne osnove",
+        "Die Einwilligungen sind freiwillig und können jederzeit für die Zukunft widerrufen werden. Gesetzlich zulässige Aufnahmen für schulische und pädagogische Zwecke bleiben davon unberührt.": "Saglasnosti su dobrovoljne i mogu se u svakom trenutku povući za ubuduće. To ne utiče na zakonom dozvoljene snimke za školske i pedagoške svrhe.",
+        "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Saglasnost možete povući ovde, a posle završetka prelaska u sekretarijatu. Ako dva roditelja ili staratelja odgovore različito, važi Ne.",
+        "(öffnet ein neues Fenster)": "(otvara se novi prozor)",
+        "Antworten speichern": "Sačuvajte odgovore",
+        "Ihre Antworten vom {0}": "Vaši odgovori od {0}"
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nije uspelo. Kod nije tačan ili pristup više ne važi. Molimo proverite kod i pokušajte ponovo. Pomoć dobijate od razrednog starešine, a posle prelaska od sekundarne škole.",
@@ -505,6 +523,8 @@
         "Grossbritannien": "Velika Britanija",
         "Türkei": "Turska",
         "Serbien": "Srbija",
-        "Eritrea": "Eritreja"
+        "Eritrea": "Eritreja",
+        "Bitte Ja oder Nein wählen.": "Molimo izaberite Da ili Ne.",
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Vaši odgovori o korišćenju snimaka su sačuvani."
     }
 }

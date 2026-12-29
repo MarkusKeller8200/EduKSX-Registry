@@ -116,7 +116,7 @@ final class ParentDetailsTest extends TestCase
             $this->assertStringNotContainsString($value, $json, $value);
         }
         $this->assertSame(['weiblich', 'Italien', '01.08.2020'], [self::row($props, 'Geschlecht')['value'], self::row($props, 'Nationalität')['value'], self::row($props, 'Zuzugsdatum')['value']]);
-        $this->assertSame(['Ja', 'erlaubt'], [self::row($props, 'Sorgeberechtigt')['value'], self::row($props, 'Bildverwendung')['value']]);
+        $this->assertSame(['Ja', 'erlaubt'], [self::row($props, 'Sorgeberechtigt')['value'], $props['images']['recorded']]);
         $this->assertSame('Erfasst (hier nicht angezeigt)', self::row($props, 'AHV-Nummer')['value']);
         $this->assertFalse(self::row($props, 'AHV-Nummer')['correctable']);
         $this->assertSame(['child' => 'check', 'contact' => 'check', 'school' => 'info', 'guardians' => 'check', 'emergency' => 'check'], self::states($props));

@@ -1,3 +1,5 @@
+import { ImageConsentResult } from '@/components/image-consent-result';
+import type { ImageConsent } from '@/components/image-consent-result';
 import { SchoolDetails } from '@/components/school-details';
 import type { SchoolDetailValues } from '@/components/school-details';
 import {
@@ -232,6 +234,8 @@ type Props = Omit<FormData, 'remarks'> & {
         confirmed_on: string | null;
         partial: boolean;
     } | null;
+    /** Bildverwendung (#878): geltendes Ergebnis; null = Elternzugang aus */
+    image_consent: ImageConsent | null;
     /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */
     parent_preinfo: 'none' | 'agreed' | 'discuss' | null;
 };
@@ -1122,6 +1126,13 @@ export default function TransitionStudentForm(props: Props) {
                                     {props.parent_reports.open
                                         ? 'Eine Korrektur der Eltern ist beim Sekretariat offen; es übernimmt sie in die Personalien.'
                                         : ''}
+                                </p>
+                            ) : null}
+                            {props.image_consent ? (
+                                <p className="text-sm" role="note">
+                                    <ImageConsentResult
+                                        consent={props.image_consent}
+                                    />
                                 </p>
                             ) : null}
                             {(['1', '2'] as const).map((position) => (

@@ -347,7 +347,25 @@
         "Gemeinde suchen": "Belediye ara",
         "Keine Gemeinde gefunden": "Belediye bulunamadı",
         "Braucht es bei der Schweiz nicht.": "İsviçre için gerekli değildir.",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Lütfen her bölümü kontrol edin. Bir şey yanlış veya eksikse, yanındaki kalemle değiştirin."
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Lütfen her bölümü kontrol edin. Bir şey yanlış veya eksikse, yanındaki kalemle değiştirin.",
+        "Ja, wir sind einverstanden.": "Evet, kabul ediyoruz.",
+        "Nein, wir sind nicht einverstanden.": "Hayır, kabul etmiyoruz.",
+        "Foto-, Film- und Tonaufnahmen": "Fotoğraf, film ve ses kayıtları",
+        "Beantwortet": "Yanıtlandı",
+        "Noch nicht beantwortet": "Henüz yanıtlanmadı",
+        "Bitte entscheiden Sie gemeinsam mit Ihrem Kind über die Erstellung und Verwendung von Aufnahmen im Schulalltag.": "Okul yaşamında kayıt yapılması ve kullanılması konusunda lütfen çocuğunuzla birlikte karar verin.",
+        "Bisher erfasst: {0}. Ihre Antworten ersetzen diese Angabe.": "Şimdiye kadar kayıtlı olan: {0}. Yanıtlarınız bu bilginin yerine geçer.",
+        "1. Erstellung von Aufnahmen": "1. Kayıt yapılması",
+        "Darf Ihr Kind bei freiwilligen Foto-, Film- und Tonaufnahmen im Rahmen des Schulalltags erkennbar sein?": "Çocuğunuz, okul yaşamı içinde gönüllü olarak yapılan fotoğraf, film ve ses kayıtlarında tanınabilir olabilir mi?",
+        "2. Weitergabe innerhalb der Klasse": "2. Sınıf içinde paylaşım",
+        "Dürfen Aufnahmen, auf denen Ihr Kind erkennbar ist, den Mitgliedern der Klasse zum persönlichen Gebrauch zur Verfügung gestellt werden?": "Çocuğunuzun tanınabilir olduğu kayıtlar, kişisel kullanım için sınıf üyelerine verilebilir mi?",
+        "Eine Veröffentlichung oder Weitergabe an Dritte ist untersagt.": "Yayımlanması veya üçüncü kişilere verilmesi yasaktır.",
+        "Datenschutz und rechtliche Grundlagen": "Veri koruma ve yasal dayanaklar",
+        "Die Einwilligungen sind freiwillig und können jederzeit für die Zukunft widerrufen werden. Gesetzlich zulässige Aufnahmen für schulische und pädagogische Zwecke bleiben davon unberührt.": "Onaylar gönüllüdür ve gelecek için her zaman geri alınabilir. Okul ve eğitim amaçlı, yasaların izin verdiği kayıtlar bundan etkilenmez.",
+        "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Onayınızı burada, geçiş tamamlandıktan sonra ise okul sekreterliğinde geri alabilirsiniz. İki veli farklı yanıt verirse Hayır geçerlidir.",
+        "(öffnet ein neues Fenster)": "(yeni pencerede açılır)",
+        "Antworten speichern": "Yanıtları kaydet",
+        "Ihre Antworten vom {0}": "{0} tarihli yanıtlarınız"
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "İşlem başarısız oldu. Kod yanlış veya erişim artık geçerli değil. Lütfen kodu kontrol edip tekrar deneyin. Yardım için sınıf öğretmenine, geçişten sonra ortaokula başvurun.",
@@ -505,6 +523,8 @@
         "Grossbritannien": "Büyük Britanya",
         "Türkei": "Türkiye",
         "Serbien": "Sırbistan",
-        "Eritrea": "Eritre"
+        "Eritrea": "Eritre",
+        "Bitte Ja oder Nein wählen.": "Lütfen Evet veya Hayır seçin.",
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Görüntülerin kullanımıyla ilgili yanıtlarınız kaydedildi."
     }
 }

@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Unterschrift vor Ort (#201, Paket Z4 aus #189, Entscheid U44, Auflagen 606–613): einfache elektronische Unterschrift
- * der Erziehungsberechtigten (1–2, wie im Formular erfasst) und der Klassenlehrperson im Gespräch, auf dem Gerät der
+ * der Erziehungsberechtigten (wer am Gespräch dabei war, Attendance, #831) und der Klassenlehrperson im Gespräch, auf dem Gerät der
  * Schule bzw. der Klassenlehrperson. Dritter Weg neben Deepsign (AES) und Papier mit Code.
  *
  * - Dokumente wie bei Deepsign (SignatureWorkflow::kinds): Formular der Sekundarschule bzw. ZE1, ZE2 als eigenes
@@ -65,7 +65,7 @@ final class OnsiteSignatures
     public const LEGAL_NOTE = 'Die Unterschrift vor Ort ersetzt das unterschriebene Blatt nicht: Die Unterschrift auf Papier gilt in jedem Fall.';
 
     /** Information für die Eltern (Auflage 611) */
-    public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden.';
+    public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden. Wir halten fest, wer am Gespräch war, nur um die nötigen Unterschriften zu bestimmen.';
 
     /** Information für Schulleitung und Lehrperson der Sekundarschule (#217, Auflage 688) */
     public const SECOND_TALK_INFO = 'Schulleitung und Lehrperson der Sekundarschule unterschreiben den Zuteilungsentscheid 2 wie die Eltern: Die Unterschrift wird verschlüsselt gespeichert, nur in dieses Dokument gesetzt und gelöscht, sobald das Formular wieder geöffnet wird oder die Übertrittsdaten gelöscht werden.';
@@ -104,18 +104,19 @@ final class OnsiteSignatures
     }
 
     /**
-     * Nötige Personen: Erziehungsberechtigte an Position 1 und 2 (wie im Formular erfasst) und die Klassenlehrperson; beim
+     * Nötige Personen: die erfassten Personen, die am Gespräch waren (unbekannt: alle erfassten, #831), und die Klassenlehrperson; beim
      * ZE2 bzw. beim Formular mit ZE2 zusätzlich Lehrperson der Sekundarschule und Schulleitung der Primarschule (#217, Auflage 685).
      *
-     * @param  string|null  $document  Dokument (DocumentCodes); ohne nur die Personen jedes Dokuments
+     * @param  string|null  $document  Dokument (DocumentCodes); ohne: alle erfassten Personen und die Klassenlehrperson
      * @return array<string, string> Rolle → Bezeichnung (ohne Namen)
      */
     public static function signers(TransitionStudent $student, ?string $document = null): array
     {
         $signers = [];
+        $required = $document !== null ? Attendance::required($student, $document) : null;
         foreach ([1 => self::GUARDIAN_1, 2 => self::GUARDIAN_2] as $position => $role) {
             $guardian = self::guardian($student, $position);
-            if ($guardian !== null) {
+            if ($guardian !== null && ($required === null || in_array($position, $required, true))) {
                 $signers[$role] = $guardian->relationship_type->label();
             }
         }
@@ -268,8 +269,8 @@ final class OnsiteSignatures
             ...$access->reference(),
             'document' => $document,
             'role' => $role,
+            // ohne «vollständig»: daraus liesse sich ableiten, wer am Gespräch fehlte (Auflage 2244)
             'method' => $png !== null ? 'image' : 'typed',
-            'complete' => self::completedAt($student, $document) !== null,
         ]);
     }
 

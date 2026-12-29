@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
+use App\Transition\Process\ConversationMode;
 use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\PlacementDecisionFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $conversation_place
  * @property string|null $parents_declared_place
  * @property Carbon|null $conversation_held_on
+ * @property string|null $guardians_present
  * @property string|null $conversation_remark
  * @property string|null $file_note Aktennotiz zum Zweitgespräch (#325, U68), verschlüsselt, höchstens 1000 Zeichen
  * @property string|null $parent_consent
@@ -68,15 +70,16 @@ class PlacementDecision extends Model
         'transition_student_id', 'stage', 'status', 'division', 'levels', 'decided_place', 'conversation_held_on', 'conversation_place',
         'conversation_remark', 'file_note', 'parent_consent', 'parents_declared_on', 'parents_declared_place', 'decided_on',
         'school_head_name', 'secondary_teacher_name', 'school_head_email', 'secondary_teacher_email', 'conversation_mode',
-        'parent_division',
+        'parent_division', 'guardians_present',
     ];
 
     /**
-     * Abteilungswunsch der Eltern (#214, Auflage 672): nie in Arrays/JSON (Export, API, Historie nur «changed»).
+     * Abteilungswunsch der Eltern (#214, Auflage 672): nie in Arrays/JSON (Export, API, Historie nur «changed»). Ebenso die
+     * Anwesenheit am Gespräch (#831, Auflage 2244).
      *
      * @var list<string>
      */
-    protected $hidden = ['parent_division'];
+    protected $hidden = ['parent_division', 'guardians_present'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'draft', 'lock_version' => 0];
@@ -125,6 +128,10 @@ class PlacementDecision extends Model
         static::saving(function (PlacementDecision $decision): void {
             if ($decision->stage !== 1 || $decision->parent_consent !== ParentConsent::Disagreed->value) {
                 $decision->parent_division = null;
+            }
+            // Anwesenheit nur zu den Gesprächen ZE1 und ZE2, nie auf dem Korrespondenzweg (#831, Auflage 2243)
+            if (! in_array($decision->stage, [1, 2], true) || $decision->conversation_mode === ConversationMode::Correspondence->value) {
+                $decision->guardians_present = null;
             }
         });
         // Vorinformation der Eltern (#228, Auflage 743, O9): gelöscht, sobald der ZE1 mit der Erklärung der Eltern

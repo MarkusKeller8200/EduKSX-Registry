@@ -207,6 +207,8 @@ type Props = {
               parent_consent: string | null;
               conversation_held_on: string | null;
               by_correspondence: boolean;
+              /** Beziehung der Personen am Gespräch (#831), leer ohne Angabe oder Recht */
+              present: string[];
               paper_received_on: string | null;
               /** Aktennotiz zum Zweitgespräch (#325), nur ZE2 */
               file_note?: string | null;
@@ -1028,6 +1030,9 @@ function StudentPage(props: Props) {
                                       {d.by_correspondence
                                           ? 'Einigung auf dem Korrespondenzweg'
                                           : `Gespräch ${formatDate(d.conversation_held_on)}`}
+                                      {d.present.length > 0
+                                          ? `, dabei: ${d.present.join(' und ')}`
+                                          : ''}
                                       {d.paper_received_on
                                           ? `, auf Papier unterschrieben (bestätigt am ${formatDate(d.paper_received_on)})`
                                           : ''}
@@ -2073,7 +2078,7 @@ function StudentPage(props: Props) {
                 open={confirmingPaper}
                 onOpenChange={setConfirmingPaper}
                 title="Unterschrift auf Papier bestätigen?"
-                description="Bestätigen Sie nur, wenn die von den Eltern unterschriebene Beilage «Fördermassnahmen» auf Papier vorliegt. Eine laufende digitale Unterschrift der Beilage «Fördermassnahmen» wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert."
+                description="Bestätigen Sie nur, wenn die Beilage «Fördermassnahmen» auf Papier vorliegt und alle nötigen Unterschriften auf dem Blatt sind. Im Zweifel bei der Klassenlehrperson nachfragen. Eine laufende digitale Unterschrift der Beilage «Fördermassnahmen» wird zurückgezogen. Die Bestätigung wird mit Ihrem Namen protokolliert."
                 confirmLabel="Bestätigen"
                 onConfirm={() =>
                     post(

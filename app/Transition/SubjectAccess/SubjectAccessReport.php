@@ -43,6 +43,7 @@ use App\Retention\Holds;
 use App\Retention\RestrictionHold;
 use App\Retention\RetentionCatalog;
 use App\Retention\RetentionDates;
+use App\Signature\Attendance;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\ExitOutcome;
@@ -205,7 +206,8 @@ final class SubjectAccessReport
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
     private const DELETED_ON_NOT_ENTERING = ['personal', 'languages', 'origins', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
         'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
-        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional', 'waiver'];
+        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional', 'waiver',
+        'attendance'];
 
     /**
      * Kategorie der Auskunft → Kategorie des Lösch-Jobs (RetentionCatalog), mit Rekurs-Sperre ja/nein (wie die
@@ -664,6 +666,7 @@ final class SubjectAccessReport
                     'Gespräch am' => self::date($d->conversation_held_on),
                     'Gespräch in' => $d->conversation_place,
                     'Korrespondenzweg' => $d->conversation_mode !== null ? ConversationMode::tryFrom($d->conversation_mode)?->label() : null,
+                    ...$this->attendance($d),
                     'Bemerkung zum Gespräch' => $this->free($d->conversation_remark),
                     // Aktennotiz zum Zweitgespräch (#325, Auflage 1234): nur als «Freitext vorhanden» (Auflage 951)
                     'Aktennotiz zum Zweitgespräch' => $this->free($d->file_note),
@@ -1107,6 +1110,22 @@ final class SubjectAccessReport
                     'Abgelehnt am' => self::dateTime($signee->declined_at),
                 ]))->values()->all();
         }, fn (): bool => SignatureSignee::query()->where('transition_guardian_id', $guardian->id)->exists());
+
+        // Eigene Anwesenheit je Gespräch (#831, Auflage 2245): nie die der anderen Person
+        $categories[] = $this->category('attendance', 'Eigene Anwesenheit an den Übertrittsgesprächen', 'placement_decisions.read_sensitive', function () use ($s, $guardian): array {
+            $entries = [];
+            foreach ($s->placementDecisions()->whereIn('stage', [1, 2])->whereNotNull('guardians_present')->orderBy('stage')->get() as $d) {
+                $entries[] = $this->fields([
+                    'Gespräch' => 'Zuteilungsentscheid '.$d->stage,
+                    'Anwesenheit' => in_array($guardian->position, Attendance::present($d) ?? [], true) ? 'anwesend' : 'nicht anwesend',
+                ]);
+            }
+            if ($entries !== []) {
+                $this->reads['placement'] = true;
+            }
+
+            return $entries;
+        });
 
         $categories[] = $this->category('onsite_signatures', 'Eigene Unterschriften vor Ort', 'placement_decisions.read_sensitive', fn (): array => OnsiteSignature::query()
             ->where('transition_student_id', $s->id)->where('signer_role', 'guardian_'.$guardian->position)
@@ -1691,6 +1710,28 @@ final class SubjectAccessReport
     private function isOtherGuardianRole(string $role): bool
     {
         return in_array($role, ['guardian_1', 'guardian_2'], true) && $this->isOtherGuardian((int) substr($role, -1));
+    }
+
+    /**
+     * Anwesenheit am Gespräch (#831, Auflage 2245): mit Wert nur für die gesuchstellende Person selbst. Bei der anderen Person und beim
+     * Gesuch des Kindes steht für alle gleich nur, dass etwas erfasst ist.
+     *
+     * @return array<string, string>
+     */
+    private function attendance(PlacementDecision $decision): array
+    {
+        $present = Attendance::present($decision);
+        if ($present === null) {
+            return [];
+        }
+        $fields = [];
+        foreach ([1, 2] as $position) {
+            $fields['Anwesenheit am Gespräch: '.$this->guardianLabel($position)] = $this->requester === 'guardian_'.$position
+                ? (in_array($position, $present, true) ? 'anwesend' : 'nicht anwesend')
+                : self::RECORDED;
+        }
+
+        return $fields;
     }
 
     /** Andere erziehungsberechtigte Person als die gesuchstellende (Auflage 950); beim Gesuch des Kindes keine. */

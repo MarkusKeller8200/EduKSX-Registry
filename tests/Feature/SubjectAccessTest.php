@@ -449,6 +449,23 @@ final class SubjectAccessTest extends TestCase
         $this->assertSame([], $json['recipients']);
     }
 
+    public function test_anwesenheit_mit_wert_nur_fuer_die_gesuchstellende_person(): void
+    {
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->sole()->forceFill(['guardians_present' => '1'])->save();
+        $this->signInWithSubjectAccess('school_head');
+        $expected = ['student' => ['erfasst', 'erfasst'], 'guardian_1' => ['anwesend', 'erfasst'], 'guardian_2' => ['erfasst', 'nicht anwesend']];
+        foreach ($expected as $requester => $values) {
+            $json = $this->decode($this->post($this->url(), $this->valid(['requester' => $requester]))->assertOk());
+            $fields = collect(collect($json['categories'])->keyBy('key')['placement']['entries'][0])->filter(fn (array $f): bool => str_starts_with($f['label'], 'Anwesenheit am Gespräch: '));
+            $this->assertSame($values, $fields->pluck('value')->all(), $requester);
+        }
+        foreach ([1 => 'anwesend', 2 => 'nicht anwesend'] as $position => $value) {
+            $json = $this->decode($this->post($this->url(), $this->valid(['subject' => 'guardian_'.$position]))->assertOk());
+            $entries = collect($json['categories'])->keyBy('key')['attendance']['entries'];
+            $this->assertSame([[['label' => 'Gespräch', 'value' => 'Zuteilungsentscheid 1'], ['label' => 'Anwesenheit', 'value' => $value]]], $entries);
+        }
+    }
+
     public function test_sekretariat_erhaelt_ahv_und_teilauskunft_nach_eigenen_rechten(): void
     {
         $this->signInWithSubjectAccess('secretariat');

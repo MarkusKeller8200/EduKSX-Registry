@@ -20,6 +20,7 @@ import {
 import DemoHint from '@/components/demo-hint';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AttendanceChoice } from '@/components/attendance-choice';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
     type OnsiteProps,
@@ -93,6 +94,8 @@ type Decision = {
     conversation_held_on: string;
     conversation_place: string;
     conversation_remark: string;
+    /** Positionen der Personen am Gespräch (#831), leer = nicht festgehalten */
+    guardians_present: number[];
     /** Aktennotiz zum Zweitgespräch (#325), nur ZE2 */
     file_note?: string;
     parent_consent: string;
@@ -651,9 +654,38 @@ export default function TransitionStudentForm(props: Props) {
         key: keyof Guardian,
         value: string,
     ) =>
-        form.setData('guardians', {
-            ...form.data.guardians,
-            [position]: { ...form.data.guardians[position], [key]: value },
+        form.setData((data) => ({
+            ...data,
+            guardians: {
+                ...data.guardians,
+                [position]: { ...data.guardians[position], [key]: value },
+            },
+            // anderer Name, vielleicht andere Person: Anwesenheit neu wählen (#831, Auflage 2247)
+            ...(key === 'last_name' || key === 'first_name'
+                ? {
+                      ze1: { ...data.ze1, guardians_present: [] },
+                      ze2: { ...data.ze2, guardians_present: [] },
+                  }
+                : {}),
+        }));
+    // erfasste Personen mit Namen; die Anwesenheit braucht es nur bei zweien (#831)
+    const persons = (['1', '2'] as const)
+        .filter((p) => form.data.guardians[p].last_name.trim() !== '')
+        .map((p) => {
+            const g = form.data.guardians[p];
+            const relation = RELATIONSHIPS.find(
+                (r) => r.value === g.relationship_type,
+            )?.label;
+
+            return {
+                position: Number(p),
+                label: [
+                    `${g.first_name} ${g.last_name}`.trim(),
+                    relation ? `(${relation})` : '',
+                ]
+                    .filter(Boolean)
+                    .join(' '),
+            };
         });
 
     /** Entwurf speichern; mit `then` danach zu diesem Schritt («Weiter»), mit `after` danach abschliessen. */
@@ -855,7 +887,7 @@ export default function TransitionStudentForm(props: Props) {
     const decision = (stage: 'ze1' | 'ze2') => {
         const d = form.data[stage];
         const field = (
-            key: Exclude<keyof Decision, 'levels'>,
+            key: Exclude<keyof Decision, 'levels' | 'guardians_present'>,
             label: string,
             type = 'text',
         ) => (
@@ -1605,6 +1637,17 @@ export default function TransitionStudentForm(props: Props) {
                                     {ze1.field('conversation_place', 'Ort')}
                                 </div>
                             )}
+                            {byCorrespondence ? null : (
+                                <AttendanceChoice
+                                    persons={persons}
+                                    present={form.data.ze1.guardians_present}
+                                    disabled={readOnly}
+                                    error={errors['ze1.guardians_present']}
+                                    onChange={(v) =>
+                                        set('ze1', 'guardians_present', v)
+                                    }
+                                />
+                            )}
                             {props.parent_preinfo &&
                             props.parent_preinfo !== 'none' &&
                             !ze1.d.parent_consent ? (
@@ -1763,6 +1806,15 @@ export default function TransitionStudentForm(props: Props) {
                                     Sekundarschule.
                                 </Alert>
                             ) : null}
+                            <AttendanceChoice
+                                persons={persons}
+                                present={form.data.ze2.guardians_present}
+                                disabled={readOnly}
+                                error={errors['ze2.guardians_present']}
+                                onChange={(v) =>
+                                    set('ze2', 'guardians_present', v)
+                                }
+                            />
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {ze2.field(
                                     'conversation_held_on',

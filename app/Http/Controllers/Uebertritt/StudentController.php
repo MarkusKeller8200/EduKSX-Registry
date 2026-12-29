@@ -10,6 +10,7 @@ use App\Models\SecondTalkTeacher;
 use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Signature\Attendance;
 use App\Signature\DigitalSignature;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
@@ -511,6 +512,8 @@ class StudentController extends Controller
                 'needs_completion' => $document === DocumentCodes::SPECIAL_NEEDS && $student->form?->special_needs_completed_at === null,
                 'code_needed' => $document === DocumentCodes::SPECIAL_NEEDS && ! $specialNeedsAllowed,
                 'signers' => $signers,
+                // zwei Personen erfasst, aber nicht festgehalten, wer am Gespräch war (#831): Es braucht beide
+                'attendance_unknown' => count(Attendance::recorded($student)) === 2 && Attendance::known($student, $document) === null,
             ];
         }
 
@@ -582,6 +585,9 @@ class StudentController extends Controller
             $prefix.'.decided_on' => ['nullable', 'date_format:Y-m-d'],
             $prefix.'.conversation_held_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             $prefix.'.conversation_place' => ['nullable', 'string', 'max:100'],
+            // wer von zwei erfassten Personen am Gespräch war (#831)
+            $prefix.'.guardians_present' => ['nullable', 'array', 'max:2'],
+            $prefix.'.guardians_present.*' => ['integer', 'distinct', Rule::in([1, 2])],
             $prefix.'.conversation_remark' => ['nullable', 'string', 'max:500'],
             $prefix.'.parent_consent' => ['nullable', Rule::enum(ParentConsent::class)],
             $prefix.'.parents_declared_place' => ['nullable', 'string', 'max:100'],
@@ -693,6 +699,7 @@ class StudentController extends Controller
             'conversation_held_on' => $decision?->conversation_held_on?->toDateString() ?? '',
             'conversation_place' => $decision->conversation_place ?? '',
             'conversation_remark' => $decision->conversation_remark ?? '',
+            'guardians_present' => Attendance::present($decision) ?? [],
             // nur am ZE2 gespeichert (#325); die KLP sieht sie nur über ihren gültigen Link der eigenen Klasse
             'file_note' => $decision?->stage === 2 ? ($decision->file_note ?? '') : '',
             'parent_consent' => $decision->parent_consent ?? '',

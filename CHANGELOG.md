@@ -26,6 +26,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Es unterschreiben die Eltern, die am Gespräch waren (#831):** Sind zwei Personen erfasst, wählt die Klassenlehrperson je Gespräch, wer dabei war.
+  Nur diese Personen unterschreiben, vor Ort, digital oder auf Papier. War nur eine Person da, genügt ihre Unterschrift. Fehlt eine nötige
+  Unterschrift, steht beim Dokument «Unvollständig». Bereits abgeschlossene Formulare verlangen wie bisher beide Unterschriften.
+  **Vor dem Update:** eine Migration.
 - **Entscheid der Schulpflege ohne Anhörung (#830):** Ist keine Anhörung festgehalten, warnt das Formular und verlangt einen Grund: «Verzicht» oder
   «nicht erschienen». Ein geplanter Termin zählt nicht als Anhörung. Früher erfasste Entscheide bleiben gültig. **Vor dem Update:** eine Migration.
 - **Höchstens drei Niveaufächer (#826):** Die Einstellungen und die Planung einer Einschulung lehnen ein viertes Fach ab. Auf den Formularen V8

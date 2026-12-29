@@ -75,7 +75,9 @@ final class NotEnteringService
         // Aktennotiz zum Zweitgespräch (#325, Auflage 1234)
         'file_note',
         // Datum der durchgeführten Anhörung (#706, Auflage 1930), wie der geplante Termin (637), und Grund ohne Anhörung (#830)
-        'hearing_held_on', 'hearing_absence'];
+        'hearing_held_on', 'hearing_absence',
+        // Anwesenheit am Gespräch (#831, Auflage 2247)
+        'guardians_present'];
 
     public function __construct(
         private readonly SignatureWorkflow $signatures,

@@ -30,6 +30,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -81,6 +82,9 @@ final class SignatureWorkflow
         'retention_ended' => 'Die Löschfrist ist abgelaufen, das Dokument wurde nicht mehr abgeholt.',
         'round_not_open' => 'Die Einschulung war beim Versand nicht offen.',
     ];
+
+    /** Nötige Person ohne digitalen Weg (#831, Auflage 2246): nennt sie nicht und lässt vor Ort und Papier offen. */
+    public const GUARDIAN_UNREACHABLE = 'Eine Person, die am Gespräch war, ist digital nicht erreichbar (keine E-Mail-Adresse erfasst oder «keine Zustellung» vermerkt). Bitte vor Ort oder auf Papier unterschreiben lassen.';
 
     /** Absage bei «nicht eintretend» (#67, U31); ohne Namen der Schule (Auflage 336). */
     public const NOT_ENTERING = 'Das Kind tritt nicht in die Sekundarschule ein – es wird nichts mehr zur Unterschrift gesendet.';
@@ -205,9 +209,10 @@ final class SignatureWorkflow
             } else {
                 $recipients[] = ['role' => 'teacher', 'role_label' => SignatureSignee::roleLabel('teacher'), 'name' => trim($teacher->given_name.' '.$teacher->family_name), 'email' => $teacher->email];
             }
-            // Vermerk «keine Zustellung» (#327, Auflage 1236): diese Person erhält keine Einladung
-            $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->receivesMail());
-            if ($guardians->isEmpty()) {
+            [$guardians, $unreachable] = $this->invitedGuardians($student, $kind);
+            if ($unreachable) {
+                $problems[] = self::GUARDIAN_UNREACHABLE;
+            } elseif ($guardians->isEmpty()) {
                 $problems[] = 'Für die Eltern ist keine E-Mail-Adresse erfasst (oder «keine Zustellung» vermerkt).';
             }
             foreach ($guardians as $guardian) {
@@ -1068,6 +1073,22 @@ final class SignatureWorkflow
         return $student->placementDecisions->firstWhere('stage', 2);
     }
 
+    /**
+     * Eltern mit Einladung (#831, Auflage 2246), gemeinsam für Vorschau und Versand: nur, wer am Gespräch war. Ist eine dieser
+     * Personen nicht erreichbar, geht nichts hinaus. Unbekannte Anwesenheit: wie bisher alle mit Adresse. Vermerk «keine
+     * Zustellung» (#327, Auflage 1236): nie eine Einladung.
+     *
+     * @return array{0: Collection<int, TransitionGuardian>, 1: bool} Personen und ob eine nötige Person nicht erreichbar ist
+     */
+    private function invitedGuardians(TransitionStudent $student, string $kind): array
+    {
+        $known = Attendance::known($student, OnsiteSignatures::documentFor($student, $kind));
+        $needed = $known === null ? $student->guardians : $student->guardians->whereIn('position', $known);
+        $reachable = $needed->filter(fn (TransitionGuardian $g): bool => $g->receivesMail());
+
+        return [$reachable, $known !== null && $reachable->count() < count($known)];
+    }
+
     private function createSignees(SignatureRequest $request, TransitionStudent $student, ?TransitionTeacher $teacher): void
     {
         $kind = $request->document_kind;
@@ -1079,11 +1100,9 @@ final class SignatureWorkflow
         if ($teacher !== null) {
             $rows[] = ['role' => 'teacher', 'transition_teacher_id' => $teacher->id];
         }
-        foreach ($student->guardians as $guardian) {
-            if ($guardian->receivesMail()) {
-                $rows[] = ['role' => 'guardian', 'transition_guardian_id' => $guardian->id];
-                $positions[$guardian->id] = $guardian->position;
-            }
+        foreach ($this->invitedGuardians($student, $kind)[0] as $guardian) {
+            $rows[] = ['role' => 'guardian', 'transition_guardian_id' => $guardian->id];
+            $positions[$guardian->id] = $guardian->position;
         }
         if ($second) {
             $rows[] = ['role' => 'secondary_teacher'];
@@ -1107,7 +1126,8 @@ final class SignatureWorkflow
     {
         $email = match ($signee->role) {
             'teacher' => $signee->teacher?->email,
-            'guardian' => $signee->guardian?->email,
+            // «keine Zustellung» gilt auch noch unmittelbar vor dem Versand (#831, Auflage 2246)
+            'guardian' => $signee->guardian?->receivesMail() ? $signee->guardian->email : null,
             'secondary_teacher' => $second?->secondary_teacher_email,
             'school_head' => $second?->school_head_email,
             default => null,

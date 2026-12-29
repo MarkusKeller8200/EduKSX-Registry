@@ -142,6 +142,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U126 | Entscheid der Schulpflege ohne Anhörung (#830, ergänzt U92) | Ohne festgehaltenes Datum der Anhörung bleibt der Entscheid möglich, aber nur mit Grund aus fester Auswahl: «Verzicht» oder «nicht erschienen», kein Freitext. Einladung oder geplanter Termin gelten nicht als Anhörung. Früher erfasste Entscheide ohne Grund bleiben gültig, solange ihr Datum gleich bleibt. Entscheid Markus 29.12.2026 («Warnen und Grund verlangen»). Status: Im Test |
 | U127 | Höchstens drei Niveaufächer (#826, ergänzt U9) | Einstellungen, Planung und neue Einschulung lassen höchstens drei der vier Fächer zu. Formulare V8 zeigen Kästchen nur für geführte Abteilungen, Fächer und Stufen; ein schon gesetztes Kreuz bleibt sichtbar. Nicht rückwirkend. Status: Im Test |
 | U128 | Blatt «Personaldaten» ohne besondere Angaben (#847, ändert U114) | Abschnitt «Besondere Angaben» entfällt samt Text der Vorlage. Bei anderer oder nicht erfasster Adresse fehlen auf dem Blatt der Person auch Schule, Klasse, Gemeinde und Klassenlehrperson. Entscheid Markus 29.12.2026 («Beides weglassen»). Status: Im Test |
+| U129 | Es unterschreiben die anwesenden Eltern (#831, ändert U44 und U53) | Bei zwei erfassten Personen hält die Klassenlehrperson je Gespräch fest, wer dabei war. Diese Personen unterschreiben, auch wenn es nur die zweite ist. Der ZE1 und die Beilage «Fördermassnahmen» folgen dem ersten Gespräch, der ZE2 dem zweiten, das Formular der Sekundarschule mit ZE2 beiden. Unbekannt und Korrespondenzweg: wie bisher alle. Fehlt eine Unterschrift, bleibt das Dokument unvollständig. Verweigerung, Widerspruch und unklare Vertretung klärt die Schule von Hand. Korrektur nach dem Abschluss über «Wiederöffnen». Entscheid Markus 29.12.2026 («Alle anwesenden Eltern»). Status: Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -621,6 +622,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-28: U113 Elternzugang ohne Brief (#745), vorläufige Lösung der Registry; Datenschutz-Auflagen 2184–2189, 747 und 1283 ergänzt.
 - 2026-12-28: U121 «Angaben» im Elternzugang nach der Vorlage V8 (#841); Datenschutz-Auflagen 2213–2216, 737, 738, 741, 751 und 1247 ergänzt.
 - 2026-12-28: U122 Einladung einer zweiten erziehungsberechtigten Person mit Link und Code (#846); Datenschutz-Auflagen 2217–2222.
+- 2026-12-29: U129 Unterschrift der anwesenden Eltern (#831); Datenschutz-Auflagen 2243–2249.
 - 2026-12-29: U126–U128 Grund ohne Anhörung (#830), höchstens drei Niveaufächer (#826), Blatt «Personaldaten» (#847); Datenschutz-Auflagen 2240–2242, 2192 und 2193 angepasst.
 - 2026-12-28: U123 Sprachen des Elternzugangs (#842); Datenschutz-Auflagen 2223–2225.
 - 2026-12-28: U120 Gestaltung des Elternzugangs (#838–#840); Datenschutz-Auflagen 2210–2212, 737 ergänzt.
@@ -811,7 +813,7 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 - **Browser-Historie (Auflage 648):** Für alle Routen unter `/uebertritt` ist die Inertia-History verschlüsselt
   (`Inertia\EncryptHistoryMiddleware` in `routes/web.php`); `TransitionSession::end` (Abmelden, abgelaufene Sitzung)
   setzt `clearHistory`, die nächste Seite leert die Historie.
-- **Protokoll:** `signatures.onsite_signed` mit IDs, Dokument, Rolle, Art (`image`/`typed`) und `complete`, nie Bild
+- **Protokoll:** `signatures.onsite_signed` mit IDs, Dokument, Rolle und Art (`image`/`typed`; seit #831 ohne `complete`), nie Bild
   oder Name.
 - **Hinweise in der Oberfläche:** Zweck und Löschung für die Eltern (Auflage 611) und «ersetzt bis zur Klärung nicht das
   unterschriebene Blatt bzw. Deepsign» (Auflage 610).

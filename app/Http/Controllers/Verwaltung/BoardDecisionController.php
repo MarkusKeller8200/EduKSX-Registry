@@ -30,7 +30,7 @@ class BoardDecisionController extends Controller
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'referred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'decided_on' => ['bail', 'nullable', 'required_with:division', 'date_format:Y-m-d', 'after_or_equal:referred_on', 'before_or_equal:today'],
+            'decided_on' => ['bail', 'nullable', 'required_with:division,hearing_absence', 'date_format:Y-m-d', 'after_or_equal:referred_on', 'before_or_equal:today'],
             // nur Abteilungen, die die Einschulung führt (Sek-Modell, #124)
             'division' => ['nullable', 'required_with:decided_on', Rule::in($model->divisionValues())],
             'decision_reference' => self::REFERENCE,

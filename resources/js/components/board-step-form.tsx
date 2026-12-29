@@ -803,7 +803,7 @@ function HearingHeld({ row, onSaved, onDirty, onDelete }: StepFormProps) {
 }
 
 /** Entscheid ohne festgehaltene Anhörung: Warnung und Grund (#830) */
-function HearingAbsence({
+export function HearingAbsence({
     value,
     error,
     onChange,

@@ -113,7 +113,7 @@ final class BoardCaseTest extends TestCase
         $this->signIn('admin');
         $this->get($this->pageUrl())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('can_write', false)->where('places', [])->missing('cases.0.board.lock_version')
-            ->missing('cases.0.hearing')->missing('cases.0.hearing_held_on')->missing('cases.0.hearing_defaults')
+            ->missing('cases.0.hearing')->missing('cases.0.hearing_held_on')->missing('cases.0.hearing_absence')->missing('cases.0.hearing_defaults')
             ->where('cases.0.steps', fn ($steps): bool => ! collect($steps)->contains('key', 'hearing')));
         $this->put($this->heldUrl(), ['lock_version' => $this->board()->lock_version, 'held_on' => $this->day(-1)])->assertForbidden();
     }
@@ -202,6 +202,8 @@ final class BoardCaseTest extends TestCase
         $board($decision)->assertSessionHasErrors(['hearing_absence' => BoardDecisionService::ABSENCE_REQUIRED]);
         $board($decision + ['hearing_absence' => 'Kind war krank'])->assertSessionHasErrors('hearing_absence');
         $this->assertNull($this->board()->decided_on);
+        // Grund ohne Entscheid geht nicht still verloren
+        $board(['hearing_absence' => 'waived'])->assertSessionHasErrors('decided_on');
         $board($decision + ['hearing_absence' => 'not_attended'])->assertSessionHasNoErrors();
         $this->assertSame('not_attended', $this->board()->hearing_absence);
         $steps = array_column(BoardCases::steps($this->board(), true), 'label', 'key');

@@ -29,9 +29,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Entscheid der Schulpflege ohne Anhörung (#830):** Ist keine Anhörung festgehalten, warnt das Formular und verlangt einen Grund: «Verzicht» oder
   «nicht erschienen». Ein geplanter Termin zählt nicht als Anhörung. Früher erfasste Entscheide bleiben gültig. **Vor dem Update:** eine Migration.
 - **Höchstens drei Niveaufächer (#826):** Die Einstellungen und die Planung einer Einschulung lehnen ein viertes Fach ab. Auf den Formularen V8
-  fehlen die Kästchen für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
+  fehlen Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
 - **Blatt «Personaldaten» (#847):** Der Abschnitt «Besondere Angaben» (Gesundheit, Ernährung, Konfession) entfällt. Wohnt eine
-  erziehungsberechtigte Person an einer anderen Adresse als das Kind, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
+  erziehungsberechtigte Person an einer anderen Adresse als das Kind oder fehlt eine Adresse, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
 - **Menü im Elternzugang auf grossen Bildschirmen (#872):** Übersicht, Angaben, Termin und Rückmeldung sind gleich breite Knöpfe unter dem
   Titelbild. Bild und oberste Zeile sind so breit wie der Inhalt. Der Elternzugang startet «Darstellungsoptimiert», auch wenn im
   gleichen Browser für die übrige Registry eine andere Breite gewählt ist. Auf Handy und Tablet bleibt das Menü unten.

@@ -157,14 +157,15 @@ class SettingsController extends Controller
             }
             $values[$key] = $value;
         }
-        // Höchstens drei Niveaufächer (#826), mit den gespeicherten Werten der nicht gesendeten Schalter. Die Meldung steht beim gewählten Fach.
+        // Höchstens drei Niveaufächer (#826). Nur ein neu gewähltes Fach wird abgelehnt: Die Seite sendet immer alle Werte, und eine Vorgabe von
+        // früher mit vier Fächern darf andere Änderungen nicht blockieren.
         $subjects = array_filter(
             array_map(fn (LevelSubject $s): string => RegistrySettings::LEVEL_SUBJECT_PREFIX.$s->value, LevelSubject::cases()),
             fn (string $key): bool => (bool) ($values[$key] ?? $settings->bool($key)),
         );
-        $sent = array_intersect($subjects, array_keys($values));
-        if (count($subjects) > SchoolModel::MAX_SUBJECTS && $sent !== []) {
-            $errors[(string) end($sent)] = SchoolModel::TOO_MANY_SUBJECTS;
+        $added = array_filter($subjects, fn (string $key): bool => ! $settings->bool($key));
+        if (count($subjects) > SchoolModel::MAX_SUBJECTS && $added !== []) {
+            $errors[(string) end($added)] = SchoolModel::TOO_MANY_SUBJECTS;
         }
         // E-Mail der Schule und Funktionsadressen nur aus den erlaubten Domains (Auflage 186, #320), mit der neuen Liste,
         // wenn sie im selben Speichern ändert

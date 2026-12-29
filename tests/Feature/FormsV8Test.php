@@ -178,6 +178,11 @@ final class FormsV8Test extends TestCase
             return array_values(preg_grep('/^division_|^level_/', array_keys($page[0]['fields'])) ?: []);
         };
         $this->assertEqualsCanonicalizing(['division_a', 'division_b', 'level_mathematics_i', 'level_mathematics_ii'], $boxes(DocumentCodes::FIRST_DECISION));
+        // Beschriftung der fehlenden Kästchen ist abgedeckt
+        $page = app(FormsV8::class)->pages($student->refresh(), DocumentCodes::FIRST_DECISION, new FormView)[0];
+        $blank = array_values(preg_grep('/^blank_/', array_keys($page[0]['fields'])) ?: []);
+        $this->assertEqualsCanonicalizing(['blank_division_c', 'blank_german', 'blank_french', 'blank_english', 'blank_III'], $blank);
+        $this->assertStringStartsWith('%PDF', app(FormsV8::class)->blankBytes(DocumentCodes::FIRST_DECISION));
         // ZE2 trägt schon die Abteilung C
         $this->assertContains('division_c', $boxes(DocumentCodes::SECOND_DECISION));
     }

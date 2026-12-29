@@ -405,7 +405,7 @@ class TransitionClassController extends Controller
             'effective_visible' => $sensitive,
             'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
             // Prozess nach VSA (#66): nur mit read_sensitive nach dem Abschluss (Leseprotokoll oben)
-            'board' => $sensitive && $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
+            'board' => $sensitive && $decisions !== null && $stage->needsBoard() ? $this->boardProps($student, $this->user($request)) : null,
             'placement' => $sensitive && $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
             // nur auf dem Formular der Sekundarschule (#124, M6, Auflage 328)
             'gymnasium' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_gymnasium : null,
@@ -604,9 +604,16 @@ class TransitionClassController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function boardProps(TransitionStudent $student): array
+    private function boardProps(TransitionStudent $student, User $user): array
     {
-        return BoardCases::values(BoardDecisionService::decision($student)) + [
+        $board = BoardDecisionService::decision($student);
+
+        return BoardCases::values($board) + [
+            // Anhörung nur, wer sie auch erfassen darf (Auflagen 639, 2240)
+            ...(HouseScope::has($user, $student, 'placement_decisions.board_write') ? [
+                'hearing_held_on' => $board?->hearing_held_on?->toDateString(),
+                'hearing_absence' => $board?->hearing_absence,
+            ] : []),
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
             'school_model' => SchoolModel::fromRound($student->round)->props(),
         ];

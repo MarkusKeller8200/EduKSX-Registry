@@ -20,6 +20,7 @@ import {
     cn,
 } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
+import { HearingAbsence } from '@/components/board-step-form';
 import { ChoiceGroup } from '@/components/choice-group';
 import {
     type Option,
@@ -318,6 +319,9 @@ type NotEntering = {
 
 /** Stufe 3: Schulpflege der Sekundarstufe mit Rekurs (#66, U29, U38) */
 type Board = {
+    /** nur mit board_write (Auflage 2240) */
+    hearing_held_on?: string | null;
+    hearing_absence?: string | null;
     lock_version: number;
     referred_on: string | null;
     decided_on: string | null;
@@ -754,6 +758,7 @@ function StudentPage(props: Props) {
         levels: { ...board?.levels } as Record<string, string>,
         decision_reference: board?.decision_reference ?? '',
         notified_on: board?.notified_on ?? '',
+        hearing_absence: board?.hearing_absence ?? '',
     });
     const appealValues = () => ({
         lock_version: board?.lock_version ?? 0,
@@ -1842,6 +1847,16 @@ function StudentPage(props: Props) {
                             }
                         />
                     </Field>
+                    {boardForm.data.decided_on !== '' &&
+                    !board?.hearing_held_on ? (
+                        <HearingAbsence
+                            value={boardForm.data.hearing_absence}
+                            error={boardForm.errors.hearing_absence}
+                            onChange={(v) =>
+                                boardForm.setData('hearing_absence', v)
+                            }
+                        />
+                    ) : null}
                     <ChoiceGroup
                         legend="Zugeteilte Abteilung"
                         name="board-division"

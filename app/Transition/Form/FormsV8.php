@@ -10,6 +10,9 @@ use App\Signature\OnsiteSignatures;
 use App\Support\CodeNames;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
+use App\Transition\Division;
+use App\Transition\Level;
+use App\Transition\LevelSubject;
 use App\Transition\MeasureType;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\ContactProtection;
@@ -104,7 +107,7 @@ final class FormsV8
     {
         $school = Arr::except(self::schoolValues(), 'header_legend');
 
-        return $this->overlay->renderPages(array_map(fn (array $layout): array => [self::withLogo($layout), $school], self::layouts($document)));
+        return $this->overlay->renderPages(array_map(fn (array $layout): array => self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $school), self::layouts($document)));
     }
 
     /** @return list<Page> */
@@ -132,8 +135,7 @@ final class FormsV8
         $model = SchoolModel::fromRound($student->round);
 
         return array_map(fn (array $layout): array => [
-            self::offered(self::withLogo($layout), $model, $values),
-            $values,
+            ...self::offered(self::withLogo($layout), $model, $values),
             $code,
             array_values(array_filter($marks, fn (array $mark): bool => $mark['page'] === $layout['page'])),
             ['preview' => $view->output === Output::Preview, 'placeholders' => $placeholders],
@@ -141,11 +143,11 @@ final class FormsV8
     }
 
     /**
-     * Ohne Kästchen für Abteilungen, Fächer und Stufen, welche die Einschulung nicht führt (#826). Ein gesetztes Kreuz bleibt sichtbar.
+     * Ohne Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt (#826). Ein gesetztes Kreuz bleibt sichtbar.
      *
      * @param  Layout  $layout
      * @param  array<string, string|bool|null>  $values
-     * @return Layout
+     * @return array{0: Layout, 1: array<string, string|bool|null>}
      */
     private static function offered(array $layout, SchoolModel $model, array $values): array
     {
@@ -155,13 +157,42 @@ final class FormsV8
                 $boxes[] = 'level_'.$subject.'_'.strtolower($level);
             }
         }
+        $all = $layout['fields'];
         $layout['fields'] = array_filter(
-            $layout['fields'],
+            $all,
             fn (string $key): bool => preg_match('/^(division_[abc]|level_\w+_i{1,3})$/', $key) !== 1 || in_array($key, $boxes, true) || ($values[$key] ?? null) === true,
             ARRAY_FILTER_USE_KEY,
         );
+        // Beschriftung der Vorlage weiss abdecken: Abteilung rechts vom Kästchen, Fach in der mittleren Spalte, Stufe über der Spalte
+        $labels = [];
+        $has = fn (string $pattern): bool => preg_grep($pattern, array_keys($layout['fields'])) !== [];
+        foreach (Division::cases() as $division) {
+            $key = 'division_'.strtolower($division->value);
+            if (isset($all[$key]) && ! isset($layout['fields'][$key])) {
+                $labels[$key] = ['x' => $all[$key]['x'], 'y' => $all[$key]['y'] - 0.6, 'w' => 50, 'h' => 5.2];
+            }
+        }
+        foreach (LevelSubject::cases() as $subject) {
+            $box = $all['level_'.$subject->value.'_i'] ?? null;
+            if ($box !== null && ! $has('/^level_'.$subject->value.'_/')) {
+                $labels[$subject->value] = ['x' => 74, 'y' => $box['y'] - 0.6, 'w' => 60, 'h' => 5.2];
+            }
+        }
+        foreach (Level::cases() as $level) {
+            $box = $all['level_'.LevelSubject::Mathematics->value.'_'.strtolower($level->value)] ?? null;
+            if ($box !== null && ! $has('/^level_.*_'.strtolower($level->value).'$/')) {
+                $labels[$level->value] = ['x' => $box['x'] - 1, 'y' => $box['y'] - 6.2, 'w' => 6.5, 'h' => 5];
+            }
+        }
+        if (isset($all['level_mathematics_i']) && ! $has('/^level_/')) {
+            $labels['title'] = ['x' => 74, 'y' => $all['level_mathematics_i']['y'] - 6.2, 'w' => 70, 'h' => 5];
+        }
+        foreach ($labels as $name => $area) {
+            $layout['fields']['blank_'.$name] = ['type' => 'blank'] + $area;
+            $values['blank_'.$name] = true;
+        }
 
-        return $layout;
+        return [$layout, $values];
     }
 
     /**

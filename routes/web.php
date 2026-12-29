@@ -751,7 +751,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::patch('/einschulungen/{round}/terminplan', [RoundScheduleController::class, 'updateEntry'])->middleware('can:transition_rounds.write')->name('runden.schedule.entry');
         Route::patch('/einschulungen/{round}/terminplan/pruefung', [RoundScheduleController::class, 'confirmCheck'])->middleware('can:transition_rounds.write')->name('runden.schedule.check');
         Route::put('/einschulungen/{round}/terminplan/eltern', [RoundScheduleController::class, 'publish'])->middleware('can:transition_rounds.write')->name('runden.schedule.publish');
-        Route::middleware(['can:placement_decisions.board_write', 'two-factor.fresh:extended'])->group(function (): void {
+        // zusätzlich read_sensitive: Meldungen und Grund verraten den Stand der Anhörung (Auflage 2240)
+        Route::middleware(['can:placement_decisions.board_write', 'can:placement_decisions.read_sensitive', 'two-factor.fresh:extended'])->group(function (): void {
             Route::put('/kinder/{student}/schulpflege', [BoardDecisionController::class, 'board'])->name('kinder.board');
             Route::put('/kinder/{student}/rekurs', [BoardDecisionController::class, 'appeal'])->name('kinder.appeal');
         });

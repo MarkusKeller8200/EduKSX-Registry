@@ -108,7 +108,9 @@ final class SchoolModelTest extends TestCase
 
         // Vorgabe von früher mit vier Fächern: andere Einstellungen bleiben speicherbar, eine neue Einschulung nicht
         $settings->set(['school_model.level_french' => true]);
-        $save(['school_model.divisions' => 'A,B'])->assertSessionHasNoErrors();
+        $all = array_fill_keys(['school_model.level_mathematics', 'school_model.level_german', 'school_model.level_french', 'school_model.level_english'], 'true');
+        $save($all + ['school_model.divisions' => 'A,B'])->assertSessionHasNoErrors();
+        $this->assertSame('A,B', app(Settings::class)->string('school_model.divisions'));
         $this->post('/verwaltung/einschulungen', [
             'school_year_start' => 2031, 'submission_due_on' => '2031-03-31', 'links_valid_until_on' => '2031-06-15',
         ])->assertSessionHasErrors('school_year_start');

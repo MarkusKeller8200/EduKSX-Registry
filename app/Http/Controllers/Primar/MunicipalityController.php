@@ -13,11 +13,14 @@ use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Form\FormPdf;
+use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Process\TalkWaiver;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -138,6 +141,14 @@ class MunicipalityController extends Controller
         return back()->with('status', $allowed
             ? 'Gespeichert. Klassenlehrpersonen können «Kein Gespräch gewünscht» wählen.'
             : 'Gespeichert. Jedes Formular braucht ein Gespräch. Abgeschlossene Formulare bleiben unverändert.');
+    }
+
+    /** Musterbrief mit dem gespeicherten Logo (#907): erfundene Angaben, für alle Personen der eigenen Gemeinde. */
+    public function sampleLetter(Request $request, ParentLetterPdf $letter): HttpResponse
+    {
+        $municipality = MunicipalityDeliveries::municipalityOf($this->user($request)) ?? abort(403);
+
+        return FormPdf::download($letter->exampleBytes($municipality), 'musterbrief.pdf');
     }
 
     public function store(Request $request): RedirectResponse

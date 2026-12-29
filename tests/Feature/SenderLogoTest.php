@@ -12,6 +12,7 @@ use App\Documents\LogoPlacement;
 use App\Documents\LogoPurpose;
 use App\Mail\InvitationMail;
 use App\Models\ConversationAppointment;
+use App\Models\ParentAccess;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\SchoolLogo;
 use App\Models\SendingMunicipality;
@@ -287,6 +288,43 @@ final class SenderLogoTest extends TestCase
         }
 
         return [];
+    }
+
+    /** Musterbrief (#907, Auflage 2275): eigenes Logo, sonst das der Sekundarschule; erfundene Angaben, nichts gespeichert */
+    public function test_musterbrief_der_eigenen_schulgemeinde(): void
+    {
+        $url = '/primar/gemeinde/musterbrief.pdf';
+        $this->get($url)->assertRedirect();
+        $municipality = SendingMunicipality::factory()->create();
+        $other = SendingMunicipality::factory()->create();
+        $user = User::factory()->withTwoFactor()->make(['role' => 'primary_office']);
+        $user->forceFill(['sending_municipality_id' => $municipality->id, 'last_login_on' => today()])->save();
+        $profile = new PrimaryOfficeProfile(['given_name' => 'Erika', 'family_name' => 'Muster']);
+        $profile->forceFill(['user_id' => $user->id, 'confirmed_at' => now()])->save();
+        $student = TransitionStudent::factory()->create(['sending_municipality_id' => $municipality->id]);
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id]);
+        SchoolLogo::store($this->image(120, 40));
+        SendingMunicipalityLogo::store($other, $this->image(99, 33), LogoPurpose::Document, LogoPlacement::Full);
+
+        // lesen darf auch, wer nichts ändern darf
+        $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        $sek = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('no-store', (string) $sek->headers->get('Cache-Control'));
+        $this->assertMatchesRegularExpression('~/Width 120\b~', (string) $sek->getContent());
+
+        SendingMunicipalityLogo::store($municipality, $this->image(77, 33), LogoPurpose::Document, LogoPlacement::Right);
+        // eine Gemeinde in der Anfrage zählt nicht
+        DB::enableQueryLog();
+        $own = (string) $this->get($url.'?sending_municipality_id='.$other->id)->assertOk()->getContent();
+        $queries = implode("\n", array_column(DB::getQueryLog(), 'query'));
+        DB::disableQueryLog();
+        $this->assertMatchesRegularExpression('~/Width 77\b~', $own);
+        $this->assertSame(1, preg_match_all('~/Type /Page\b(?!s)~', $own));
+        // liest keine Angaben von Kindern oder Eltern, nur die drei Prüfungen auf den Kontaktschutz ohne Treffer
+        $this->assertDoesNotMatchRegularExpression('/^select \* from "(transition_students|transition_guardians|parent_accesses)"/m', $queries);
+        $this->assertSame(0, ParentAccess::query()->count());
+
+        $this->actingAs(User::factory()->withTwoFactor()->create(['role' => 'admin']))->get($url)->assertForbidden();
     }
 
     public function test_sammelbrief_mit_band_hat_eine_seite_je_brief(): void

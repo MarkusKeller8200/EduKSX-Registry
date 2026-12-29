@@ -5,21 +5,24 @@ import { Eye } from '@eduksx/ui/lucide';
 export function PdfPreviewLink({
     href,
     subject,
+    label = 'Vorschau',
 }: {
     href: string;
     /** was die Vorschau zeigt, für Vorleseprogramme */
     subject: string;
+    /** Text des Knopfs; der Name für Vorleseprogramme beginnt damit */
+    label?: string;
 }) {
     return (
         <a
             href={href}
             target="_blank"
             rel="noreferrer noopener"
-            aria-label={`Vorschau: ${subject} (PDF, neues Fenster)`}
+            aria-label={`${label}: ${subject} (PDF, neues Fenster)`}
             className={buttonClasses({ variant: 'outline' })}
         >
             <Eye className="size-4" aria-hidden />
-            Vorschau
+            {label}
         </a>
     );
 }

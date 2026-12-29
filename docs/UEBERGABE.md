@@ -29,9 +29,12 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Erledigt |
 | Genügt bei gemeinsamem Sorgerecht eine Unterschrift, und genügt die Information der anderen Person? (Auflagen 2248, 2249, #45) | Offen |
 | Echtbetrieb startet mit lokaler Anmeldung und zweitem Faktor, EduKSX-Ident später (#28, 0.9.0) | Offen |
-| Verzicht auf das Übertrittsgespräch mit digitaler Unterschrift (#879): Entscheid «Bauen, ab Werk aus». Kurzfassung Datenschutz in acht Sprachen (#891), Bilder der Anleitung (#892) | In Arbeit |
+| Verzicht auf das Übertrittsgespräch, Schalter je Schulgemeinde ab Werk aus, nur mit Deepsign (#879, U135 ersetzt U35, Auflage 2259, Migration 2026_12_29_020300). Ob ein Weg offen ist, entscheidet nur `TalkWaiver` | Im Test |
+| Mit der Schulpflege klären, ob der Verzicht zulässig ist, erst dann einschalten (#45) | Offen |
+| Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Im Test |
+| Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Im Test |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
-| Freie Nummern: Auflagen ab 2259, Konzept ab U135, Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2261, Konzept ab U136, Architektur ab AD90 | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 
@@ -43,7 +46,7 @@ Freigabe Projektverantwortliche:r vom 29.12.2026. Alle Issues des Meilensteins 0
 | Vor dem Update: Datenbank sichern, vier Migrationen (2026_12_28_101000 bis 101300) | Offen |
 | Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878): gebaut für 0.8.0 | Erledigt |
 | Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881) | Im Test |
-| Bilder der Anleitung zum Elternzugang zeigen noch 0.7.0 | Offen |
+| Bilder der Anleitung zum Elternzugang neu aufgenommen (#892) | Im Test |
 
 ## Nachtrag 2026-12-28: Korrekturen aus dem Schlusstest
 

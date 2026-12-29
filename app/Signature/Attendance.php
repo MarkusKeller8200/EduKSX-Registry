@@ -6,6 +6,7 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionStudent;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\ProcessFields;
+use App\Transition\Process\TalkWaiver;
 
 /**
  * Anwesenheit der Eltern je Gespräch (#831, Entscheid U129, Auflagen 2243–2249): Es unterschreibt, wer am Gespräch dabei war.
@@ -21,6 +22,8 @@ final class Attendance
     public const PARENT_INFO = 'Wir halten fest, wer am Gespräch war, nur um die nötigen Unterschriften zu bestimmen.';
 
     public const NOTE_UNKNOWN = 'Es ist nicht festgehalten, wer am Gespräch dabei war. Darum braucht es die Unterschriften beider Personen.';
+
+    public const NOTE_WAIVED = 'Die Eltern haben auf das Gespräch verzichtet: Es braucht die Unterschriften beider Personen.';
 
     public const NOTE_CORRESPONDENCE = 'Einigung auf dem Korrespondenzweg: Es braucht die Unterschriften beider Personen.';
 
@@ -99,9 +102,13 @@ final class Attendance
             return null;
         }
 
-        return in_array(1, self::stages($student, $document), true) && ProcessFields::byCorrespondence($student->placementDecisions->firstWhere('stage', 1))
-            ? self::NOTE_CORRESPONDENCE
-            : self::NOTE_UNKNOWN;
+        $first = $student->placementDecisions->firstWhere('stage', 1);
+
+        return match (true) {
+            ! in_array(1, self::stages($student, $document), true) || ! ProcessFields::withoutTalk($first) => self::NOTE_UNKNOWN,
+            TalkWaiver::chosen($first) => self::NOTE_WAIVED,
+            default => self::NOTE_CORRESPONDENCE,
+        };
     }
 
     /**

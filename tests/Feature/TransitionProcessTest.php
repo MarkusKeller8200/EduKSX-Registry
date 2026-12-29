@@ -7,6 +7,8 @@ use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Signature\DigitalSignature;
+use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ParentConsent;
@@ -385,18 +387,20 @@ final class TransitionProcessTest extends TestCase
         ] + $extra;
     }
 
-    public function test_korrespondenzweg_ohne_gespraechsdatum_und_gespraech_voraussichtliche_zuteilung(): void
+    public function test_verzicht_ohne_gespraechsdatum_und_gespraech_voraussichtliche_zuteilung(): void
     {
+        app(Settings::class)->set([RegistrySettings::DIGITAL_SIGNATURE => DigitalSignature::DEEPSIGN], null);
+        $this->student->municipality()->sole()->forceFill(['talk_waiver_allowed' => true])->save();
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$this->student->id;
         // Datum in der Zukunft abgelehnt, unbekannte Art abgelehnt
         $this->put($url, $this->payload([], ['preliminary_talk_on' => now()->addDay()->toDateString()]))->assertSessionHasErrors('preliminary_talk_on');
         $this->put($url, $this->payload(['conversation_mode' => 'telefon']))->assertSessionHasErrors('ze1.conversation_mode');
 
-        // Korrespondenzweg: mitgesendetes Datum und Ort werden nicht gespeichert
-        $this->put($url, $this->payload(['conversation_mode' => 'correspondence'], ['preliminary_talk_on' => $this->day(20)]))->assertSessionHasNoErrors();
+        // Verzicht auf das Gespräch: mitgesendetes Datum und Ort werden nicht gespeichert
+        $this->put($url, $this->payload(['conversation_mode' => 'waived'], ['preliminary_talk_on' => $this->day(20)]))->assertSessionHasNoErrors();
         $first = PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->firstOrFail();
-        $this->assertSame('correspondence', $first->conversation_mode);
+        $this->assertSame('waived', $first->conversation_mode);
         $this->assertNull($first->conversation_held_on);
         $this->assertNull($first->conversation_place);
         $this->assertSame($this->day(20), TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->preliminary_talk_on?->toDateString());
@@ -404,7 +408,7 @@ final class TransitionProcessTest extends TestCase
         $missing = app(TransitionFormService::class)->missing(TransitionStudent::query()->with(['form', 'placementDecisions'])->findOrFail($this->student->id));
         $this->assertArrayNotHasKey('ze1.conversation_held_on', $missing);
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ze1.conversation_mode', 'correspondence')->where('preliminary_talk_on', $this->day(20))
+            ->where('ze1.conversation_mode', 'waived')->where('preliminary_talk_on', $this->day(20))
             ->where('student.preliminary_talk_due_on', null));
         // Terminplan gesetzt: Datum statt «Mitte Februar»
         $this->round->forceFill(['preliminary_talk_due_on' => '2027-02-15'])->save();
@@ -419,11 +423,11 @@ final class TransitionProcessTest extends TestCase
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
         $this->assertSame('in_person', PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->value('conversation_mode'));
 
-        // Schlüssel fehlt im Request: gewählter Korrespondenzweg bleibt, mitgesendetes Datum wird nicht gespeichert
-        $this->put($url, $this->payload(['conversation_mode' => 'correspondence']))->assertSessionHasNoErrors();
+        // Schlüssel fehlt im Request: gewählter Verzicht auf das Gespräch bleibt, mitgesendetes Datum wird nicht gespeichert
+        $this->put($url, $this->payload(['conversation_mode' => 'waived']))->assertSessionHasNoErrors();
         $this->put($url, $this->payload())->assertSessionHasNoErrors();
         $first = PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->firstOrFail();
-        $this->assertSame('correspondence', $first->conversation_mode);
+        $this->assertSame('waived', $first->conversation_mode);
         $this->assertNull($first->conversation_held_on);
         $this->assertNull($first->conversation_place);
         // leere Angabe im Request: gilt mit Gesprächsdatum wieder als «im Gespräch»

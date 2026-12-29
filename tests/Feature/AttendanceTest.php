@@ -129,7 +129,8 @@ final class AttendanceTest extends TestCase
 
         $this->put($this->url(), $this->payload(['guardians_present' => [3]]))->assertSessionHasErrors('ze1.guardians_present.0');
 
-        // Korrespondenzweg: keine Anwesenheit, nicht verlangt
+        // früher erfasster Korrespondenzweg: keine Anwesenheit, nicht verlangt (Verzicht: TalkWaiverTest)
+        PlacementDecision::query()->sole()->forceFill(['conversation_mode' => 'correspondence', 'conversation_held_on' => null])->save();
         $this->put($this->url(), $this->payload(['guardians_present' => [1, 2], 'conversation_mode' => 'correspondence']))->assertSessionHasNoErrors();
         $this->assertNull($this->present());
         $this->assertArrayNotHasKey('ze1.guardians_present', app(TransitionFormService::class)->missing($this->fresh()));

@@ -417,6 +417,8 @@ final class RegistryDataClasses
                 'sort_order' => self::I,
                 // Mail-Signatur der Schulverwaltung Primar (#315): Funktionsangaben, keine Personennamen (Hinweis)
                 'mail_signature' => self::I,
+                // Verzicht auf das Übertrittsgespräch zugelassen (#879)
+                'talk_waiver_allowed' => self::I,
             ],
             'sending_schools' => $standard + [
                 'sending_municipality_id' => self::I,

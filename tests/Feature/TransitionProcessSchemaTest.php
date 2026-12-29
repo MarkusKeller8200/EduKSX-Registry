@@ -78,6 +78,8 @@ final class TransitionProcessSchemaTest extends TestCase
         // Korrespondenzweg: nur Stufe 1, ohne Gesprächsdatum, nur bekannte Werte
         $this->assertRejected(['stage' => 2, 'conversation_mode' => 'in_person']);
         $this->assertRejected(['stage' => 1, 'conversation_mode' => 'correspondence', 'conversation_held_on' => '2027-03-01']);
+        $this->assertRejected(['stage' => 1, 'conversation_mode' => 'waived', 'conversation_held_on' => '2027-03-01']);
+        $this->assertRejected(['stage' => 1, 'conversation_mode' => 'waived', 'guardians_present' => '1']);
         $this->assertRejected(['stage' => 1, 'conversation_mode' => 'telefon']);
     }
 
@@ -149,10 +151,13 @@ final class TransitionProcessSchemaTest extends TestCase
         $without = PlacementDecision::factory()->create(['conversation_held_on' => null]);
         // die Anwesenheit (#831) prüft gegen conversation_mode: zuerst die neuere Migration zurück
         $attendance = require base_path('database/migrations/2026_12_29_020100_add_guardians_present_to_placement_decisions.php');
+        $waiver = require base_path('database/migrations/2026_12_29_020300_add_talk_waiver.php');
+        $waiver->down();
         $attendance->down();
         $migration->down();
         $migration->up();
         $attendance->up();
+        $waiver->up();
         $this->assertSame('in_person', DB::table('placement_decisions')->where('id', $with->id)->value('conversation_mode'));
         $this->assertNull(DB::table('placement_decisions')->where('id', $without->id)->value('conversation_mode'));
     }

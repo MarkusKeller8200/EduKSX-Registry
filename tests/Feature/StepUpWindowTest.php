@@ -131,7 +131,7 @@ class StepUpWindowTest extends TestCase
             ->map(fn ($route): string => (string) $route->getName())->sort()->values()->all();
 
         $this->assertSame([
-            'admin.mail.signatur.update', 'admin.mail.vorlage.update', 'primar.gemeinde.signature', 'verwaltung.kinder.appeal', 'verwaltung.kinder.board', 'verwaltung.kinder.board.letter', 'verwaltung.kinder.board.letter-preview',
+            'admin.mail.signatur.update', 'admin.mail.vorlage.update', 'primar.gemeinde.signature', 'primar.gemeinde.talk_waiver', 'verwaltung.kinder.appeal', 'verwaltung.kinder.board', 'verwaltung.kinder.board.letter', 'verwaltung.kinder.board.letter-preview',
             'verwaltung.kinder.hearing', 'verwaltung.kinder.hearing.destroy', 'verwaltung.kinder.hearing.held', 'verwaltung.kinder.hearing.invite', 'verwaltung.kinder.hearing.letter',
             'verwaltung.parent_accesses.deny', 'verwaltung.parent_accesses.revoke', 'verwaltung.parent_accesses.unlock',
         ], $extended);

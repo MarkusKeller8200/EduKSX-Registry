@@ -115,7 +115,7 @@ class SignatureInfo
                 $partly
                     ? 'Haben Sie mit Deepsign unterschrieben, brauchen Sie kein Papier mehr. Unterschreiben Sie vor Ort auf dem Gerät, unterschreiben Sie bitte zusätzlich den Ausdruck auf Papier.'
                     : 'Haben Sie digital unterschrieben, brauchen Sie kein Papier mehr.',
-                'Möchten Sie lieber auf Papier unterschreiben? Das ist immer möglich. Die Klassenlehrperson gibt Ihnen das Blatt. Sie sagt Ihnen auch, falls es noch eine Unterschrift auf Papier braucht.',
+                'Möchten Sie lieber auf Papier unterschreiben? Das ist immer möglich, ausser Sie verzichten auf das Gespräch. Die Klassenlehrperson gibt Ihnen das Blatt. Sie sagt Ihnen auch, falls es noch eine Unterschrift auf Papier braucht.',
             ],
             'items' => [],
         ];

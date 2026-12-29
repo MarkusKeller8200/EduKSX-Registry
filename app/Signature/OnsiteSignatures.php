@@ -11,6 +11,7 @@ use App\Transition\Access\TeacherAccess;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\ParentConsent;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -241,6 +242,9 @@ final class OnsiteSignatures
         if ($document === DocumentCodes::SECOND_DECISION
             && $student->placementDecisions->firstWhere('stage', 1)?->parent_consent !== ParentConsent::Disagreed->value) {
             throw new NotFoundHttpException;
+        }
+        if (TalkWaiver::digitalOnly($student, $document)) {
+            throw ValidationException::withMessages(['onsite' => TalkWaiver::DIGITAL_ONLY]);
         }
         if (self::signedElsewhere($student, $document, $kind)) {
             throw ValidationException::withMessages(['onsite' => self::ALREADY_SIGNED]);

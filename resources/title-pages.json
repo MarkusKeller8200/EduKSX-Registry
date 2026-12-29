@@ -93,6 +93,11 @@
             "label": "Korrespondenzvorlagen",
             "motif": "letters"
         },
+        "transition_forms": {
+            "area": "Vorbereitung",
+            "label": "Übertrittsformulare",
+            "motif": "letters"
+        },
         "allocation": {
             "area": "Zuteilung",
             "label": "Zuteilung (Übersicht)",

@@ -53,6 +53,17 @@ final class DocumentCodes
      */
     public function codeFor(TransitionStudent $student, string $document, array $values): string
     {
+        return $this->rowFor($student, $document, $values)->code;
+    }
+
+    /**
+     * Wie codeFor, als Zeile: Sie hält auch fest, mit welcher Fassung des Formulars das Blatt gedruckt ist (#933). $template gilt nur
+     * für einen neuen Code.
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    public function rowFor(TransitionStudent $student, string $document, array $values, ?string $template = null): DocumentCodeModel
+    {
         if (! isset(self::LABELS[$document])) {
             throw new InvalidArgumentException("Dokument {$document} gibt es nicht.");
         }
@@ -66,15 +77,14 @@ final class DocumentCodes
             try {
                 // eigene (Teil-)Transaktion: unter PostgreSQL bricht eine Verletzung von UNIQUE sonst eine äussere
                 // Transaktion ab (Sicherungspunkt)
-                DB::transaction(fn () => DocumentCodeModel::query()->create([
+                return DB::transaction(fn (): DocumentCodeModel => DocumentCodeModel::query()->create([
                     'transition_student_id' => $student->id,
                     'document' => $document,
                     'state_hash' => $state,
                     'code' => $code,
                     'code_hash' => DocumentCode::hash($code),
+                    'form_template_id' => $template,
                 ]));
-
-                return $code;
             } catch (UniqueConstraintViolationException) {
                 // gleichzeitig gedruckt (gleicher Stand) oder – äusserst selten – gleicher Code: neu lesen bzw. ziehen
                 $existing = $this->existing($student, $document, $state);
@@ -132,11 +142,19 @@ final class DocumentCodes
      * Code für einen neuen Druck. Codes alter Formulare, auf denen die AHV-Nummer stehen kann, zählen nicht: Der neue Druck
      * erhält einen eigenen ohne Vermerk, das alte Blatt bleibt bis zum Wechsel des Stands gültig (#556, Auflage 2159).
      */
-    private function existing(TransitionStudent $student, string $document, string $state): ?string
+    private function existing(TransitionStudent $student, string $document, string $state): ?DocumentCodeModel
     {
-        $row = DocumentCodeModel::query()->where('transition_student_id', $student->id)
+        return DocumentCodeModel::query()->where('transition_student_id', $student->id)
             ->where('document', $document)->where('state_hash', $state)->where('may_show_social_security_number', false)->first();
+    }
 
-        return $row?->code;
+    /**
+     * Bestehender Code für diesen Stand, ohne einen anzulegen.
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    public function lookup(TransitionStudent $student, string $document, array $values): ?DocumentCodeModel
+    {
+        return $this->existing($student, $document, self::stateHash($values, $document));
     }
 }

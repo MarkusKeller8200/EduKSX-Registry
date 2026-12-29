@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Übertrittsformulare selbst hochladen und bearbeiten (#933):** Unter «Übertritt › Übertrittsformulare» lädt die Schulverwaltung neu eigene Fassungen von
+  Personaldaten, Zuteilungsentscheid 1 und 2 und Fördermassnahmen hoch: als PDF, zwei Seiten A4, zum Beispiel aus Word gespeichert. Registry legt die Angaben der
+  Kinder als Felder darüber. Felder lassen sich mit Maus, Tastatur oder Zahlen verschieben, ein ausgefülltes Beispiel zeigt das Ergebnis. Eine Fassung gilt erst nach
+  «Freigeben». Gedruckte und unterschriebene Formulare behalten ihre Fassung, der Standard lässt sich jederzeit wiederherstellen. **Vor dem Update:** eine Migration.
 - **Titelbilder austauschen (#932):** Administration › Titelbilder zeigt neu jede Seite mit ihrem Titelbild. «Bild ändern» wählt eine andere
   Zeichnung oder ein eigenes Bild, auf Wunsch gleich für alle Seiten mit demselben Bild. Den Ausschnitt eines eigenen Bildes stellt man mit der Maus oder mit
   Reglern ein; Schnee, Blüten oder Blätter der Jahreszeit bewegen sich auf Wunsch auch über dem eigenen Bild. Zurück zur Vorgabe geht jederzeit. Ändern können Konten mit dem Recht für Einstellungen. **Vor dem Update:** eine Migration.

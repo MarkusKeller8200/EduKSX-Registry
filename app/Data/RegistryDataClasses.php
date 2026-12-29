@@ -1181,6 +1181,20 @@ final class RegistryDataClasses
                 'code' => self::P,
                 'code_hash' => self::X,
                 'may_show_social_security_number' => self::I,
+                'form_template_id' => self::I,
+                'signed_at' => self::I,
+            ],
+            // Fassungen der Übertrittsformulare (#933, Auflage 2338): leere Formulare, keine Personendaten vorgesehen. content als
+            // «sensitive», damit die Historie das PDF nie übernimmt
+            'form_templates' => $standard + [
+                'document' => self::I,
+                'version' => self::I,
+                'released_at' => self::I,
+                'withdrawn_at' => self::I,
+                'content' => self::S,
+                'sha256' => self::I,
+                'layout' => self::I,
+                'lock_version' => self::I,
             ],
             // Logos der Sekundarschule (#578, #812): das für Briefe öffentlich, keine Personendaten. content als «sensitive» nur, damit die
             // Historie das Bild nie übernimmt, sondern «changed»

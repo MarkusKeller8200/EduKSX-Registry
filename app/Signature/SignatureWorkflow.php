@@ -21,6 +21,9 @@ use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormsV8;
+use App\Transition\Form\Templates\FormTemplateIncomplete;
+use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\ParentConsent;
 use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\TalkWaiver;
@@ -354,7 +357,16 @@ final class SignatureWorkflow
         $signees = $request->signees()->with(['teacher', 'guardian'])->get();
         $second = $request->includes_second_stage ? $this->secondStage($student) : null;
         $fields = $signees->map(fn (SignatureSignee $s): string => $s->signature_field)->values()->all();
-        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage, $schoolForm, SchoolModel::v8For($student));
+        // Stellen und PDF aus derselben Fassung des Formulars (#933, Auflage 2340)
+        $v8 = SchoolModel::v8For($student);
+        try {
+            $template = $v8 ? (new FormsV8)->pin($student, SignatureFields::document($request->document_kind)) : null;
+        } catch (FormTemplateWithdrawn|FormTemplateIncomplete) {
+            $this->fail($request, 'internal_error');
+
+            return;
+        }
+        $positions = SignatureFields::positions($request->document_kind, $fields, $request->includes_second_stage, $schoolForm, $v8, $template);
         $inputs = [];
         foreach ($signees->values() as $index => $signee) {
             $email = $this->emailFor($signee, $second, $student);

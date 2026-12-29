@@ -2,6 +2,7 @@
 
 namespace App\Signature;
 
+use App\Models\FormTemplate;
 use App\Models\OnsiteSignature;
 use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
@@ -10,6 +11,7 @@ use App\Support\Organization;
 use App\Transition\Access\TeacherAccess;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormsV8;
 use App\Transition\ParentConsent;
 use App\Transition\Process\TalkWaiver;
 use App\Transition\RoundLock;
@@ -79,6 +81,8 @@ final class OnsiteSignatures
     public const ALREADY_SIGNED = 'Dieses Dokument ist bereits auf einem anderen Weg unterschrieben.';
 
     public const STALE = 'Die Unterschrift wurde inzwischen geändert. Bitte die Seite neu laden.';
+
+    public const OTHER_VERSION = 'Für dieses Formular gilt inzwischen eine neue Fassung. Bitte laden Sie die Seite neu und sehen Sie das Formular noch einmal an.';
 
     /**
      * Dokumente mit Unterschrift vor Ort: Dokument (DocumentCodes) → Auftragsart (SignatureWorkflow::kinds).
@@ -219,7 +223,7 @@ final class OnsiteSignatures
      * @throws ValidationException mit Meldung unter «onsite»
      * @throws NotFoundHttpException Dokument oder Rolle gibt es für dieses Kind nicht
      */
-    public function sign(TransitionStudent $student, TeacherAccess $access, string $document, string $role, ?string $png, ?string $typed, ?int $lockVersion): void
+    public function sign(TransitionStudent $student, TeacherAccess $access, string $document, string $role, ?string $png, ?string $typed, ?int $lockVersion, ?string $shown = null): void
     {
         $student->loadMissing(['form', 'guardians', 'placementDecisions', 'round']);
         RoundLock::assertWritable($student->round, 'onsite');
@@ -253,7 +257,14 @@ final class OnsiteSignatures
             throw ValidationException::withMessages(['onsite' => self::COMPLETE]);
         }
         try {
-            DB::transaction(function () use ($student, $document, $role, $png, $typed, $lockVersion): void {
+            DB::transaction(function () use ($student, $document, $role, $png, $typed, $lockVersion, $shown): void {
+                if (SchoolModel::v8For($student)) {
+                    // Fassung des Formulars festhalten; ist inzwischen eine andere freigegeben, zuerst neu ansehen (#933, Auflage 2340). Seiten von vor #933 nennen keine, sie zeigten den Standard
+                    $template = (new FormsV8)->pin($student, $document);
+                    if (($shown ?? self::version(null)) !== self::version($template)) {
+                        throw ValidationException::withMessages(['onsite' => self::OTHER_VERSION]);
+                    }
+                }
                 $row = OnsiteSignature::query()->where('transition_student_id', $student->id)
                     ->where('document', $document)->where('signer_role', $role)->lockForUpdate()->first();
                 if ($row === null) {
@@ -282,6 +293,12 @@ final class OnsiteSignatures
             // ohne «vollständig»: daraus liesse sich ableiten, wer am Gespräch fehlte (Auflage 2244)
             'method' => $png !== null ? 'image' : 'typed',
         ]);
+    }
+
+    /** Kennzeichen der gezeigten Fassung, geht mit der Unterschrift zurück. */
+    public static function version(?FormTemplate $template): string
+    {
+        return $template === null ? 'standard' : $template->id;
     }
 
     /** Unterschriften vor Ort eines Kindes löschen (Wiederöffnen, «nicht eintretend», Auflage 608; mit $document nur dieses Dokument, Z7); Anzahl. */
@@ -340,7 +357,7 @@ final class OnsiteSignatures
      *
      * @return list<array{page: int, x: float, y: float, width: float, height: float, image: string|null, text: string|null}>
      */
-    public static function marks(TransitionStudent $student, string $document): array
+    public static function marks(TransitionStudent $student, string $document, ?FormTemplate $template = null): array
     {
         $student->unsetRelation('onsiteSignatures');
         $rows = self::of($student, true)[$document] ?? [];
@@ -371,7 +388,7 @@ final class OnsiteSignatures
                 $fields[] = $field;
             }
         }
-        $positions = SignatureFields::positions($kind, $fields, $second, $schoolForm, $v8);
+        $positions = SignatureFields::positions($kind, $fields, $second, $schoolForm, $v8, $template);
         $marks = [];
         foreach ($roles as $index => $role) {
             $row = $rows[$role] ?? null;

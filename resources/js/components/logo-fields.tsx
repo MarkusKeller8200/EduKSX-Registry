@@ -362,7 +362,7 @@ export function LogoFields({
                 title="Logo für Briefe und PDF"
                 text={
                     school
-                        ? 'Steht auf jedem Brief der Sekundarschule. Die amtlichen Formulare bleiben unverändert.'
+                        ? 'Steht auf jedem Brief der Sekundarschule und auf den Übertrittsformularen.'
                         : 'Steht auf den Elternbriefen der Klassenlehrpersonen dieser Schulgemeinde.'
                 }
                 missing={

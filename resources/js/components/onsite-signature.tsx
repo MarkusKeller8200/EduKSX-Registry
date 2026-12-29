@@ -32,6 +32,8 @@ export type OnsiteDocument = {
     label: string;
     completed_at: string | null;
     signed_elsewhere: boolean;
+    /** gezeigte Fassung des Formulars (#933), geht mit der Unterschrift zurück */
+    form_version: string | null;
     needs_completion: boolean;
     code_needed: boolean;
     signers: OnsiteSigner[];
@@ -212,6 +214,7 @@ function DocumentBlock({
                         studentId={studentId}
                         document={doc.document}
                         documentLabel={doc.label}
+                        formVersion={doc.form_version}
                         signer={signer}
                         closed={closed}
                         errors={
@@ -231,6 +234,7 @@ function SignerRow({
     studentId,
     document,
     documentLabel,
+    formVersion,
     signer,
     closed,
     errors,
@@ -239,6 +243,7 @@ function SignerRow({
     studentId: string;
     document: string;
     documentLabel: string;
+    formVersion: string | null;
     signer: OnsiteSigner;
     closed: boolean;
     errors: Errors;
@@ -314,6 +319,7 @@ function SignerRow({
                             studentId={studentId}
                             document={document}
                             documentLabel={documentLabel}
+                            formVersion={formVersion}
                             signer={signer}
                             errors={errors}
                             onSend={onSend}
@@ -334,6 +340,7 @@ function SignatureDialog({
     studentId,
     document,
     documentLabel,
+    formVersion,
     signer,
     errors,
     onSend,
@@ -342,6 +349,7 @@ function SignatureDialog({
     studentId: string;
     document: string;
     documentLabel: string;
+    formVersion: string | null;
     signer: OnsiteSigner;
     errors: Errors;
     onSend: () => void;
@@ -425,6 +433,7 @@ function SignatureDialog({
                 document,
                 role: signer.role,
                 lock_version: signer.lock_version,
+                form_version: formVersion,
                 ...payload,
             },
             {

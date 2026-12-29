@@ -213,8 +213,8 @@ class PaperScanController extends Controller
         try {
             if ($status === 'ready') {
                 $row->document === DocumentCodes::SPECIAL_NEEDS
-                    ? $paper->confirm($student, $user, 'scan')
-                    : $paper->confirmDocument($student, $user, $row->document, 'scan');
+                    ? $paper->confirm($student, $user, 'scan', $row)
+                    : $paper->confirmDocument($student, $user, $row->document, 'scan', $row);
             }
         } catch (ValidationException $e) {
             throw ValidationException::withMessages(['scan' => $e->validator->errors()->first() ?: self::NOT_READY]);

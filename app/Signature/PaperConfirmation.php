@@ -5,12 +5,14 @@ namespace App\Signature;
 use App\Access\HouseScope;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
+use App\Models\DocumentCode;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormsV8;
 use App\Transition\Process\TalkWaiver;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
@@ -44,12 +46,13 @@ final class PaperConfirmation
 
     /**
      * @param  string  $via  page (Seite des Kindes), code (Papier zuordnen) oder scan (Scan einlesen, #231)
+     * @param  DocumentCode|null  $sheet  das zugeordnete Blatt; seine Fassung des Formulars wird festgehalten (#933)
      * @return string Meldung für die Oberfläche
      *
      * @throws ValidationException mit Meldung unter «form»
      * @throws NotFoundHttpException ohne Rückseite in der Einschulung (Auflage 332)
      */
-    public function confirm(TransitionStudent $student, User $user, string $via = 'page'): string
+    public function confirm(TransitionStudent $student, User $user, string $via = 'page', ?DocumentCode $sheet = null): string
     {
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
         // ebenso, wenn das Zusatzformular für dieses Kind nicht erforderlich ist (Z7, #202)
@@ -68,6 +71,7 @@ final class PaperConfirmation
             return self::ALREADY;
         }
         $this->withdrawRunning($student, $user, SignatureRequest::KIND_SPECIAL_NEEDS);
+        self::pin($student, DocumentCodes::SPECIAL_NEEDS, $sheet);
         $form->forceFill(['paper_signature_confirmed_at' => now()])->save();
         $this->log($student, SignatureRequest::KIND_SPECIAL_NEEDS, $via);
 
@@ -79,11 +83,12 @@ final class PaperConfirmation
      *
      * @param  string  $document  DocumentCodes::FORM, FIRST_DECISION oder SECOND_DECISION
      * @param  string  $via  code (Papier zuordnen) oder scan (Scan einlesen, #231)
+     * @param  DocumentCode|null  $sheet  das zugeordnete Blatt; seine Fassung des Formulars wird festgehalten (#933)
      * @return string Meldung für die Oberfläche
      *
      * @throws ValidationException mit Meldung unter «form»
      */
-    public function confirmDocument(TransitionStudent $student, User $user, string $document, string $via = 'code'): string
+    public function confirmDocument(TransitionStudent $student, User $user, string $document, string $via = 'code', ?DocumentCode $sheet = null): string
     {
         RoundLock::assertWritable($student->round, 'form');
         if ($student->not_entering_at !== null) {
@@ -110,6 +115,7 @@ final class PaperConfirmation
         if ($kind !== null) {
             $this->withdrawRunning($student, $user, $kind);
         }
+        self::pin($student, $document, $sheet);
         if ($decision === null) {
             $form->forceFill(['form_paper_confirmed_at' => now()])->save();
         } else {
@@ -118,6 +124,14 @@ final class PaperConfirmation
         $this->log($student, $document, $via);
 
         return self::DONE;
+    }
+
+    /** Fassung des Formulars auf dem unterschriebenen Papier festhalten (#933, Auflage 2340). */
+    private static function pin(TransitionStudent $student, string $document, ?DocumentCode $sheet): void
+    {
+        if (SchoolModel::v8For($student)) {
+            (new FormsV8)->pinPaper($student, $document, $sheet);
+        }
     }
 
     /** Zeitpunkt bzw. Datum der Bestätigung «Papier liegt vor» je Dokument, sonst null. */

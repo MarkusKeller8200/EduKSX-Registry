@@ -91,3 +91,41 @@ export async function postFile(
 
     return { ok: true, message: decoded(response.headers.get('X-Message')) };
 }
+
+/** PDF zum Anzeigen holen, mit `body` (JSON) als POST. Gibt bei einem Fehler die Meldung zurück oder null. */
+export async function fetchPdf(
+    url: string,
+    body: string | null,
+    signal?: AbortSignal,
+): Promise<Blob | string | null> {
+    try {
+        const response = await fetch(url, {
+            method: body === null ? 'GET' : 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: signal ?? null,
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                ...(body === null
+                    ? {}
+                    : {
+                          'Content-Type': 'application/json',
+                          'X-XSRF-TOKEN': xsrfToken(),
+                      }),
+            },
+            body,
+        });
+        if (response.ok) {
+            return await response.blob();
+        }
+        const data = (await response.json()) as {
+            message?: string;
+            errors?: Record<string, string[]>;
+        };
+
+        return Object.values(data.errors ?? {})[0]?.[0] ?? data.message ?? null;
+    } catch {
+        return null;
+    }
+}

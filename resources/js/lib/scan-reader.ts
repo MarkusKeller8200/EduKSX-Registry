@@ -5,6 +5,8 @@
  * Codes und für die bestätigten Einträge die Seiten als JPEG.
  */
 import jsQR from 'jsqr';
+import { openPdf } from '@/lib/pdf-open';
+import type { PdfDocument } from '@/lib/pdf-open';
 
 /** Crockford-Zeichensatz wie App\Transition\Form\DocumentCode */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -224,10 +226,6 @@ async function readImage(file: File): Promise<Found[]> {
     }
 }
 
-type PdfDocument = Awaited<
-    ReturnType<(typeof import('pdfjs-dist'))['getDocument']>['promise']
->;
-
 async function readPdfPage(
     doc: PdfDocument,
     number: number,
@@ -267,26 +265,6 @@ async function readPdfPage(
     }
 }
 
-/** Dokument öffnen, ohne eine Seite zu lesen */
-async function openPdf(file: File) {
-    const pdfjs = await import('pdfjs-dist');
-    const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-
-    return {
-        pdfjs,
-        task: pdfjs.getDocument({
-            data: new Uint8Array(await file.arrayBuffer()),
-            // Decoder von der eigenen Adresse (Auflage 770); keine Skripte und Formulare aus dem PDF
-            wasmUrl: '/vendor/pdfjs/wasm/',
-            standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
-            enableXfa: false,
-            useSystemFonts: false,
-            stopAtErrors: false,
-        }),
-    };
-}
-
 /** Seiten zählen, bevor das Lesen beginnt; eine unlesbare Datei zählt nicht (sie meldet sich beim Lesen). */
 async function countPages(file: File): Promise<number> {
     if (file.type !== 'application/pdf') {
@@ -294,7 +272,7 @@ async function countPages(file: File): Promise<number> {
     }
     let task: Awaited<ReturnType<typeof openPdf>>['task'] | null = null;
     try {
-        ({ task } = await openPdf(file));
+        ({ task } = await openPdf(await file.arrayBuffer()));
 
         return (await task.promise).numPages;
     } catch {
@@ -310,7 +288,7 @@ async function readPdf(
     signal: AbortSignal,
     onPage: (done: number, total: number) => void,
 ): Promise<Found[]> {
-    const { pdfjs, task } = await openPdf(file);
+    const { pdfjs, task } = await openPdf(await file.arrayBuffer());
     try {
         const doc = await task.promise;
         if (doc.numPages > maxPages) {

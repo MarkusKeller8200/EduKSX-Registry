@@ -17,6 +17,9 @@ use App\Support\MemoryZip;
 use App\Support\SchoolYear;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormsV8;
+use App\Transition\Form\Templates\FormTemplateIncomplete;
+use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -57,6 +60,7 @@ final class SignedDecisions
         'removed' => 'Unterschrieben, die Kopie ist in der Registry nicht mehr vorhanden',
         'paper' => 'Nur auf Papier: Das Blatt ist nicht eingescannt',
         'outdated' => 'Unterschrieben ist nur der Stand vor dem Zuteilungsentscheid 2',
+        'withdrawn' => 'Unterschrieben, die Fassung des Formulars wurde gelöscht',
         'missing' => 'Unterschrift fehlt',
     ];
 
@@ -204,12 +208,12 @@ final class SignedDecisions
      * Gespeicherte Originale und Scans der Kinder, ohne Inhalt.
      *
      * @param  Collection<int, TransitionStudent>  $students
-     * @return array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>}
+     * @return array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>, withdrawn: array<string, array<string, true>>}
      */
     private function sources(Collection $students): array
     {
         $ids = $students->modelKeys();
-        $sources = ['requests' => [], 'signed' => [], 'scans' => [], 'ahv' => []];
+        $sources = ['requests' => [], 'signed' => [], 'scans' => [], 'ahv' => [], 'withdrawn' => FormsV8::withdrawnSheets($ids)];
         foreach (SignatureRequest::query()->whereIn('transition_student_id', $ids)->whereIn('status', ['completed', 'stored'])
             ->whereIn('document_kind', [SignatureRequest::KIND_FORM, SignatureRequest::KIND_SECOND_DECISION])->get() as $request) {
             $sources['requests'][$request->transition_student_id][$request->document_kind] = $request;
@@ -230,7 +234,7 @@ final class SignedDecisions
     }
 
     /**
-     * @param  array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>}  $sources
+     * @param  array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>, withdrawn: array<string, array<string, true>>}  $sources
      * @return array{document: string, state: string, source: string|null, bytes: int}
      */
     private static function entry(TransitionStudent $student, array $sources): array
@@ -252,7 +256,7 @@ final class SignedDecisions
         }
         $onsite = self::onsiteAt($student, $document);
         if ($onsite !== null) {
-            return $entry(self::ONSITE, $onsite, self::ONSITE_BYTES);
+            return isset($sources['withdrawn'][$student->id][$document]) ? $entry('withdrawn') : $entry(self::ONSITE, $onsite, self::ONSITE_BYTES);
         }
 
         return $entry(match (true) {
@@ -272,12 +276,17 @@ final class SignedDecisions
             if ($student === null) {
                 return null;
             }
-            $bytes = match ($entry['document']) {
-                DocumentCodes::FORM => $this->pdf->formBytes($student),
-                DocumentCodes::FIRST_DECISION => $this->pdf->placementDecisionBytes($student, 1),
-                DocumentCodes::SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
-                default => throw new InvalidArgumentException('Kein Entscheid.'),
-            };
+            try {
+                $bytes = match ($entry['document']) {
+                    DocumentCodes::FORM => $this->pdf->formBytes($student),
+                    DocumentCodes::FIRST_DECISION => $this->pdf->placementDecisionBytes($student, 1),
+                    DocumentCodes::SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
+                    default => throw new InvalidArgumentException('Kein Entscheid.'),
+                };
+            } catch (FormTemplateWithdrawn|FormTemplateIncomplete) {
+                // Fassung des Formulars seit der Anzeige gelöscht (#933): Beim Neuladen steht es in der Liste
+                return null;
+            }
             // Wurde das Formular inzwischen wieder geöffnet, sind die Unterschriften gelöscht: lieber keine Datei als ein Blatt ohne sie
             $after = TransitionStudent::query()->find($student->id);
 

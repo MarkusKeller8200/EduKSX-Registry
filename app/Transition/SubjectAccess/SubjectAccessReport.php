@@ -793,7 +793,7 @@ final class SubjectAccessReport
                         $fields = [...$fields, ...$this->signeeFields($signee)];
                     }
                 }
-                if ($this->attendanceStored()) {
+                if ($this->neutralSignatures()) {
                     $fields = [...$fields, ...$this->fields([self::GUARDIAN_SIGNATURES => self::RECORDED])];
                 }
                 $entries[] = $fields;
@@ -821,7 +821,7 @@ final class SubjectAccessReport
                     'Unterschrieben am' => $other ? self::RECORDED : self::dateTime($o->signed_at),
                 ]);
             }
-            foreach ($this->attendanceStored() ? $documents : [] as $label) {
+            foreach ($this->neutralSignatures() ? $documents : [] as $label) {
                 $entries[] = $this->fields(['Dokument' => $label, self::GUARDIAN_SIGNATURES => self::RECORDED]);
             }
 
@@ -1739,20 +1739,22 @@ final class SubjectAccessReport
         return in_array($role, ['guardian_1', 'guardian_2'], true) && $this->isOtherGuardian((int) substr($role, -1));
     }
 
-    /** Steht bei gespeicherter Anwesenheit immer gleich da, egal wer unterschrieben hat (#831, Auflage 2245) */
+    /** Steht bei zwei Personen immer gleich da, egal wer unterschrieben hat (#831, Auflage 2245) */
     private const GUARDIAN_SIGNATURES = 'Unterschriften der erziehungsberechtigten Personen';
 
-    private ?bool $attendanceStored = null;
+    private ?bool $neutralSignatures = null;
 
-    private function attendanceStored(): bool
+    /** Auch wenn die Anwesenheit schon gelöscht ist: Sonst verraten die Unterschriften, wer am Gespräch war (#831, Auflage 2245). */
+    private function neutralSignatures(): bool
     {
-        return $this->attendanceStored ??= PlacementDecision::query()->where('transition_student_id', $this->student()->id)->whereNotNull('guardians_present')->exists();
+        return $this->neutralSignatures ??= $this->student()->guardians()->count() > 1
+            || PlacementDecision::query()->where('transition_student_id', $this->student()->id)->whereNotNull('guardians_present')->exists();
     }
 
-    /** Wer unterschrieben hat, war am Gespräch: Bei gespeicherter Anwesenheit nur die eigene Unterschrift einzeln (#831, Auflage 2245). */
+    /** Wer unterschrieben hat, war am Gespräch: Bei zwei Personen nur die eigene Unterschrift einzeln (#831, Auflage 2245). */
     private function hidesSigner(string $role): bool
     {
-        return str_starts_with($role, 'guardian') && $role !== $this->requester && $this->attendanceStored();
+        return str_starts_with($role, 'guardian') && $role !== $this->requester && $this->neutralSignatures();
     }
 
     /**

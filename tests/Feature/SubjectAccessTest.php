@@ -477,6 +477,15 @@ final class SubjectAccessTest extends TestCase
                 }
             }
         }
+        // auch wenn die Anwesenheit inzwischen gelöscht ist
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->update(['guardians_present' => null]);
+        $json = $this->decode($this->post($this->url(), $this->valid(['requester' => 'guardian_2']))->assertOk());
+        foreach (['onsite_signatures', 'signatures'] as $key) {
+            $text = (string) json_encode(collect($json['categories'])->keyBy('key')[$key]['entries'], JSON_UNESCAPED_UNICODE);
+            $this->assertStringContainsString('Unterschriften der erziehungsberechtigten Personen', $text);
+            $this->assertStringNotContainsString('Andere erziehungsberechtigte Person', $text);
+        }
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 1)->sole()->forceFill(['guardians_present' => '1'])->save();
         foreach ([1 => 'anwesend', 2 => 'nicht anwesend'] as $position => $value) {
             $json = $this->decode($this->post($this->url(), $this->valid(['subject' => 'guardian_'.$position]))->assertOk());
             $entries = collect($json['categories'])->keyBy('key')['attendance']['entries'];

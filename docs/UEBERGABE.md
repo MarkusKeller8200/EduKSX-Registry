@@ -19,10 +19,11 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Blatt «Personaldaten» ohne besondere Angaben, bei anderer Adresse ohne Schule und Klasse (#847, U128, Auflage 2241). In #847 offen: Vertrag, Ablage und Löschung bei Deepsign (2196) | Im Test |
 | Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Im Test |
 | Genügt bei gemeinsamem Sorgerecht eine Unterschrift, und genügt die Information der anderen Person? (Auflagen 2248, 2249, #45) | Offen |
+| Unterschriften gelten nur für die unterzeichnende Person: vier Fragen aus der Prüfung (Auflage 2250, #887, `triage`, 0.8.0) | Offen |
 | Echtbetrieb startet mit lokaler Anmeldung und zweitem Faktor, EduKSX-Ident später (#28, 0.9.0) | Offen |
 | Verzicht auf das Übertrittsgespräch mit digitaler Unterschrift (#879), Schule und Klasse auf den Entscheiden bei getrennten Adressen (#884), Testkonto Deepsign und Escola (#145), `triage`, 0.8.0 | Offen |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
-| Freie Nummern: Auflagen ab 2250, Konzept ab U131, Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2251, Konzept ab U131, Architektur ab AD90 | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

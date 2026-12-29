@@ -33,7 +33,7 @@ export default function AllocationOverview(props: Props) {
                 <>
                     <PictureHero
                         title="Zuteilung"
-                        picture="school"
+                        page="allocation"
                         tools={
                             props.archived && props.rounds.length > 1 ? (
                                 <RoundPicker
@@ -69,7 +69,7 @@ export default function AllocationOverview(props: Props) {
                     <PictureHero
                         eyebrow={props.round.name}
                         title="Zuteilung"
-                        picture="school"
+                        page="allocation"
                         badges={
                             <Badge variant="outline">
                                 {props.round.status_label}

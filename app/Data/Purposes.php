@@ -511,6 +511,19 @@ final class Purposes
                 'retention' => 'bis zum Ersetzen oder Entfernen unter Administration › Einstellungen',
                 'proposal' => true,
             ],
+            // Eigene Titelbilder und Wahl je Seite (#932, Auflage 2330)
+            'title_images' => [
+                'purpose' => 'Eigene Bilder im Kopf der Seiten; auf Seiten der Klassenlehrpersonen und Eltern ohne Anmeldung abrufbar; keine erkennbaren Personen',
+                'legal_basis' => 'keine Personendaten, sofern keine Personen erkennbar sind (Auflage 2330)',
+                'retention' => 'bis zum Löschen unter Administration › Titelbilder',
+                'proposal' => true,
+            ],
+            'title_picture_choices' => [
+                'purpose' => 'Gewähltes Titelbild je Seite, wo es von der Vorgabe abweicht; keine Personendaten',
+                'legal_basis' => 'keine Personendaten',
+                'retention' => 'bis zur Rückkehr zur Vorgabe oder zum Löschen des Bildes',
+                'proposal' => true,
+            ],
             // Logos einer Primarschulgemeinde (#812)
             'sending_municipality_logos' => [
                 'purpose' => 'Logos einer Primarschulgemeinde für Elternbriefe und die eigene Signatur der Mails; keine Personendaten',

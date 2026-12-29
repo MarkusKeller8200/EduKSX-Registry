@@ -98,7 +98,7 @@ export default function Schedule(props: ScheduleProps) {
             <PictureHero
                 eyebrow={round?.name}
                 title="Terminplan"
-                picture="school"
+                page={area === 'primary' ? 'primary_schedule' : 'schedule'}
                 tools={
                     round !== null && rounds.length > 1 ? (
                         <RoundPicker

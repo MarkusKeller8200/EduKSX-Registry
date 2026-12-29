@@ -1,0 +1,307 @@
+{
+    "motifs": {
+        "school": "Sekundarschule",
+        "pupils": "Zwei Kinder auf dem Schulweg",
+        "planning": "Kalender, Buch und Stift",
+        "signpost": "Wegweiser",
+        "parents": "Elternteil und Kind",
+        "talk": "Lehrperson im Gespräch mit Eltern",
+        "feedback": "Elternteil und Kind mit Papierflieger",
+        "letters": "Briefkasten",
+        "privacy": "Schild mit Schloss",
+        "bridge": "Brücke zwischen den Schulhäusern",
+        "municipality": "Schulgemeinde"
+    },
+    "pages": {
+        "dashboard": {
+            "area": "Überblick",
+            "label": "Dashboard",
+            "motif": "pupils"
+        },
+        "statistics": {
+            "area": "Überblick",
+            "label": "Statistik",
+            "motif": "school"
+        },
+        "workflow": {
+            "area": "Überblick",
+            "label": "Ablauf",
+            "motif": "signpost"
+        },
+        "schedule": {
+            "area": "Überblick",
+            "label": "Terminplan",
+            "motif": "school"
+        },
+        "rounds": {
+            "area": "Vorbereitung",
+            "label": "Vorbereitung und Planung (Schuljahre)",
+            "motif": "planning"
+        },
+        "round": {
+            "area": "Vorbereitung",
+            "label": "Vorbereitung und Planung (Einschulung)",
+            "motif": "school"
+        },
+        "municipalities": {
+            "area": "Vorbereitung",
+            "label": "Schulgemeinden",
+            "motif": "municipality"
+        },
+        "municipality": {
+            "area": "Vorbereitung",
+            "label": "Schulgemeinde ohne eigenes Bild",
+            "motif": "municipality"
+        },
+        "import": {
+            "area": "Vorbereitung",
+            "label": "Klassenlisten importieren",
+            "motif": "school"
+        },
+        "review": {
+            "area": "Vorbereitung",
+            "label": "Klassenlisten prüfen",
+            "motif": "school"
+        },
+        "classes": {
+            "area": "Vorbereitung",
+            "label": "Klassen und LP-Zugänge",
+            "motif": "school"
+        },
+        "class": {
+            "area": "Vorbereitung",
+            "label": "Klasse (Einzelseite)",
+            "motif": "school"
+        },
+        "transition_accounts": {
+            "area": "Vorbereitung",
+            "label": "Zugänge im Übertritt",
+            "motif": "school"
+        },
+        "proposals": {
+            "area": "Vorbereitung",
+            "label": "Vorgeschlagene Zugänge",
+            "motif": "school"
+        },
+        "parent_accesses": {
+            "area": "Vorbereitung",
+            "label": "Elternzugänge",
+            "motif": "parents"
+        },
+        "letters": {
+            "area": "Vorbereitung",
+            "label": "Korrespondenzvorlagen",
+            "motif": "letters"
+        },
+        "allocation": {
+            "area": "Zuteilung",
+            "label": "Zuteilung (Übersicht)",
+            "motif": "school"
+        },
+        "decision_1": {
+            "area": "Zuteilung",
+            "label": "Zuteilungsentscheid 1",
+            "motif": "school"
+        },
+        "decision_2": {
+            "area": "Zuteilung",
+            "label": "Zweitgespräche & ZE2",
+            "motif": "school"
+        },
+        "board": {
+            "area": "Zuteilung",
+            "label": "Schulpflege und Rekurse",
+            "motif": "talk"
+        },
+        "signed_decisions": {
+            "area": "Zuteilung",
+            "label": "Unterschriebene Entscheide",
+            "motif": "bridge"
+        },
+        "document_intake": {
+            "area": "Zuteilung",
+            "label": "Dokumenteneingang",
+            "motif": "school"
+        },
+        "parent_messages": {
+            "area": "Zuteilung",
+            "label": "Rückmeldungen der Eltern",
+            "motif": "feedback"
+        },
+        "wishes": {
+            "area": "Klasseneinteilung",
+            "label": "Zuteilungswünsche",
+            "motif": "parents"
+        },
+        "houses": {
+            "area": "Klasseneinteilung",
+            "label": "Schulhäuser und Sek-Klassen",
+            "motif": "school"
+        },
+        "house_rules": {
+            "area": "Klasseneinteilung",
+            "label": "Schulhausregeln",
+            "motif": "school"
+        },
+        "assignment": {
+            "area": "Klasseneinteilung",
+            "label": "Lernende einteilen",
+            "motif": "school"
+        },
+        "assignment_variants": {
+            "area": "Klasseneinteilung",
+            "label": "Varianten vergleichen",
+            "motif": "school"
+        },
+        "assignment_state": {
+            "area": "Klasseneinteilung",
+            "label": "Stand der Einteilung",
+            "motif": "school"
+        },
+        "class_letters": {
+            "area": "Klasseneinteilung",
+            "label": "Klassenbriefe",
+            "motif": "letters"
+        },
+        "class_announcement": {
+            "area": "Klasseneinteilung",
+            "label": "Klassenzuteilung für Eltern",
+            "motif": "letters"
+        },
+        "closing": {
+            "area": "Klasseneinteilung",
+            "label": "Abschluss und Datenübernahme",
+            "motif": "bridge"
+        },
+        "primary_statistics": {
+            "area": "Primarschulgemeinde",
+            "label": "Statistik",
+            "motif": "municipality"
+        },
+        "primary_workflow": {
+            "area": "Primarschulgemeinde",
+            "label": "Ablauf",
+            "motif": "signpost"
+        },
+        "primary_schedule": {
+            "area": "Primarschulgemeinde",
+            "label": "Terminplan",
+            "motif": "school"
+        },
+        "primary_overview": {
+            "area": "Primarschulgemeinde",
+            "label": "Listen für die Sekundarschule",
+            "motif": "municipality"
+        },
+        "primary_import": {
+            "area": "Primarschulgemeinde",
+            "label": "Klassenlisten importieren",
+            "motif": "municipality"
+        },
+        "primary_students": {
+            "area": "Primarschulgemeinde",
+            "label": "Lernende prüfen",
+            "motif": "municipality"
+        },
+        "primary_student": {
+            "area": "Primarschulgemeinde",
+            "label": "Lernende (Einzelseite)",
+            "motif": "municipality"
+        },
+        "primary_classes": {
+            "area": "Primarschulgemeinde",
+            "label": "Schulhäuser und Klassen",
+            "motif": "municipality"
+        },
+        "primary_municipality": {
+            "area": "Primarschulgemeinde",
+            "label": "Schulgemeinde und Personen",
+            "motif": "municipality"
+        },
+        "teacher_start": {
+            "area": "Klassenlehrperson",
+            "label": "Einstieg",
+            "motif": "school"
+        },
+        "teacher_code": {
+            "area": "Klassenlehrperson",
+            "label": "Anmelden mit Code",
+            "motif": "school"
+        },
+        "teacher_class": {
+            "area": "Klassenlehrperson",
+            "label": "Meine Klasse",
+            "motif": "talk"
+        },
+        "teacher_statistics": {
+            "area": "Klassenlehrperson",
+            "label": "Statistik",
+            "motif": "talk"
+        },
+        "teacher_workflow": {
+            "area": "Klassenlehrperson",
+            "label": "Ablauf",
+            "motif": "signpost"
+        },
+        "teacher_schedule": {
+            "area": "Klassenlehrperson",
+            "label": "Terminplan",
+            "motif": "school"
+        },
+        "teacher_guide": {
+            "area": "Klassenlehrperson",
+            "label": "Leitfaden zum Übertritt",
+            "motif": "school"
+        },
+        "teacher_allocation": {
+            "area": "Klassenlehrperson",
+            "label": "Zuteilung",
+            "motif": "talk"
+        },
+        "teacher_student": {
+            "area": "Klassenlehrperson",
+            "label": "Gespräch je Kind",
+            "motif": "talk"
+        },
+        "teacher_measures": {
+            "area": "Klassenlehrperson",
+            "label": "Beilage «Fördermassnahmen»",
+            "motif": "talk"
+        },
+        "teacher_signatures": {
+            "area": "Klassenlehrperson",
+            "label": "Unterschriften",
+            "motif": "talk"
+        },
+        "teacher_slots": {
+            "area": "Klassenlehrperson",
+            "label": "Terminfenster",
+            "motif": "talk"
+        },
+        "teacher_talks": {
+            "area": "Klassenlehrperson",
+            "label": "Gespräche planen",
+            "motif": "talk"
+        },
+        "teacher_parents": {
+            "area": "Klassenlehrperson",
+            "label": "Elterninfo",
+            "motif": "talk"
+        },
+        "teacher_details": {
+            "area": "Klassenlehrperson",
+            "label": "Meine Angaben",
+            "motif": "talk"
+        },
+        "parent_portal": {
+            "area": "Eltern",
+            "label": "Elternzugang",
+            "motif": "school"
+        },
+        "parent_privacy": {
+            "area": "Eltern",
+            "label": "Datenschutz in Kürze",
+            "motif": "privacy"
+        }
+    }
+}

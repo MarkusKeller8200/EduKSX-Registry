@@ -225,7 +225,7 @@ export default function SchoolHouseRules({
             <PictureHero
                 eyebrow={round.name}
                 title="Schulhausregeln"
-                picture="school"
+                page="house_rules"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',

@@ -173,7 +173,7 @@ export default function TransitionProposals({
             <PictureHero
                 eyebrow={round.name}
                 title="Vorgeschlagene Zugänge"
-                picture="school"
+                page="proposals"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}/klassen`,
                     label: 'Klassen und Zugänge',

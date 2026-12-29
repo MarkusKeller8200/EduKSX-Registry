@@ -426,7 +426,7 @@ export default function ParentPrivacy({
                 subtitle: t(
                     'Wie die Schule Ihre Daten und die Ihres Kindes verwendet.',
                 ),
-                picture: 'privacy',
+                page: 'parent_privacy',
             }}
         >
             <Head title={title} />

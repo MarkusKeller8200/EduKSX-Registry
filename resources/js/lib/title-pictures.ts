@@ -1,9 +1,24 @@
 import { msg } from '@/lib/parent-language';
+import catalog from '../../title-pages.json';
 
 /**
  * Titelbilder der Seitenköpfe (#654). Jedes Bild besteht aus Ebenen: Motiv und Jahreszeit sind getrennt und werden in
  * `components/season-picture.tsx` überlagert. Erzeugt mit scripts/*-bilder.py.
  */
+
+/**
+ * Seiten mit Titelbild und ihre Vorgabe (#932). Dieselbe Liste liest der Server (`App\Support\TitlePictures`); eine neue Seite
+ * braucht nur dort einen Eintrag und erscheint unter Administration › Titelbilder von selbst.
+ */
+export type TitlePictureKey = keyof typeof catalog.motifs;
+export type TitlePageKey = keyof typeof catalog.pages;
+
+export type TitlePage = { area: string; label: string; motif: TitlePictureKey };
+
+export const TITLE_PAGES = catalog.pages as Record<TitlePageKey, TitlePage>;
+
+/** Namen der Zeichnungen */
+export const MOTIF_LABELS: Record<TitlePictureKey, string> = catalog.motifs;
 
 /** Reihenfolge ab Dezember, passend zu `seasonOf` */
 export const SEASONS = ['winter', 'fruehling', 'sommer', 'herbst'] as const;
@@ -21,9 +36,6 @@ export const seasonOf = (today: string): Season =>
     SEASONS[Math.floor((Number(today.slice(5, 7)) % 12) / 3)];
 
 export type TitlePicture = {
-    title: string;
-    /** Seiten, die das Bild im Kopf zeigen */
-    usedOn: string[];
     /** Breite und Höhe der Zeichnung */
     size: [number, number];
     /** Mitte der Sonne in der Zeichnung */
@@ -71,113 +83,49 @@ const LANDSCAPE: Pick<TitlePicture, 'size' | 'sun' | 'treeAt'> = {
 export const TITLE_PICTURES = {
     school: {
         ...LANDSCAPE,
-        title: 'Sekundarschule',
-        usedOn: [
-            'Vorbereitung und Planung (Einschulung)',
-            'Terminplan',
-            'Klassenlisten prüfen',
-            'Klassen und Zugänge',
-            'Vorgeschlagene Zugänge',
-            'Klasse (Detailseite)',
-            'Klassenlisten importieren (Schulverwaltung Sek)',
-            'Statistik',
-            'Schulhausregeln',
-            'Lernende einteilen',
-            'Varianten der Klasseneinteilung',
-            'Stand der Einteilung',
-            'Zuteilungsentscheid 1',
-            'Zweitgespräche & ZE2',
-            'Schulhäuser und Sek-Klassen',
-            'Dokumenteneingang',
-            'Leitfaden (Klassenlehrperson)',
-            'Einstieg und Code (Klassenlehrperson)',
-            'Elternzugang',
-        ],
         layers: layers('sekundarschule'),
     },
     pupils: {
         ...LANDSCAPE,
-        title: 'Zwei Kinder auf dem Schulweg',
-        usedOn: ['Dashboard'],
         layers: layers('sekundarschule', (season) => `kinder-${season}`),
     },
     planning: {
         ...LANDSCAPE,
-        title: 'Kalender, Buch und Stift',
-        usedOn: ['Vorbereitung und Planung (Schuljahre)'],
         layers: layers('sekundarschule', winterly('kalender')),
     },
     signpost: {
         ...LANDSCAPE,
-        title: 'Wegweiser',
-        usedOn: [
-            'Ablauf',
-            'Ablauf (Klassenlehrperson)',
-            'Ablauf (Primarschulgemeinde)',
-        ],
         layers: layers('sekundarschule', winterly('wegweiser')),
     },
     parents: {
         ...LANDSCAPE,
-        title: 'Elternteil und Kind',
-        usedOn: ['Elternzugänge', 'Zuteilungswünsche'],
         layers: layers('sekundarschule', (season) => `eltern-${season}`),
     },
     talk: {
         ...LANDSCAPE,
-        title: 'Lehrperson im Gespräch mit Eltern',
-        usedOn: [
-            'Meine Klasse',
-            'Terminfenster (Klassenlehrperson)',
-            'Unterschriften (Klassenlehrperson)',
-            'Zuteilung (Klassenlehrperson)',
-            'Statistik (Klassenlehrperson)',
-            'Gespräch je Kind (Klassenlehrperson)',
-            'Beilage «Fördermassnahmen» (Klassenlehrperson)',
-            'Meine Angaben (Klassenlehrperson)',
-            'Elterninfo',
-            'Schulpflege und Rekurse',
-        ],
         layers: layers('sekundarschule', (season) => `gespraech-${season}`),
     },
     feedback: {
         ...LANDSCAPE,
-        title: 'Elternteil und Kind mit Papierflieger',
-        usedOn: ['Rückmeldungen der Eltern'],
         layers: layers('sekundarschule', (season) => `flieger-${season}`),
     },
     letters: {
         ...LANDSCAPE,
-        title: 'Briefkasten',
-        usedOn: ['Korrespondenzvorlagen'],
         layers: layers('sekundarschule', winterly('briefkasten')),
     },
     privacy: {
         ...LANDSCAPE,
-        title: 'Schild mit Schloss',
-        usedOn: ['Datenschutz in Kürze (Elternzugang)'],
         layers: layers('sekundarschule', winterly('schild')),
     },
     bridge: {
         ...LANDSCAPE,
-        title: 'Brücke zwischen den Schulhäusern',
-        usedOn: ['Abschluss und Datenübernahme'],
         sun: [350, 36],
         treeAt: 97.5,
         layers: layers('bruecke', winterly('kinder')),
     },
     municipality: {
         ...LANDSCAPE,
-        title: 'Schulgemeinde',
-        usedOn: [
-            'Schulgemeinden',
-            'Schulgemeinde ohne eigenes Bild',
-            'Klassenlisten importieren (Primarschulgemeinde)',
-            'Statistik (Primarschulgemeinde)',
-        ],
         treeAt: 98,
         layers: layers('schulgemeinde'),
     },
-} satisfies Record<string, TitlePicture>;
-
-export type TitlePictureKey = keyof typeof TITLE_PICTURES;
+} satisfies Record<TitlePictureKey, TitlePicture>;

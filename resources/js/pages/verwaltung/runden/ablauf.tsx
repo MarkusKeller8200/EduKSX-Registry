@@ -27,7 +27,7 @@ export default function RoundWorkflow(props: WorkflowPage) {
                     <PictureHero
                         eyebrow={round.name}
                         title="Ablauf"
-                        picture="signpost"
+                        page="workflow"
                         badges={
                             <Badge variant="outline">
                                 {round.status_label}

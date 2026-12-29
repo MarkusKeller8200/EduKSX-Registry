@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Titelbilder je Seite austauschbar, mit eigenen Bildern und Ausschnitt (#932, AD93, Auflage 2330, `title-picture-editor.tsx`, `TitlePictures`). Migration 2026_12_29_060000. Status: Im Test.
+>
 > 2026-12-29: «Vorbereitung und Planung» (Liste der Schuljahre) mit einer Karte je Schuljahr, abgeschlossene zugeklappt unter «Frühere Schuljahre», neues Titelbild mit Kalender. Der Menüpunkt führt auf diese Liste statt direkt auf die laufende Einschulung (#925). Keine Migration, gleiche Angaben wie bisher. Status: Im Test.
 >
 > 2026-12-29: Datenschutz in Kürze für Eltern mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Keine Migration. Status: Im Test.

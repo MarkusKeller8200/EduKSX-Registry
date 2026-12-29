@@ -6,13 +6,15 @@ import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { SeasonControl } from '@/components/season-control';
-import { SeasonPicture } from '@/components/season-picture';
-import { useSeason } from '@/hooks/use-season';
+import {
+    TitlePicture,
+    hasSeason,
+    useTitlePictures,
+} from '@/components/title-picture';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalTeacher } from '@/lib/parent-portal';
 import { useParentPreview } from '@/lib/parent-preview';
-import { TITLE_PICTURES } from '@/lib/title-pictures';
-import type { TitlePictureKey } from '@/lib/title-pictures';
+import type { TitlePageKey } from '@/lib/title-pictures';
 import { useParentText } from '@/lib/parent-language';
 
 /**
@@ -25,17 +27,17 @@ export function ParentHero({
     eyebrow,
     title,
     subtitle,
-    picture = 'school',
+    page = 'parent_portal',
     widthClassName,
 }: {
     eyebrow?: string;
     title: string;
     subtitle?: string;
-    picture?: TitlePictureKey;
+    page?: TitlePageKey;
     /** Breite und Ausrichtung wie der Inhalt der Seite */
     widthClassName: string;
 }) {
-    const { season, paused } = useSeason();
+    const shown = useTitlePictures()(page);
 
     return (
         <div
@@ -48,10 +50,8 @@ export function ParentHero({
                 data-slot="parent-hero"
                 className="relative overflow-hidden border-b border-border bg-accent xl:rounded-xl xl:border"
             >
-                <SeasonPicture
-                    picture={TITLE_PICTURES[picture]}
-                    season={season}
-                    still={paused}
+                <TitlePicture
+                    shown={shown}
                     className="absolute! inset-x-0 bottom-0 h-32 mask-t-from-60% mask-t-to-100% sm:inset-y-0 sm:left-auto sm:h-full sm:w-3/4 sm:mask-t-from-100% sm:mask-l-from-55% sm:mask-l-to-100% dark:brightness-75"
                 />
                 <div
@@ -75,7 +75,9 @@ export function ParentHero({
                     ) : null}
                 </div>
                 {/* nach dem Text, sonst liegt dieser über dem Knopf */}
-                <SeasonControl className="absolute right-3 bottom-3" />
+                {hasSeason(shown) ? (
+                    <SeasonControl className="absolute right-3 bottom-3" />
+                ) : null}
             </header>
         </div>
     );

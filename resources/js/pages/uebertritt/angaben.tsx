@@ -31,7 +31,7 @@ export default function OwnAccount({
             <PrintHeader title="Meine Angaben (vertraulich)" />
             <div data-print="hide">
                 <PictureBand
-                    picture="talk"
+                    page="teacher_details"
                     actionsInPicture
                     title="Meine Angaben"
                     back={

@@ -111,7 +111,7 @@ export default function RoundsIndex({
             <Head title="Vorbereitung und Planung" />
             <PictureHero
                 title="Vorbereitung und Planung"
-                picture="planning"
+                page="rounds"
                 badges={
                     <p className={classic ? 'text-sm' : undefined}>
                         Pro Schuljahr gibt es eine Einschulung.

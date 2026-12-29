@@ -404,7 +404,7 @@ export default function Appointments(props: Props) {
                 <PictureHero
                     eyebrow={klass.school}
                     title="Gespräche planen"
-                    picture="talk"
+                    page="teacher_talks"
                     badges={
                         <Badge variant="outline" className="gap-1.5">
                             <Lock className="size-3.5" aria-hidden />

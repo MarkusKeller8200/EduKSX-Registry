@@ -288,7 +288,7 @@ export default function RoundShow({
             <PictureHero
                 eyebrow="Sekundarschule"
                 title={round.name}
-                picture="school"
+                page="round"
                 badges={<Badge variant="outline">{round.status_label}</Badge>}
                 action={classic ? bandActions : undefined}
                 tools={

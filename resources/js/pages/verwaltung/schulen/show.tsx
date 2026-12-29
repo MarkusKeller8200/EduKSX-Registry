@@ -469,7 +469,7 @@ export default function SchoolShow({
             <PictureHero
                 eyebrow="Primarschulgemeinde"
                 title={municipality.name}
-                picture="municipality"
+                page="municipality"
                 image={imageUrl}
                 back={{
                     href: '/verwaltung/schulen',

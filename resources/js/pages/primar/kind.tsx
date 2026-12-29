@@ -300,6 +300,7 @@ export default function PrimaryStudent({
                 title={student === null ? 'Kind erfassen' : 'Kind bearbeiten'}
             />
             <PrimaryBand
+                page="primary_student"
                 title={title}
                 back={{
                     href: `${base}/kinder`,

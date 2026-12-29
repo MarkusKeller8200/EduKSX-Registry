@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { InertiaFormProps } from '@inertiajs/react';
 import { Checkbox, Field, FieldRow, Input } from '@eduksx/ui';
 import { useState } from 'react';
@@ -14,6 +14,8 @@ export type Municipality = {
     invite_domain: string | null;
     teacher_email_domains: string;
     teacher_domains_effective: string[];
+    /** Kürzel für «Aus Escola laden» (#896) */
+    escola_key: string;
     contact_phone: string;
     postal_name: string;
     postal_street: string;
@@ -37,6 +39,7 @@ export function formValues(municipality: Municipality) {
         contact_email: municipality.contact_email,
         domain: municipality.domain,
         teacher_email_domains: municipality.teacher_email_domains,
+        escola_key: municipality.escola_key,
         contact_phone: municipality.contact_phone,
         postal_name: municipality.postal_name,
         postal_street: municipality.postal_street,
@@ -69,6 +72,7 @@ const SECTIONS: Record<
             'name',
             'domain',
             'teacher_email_domains',
+            'escola_key',
             'platform_id',
             'sort_order',
         ],
@@ -105,6 +109,10 @@ export function MunicipalityFields({
     municipality: Municipality;
     showDetails: boolean;
 }) {
+    // Schalter «escola_lists» (#896)
+    const showEscola =
+        usePage<{ show_escola?: boolean }>().props.show_escola === true;
+
     return (
         <>
             {section === 'stammdaten' ? (
@@ -157,6 +165,26 @@ export function MunicipalityFields({
                             }
                         />
                     </Field>
+                    {showEscola ? (
+                        <Field
+                            label="Kürzel für Escola"
+                            error={form.errors.escola_key}
+                            hint="Damit lädt die Primarschule ihre Klassenlisten direkt aus Escola. Das Kürzel vergibt, wer EduKSX-Connectors betreibt. Leer: Die Primarschule lädt die Liste als Datei hoch."
+                        >
+                            <Input
+                                value={form.data.escola_key}
+                                maxLength={40}
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'escola_key',
+                                        e.target.value.trim().toLowerCase(),
+                                    )
+                                }
+                            />
+                        </Field>
+                    ) : null}
                     {showDetails ? (
                         <>
                             <FieldRow>

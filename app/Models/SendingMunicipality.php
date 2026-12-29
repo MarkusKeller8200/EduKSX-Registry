@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $contact_email
  * @property string|null $domain
  * @property string|null $teacher_email_domains Domains der Klassenlehrpersonen (#320), kommagetrennt; leer = Domain der Gemeinde
+ * @property string|null $escola_key Kürzel der Escola dieser Gemeinde in EduKSX-Connectors (#896), leer = kein Laden aus Escola
  * @property string|null $contact_phone
  * @property string|null $postal_name Empfängerzeile in Briefen (#581), leer = Name der Gemeinde
  * @property string|null $postal_street Strasse und Nummer oder Postfach

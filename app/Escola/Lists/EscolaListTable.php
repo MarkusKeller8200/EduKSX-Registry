@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Escola\Lists;
+
+/** Geladene Liste (#896): Spaltennamen und Zellen je Kind. */
+final readonly class EscolaListTable
+{
+    /**
+     * @param  list<string>  $columns
+     * @param  list<list<string>>  $rows
+     * @param  list<string>  $omitted  Namen weggelassener Spalten, nie Werte
+     */
+    public function __construct(
+        public array $columns,
+        public array $rows,
+        public array $omitted = [],
+    ) {}
+}

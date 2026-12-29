@@ -55,6 +55,8 @@ class ImportController extends Controller
             'round' => ['id' => $round->id, 'name' => $round->name, 'closed' => $round->status === RoundStatus::Closed],
             'urls' => ['store' => route('verwaltung.import.store', $round, false), 'back' => route('verwaltung.runden.show', $round, false), 'template' => route('verwaltung.list-template', [], false)],
             'layout' => 'admin',
+            // nur die Primarschule hat ein Konto in ihrer Escola (#896)
+            'escola' => null,
             'fixedMunicipality' => null,
             // archivierte Gemeinden (Administration › Primarschulgemeinden, #44) nicht mehr zur Wahl
             'municipalities' => SendingMunicipality::query()->whereNull('archived_at')->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])
@@ -268,7 +270,7 @@ class ImportController extends Controller
      */
     private function suggestion(ImportRun $run): array
     {
-        $suggestion = ImportFields::suggestWithCertainty($run->source_columns, $run->municipality->import_column_map);
+        $suggestion = ImportFields::suggestWithCertainty($run->source_columns, $run->fromEscola() ? null : $run->municipality->import_column_map);
         $mismatches = app(ImportPreparer::class)->contentMismatches($run, $suggestion['map']);
         $suggestion['uncertain'] = array_values(array_unique([...$suggestion['uncertain'], ...$mismatches]));
 
@@ -281,7 +283,7 @@ class ImportController extends Controller
      */
     private function remembered(ImportRun $run, array $map): array
     {
-        $profile = $run->municipality->import_column_map ?? [];
+        $profile = $run->fromEscola() ? [] : $run->municipality->import_column_map ?? [];
 
         return array_keys(array_filter($map, fn (?int $index, string $field): bool => $index !== null && isset($profile[$field])
             && ImportFields::normalize($profile[$field]) === ImportFields::normalize($run->source_columns[$index]), ARRAY_FILTER_USE_BOTH));
@@ -715,6 +717,7 @@ class ImportController extends Controller
             'municipality' => $run->municipality->name,
             'row_count' => $run->row_count,
             'file_encoding' => $run->file_encoding,
+            'from_escola' => $run->fromEscola(),
             // abgewiesene Feldgruppen mit Namen (RS8)
             'denied_groups' => ImportGroups::labels($run->denied_groups ?? []),
         ];

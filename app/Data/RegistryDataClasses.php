@@ -403,6 +403,8 @@ final class RegistryDataClasses
                 'contact_email' => self::I,
                 'domain' => self::I,
                 'teacher_email_domains' => self::I,
+                // Kürzel, keine Adresse (#896)
+                'escola_key' => self::I,
                 'contact_phone' => self::I,
                 // Anschrift für Briefe und Funktionsadressen der Schulleitungen (#581, Auflage 1590)
                 'postal_name' => self::I,
@@ -614,6 +616,7 @@ final class RegistryDataClasses
                 'sending_municipality_id' => self::I,
                 'started_by_id' => self::I,
                 'file_sha256' => self::I,
+                'source' => self::I,
                 'file_format' => self::I,
                 'file_encoding' => self::I,
                 'status' => self::I,

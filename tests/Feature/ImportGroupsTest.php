@@ -13,6 +13,7 @@ use App\Transition\ImportStatus;
 use EduKSX\Core\Access\AccessAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -315,6 +316,10 @@ final class ImportGroupsTest extends TestCase
         $preview = ImportRun::factory()->create(['status' => ImportStatus::Preview, 'source_columns' => ['Name', 'S_Aufenthaltsbewilligung']]);
         $mapped = $preview->rows()->create(['line_number' => 2, 'values' => ['family_name' => 'Beispiel', 'residence_permit' => 'MERK']]);
 
+        // vor #896 lag der Zwischenstand unter dem App-Schlüssel, so findet ihn die Migration
+        foreach ([$raw, $mapped] as $row) {
+            DB::table('import_rows')->where('id', $row->id)->update(['values' => Crypt::encryptString((string) json_encode($row->values))]);
+        }
         $migration = require database_path('migrations/2026_12_23_000600_import_groups_without_residence_permit.php');
         $version = $detail->lock_version;
         Log::shouldReceive('info')->once()->with('Aufenthaltsbewilligung gelöscht (#322)', ['students' => 2, 'import_rows' => 2]);

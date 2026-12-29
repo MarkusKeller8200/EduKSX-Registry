@@ -2,6 +2,7 @@
 
 namespace App\Escola;
 
+use App\Escola\Lists\EscolaListSession;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -132,6 +133,10 @@ final class EscolaSession
     {
         // Sammellauf (#116, Auflage 270): Planstand löschen und Sperre der Einschulung freigeben, auch ohne Anmeldung
         EscolaBatch::forget($request, $reason);
+        // Abmelden von der Registry beendet auch die Anmeldung für Klassenlisten (#896)
+        if (in_array($reason, ['registry_logout', 'ident_logout'], true)) {
+            app(EscolaListSession::class)->end($request, $reason);
+        }
         $state = $request->hasSession() ? $request->session()->get(self::SESSION_KEY) : null;
         if (! is_array($state)) {
             return;

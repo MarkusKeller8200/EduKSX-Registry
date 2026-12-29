@@ -35,6 +35,8 @@ final class ConnectorsEscolaClient implements EscolaClient
         private readonly string $apiKey,
         private readonly EscolaAllowlist $allowlist,
         private readonly int $timeout = 60,
+        // Umleitungen folgen; Klassenlisten (#896) nie, sonst gingen Passwort und Schlüssel an eine andere Adresse
+        private readonly bool $followRedirects = true,
     ) {}
 
     public function provider(): string
@@ -42,12 +44,13 @@ final class ConnectorsEscolaClient implements EscolaClient
         return 'connectors';
     }
 
-    public function login(string $username, string $password): EscolaLogin
+    /** @param  array<string, string>  $extra  weitere Angaben zur Anmeldung, z. B. Schule und Zweck (#896) */
+    public function login(string $username, string $password, array $extra = []): EscolaLogin
     {
         $response = $this->call(null, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/login', [
             'benutzername' => $username,
             'passwort' => $password,
-        ]));
+        ] + $extra));
         if ($response->status() === 401) {
             throw new EscolaException('login_failed');
         }
@@ -238,8 +241,12 @@ final class ConnectorsEscolaClient implements EscolaClient
         }
     }
 
-    /** @param  callable(PendingRequest): Response  $request */
-    private function call(?string $token, callable $request): Response
+    /**
+     * @internal auch für Klassenlisten (ConnectorsEscolaListClient, #896)
+     *
+     * @param  callable(PendingRequest): Response  $request
+     */
+    public function call(?string $token, callable $request): Response
     {
         if ($this->baseUrl === '' || $this->apiKey === '') {
             throw new EscolaException('not_configured');
@@ -256,6 +263,7 @@ final class ConnectorsEscolaClient implements EscolaClient
                 ->withHeaders($headers)
                 ->acceptJson()
                 ->connectTimeout(10)
+                ->withOptions($this->followRedirects ? [] : ['allow_redirects' => false])
                 ->timeout($this->timeout));
         } catch (ConnectionException) {
             throw new EscolaException('unreachable');

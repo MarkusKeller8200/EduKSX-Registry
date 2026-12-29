@@ -5,6 +5,7 @@ namespace App\Transition\Parents;
 use App\Models\ParentAccess;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
+use App\Support\PrivacyNotice;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 
@@ -17,13 +18,14 @@ final class ParentPortal
     /**
      * Angaben der Seite «Datenschutz in Kürze» (#891): nur Funktionsangaben der Schule.
      *
-     * @return array{school: array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string}, contact: string, schoolUrl: string|null}
+     * @return array{school: array{name: string, office: string, street: string, locality: string, phone: string, email: string, website: string}, contact: string, schoolUrl: string|null, notice: array{version: string, updated: string}}
      */
     public static function privacy(): array
     {
         $school = RegistrySettings::schoolContact();
 
-        return ['school' => $school, 'contact' => RegistrySettings::privacyContact() ?: $school['email'], 'schoolUrl' => RegistrySettings::privacyUrl()];
+        return ['school' => $school, 'contact' => RegistrySettings::privacyContact() ?: $school['email'],
+            'schoolUrl' => RegistrySettings::privacyUrl(), 'notice' => PrivacyNotice::edition()];
     }
 
     /** @return array{given_name: string, school_year: string} */

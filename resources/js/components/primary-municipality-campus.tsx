@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
 import { ButtonRow } from '@/components/button-row';
+import PhoneLink from '@/components/phone-link';
 import { ICON_TONES, IconCard, type IconTone } from '@/components/icon-card';
 import { LogoFields } from '@/components/logo-fields';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
@@ -137,7 +138,11 @@ function PeopleTab({
                         )}
                     </Detail>
                     <Detail icon={Phone} tone="sky" label="Telefon">
-                        {phone === null ? '–' : <PhoneLink phone={phone} />}
+                        {phone === null ? (
+                            '–'
+                        ) : (
+                            <PhoneLink phone={phone} className={contactLink} />
+                        )}
                     </Detail>
                 </dl>
                 <Alert variant="info">
@@ -274,6 +279,8 @@ function Detail({
     );
 }
 
+const contactLink = cn('underline underline-offset-4', FOCUS_RING);
+
 function ContactLink({
     href,
     children,
@@ -282,22 +289,9 @@ function ContactLink({
     children: ReactNode;
 }) {
     return (
-        <a
-            href={href}
-            className={cn('underline underline-offset-4', FOCUS_RING)}
-        >
+        <a href={href} className={contactLink}>
             {children}
         </a>
-    );
-}
-
-function PhoneLink({ phone }: { phone: string }) {
-    return (
-        <ContactLink
-            href={`tel:${phone.replace('(0)', '').replace(/[^0-9+]/g, '')}`}
-        >
-            {phone}
-        </ContactLink>
     );
 }
 
@@ -337,7 +331,10 @@ function PersonRow({
                                 {p.email}
                             </ContactLink>
                             {p.phone_direct === null ? null : (
-                                <PhoneLink phone={p.phone_direct} />
+                                <PhoneLink
+                                    phone={p.phone_direct}
+                                    className={contactLink}
+                                />
                             )}
                         </p>
                     </div>

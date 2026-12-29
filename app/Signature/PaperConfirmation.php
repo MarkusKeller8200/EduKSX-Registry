@@ -126,7 +126,7 @@ final class PaperConfirmation
         return self::DONE;
     }
 
-    /** Fassung des Formulars auf dem unterschriebenen Papier festhalten (#933, Auflage 2330). */
+    /** Fassung des Formulars auf dem unterschriebenen Papier festhalten (#933, Auflage 2340). */
     private static function pin(TransitionStudent $student, string $document, ?DocumentCode $sheet): void
     {
         if (SchoolModel::v8For($student)) {

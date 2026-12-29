@@ -60,6 +60,7 @@ final class SitemapTest extends TestCase
         '/anmelden/ident/noetig',   // erscheint von selbst, wenn die Anmeldung über Ident fehlt (#432)
         '/verwaltung/uebertritt-zugaenge/rueckkehr',   // Rückkehr von EduKSX-Ident, leitet nur weiter (#510)
         '/schullogo',   // Bilddatei, keine Seite (#578)
+        '/titelbild/{image}',   // Bilddatei, keine Seite (#932)
         // JSON beim Öffnen einer Detailansicht, keine Seiten (#633, #634)
         '/verwaltung/klassen/{class}/kinder-ohne-klasse', '/verwaltung/klassen/{class}/lehrpersonen', '/verwaltung/klassen/{class}/lehrpersonen/{teacher}/versand',
         // Vorschau der Erinnerung an fehlende Unterschriften (JSON, #758)

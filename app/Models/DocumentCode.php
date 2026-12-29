@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $code verschlüsselt, kompakt (12 Zeichen)
  * @property string $code_hash
  * @property string|null $form_template_id Fassung des gedruckten Formulars (#933), leer = Standard
- * @property Carbon|null $signed_at wann dieses Blatt zur Unterschrift ging (#933, Auflage 2330), nicht wer unterschrieb
+ * @property Carbon|null $signed_at wann dieses Blatt zur Unterschrift ging (#933, Auflage 2340), nicht wer unterschrieb
  * @property bool $may_show_social_security_number vor #446 vergebener Code: auf dem Blatt kann die AHV-Nummer stehen (Auflage 1350)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

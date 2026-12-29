@@ -2,19 +2,19 @@ import { router } from '@inertiajs/react';
 import { Badge, NativeSelect } from '@eduksx/ui';
 import type { OverviewRound } from '@/components/overview-layout';
 import { PictureHero } from '@/components/picture-hero';
-import type { TitlePictureKey } from '@/lib/title-pictures';
+import type { TitlePageKey } from '@/lib/title-pictures';
 
 /** Kopf der Seiten unter «Überblick» der Schulverwaltung Primar in «Campus»: Schulgemeinde und Einschulung, bei mehreren zur Wahl. */
 export function PrimaryOverviewHero({
     title,
-    picture,
+    page,
     url,
     municipality,
     rounds,
     round,
 }: {
     title: string;
-    picture: TitlePictureKey;
+    page: TitlePageKey;
     url: string;
     municipality: string | null;
     rounds: OverviewRound[];
@@ -26,7 +26,7 @@ export function PrimaryOverviewHero({
         <PictureHero
             eyebrow={municipality ?? undefined}
             title={title}
-            picture={picture}
+            page={page}
             badges={
                 single ? <Badge variant="outline">{round.name}</Badge> : null
             }

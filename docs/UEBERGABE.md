@@ -12,10 +12,17 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2330–2339, Migration 2026_12_29_060000). Bilder des Vorschlags freigegeben | Im Test |
+| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Im Test |
 | Welche Fassung ein Blatt erhält, entscheidet nur `FormsV8::template`; welche Angaben ein Formular tragen darf, nur `FormCatalog`. Ein neues Feld in `resources/forms/v8-*.php` braucht dort eine Bezeichnung, sonst scheitert `FormTemplateTest` | – |
 | Eigene Fassungen behalten ihre Stellen, auch wenn ein Update den Standard ändert. Blätter mit Standard drucken nach einem Update mit dem neuen Hintergrund (wie bisher) | – |
 | Darf die Schule eigene Formulare für die Entscheide verwenden, und genügen sie rechtlich? (Auflage 2339, #45) | Offen |
+
+## Nachtrag 2026-12-29: Titelbilder austauschen
+
+| Punkt | Status |
+| --- | --- |
+| Administration › Titelbilder: Übersicht je Seite, Editor mit Zeichnungen und eigenen Bildern (#932, AD93, Auflage 2330, Migration 2026_12_29_060000) | Im Test |
+| Seiten mit Titelbild und ihre Vorgabe stehen nur in `resources/title-pages.json`. Köpfe nennen neu `page` statt `picture`; neue Seiten dort eintragen | – |
 
 ## Nachtrag 2026-12-29: Schuljahre in «Vorbereitung und Planung»
 
@@ -94,7 +101,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Im Test |
-| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2340, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD93 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2341, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

@@ -496,7 +496,7 @@ export default function ClassShow({
                 eyebrow={klass.school}
                 badges={<Badge variant="outline">{klass.municipality}</Badge>}
                 title={`Klasse ${klass.name}`}
-                picture="school"
+                page="class"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}/klassen`,
                     label: 'Klassen und Zugänge',

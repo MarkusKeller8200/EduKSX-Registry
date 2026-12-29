@@ -156,7 +156,7 @@ export default function LetterShow({
                           ),
                       }
                     : {})}
-                picture="letters"
+                page="letters"
                 tools={
                     <LetterYearMenu
                         url={`/verwaltung/briefe/${letter.key}`}

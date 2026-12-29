@@ -1,4 +1,6 @@
+import type { ShownPicture } from '@/components/title-picture';
 import type { HouseColor } from '@/lib/house-colors';
+import type { TitlePageKey } from '@/lib/title-pictures';
 import type { AppFooterProps } from '@eduksx/ui';
 
 /** Gemeinsame Angaben aller Seiten (App\Http\Middleware\HandleInertiaRequests). */
@@ -25,6 +27,8 @@ export type SharedProps = {
         reduceMotion: boolean;
         reduceTransparency: boolean;
     };
+    /** Ausgetauschte Titelbilder (#932): nur Seiten, die von der Vorgabe abweichen */
+    titlePictures?: Partial<Record<TitlePageKey, ShownPicture>>;
     /** Seitenleiste (#165): Name der Schule aus den Einstellungen, kurzer Commit, Bezeichnung der Rolle. */
     shell: {
         organization: string;

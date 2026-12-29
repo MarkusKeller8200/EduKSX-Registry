@@ -140,7 +140,7 @@ final class FormsV8
     }
 
     /**
-     * Fassung für dieses Kind (#933, U146, Auflage 2330), null = Standard. Unterschrieben: jene des unterschriebenen Blatts. Sonst jene des
+     * Fassung für dieses Kind (#933, U146, Auflage 2340), null = Standard. Unterschrieben: jene des unterschriebenen Blatts. Sonst jene des
      * Blatts, das es zu diesem Stand schon gibt, sonst die geltende. Eine zurückgezogene Fassung ersetzt die geltende nur, solange nichts
      * unterschrieben ist (Auflage 2332).
      *

@@ -357,7 +357,7 @@ final class SignatureWorkflow
         $signees = $request->signees()->with(['teacher', 'guardian'])->get();
         $second = $request->includes_second_stage ? $this->secondStage($student) : null;
         $fields = $signees->map(fn (SignatureSignee $s): string => $s->signature_field)->values()->all();
-        // Stellen und PDF aus derselben Fassung des Formulars (#933, Auflage 2330)
+        // Stellen und PDF aus derselben Fassung des Formulars (#933, Auflage 2340)
         $v8 = SchoolModel::v8For($student);
         try {
             $template = $v8 ? (new FormsV8)->pin($student, SignatureFields::document($request->document_kind)) : null;

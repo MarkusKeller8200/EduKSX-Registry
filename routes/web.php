@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
+use App\Http\Controllers\Admin\TitlePictureController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AccountConfirmationController;
 use App\Http\Controllers\Auth\FactorLinkController;
@@ -232,6 +233,9 @@ Route::get('/info/primarschulverwaltung', fn () => Inertia::render('info/primars
 
 // Logo der Sekundarschule (#578): öffentlich, ohne Personenbezug; gepflegt unter Administration › Einstellungen
 Route::get('/schullogo', [SchoolLogoController::class, 'show'])->name('school-logo');
+
+// Eigene Titelbilder (#932): ohne Konto nur Bilder auf Seiten der Klassenlehrpersonen und Eltern; ohne Personenbezug, gepflegt unter Administration › Titelbilder
+Route::get('/titelbild/{image}', [TitlePictureController::class, 'image'])->whereUuid('image')->name('title-image');
 
 // robots.txt und sitemap.xml liefert der Core (config/eduksx.php › search_index, #394)
 
@@ -1057,8 +1061,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {
         Route::get('/', OverviewController::class)->name('uebersicht');
 
-        // Titelbilder (#655): nur erzeugte Zeichnungen, keine Daten
-        Route::get('/titelbilder', fn () => Inertia::render('admin/titelbilder'))->name('titelbilder');
+        // Titelbilder (#655, #932): ansehen ohne weiteres Recht, keine Personendaten; austauschen wie Einstellungen
+        Route::get('/titelbilder', [TitlePictureController::class, 'index'])->name('titelbilder');
+        Route::middleware(['can:settings.write', 'two-factor.fresh', 'throttle:60,1'])->controller(TitlePictureController::class)->group(function (): void {
+            Route::put('/titelbilder', 'update')->name('titelbilder.update');
+            Route::post('/titelbilder/bilder', 'store')->name('titelbilder.store');
+            Route::put('/titelbilder/bilder/{image}', 'animate')->whereUuid('image')->name('titelbilder.animate');
+            Route::delete('/titelbilder/bilder/{image}', 'destroy')->whereUuid('image')->name('titelbilder.destroy');
+        });
 
         // Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85)
         Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');

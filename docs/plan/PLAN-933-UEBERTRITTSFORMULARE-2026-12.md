@@ -1,6 +1,6 @@
 # Plan #933: Übertrittsformulare selbst hochladen und bearbeiten
 
-Freigabe Projektverantwortliche:r am 29.12.2026 («Freigeben und umsetzen»). Entscheid U146, Auflagen 2330–2339.
+Freigabe Projektverantwortliche:r am 29.12.2026 («Freigeben und umsetzen»). Entscheid U146, Auflagen 2331–2340.
 
 ## Stand
 

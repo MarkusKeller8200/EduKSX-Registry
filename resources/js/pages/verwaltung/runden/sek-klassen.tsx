@@ -251,7 +251,7 @@ export default function SecondaryClasses({
             <PictureHero
                 eyebrow={round.name}
                 title="Schulhäuser und Sek-Klassen"
-                picture="school"
+                page="houses"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Zur Einschulung',

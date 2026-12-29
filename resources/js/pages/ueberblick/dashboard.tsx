@@ -35,7 +35,7 @@ export default function Dashboard(props: DashboardPage) {
                     <PictureHero
                         eyebrow={round?.name}
                         title="Dashboard"
-                        picture="pupils"
+                        page="dashboard"
                         badges={
                             round !== null ? (
                                 <Badge variant="outline">

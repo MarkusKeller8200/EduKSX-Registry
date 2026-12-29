@@ -87,6 +87,37 @@ const FALLING: Record<Season, Falling[]> = {
     }),
 };
 
+/** Bewegte Teile der Jahreszeit: Schnee, Blüten, Samen mit Schmetterlingen oder Blätter; auch über eigenen Bildern (#932). */
+export function SeasonParts({ season }: { season: Season }) {
+    return (
+        <>
+            {FALLING[season].map(({ kind, style }, i) => (
+                <span
+                    key={`${kind}${i}`}
+                    className={`titelbild-teil titelbild-${kind}`}
+                    style={style}
+                />
+            ))}
+            {season === 'sommer'
+                ? BUTTERFLIES.map((b) => (
+                      <span
+                          key={b.color}
+                          className="titelbild-falter"
+                          style={
+                              {
+                                  left: `${b.left}%`,
+                                  top: `${b.top}%`,
+                                  '--farbe': b.color,
+                                  '--dauer': `${b.seconds}s`,
+                              } as CSSProperties
+                          }
+                      />
+                  ))
+                : null}
+        </>
+    );
+}
+
 /**
  * Titelbild aus Ebenen (#654): Himmel, Wolken, Landschaft der Jahreszeit, Motiv, Vordergrund, grosser Baum und darüber
  * das Bewegte. Nur `span`, damit es auch in einem Knopf stehen darf. Reiner Schmuck, darum für Vorleseprogramme verborgen. Füllt seinen Rahmen wie `object-fit: cover`; die
@@ -137,29 +168,7 @@ export function SeasonPicture({
                     <img key={src} src={src} alt="" />
                 ))}
                 <img src={tree} alt="" className="titelbild-baum" />
-                {FALLING[season].map(({ kind, style }, i) => (
-                    <span
-                        key={`${kind}${i}`}
-                        className={`titelbild-teil titelbild-${kind}`}
-                        style={style}
-                    />
-                ))}
-                {season === 'sommer'
-                    ? BUTTERFLIES.map((b) => (
-                          <span
-                              key={b.color}
-                              className="titelbild-falter"
-                              style={
-                                  {
-                                      left: `${b.left}%`,
-                                      top: `${b.top}%`,
-                                      '--farbe': b.color,
-                                      '--dauer': `${b.seconds}s`,
-                                  } as CSSProperties
-                              }
-                          />
-                      ))
-                    : null}
+                <SeasonParts season={season} />
             </span>
         </span>
     );

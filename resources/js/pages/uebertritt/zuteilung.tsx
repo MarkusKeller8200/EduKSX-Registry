@@ -85,7 +85,11 @@ export default function ProvisionalPlacements({
     return (
         <TransitionLayout>
             <Head title="Zuteilung – Übertritt" />
-            <ClassHeader class={klass} title="Zuteilung" />
+            <ClassHeader
+                class={klass}
+                page="teacher_allocation"
+                title="Zuteilung"
+            />
             <Alert variant="info">
                 Die provisorische Zuteilung bereitet das Gespräch vor.
                 Massgebend ist der Zuteilungsentscheid danach (ZE1, bei

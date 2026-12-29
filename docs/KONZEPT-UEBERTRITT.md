@@ -656,7 +656,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-29: U130 Erziehungsberechtigt und informationsberechtigt, acht Beziehungen (#877), Datenschutz-Auflagen 2237–2239.
 - 2026-12-29: U141 Ansicht der Eltern im Menü (#913); Datenschutz-Auflagen 2300–2302.
 - 2026-12-29: U144 Datenschutz in Kürze mit Themen (#924); Datenschutz-Auflage 2320.
-- 2026-12-29: U146 Übertrittsformulare selbst hochladen (#933); Datenschutz-Auflagen 2330–2339.
+- 2026-12-29: U146 Übertrittsformulare selbst hochladen (#933); Datenschutz-Auflagen 2331–2340.
 
 ## Datenschutz-Erweiterung
 

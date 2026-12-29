@@ -53,7 +53,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Übertrittsformulare hochladen und Felder platzieren (#933, U146, Auflagen 2330–2339). Alle PDF erzeugt der Test, erfundene Daten.
+ * Übertrittsformulare hochladen und Felder platzieren (#933, U146, Auflagen 2331–2340). Alle PDF erzeugt der Test, erfundene Daten.
  */
 final class FormTemplateTest extends TestCase
 {
@@ -506,7 +506,7 @@ final class FormTemplateTest extends TestCase
         $this->assertSame([0, 0], [FormTemplate::query()->count(), DocumentCode::query()->count()]);
     }
 
-    // ---------------------------------------------------------------- Fassung je Kind (Auflage 2330)
+    // ---------------------------------------------------------------- Fassung je Kind (Auflage 2340)
 
     public function test_gedrucktes_blatt_behaelt_seine_fassung_neuer_stand_erhaelt_die_geltende(): void
     {

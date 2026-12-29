@@ -40,7 +40,7 @@ import {
 import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
 import { useParentPreview } from '@/lib/parent-preview';
-import type { TitlePictureKey } from '@/lib/title-pictures';
+import type { TitlePageKey } from '@/lib/title-pictures';
 import type { SharedProps } from '@/types/shared';
 import {
     GermanIsBinding,
@@ -114,7 +114,7 @@ export default function ParentLayout({
         eyebrow?: string;
         title: string;
         subtitle?: string;
-        picture?: TitlePictureKey;
+        page?: TitlePageKey;
     };
 }) {
     const { t, ts, language } = useParentText();

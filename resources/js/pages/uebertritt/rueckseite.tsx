@@ -135,7 +135,7 @@ export default function TransitionSpecialNeeds(props: Props) {
         >
             <Head title="Beilage «Fördermassnahmen» – Übertritt" />
             <PictureBand
-                picture="talk"
+                page="teacher_measures"
                 eyebrow={props.student.name}
                 title={
                     classic

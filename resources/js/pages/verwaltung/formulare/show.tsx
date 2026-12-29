@@ -508,7 +508,7 @@ function Editor({
                     : { eyebrow: `Einschulung ${schoolYear}` })}
                 title={classic ? form.title : 'Übertrittsformulare'}
                 {...(classic ? { back, badges: status } : {})}
-                picture="letters"
+                page="transition-forms"
             />
             {classic ? (
                 <>

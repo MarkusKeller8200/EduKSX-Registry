@@ -831,7 +831,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
         >
             <Head title="Formular – Übertritt" />
             <PictureBand
-                picture="talk"
+                page="teacher_student"
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
                     href: '/uebertritt/uebersicht',

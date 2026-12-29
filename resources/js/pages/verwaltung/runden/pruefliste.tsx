@@ -185,7 +185,7 @@ export default function ClassReviewList({
             <PictureHero
                 eyebrow={round.name}
                 title="Klassen und Lehrpersonen prüfen"
-                picture="school"
+                page="review"
                 badges={
                     <>
                         <Badge variant="outline">{count}</Badge>

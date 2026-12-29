@@ -1207,6 +1207,21 @@ final class RegistryDataClasses
                 'sha256' => self::I,
                 'content' => self::S,
             ],
+            // Eigene Titelbilder (#932): keine erkennbaren Personen; content wie beim Logo, name ist Freitext
+            'title_images' => $standard + [
+                'name' => self::P,
+                'mime' => self::I,
+                'width' => self::I,
+                'height' => self::I,
+                'sha256' => self::I,
+                'content' => self::S,
+                'animated' => self::I,
+            ],
+            'title_picture_choices' => $standard + [
+                'page' => self::I,
+                'motif' => self::I,
+                'title_image_id' => self::I,
+            ],
             // Logos einer Primarschulgemeinde (#812): keine Personendaten; content wie beim Logo der Schule
             'sending_municipality_logos' => $standard + [
                 'sending_municipality_id' => self::I,

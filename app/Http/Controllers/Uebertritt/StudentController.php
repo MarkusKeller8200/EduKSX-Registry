@@ -551,7 +551,7 @@ class StudentController extends Controller
         ];
     }
 
-    /** Fassung, die jetzt unterschrieben würde (#933, Auflage 2330); nur Formulare V8. */
+    /** Fassung, die jetzt unterschrieben würde (#933, Auflage 2340); nur Formulare V8. */
     private static function formVersion(TransitionStudent $student, string $document): ?string
     {
         if (! SchoolModel::v8For($student)) {

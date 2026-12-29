@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Übertrittsformulare (#933, U146, Auflagen 2330–2339): Fassungen der Formulare V8 je Dokument. Ohne `version` ist die Zeile ein
+| Übertrittsformulare (#933, U146, Auflagen 2340–2339): Fassungen der Formulare V8 je Dokument. Ohne `version` ist die Zeile ein
 | Entwurf (höchstens einer je Dokument), es gilt die höchste Version. `content` = bereinigtes PDF (Base64), leer = mitgelieferter
 | Hintergrund; `layout` = Stellen der Felder, leer = Standard. Zurückgezogene Fassungen haben beides nicht mehr.
 | document_codes.form_template_id: Fassung des gedruckten Blatts, leer = Standard. Der Verweis enthält Organisation und Dokument.

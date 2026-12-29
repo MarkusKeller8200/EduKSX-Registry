@@ -112,7 +112,7 @@ export default function ClassAssignmentOverview(props: Props) {
                 <PictureHero
                     eyebrow={round.name}
                     title="Stand der Einteilung"
-                    picture="school"
+                    page="assignment_state"
                     back={{
                         href: `/verwaltung/einschulungen/${round.id}`,
                         label: 'Zur Einschulung',

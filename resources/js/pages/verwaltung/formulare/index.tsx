@@ -39,7 +39,7 @@ export default function Forms({
                     ? {}
                     : { eyebrow: `Einschulung ${schoolYear}` })}
                 title="Übertrittsformulare"
-                picture="letters"
+                page="transition-forms"
             />
             <Alert variant="info">
                 Registry füllt diese Formulare für jedes Kind aus. Eine neue

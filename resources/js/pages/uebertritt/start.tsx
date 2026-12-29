@@ -34,7 +34,7 @@ export default function TransitionStart({
             <Head title="Übertritt" />
             <PictureBand
                 title="Übertritt in die Sekundarstufe"
-                picture="school"
+                page="teacher_start"
             />
             {errors.token ? (
                 <Alert variant="destructive" announce>

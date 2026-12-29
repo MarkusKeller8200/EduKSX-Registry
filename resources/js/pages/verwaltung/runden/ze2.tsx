@@ -243,7 +243,7 @@ export default function SecondTalks(props: Props) {
             <PictureHero
                 eyebrow={round.name}
                 title={TITLE}
-                picture="school"
+                page="decision_2"
                 back={{ href: '/verwaltung/zuteilung', label: 'Zuteilung' }}
                 badges={
                     classic ? (

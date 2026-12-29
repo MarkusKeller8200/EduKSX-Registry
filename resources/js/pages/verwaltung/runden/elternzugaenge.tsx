@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -95,7 +95,7 @@ const DIALOG: Record<
         confirm: 'Anfrage senden',
         action: 'bestaetigung',
         text: (person) =>
-            `${person} erhält eine E-Mail und bestätigt damit nur die E-Mail-Adresse. Eine frühere Anfrage gilt danach nicht mehr.`,
+            `${person} erhält eine E-Mail und bestätigt damit nur die E-Mail-Adresse. Eine frühere Anfrage gilt danach nicht mehr. Wurde die Adresse eben erst geändert, fragen Sie zuerst bei der Person nach.`,
     },
     send: {
         title: 'Link senden?',
@@ -120,6 +120,18 @@ const DIALOG: Record<
     },
 };
 
+const DONE: Record<Exclude<ParentAccessAction, 'show'>, string> = {
+    unlock: 'Zugang entsperrt.',
+    revoke: 'Zugang widerrufen.',
+    restore: 'Widerruf aufgehoben.',
+    letter: 'Auf Brief umgestellt.',
+    deny: '«Kein Elternzugang» vermerkt.',
+    allow: 'Vermerk entfernt.',
+    confirm: 'Die Bestätigung ist an die E-Mail-Adresse unterwegs.',
+    send: 'Der Link ist unterwegs. Ein früherer Link gilt nicht mehr.',
+    print: 'Der Brief ist erstellt.',
+};
+
 /**
  * Elternzugänge einer Einschulung (#224 E1c, O7, neu gestaltet #635): Stand je Zugang; Entsperren und Entfernen des Vermerks
  * «kein Elternzugang» nur hier, Setzen und Widerrufen auch hier. Recht
@@ -142,7 +154,6 @@ export default function ParentAccesses({
     /** nur während der Sperre nach dem Zurückspielen einer Sicherung */
     without_access: Person[];
 }) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [pending, setPending] = useState<{
         kind: Exclude<ParentAccessAction, 'show'>;
         id: string;
@@ -151,12 +162,17 @@ export default function ParentAccesses({
     } | null>(null);
     const [shownId, setShownId] = useState<string | null>(null);
     const shown = accesses.find(({ id }) => id === shownId) ?? null;
-    const [letterError, setLetterError] = useState<string | null>(null);
-    const problem = letterError ?? errors.parent_access ?? null;
+    /** Ergebnis der letzten Aktion, nur bei der Person, zu der es gehört */
+    const [result, setResult] = useState<{
+        person: string;
+        problem: string | null;
+        done: string | null;
+    } | null>(null);
+    const problem = result?.problem ?? null;
     const canDeny = round.status === 'open' && !round.reopened;
 
     const onAction = (kind: ParentAccessAction, row: ParentAccessRow) => {
-        setLetterError(null);
+        setResult(null);
         if (kind === 'show') {
             setShownId(row.id);
         } else {
@@ -175,17 +191,21 @@ export default function ParentAccesses({
         if (step === 'cancelled') {
             return;
         }
-        const result = await postPdf(
+        const answer = await postPdf(
             `/verwaltung/elternzugaenge/${row.id}/brief`,
             { new_code: row.has_code },
             'uebertritt-elternbrief.pdf',
         );
-        if (!result.ok) {
-            setLetterError(
-                result.message ??
-                    'Der Druck ist fehlgeschlagen. Bitte laden Sie die Seite neu.',
-            );
-        }
+        setResult({
+            person: row.person,
+            problem: answer.ok
+                ? null
+                : (answer.message ??
+                  'Der Druck ist fehlgeschlagen. Bitte laden Sie die Seite neu.'),
+            done: answer.ok
+                ? 'Der Brief ist erstellt. Bitte löschen Sie die Datei nach dem Druck.'
+                : null,
+        });
         router.reload({ only: ['accesses'] });
     };
 
@@ -226,9 +246,12 @@ export default function ParentAccesses({
                     label: 'Vorbereitung und Planung',
                 }}
             />
-            {problem && shown === null ? (
-                <Alert variant="destructive" announce>
-                    {problem}
+            {shown === null && (result?.problem || result?.done) ? (
+                <Alert
+                    variant={result.problem ? 'destructive' : 'success'}
+                    announce
+                >
+                    {`${result.person}: ${result.problem ?? result.done}`}
                 </Alert>
             ) : null}
             {round.held ? (
@@ -272,7 +295,7 @@ export default function ParentAccesses({
                                 empty=""
                                 columns={[
                                     { label: 'Klasse', width: 'w-20' },
-                                    { label: 'Kind' },
+                                    { label: 'Lernende' },
                                     { label: 'Person' },
                                     {
                                         label: 'Aktion',
@@ -373,7 +396,7 @@ export default function ParentAccesses({
                                                 Klasse
                                             </TableHead>
                                             <TableHead scope="col">
-                                                Kind
+                                                Lernende
                                             </TableHead>
                                             <TableHead scope="col">
                                                 Person
@@ -431,8 +454,12 @@ export default function ParentAccesses({
                     key={shown.id}
                     row={shown}
                     problem={problem}
+                    done={result?.done ?? null}
                     onAction={(kind) => onAction(kind, shown)}
-                    onClose={() => setShownId(null)}
+                    onClose={() => {
+                        setShownId(null);
+                        setResult(null);
+                    }}
                 />
             ) : null}
             <AlertDialog
@@ -457,7 +484,26 @@ export default function ParentAccesses({
                         router.post(
                             `/verwaltung/elternzugaenge/${pending.kind === 'deny' ? 'personen/' : ''}${pending.id}/${DIALOG[pending.kind].action}`,
                             {},
-                            { preserveScroll: true },
+                            {
+                                preserveScroll: true,
+                                onError: (errors) =>
+                                    setResult({
+                                        person: pending.person,
+                                        problem:
+                                            errors.parent_access ??
+                                            'Das hat nicht geklappt. Bitte laden Sie die Seite neu.',
+                                        done: null,
+                                    }),
+                                // auf der Seite meldet es die Kopfzeile, im Fenster wäre sie verdeckt
+                                onSuccess: () =>
+                                    shown === null
+                                        ? undefined
+                                        : setResult({
+                                              person: pending.person,
+                                              problem: null,
+                                              done: DONE[pending.kind],
+                                          }),
+                            },
                         );
                     }
                     setPending(null);

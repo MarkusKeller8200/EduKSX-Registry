@@ -505,7 +505,7 @@ final class ParentAccessService
                 'confirm_token_hash' => null,
                 'confirm_expires_at' => null,
                 'code_hash' => null,
-                'code_issued_at' => null,
+                'code_issued_at' => null, 'code_issued_by_office_at' => null,
             ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::reset($access))->save();
             self::endSessions($access);
         });
@@ -575,7 +575,7 @@ final class ParentAccessService
                 'link_token_hash' => null,
                 'link_expires_at' => null,
                 'code_hash' => null,
-                'code_issued_at' => null,
+                'code_issued_at' => null, 'code_issued_by_office_at' => null,
             ] + ParentOneTimeCode::CLEARED + LoginWithoutLetter::reset($access))->save();
             self::endSessions($access);
         });

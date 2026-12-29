@@ -23,7 +23,8 @@ type Details = {
     lock_after: number;
     locked_on: string | null;
     revoked_on: string | null;
-    blocked: ParentAccessRow['blocked'];
+    /** Warum sich etwas nicht auslösen lässt; null = möglich */
+    blocked: Record<keyof ParentAccessRow['can'], string | null>;
 };
 
 type Trail = {
@@ -60,18 +61,21 @@ function useRow<T>(
 }
 
 /**
- * «Zugang ansehen» (#916): was erledigt ist, was fehlt und was sich neu auslösen lässt. Keine E-Mail-Adresse (Auflage 2300). Der
- * Verlauf lädt erst auf Klick (Auflage 2301).
+ * «Zugang ansehen» (#916): was erledigt ist, was fehlt und was sich neu auslösen lässt. Keine E-Mail-Adresse (Auflage 2310). Der
+ * Verlauf lädt erst auf Klick (Auflage 2311).
  */
 export function ParentAccessDetails({
     row,
     problem,
+    done,
     onAction,
     onClose,
 }: {
     row: ParentAccessRow;
     /** Meldung zur letzten Aktion, weil die Seite dahinter verdeckt ist */
     problem: string | null;
+    /** Erfolg der letzten Aktion, ebenso */
+    done: string | null;
     onAction: (kind: ParentAccessAction) => void;
     onClose: () => void;
 }) {
@@ -83,21 +87,25 @@ export function ParentAccessDetails({
             kind: 'confirm' as const,
             label: 'Bestätigung anfordern …',
             icon: Mail,
-            reason: row.blocked.confirm,
+            key: 'confirm' as const,
         },
         {
             kind: 'send' as const,
             label: row.link_active ? 'Neuen Link senden …' : 'Link senden …',
             icon: KeyRound,
-            reason: row.blocked.link,
+            key: 'link' as const,
         },
         {
             kind: 'print' as const,
             label: row.has_code ? 'Brief mit neuem Code …' : 'Brief mit Code …',
             icon: Printer,
-            reason: row.blocked.letter,
+            key: 'letter' as const,
         },
-    ];
+    ].map((action) => ({
+        ...action,
+        possible: row.can[action.key],
+        reason: details?.blocked[action.key] ?? null,
+    }));
     const reasons = [
         ...new Set(
             actions
@@ -125,12 +133,19 @@ export function ParentAccessDetails({
                         {problem}
                     </Alert>
                 ) : null}
+                {done && !problem ? (
+                    <Alert variant="success" announce>
+                        {done}
+                    </Alert>
+                ) : null}
                 {details === undefined ? (
                     <div role="status" aria-label="Angaben laden">
                         <Skeleton className="h-48 w-full" />
                     </div>
                 ) : details === null ? (
-                    <Alert variant="destructive">{UNREACHABLE}</Alert>
+                    <Alert variant="destructive" announce>
+                        {UNREACHABLE}
+                    </Alert>
                 ) : (
                     <Facts details={details} />
                 )}
@@ -144,22 +159,24 @@ export function ParentAccessDetails({
                     >
                         Neu auslösen
                     </h3>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                        {actions.map(({ kind, label, icon: Icon, reason }) => (
-                            <Button
-                                key={kind}
-                                variant="outline"
-                                className="h-auto min-h-10 whitespace-normal"
-                                disabled={reason !== null}
-                                aria-describedby={
-                                    reason === null ? undefined : reasonId
-                                }
-                                onClick={() => onAction(kind)}
-                            >
-                                <Icon aria-hidden />
-                                {label}
-                            </Button>
-                        ))}
+                    <div className="grid gap-2">
+                        {actions.map(
+                            ({ kind, label, icon: Icon, reason, possible }) => (
+                                <Button
+                                    key={kind}
+                                    variant="outline"
+                                    className="w-full justify-start"
+                                    disabled={!possible}
+                                    aria-describedby={
+                                        reason === null ? undefined : reasonId
+                                    }
+                                    onClick={() => onAction(kind)}
+                                >
+                                    <Icon aria-hidden />
+                                    {label}
+                                </Button>
+                            ),
+                        )}
                     </div>
                     {reasons.length > 0 ? (
                         <ul
@@ -268,7 +285,9 @@ function Trail({ url, row }: { url: string; row: ParentAccessRow }) {
                             <Skeleton className="h-24 w-full" />
                         </div>
                     ) : trail === null ? (
-                        <Alert variant="destructive">{UNREACHABLE}</Alert>
+                        <Alert variant="destructive" announce>
+                            {UNREACHABLE}
+                        </Alert>
                     ) : trail.entries.length === 0 ? (
                         <p>Noch keine Einträge.</p>
                     ) : (

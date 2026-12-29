@@ -109,13 +109,13 @@ class ParentAccessController extends Controller
         return back()->with('status', 'Vermerk «kein Elternzugang» entfernt.');
     }
 
-    /** Einzelheiten eines Zugangs (#916): Tage und Zahlen, keine Adresse (Auflage 2300). */
+    /** Einzelheiten eines Zugangs (#916): Tage und Zahlen, keine Adresse (Auflage 2310). */
     public function show(ParentAccess $access): JsonResponse
     {
         return response()->json(OfficeAccess::details($access))->header('Cache-Control', 'no-store, private');
     }
 
-    /** Verlauf eines Zugangs (#916), erst auf Klick geladen (Auflage 2301). */
+    /** Verlauf eines Zugangs (#916), erst auf Klick geladen (Auflage 2311). */
     public function history(ParentAccess $access): JsonResponse
     {
         return response()->json(OfficeAccess::history($access))->header('Cache-Control', 'no-store, private');
@@ -197,7 +197,8 @@ class ParentAccessController extends Controller
                 default => 'unusable',
             },
             'usable' => $usable,
-            'blocked' => OfficeAccess::blocked($access),
+            // nur ja oder nein: Den Grund nennt erst «Zugang ansehen» (Auflage 1740)
+            'can' => array_map(is_null(...), OfficeAccess::blocked($access)),
         ] + array_intersect_key($status, array_flip(['state', 'label', 'link_active', 'has_code', 'without_letter', 'locked', 'no_access', 'last_used_on']));
     }
 

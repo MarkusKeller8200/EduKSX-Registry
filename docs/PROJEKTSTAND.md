@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-29: Elternzugänge der Verwaltung ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (#916, AD92, Auflagen 2300–2303). Eine Migration, Manifest: Bezeichnung von `parent_access.write` ergänzt. Status: Im Test.
+> 2026-12-29: Elternzugänge der Verwaltung ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (#916, AD92, Auflagen 2310–2313). Eine Migration, Manifest: Bezeichnung von `parent_access.write` ergänzt. Status: Im Test.
 >
 > 2026-12-29: Klassenlisten aus der Escola der Primarschule laden, Teil Registry (#896, U138, Auflagen 2280–2292), Schalter `REGISTRY_ESCOLA_LISTS` ab Werk aus. Eine Migration. Der Abruf in EduKSX-Connectors fehlt noch, mit echter Escola ist nichts erprobt. Status: Im Test.
 >

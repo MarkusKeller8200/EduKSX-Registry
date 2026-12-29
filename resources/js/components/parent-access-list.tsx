@@ -66,12 +66,8 @@ export type ParentAccessRow = Pick<
     status: Status;
     /** Anmeldung jetzt möglich, auch nach dem Zustand der Einschulung */
     usable: boolean;
-    /** Warum sich etwas nicht neu auslösen lässt; null = möglich (#916) */
-    blocked: {
-        confirm: string | null;
-        link: string | null;
-        letter: string | null;
-    };
+    /** Was sich neu auslösen lässt (#916); den Grund nennt «Zugang ansehen» */
+    can: { confirm: boolean; link: boolean; letter: boolean };
 };
 
 const PER_PAGE = 10;
@@ -557,12 +553,11 @@ function Row({
                                 onAction('show'),
                             ),
                             // nur was jetzt möglich ist; Gründe nennt «Zugang ansehen»
-                            ...RESEND.filter(
-                                ({ key }) => row.blocked[key] === null,
-                            ).map(({ kind, label }) =>
-                                menuItem(kind, label(row), null, () =>
-                                    onAction(kind),
-                                ),
+                            ...RESEND.filter(({ key }) => row.can[key]).map(
+                                ({ kind, label }) =>
+                                    menuItem(kind, label(row), null, () =>
+                                        onAction(kind),
+                                    ),
                             ),
                             row.no_access
                                 ? menuItem(

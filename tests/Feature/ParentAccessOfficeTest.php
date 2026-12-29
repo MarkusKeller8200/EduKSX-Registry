@@ -9,6 +9,7 @@ use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\RestoreHold;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -17,7 +18,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Elternzugang durch die Verwaltung (#916, Auflagen 2300–2303): ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen.
+ * Elternzugang durch die Verwaltung (#916, Auflagen 2310–2313): ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen.
  */
 final class ParentAccessOfficeTest extends TestCase
 {
@@ -156,10 +157,12 @@ final class ParentAccessOfficeTest extends TestCase
     public function test_jede_sperre_weist_alle_drei_aktionen_ab(): void
     {
         $this->confirmAddress();
+        app(ParentAccessService::class)->issueCode($this->mother->refresh(), false, byOffice: true);
         $this->signIn('secretariat');
         $check = function (string $case): void {
             Mail::fake();
             $hash = $this->access->refresh()->code_hash;
+            $this->assertNotNull($hash);
             foreach (['bestaetigung', 'link', 'brief'] as $action) {
                 $this->postJson("{$this->url}/{$action}", ['new_code' => true])->assertStatus(422);
             }
@@ -181,6 +184,36 @@ final class ParentAccessOfficeTest extends TestCase
         $this->mother->forceFill(['authority' => 'parental'])->save();
         $this->student->forceFill(['not_entering_at' => now()])->save();
         $check('nicht eintretend');
+        $this->student->forceFill(['not_entering_at' => null])->save();
+        RestoreHold::hold();
+        $check('nach dem Zurückspielen');
+        RestoreHold::confirm($this->round->refresh());
+        $this->round->refresh()->forceFill(['reopened_at' => now()])->save();
+        $check('wieder geöffnet');
+    }
+
+    public function test_ohne_brief_kein_brief_und_datum_faellt_mit_dem_code(): void
+    {
+        $this->confirmAddress();
+        $service = app(ParentAccessService::class);
+        $service->issueCode($this->mother->refresh(), false, byOffice: true);
+        $this->assertNotNull($this->access->refresh()->code_issued_by_office_at);
+        $service->revoke($this->access);
+        $this->assertNull($this->access->refresh()->code_issued_by_office_at);
+        $service->restore($this->access);
+        $service->issueCode($this->mother->refresh(), false, byOffice: true);
+        $service->setNoAccess($this->mother, true);
+        $this->assertNull($this->access->refresh()->code_issued_by_office_at);
+        $service->setNoAccess($this->mother, false);
+
+        $this->travel(2)->minutes();
+        $this->confirmAddress();
+        $this->access->forceFill(['login_mode_confirmed_at' => now(), 'login_mode' => 'mail'])->save();
+        $this->signIn('secretariat');
+        $this->postJson($this->url.'/brief')->assertStatus(422);
+        // Schalter aus: Auch ein Link führte nicht hinein
+        $this->postJson($this->url.'/link')->assertStatus(422);
+        $this->getJson($this->url)->assertJsonPath('blocked.letter', 'Diese Person meldet sich ohne Brief an.');
     }
 
     public function test_rechte_schalter_fremde_schule_und_zweiter_faktor(): void

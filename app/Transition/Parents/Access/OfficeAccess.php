@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Elternzugang aus Sicht der Verwaltung (#916): Einzelheiten, Verlauf und was sie neu auslösen darf (Bestätigung, Link, Brief mit
- * Code). Der Verlauf ist die einzige Ausnahme zur gesperrten Einsicht ins Sicherheitsprotokoll (Auflagen 1288, 2301): feste Liste
+ * Code). Der Verlauf ist die einzige Ausnahme zur gesperrten Einsicht ins Sicherheitsprotokoll (Auflagen 1288, 2311): feste Liste
  * von Vorgängen, nur dieser Zugang, nur Tag und belegte Art der handelnden Stelle.
  */
 final class OfficeAccess
@@ -25,7 +25,7 @@ final class OfficeAccess
     public const HISTORY_LIMIT = 50;
 
     /**
-     * Vorgänge im Verlauf. Nie einzelne Anmeldungen oder Fehlversuche (Auflage 2301).
+     * Vorgänge im Verlauf. Nie einzelne Anmeldungen oder Fehlversuche (Auflage 2311).
      */
     private const EVENTS = [
         'parent_access.confirmation_requested' => 'Bestätigung der E-Mail-Adresse angefordert',
@@ -83,7 +83,7 @@ final class OfficeAccess
     }
 
     /**
-     * Einzelheiten: nur Tage und Zahlen, nie Adresse, auch nicht gekürzt (Auflagen 1740, 2300).
+     * Einzelheiten: nur Tage und Zahlen, nie Adresse, auch nicht gekürzt (Auflagen 1740, 2310).
      *
      * @return array{confirmed_on: string|null, confirmation_requested_on: string|null, link_sent_on: string|null, link_valid_until: string|null, code_issued_on: string|null, code_issued_by_office: bool, without_letter: bool, last_used_on: string|null, failed_attempts: int, lock_after: int, locked_on: string|null, revoked_on: string|null, blocked: array{confirm: string|null, link: string|null, letter: string|null}}
      */

@@ -217,7 +217,7 @@ final class LoginWithoutLetter
             }
             $access->forceFill($mode + [
                 'code_hash' => null,
-                'code_issued_at' => null,
+                'code_issued_at' => null, 'code_issued_by_office_at' => null,
                 'link_token_hash' => null,
                 'link_expires_at' => null,
             ] + ParentOneTimeCode::CLEARED)->save();

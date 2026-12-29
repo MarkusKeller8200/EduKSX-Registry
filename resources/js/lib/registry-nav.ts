@@ -204,8 +204,8 @@ export function sekNav(
             has(can, 'transition_rounds.read') && {
                 id: 'vorbereitung',
                 label: 'Vorbereitung und Planung',
-                // direkt zur laufenden Einschulung (#619); ohne Einschulung zur Liste der Schuljahre
-                href: '/verwaltung/einschulung/planung',
+                // zu den Karten je Schuljahr (Entscheid Markus 29.12.2026, #925), vorher direkt zur laufenden Einschulung
+                href: '/verwaltung/einschulungen',
                 icon: icon(CalendarRange),
             },
             has(can, 'organizations.write') && {
@@ -788,7 +788,6 @@ export function teacherNav(parents: boolean): NavGroup[] {
  * «Listenansicht».
  */
 const ALIASES: Record<string, string[]> = {
-    vorbereitung: ['/verwaltung/einschulungen'],
     'zuteilung-klassen': ['/verwaltung/klassen', '/verwaltung/kinder'],
     import: ['/verwaltung/importe'],
     'klasseneinteilung-liste': ['/verwaltung/sek-klassen'],

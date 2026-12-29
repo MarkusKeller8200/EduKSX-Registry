@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **«Vorbereitung und Planung» mit einer Karte je Schuljahr (#925):** Die Liste der Schuljahre zeigt in «Campus» je Einschulung eine Karte mit Status, Frist ZE1, Ende
+  der Zugänge, Klassen und Lernenden, dazu «Einschulung öffnen» und «Ablauf anzeigen». Abgeschlossene Schuljahre stehen zugeklappt unter «Frühere
+  Schuljahre». In «Klassisch» bleibt die Tabelle, mit denselben Funktionen. Der Menüpunkt führt neu auf diese Seite statt direkt auf die laufende Einschulung.
 - **Elternzugänge ansehen und neu auslösen (#916):** Unter «Elternzugänge» öffnet die Schulverwaltung neu «Zugang ansehen»: Was ist bestätigt, gesendet und gedruckt,
   was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
   neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.

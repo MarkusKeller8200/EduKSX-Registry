@@ -94,7 +94,7 @@ final class PlanningPageTest extends TestCase
             ->where('lists.round', null)->where('lists.municipalities', []));
     }
 
-    public function test_menuepunkt_oeffnet_die_laufende_einschulung(): void
+    public function test_feste_adresse_oeffnet_die_laufende_einschulung(): void
     {
         $this->signIn('reader');
         $this->get('/verwaltung/einschulung/planung')->assertRedirect('/verwaltung/einschulungen');

@@ -70,13 +70,8 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         {
             path: ROUND,
             label: 'Einschulung (Übersicht, Terminplan, Einstellungen)',
-            reach: 'menu',
-        },
-        {
-            path: '/verwaltung/einschulungen',
-            label: 'Alle Schuljahre',
             reach: 'link',
-            via: 'Vorbereitung und Planung › Schuljahr › Alle Schuljahre',
+            via: 'Vorbereitung und Planung › Einschulung öffnen',
         },
     ],
     schulen: [

@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Schuljahre in «Vorbereitung und Planung»
+
+| Punkt | Status |
+| --- | --- |
+| Karte je Schuljahr, «Frühere Schuljahre» zugeklappt, Titelbild mit Kalender (#925). Bausteine `round-cards`, `rounds-table`, `earlier-rounds`. Bilder freigegeben | Im Test |
+| Menüpunkt «Vorbereitung und Planung» führt auf die Schuljahre (Entscheid 29.12.2026, ersetzt den direkten Weg aus #619). `/verwaltung/einschulung/planung` leitet für bestehende Links weiter | Im Test |
+
 ## Nachtrag 2026-12-29: Übertrittsformular der Klassenlehrperson
 
 | Punkt | Status |

@@ -73,7 +73,7 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         title: 'Sekundarschule',
         usedOn: [
-            'Vorbereitung und Planung',
+            'Vorbereitung und Planung (Einschulung)',
             'Terminplan',
             'Klassenlisten prüfen',
             'Klassen und Zugänge',
@@ -100,6 +100,12 @@ export const TITLE_PICTURES = {
         title: 'Zwei Kinder auf dem Schulweg',
         usedOn: ['Dashboard'],
         layers: layers('sekundarschule', (season) => `kinder-${season}`),
+    },
+    planning: {
+        ...LANDSCAPE,
+        title: 'Kalender, Buch und Stift',
+        usedOn: ['Vorbereitung und Planung (Schuljahre)'],
+        layers: layers('sekundarschule', winterly('kalender')),
     },
     signpost: {
         ...LANDSCAPE,

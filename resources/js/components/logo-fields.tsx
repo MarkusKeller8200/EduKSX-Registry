@@ -1,6 +1,16 @@
 import { router } from '@inertiajs/react';
-import { AlertDialog, Button, Field, Input, RadioGroup } from '@eduksx/ui';
+import {
+    AlertDialog,
+    Badge,
+    Button,
+    FieldError,
+    FileDrop,
+    RadioGroup,
+    cn,
+} from '@eduksx/ui';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ButtonRow } from '@/components/button-row';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { prepareLogo } from '@/lib/logo-file';
 
 type Placement = 'right' | 'full';
@@ -82,6 +92,10 @@ function LogoField({
     title,
     text,
     missing,
+    inactive,
+    removal,
+    sample,
+    framed,
     editable,
 }: {
     purpose: keyof Logos;
@@ -92,12 +106,19 @@ function LogoField({
     text: string;
     /** was ohne Logo gilt, ganzer Satz */
     missing: string;
+    /** warum das Logo zurzeit nirgends erscheint */
+    inactive?: string;
+    /** Knopf und Rückfrage, um das eigene Logo aufzugeben */
+    removal: { action: string; question: string };
+    /** Adresse eines Musterbriefs mit dem gespeicherten Logo */
+    sample?: string;
+    framed: boolean;
     editable: boolean;
 }) {
     const heading = useId();
-    const input = useRef<HTMLInputElement>(null);
     /** Zählt jede Auswahl: ein spät umgewandeltes Bild ersetzt keine neuere Auswahl */
     const choice = useRef(0);
+    const [picked, setPicked] = useState<File | null>(null);
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [chosen, setChosen] = useState<string | null>(null);
@@ -120,17 +141,16 @@ function LogoField({
 
     const reset = () => {
         choice.current += 1;
+        setPicked(null);
         setFile(null);
         setPreview(null);
         setChosen(null);
         setError(undefined);
-        if (input.current !== null) {
-            input.current.value = '';
-        }
     };
     const choose = async (next: File | undefined) => {
         const current = (choice.current += 1);
         setError(undefined);
+        setPicked(next ?? null);
         setFile(null);
         setPreview(null);
         if (next === undefined) {
@@ -144,6 +164,7 @@ function LogoField({
             }
         } catch {
             if (current === choice.current) {
+                setPicked(null);
                 setError(
                     'Die Datei lässt sich nicht lesen. Bitte ein SVG, PNG oder JPG wählen.',
                 );
@@ -160,16 +181,36 @@ function LogoField({
             setError(errors.image ?? Object.values(errors)[0]),
     };
 
+    const sampleLink = sample ? (
+        <PdfPreviewLink
+            href={sample}
+            subject="Musterbrief mit dem gespeicherten Logo"
+            label="Musterbrief"
+        />
+    ) : null;
+
     return (
         <section
             aria-labelledby={heading}
-            className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4"
+            className={cn(
+                'flex min-w-0 flex-col gap-4',
+                framed && 'rounded-lg border border-border bg-card p-4',
+            )}
         >
             <div className="flex flex-col gap-1">
-                <h3 id={heading} className="font-semibold">
-                    {title}
-                </h3>
-                <p className="text-sm text-muted-foreground">{text}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h3 id={heading} className="font-semibold">
+                        {title}
+                    </h3>
+                    {inactive ? (
+                        <Badge variant="warning" colored>
+                            Derzeit ohne Wirkung
+                        </Badge>
+                    ) : null}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                    {inactive ?? text}
+                </p>
             </div>
             {src === null ? (
                 <p className="text-sm text-muted-foreground">{missing}</p>
@@ -200,18 +241,25 @@ function LogoField({
             )}
             {editable ? (
                 <>
-                    <Field
-                        label={logo === null ? 'Datei' : 'Neue Datei'}
-                        hint="SVG (Schriften in Pfade umgewandelt), PNG oder JPG. Nur das Logo: keine Personen, keine Web-Adresse, kein QR-Code."
-                        error={error}
-                    >
-                        <Input
-                            ref={input}
-                            type="file"
-                            accept="image/svg+xml,image/png,image/jpeg,.svg"
-                            onChange={(e) => void choose(e.target.files?.[0])}
+                    <div className="flex flex-col gap-2">
+                        <p className="text-sm text-muted-foreground">
+                            Nur das Logo: keine Personen, keine Web-Adresse,
+                            kein QR-Code. Schriften im SVG in Pfade umwandeln.
+                        </p>
+                        <FileDrop
+                            label={`${logo === null ? '' : 'Neues '}${title} hier ablegen oder auswählen`}
+                            accept=".svg,.png,.jpg,.jpeg"
+                            typeLabel="SVG, PNG oder JPG"
+                            files={picked === null ? [] : [picked]}
+                            onFilesChange={(files) => void choose(files.at(-1))}
+                            disabled={busy}
                         />
-                    </Field>
+                        {error ? (
+                            <div role="alert">
+                                <FieldError>{error}</FieldError>
+                            </div>
+                        ) : null}
+                    </div>
                     {letter ? (
                         <RadioGroup
                             legend="Platz auf dem Brief"
@@ -221,7 +269,7 @@ function LogoField({
                             options={PLACEMENTS}
                         />
                     ) : null}
-                    <div className="mt-auto flex flex-wrap gap-2">
+                    <ButtonRow className="mt-auto">
                         <Button
                             type="button"
                             loading={busy}
@@ -247,21 +295,24 @@ function LogoField({
                                 type="button"
                                 variant="outline"
                                 disabled={busy}
-                                aria-label={`Entfernen …: ${title}`}
+                                aria-label={`${removal.action} …: ${title}`}
                                 onClick={() => setRemoving(true)}
                             >
-                                Entfernen …
+                                {removal.action} …
                             </Button>
                         )}
-                    </div>
+                        {sampleLink}
+                    </ButtonRow>
                 </>
+            ) : sampleLink ? (
+                <div className="mt-auto flex">{sampleLink}</div>
             ) : null}
             <AlertDialog
                 open={removing}
                 onOpenChange={setRemoving}
-                title="Logo entfernen?"
+                title={removal.question}
                 description={missing}
-                confirmLabel="Entfernen"
+                confirmLabel={removal.action}
                 tone="destructive"
                 onConfirm={() => {
                     setRemoving(false);
@@ -279,6 +330,8 @@ export function LogoFields({
     owner,
     signed = true,
     editable = true,
+    sample,
+    framed = true,
 }: {
     logos: Logos;
     base: string;
@@ -286,11 +339,22 @@ export function LogoFields({
     /** Schulgemeinde mit eigener Mail-Signatur; ohne sie erscheint das Mail-Logo nicht */
     signed?: boolean;
     editable?: boolean;
+    /** Adresse eines Musterbriefs mit dem gespeicherten Logo */
+    sample?: string;
+    /** jedes Logo in einem eigenen Rahmen; ohne, wenn die Karte darum schon einen hat */
+    framed?: boolean;
 }) {
     const school = owner === 'school';
+    const remove = { action: 'Entfernen', question: 'Logo entfernen?' };
 
     return (
-        <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-2">
+        <div
+            className={cn(
+                'grid min-w-0 items-stretch gap-4 lg:grid-cols-2',
+                !framed &&
+                    'gap-y-8 lg:gap-x-0 lg:divide-x lg:divide-border lg:*:first:pr-6 lg:*:last:pl-6',
+            )}
+        >
             <LogoField
                 purpose="document"
                 logo={logos.document}
@@ -306,25 +370,41 @@ export function LogoFields({
                         ? 'Ohne Logo steht der Name der Schule auf den Briefen.'
                         : 'Ohne eigenes Logo gilt das der Sekundarschule.'
                 }
+                removal={
+                    school
+                        ? remove
+                        : {
+                              action: 'Zurücksetzen',
+                              question:
+                                  'Auf das Logo der Sekundarschule zurücksetzen?',
+                          }
+                }
+                sample={sample}
+                framed={framed}
                 editable={editable}
             />
             <LogoField
                 purpose="mail"
                 logo={logos.mail}
                 base={base}
-                title="Logo für die Mail-Signatur"
+                title="Logo für die E-Mail-Signatur"
                 text={
                     school
                         ? 'Steht unter der Signatur der Sekundarschule.'
-                        : signed
-                          ? 'Steht unter der Signatur der Schulgemeinde.'
-                          : 'Erscheint erst, wenn die Schulgemeinde eine eigene Mail-Signatur erfasst hat (Seite «Gemeinde»).'
+                        : 'Steht unter der Signatur der Schulgemeinde.'
+                }
+                inactive={
+                    school || signed
+                        ? undefined
+                        : 'Erscheint erst, wenn die Schulgemeinde eine eigene Signatur für E-Mails gespeichert hat (Seite «Schulgemeinde», Einstellungen).'
                 }
                 missing={
                     school
                         ? 'Ohne dieses Logo steht das Logo für Briefe zuoberst in der Mail.'
                         : 'Ohne eigenes Logo steht unter der Signatur keines.'
                 }
+                removal={remove}
+                framed={framed}
                 editable={editable}
             />
         </div>

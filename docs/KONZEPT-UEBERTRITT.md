@@ -878,6 +878,8 @@ Entscheid U44 (Markus, Karte D2, 11.12.2026); Auftrag «Rest 0.4.0 umsetzen, sel
 ## Vorbereitung und Planung als Planungscockpit (#619)
 
 - `/verwaltung/einschulung/planung` leitet auf die laufende Einschulung (Menüpunkt); ohne Einschulung auf die Liste der Schuljahre.
+- Liste der Schuljahre `/verwaltung/einschulungen` (#925): «Campus» eine Karte je offenes oder vorbereitetes Schuljahr, offene zuerst; «Klassisch» die Tabelle.
+  Abgeschlossene stehen in beiden Stilen zugeklappt unter «Frühere Schuljahre» (`splitRounds`), eine wieder geöffnete Einschulung wieder oben.
 - Drei Reiter (`?reiter=`): Übersicht (nächster Schritt aus `Assistant::next()` mit Link, Karte «Planung prüfen», nächste drei Termine),
   Terminplan und Einstellungen. Bearbeitet wird in einem Fenster (`EditSheet`, KONZEPT-ADMIN AD88), Eröffnen, Abschliessen und Löschen fragen wie bisher nach.
 - Terminplan: Zeitachse, Tabelle, Kalender. Ein Zeitraum zählt als ein Termin. Als «Frist» gelten Felder auf `_due_on` und

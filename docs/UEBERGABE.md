@@ -8,6 +8,12 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Schuljahre in «Vorbereitung und Planung»
+
+| Punkt | Status |
+| --- | --- |
+| Karte je Schuljahr, «Frühere Schuljahre» zugeklappt, Titelbild mit Kalender (#925). Bausteine `round-cards`, `rounds-table`, `earlier-rounds` | In Arbeit |
+
 ## Nachtrag 2026-12-29: Rollen und Berechtigungen
 
 | Punkt | Status |

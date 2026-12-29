@@ -27,7 +27,8 @@ final class TitlePicturesTest extends TestCase
     public function test_jedes_motiv_hat_alle_ebenen_in_vier_jahreszeiten(): void
     {
         $seasons = ['winter', 'fruehling', 'sommer', 'herbst'];
-        $files = ['sekundarschule-briefkasten', 'sekundarschule-briefkasten-winter', 'bruecke-kinder', 'bruecke-kinder-winter'];
+        $files = ['sekundarschule-briefkasten', 'sekundarschule-briefkasten-winter', 'bruecke-kinder', 'bruecke-kinder-winter',
+            'sekundarschule-kalender', 'sekundarschule-kalender-winter'];
         foreach ($seasons as $season) {
             $files[] = "sekundarschule-eltern-{$season}";
         }

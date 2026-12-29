@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: «Vorbereitung und Planung» (Liste der Schuljahre) mit einer Karte je Schuljahr, abgeschlossene zugeklappt unter «Frühere Schuljahre», neues Titelbild mit Kalender (#925). Keine Migration, gleiche Angaben wie bisher. Status: In Arbeit.
+>
 > 2026-12-29: Elternzugänge der Verwaltung ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (#916, AD92, Auflagen 2310–2313). Eine Migration, Manifest: Bezeichnung von `parent_access.write` ergänzt. Status: Erledigt.
 >
 > 2026-12-29: «Ansicht der Eltern» im Menü für Administration und Verwaltung, Beispielfamilie ohne Speichern (#913, U141, Auflagen 2300–2302). Keine Migration. Status: Erledigt.

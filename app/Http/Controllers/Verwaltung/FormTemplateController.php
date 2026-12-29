@@ -153,7 +153,8 @@ class FormTemplateController extends Controller
     public function save(Request $request, FormTemplates $templates, string $form): RedirectResponse
     {
         $document = self::document($form);
-        $templates->save($document, FormLayout::clean($document, $request->input('layout')), self::lock($request));
+        $request->validate(['basis' => ['nullable', 'uuid']]);
+        $templates->save($document, FormLayout::clean($document, $request->input('layout')), self::lock($request), $request->input('basis'));
 
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Entwurf gespeichert.');
     }

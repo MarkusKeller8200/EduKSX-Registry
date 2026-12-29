@@ -104,14 +104,20 @@ final class FormTemplates
     }
 
     /**
-     * Stellen des Entwurfs speichern. Ohne Entwurf entsteht einer aus der geltenden Fassung.
+     * Stellen des Entwurfs speichern. Ohne Entwurf entsteht einer aus der geltenden Fassung; hat sie seit dem Öffnen gewechselt, passen die
+     * Stellen nicht mehr zum Hintergrund.
      *
      * @param  Placement  $placement
+     * @param  string|null  $basis  Fassung, von der die Eingaben ausgehen, null = Standard
      */
-    public function save(string $document, array $placement, ?int $lock): FormTemplate
+    public function save(string $document, array $placement, ?int $lock, ?string $basis = null): FormTemplate
     {
-        return $this->locked($document, function () use ($document, $placement, $lock): FormTemplate {
-            $current = self::draft($document) === null ? self::current($document) : null;
+        return $this->locked($document, function () use ($document, $placement, $lock, $basis): FormTemplate {
+            $new = self::draft($document) === null;
+            $current = $new ? self::current($document) : null;
+            if ($new && $current?->id !== $basis) {
+                throw self::stale();
+            }
 
             return $this->write($document, $placement, $lock, $current === null ? [] : ['content' => $current->ownBackground() ? base64_encode($current->background()) : null, 'sha256' => $current->sha256]);
         });
@@ -154,6 +160,11 @@ final class FormTemplates
             }
             if ($version !== null && ($version->withdrawn_at !== null || $version->version === null)) {
                 throw self::stale();
+            }
+            // seither kann eine Angabe dazugekommen sein, die nicht fehlen darf, etwa eine Abteilung (Auflage 2336)
+            $problems = $version?->layout === null ? [] : FormLayout::problems($document, $version->layout);
+            if ($problems !== []) {
+                throw ValidationException::withMessages(['version' => $problems]);
             }
             $template = FormTemplate::query()->create([
                 'document' => $document, 'version' => self::next($document), 'released_at' => now(),

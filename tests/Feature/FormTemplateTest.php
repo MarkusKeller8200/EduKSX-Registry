@@ -426,6 +426,20 @@ final class FormTemplateTest extends TestCase
         TransitionRound::query()->update(['divisions' => 'A,B,C']);
         PlacementDecision::query()->sole()->update(['division' => 'C']);
         $this->assertThrows(fn () => self::printed($student->fresh() ?? $student), FormTemplateIncomplete::class, 'Abteilung C');
+        // und nicht wieder in Kraft setzen
+        $old = FormTemplates::current(self::ZE1);
+        $store->restore(self::ZE1, null);
+        $this->assertThrows(fn () => $store->restore(self::ZE1, $old), ValidationException::class, 'Abteilung C');
+    }
+
+    public function test_neuer_entwurf_nur_auf_der_fassung_die_beim_oeffnen_galt(): void
+    {
+        $this->signIn('admin');
+        $first = $this->released();
+        // ohne Entwurf geöffnet, inzwischen gibt jemand anderes eine Fassung frei: Stellen und Hintergrund passen nicht mehr zusammen
+        $this->from(self::URL)->put(self::URL.'/entwurf', ['layout' => self::moved()])->assertSessionHasErrors('layout');
+        $this->put(self::URL.'/entwurf', ['layout' => self::moved(), 'basis' => $first->id])->assertSessionHasNoErrors();
+        $this->assertTrue(FormTemplates::draft(self::ZE1)?->ownBackground());
     }
 
     // ---------------------------------------------------------------- Ablauf
@@ -504,6 +518,64 @@ final class FormTemplateTest extends TestCase
         }
         $this->postJson(self::URL.'/vorschau', ['layout' => []])->assertStatus(422);
         $this->assertSame([0, 0], [FormTemplate::query()->count(), DocumentCode::query()->count()]);
+    }
+
+    /** @return list<string> Stellen aller Texte eines PDF in Punkten, «x y» ab der linken unteren Ecke */
+    private static function spots(string $pdf): array
+    {
+        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+        $content = implode("\n", array_map(fn (string $stream): string => (string) @gzuncompress($stream), $streams[1]));
+        preg_match_all('/(-?[\d.]+ -?[\d.]+) Td/', $content, $m);
+
+        return $m[1];
+    }
+
+    public function test_verschobenes_feld_steht_in_der_vorschau_am_neuen_ort(): void
+    {
+        $this->signIn('admin');
+        $layout = FormLayout::standard(self::ZE1);
+        $preview = fn (array $layout): array => self::spots((string) $this->postJson(self::URL.'/vorschau', ['layout' => $layout])->assertOk()->getContent());
+        $before = $preview($layout);
+        $layout['fields']['1.family_name'] = ['page' => 1, 'x' => 101.3, 'y' => 141.7, 'w' => 60, 'h' => 6];
+        $after = $preview($layout);
+        // genau ein Eintrag steht anders, und zwar im neuen Feld
+        $this->assertCount(count($before), $after);
+        $new = array_values(array_diff($after, $before));
+        $this->assertCount(1, $new);
+        [$x, $y] = array_map(fn (string $value): float => (float) $value * 25.4 / 72, explode(' ', $new[0]));
+        $this->assertEqualsWithDelta(101.3, $x, 2.0);
+        $this->assertGreaterThan(141.7, 297 - $y);
+        $this->assertLessThan(147.7, 297 - $y);
+    }
+
+    public function test_formular_eines_kindes_und_uebersicht_folgen_erst_der_freigabe_und_wieder_dem_standard(): void
+    {
+        $student = $this->prepared();
+        $student->forceFill(['locality' => 'Musterhausen'])->save();
+        $child = fn (): string => self::printed($student, Output::Preview);
+        $status = fn (string $key, mixed $value): TestResponse => $this->get('/verwaltung/formulare')->assertInertia(fn (AssertableInertia $page) => $page->where('forms.1.'.$key, $value));
+        $this->signIn('admin');
+        $this->send(self::form())->assertSessionHasNoErrors();
+        $status('version', null);
+        $status('draft.open', 0);
+        $this->assertStringNotContainsString('EIGENESFORMULAR', $child(), 'Entwurf ohne Wirkung');
+
+        $lock = FormTemplates::draft(self::ZE1)?->lock_version;
+        $this->post(self::URL.'/freigeben', ['lock' => $lock, 'blank' => true, 'questions' => true])->assertSessionHasNoErrors();
+        $status('version.own', true);
+        $status('draft', null);
+        $this->assertStringContainsString('EIGENESFORMULAR', $child());
+        // auch ohne Recht zum Bearbeiten: leeres Formular und Vorschau in der geltenden Fassung
+        $this->signIn('editor');
+        foreach (['/verwaltung/vorlagen/v8-zuteilungsentscheid-1', self::URL.'/vorschau/aktuell.pdf'] as $url) {
+            $this->assertStringContainsString('EIGENESFORMULAR', (string) PdfText::of((string) $this->get($url)->assertOk()->getContent()), $url);
+        }
+
+        $this->signIn('admin');
+        $this->post(self::URL.'/fassungen/standard/gelten-lassen')->assertSessionHasNoErrors();
+        $status('version.own', false);
+        $status('version.moved', false);
+        $this->assertStringNotContainsString('EIGENESFORMULAR', $child());
     }
 
     // ---------------------------------------------------------------- Fassung je Kind (Auflage 2340)
@@ -753,7 +825,7 @@ final class FormTemplateTest extends TestCase
     public function test_liegen_gebliebene_entwuerfe_nach_neunzig_tagen_geloescht(): void
     {
         $this->released();
-        (new FormTemplates)->save(self::ZE1, FormLayout::clean(self::ZE1, self::moved()), null);
+        (new FormTemplates)->save(self::ZE1, FormLayout::clean(self::ZE1, self::moved()), null, FormTemplates::current(self::ZE1)?->id);
         $category = new FormTemplateDraftCategory;
         $this->assertSame(0, $category->process(CarbonImmutable::now()->addDays(89), true)->deleted);
         $this->assertSame(1, $category->process(CarbonImmutable::now()->addDays(91), false)->deleted);

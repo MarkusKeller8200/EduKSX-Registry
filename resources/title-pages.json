@@ -93,7 +93,7 @@
             "label": "Korrespondenzvorlagen",
             "motif": "letters"
         },
-        "transition-forms": {
+        "transition_forms": {
             "area": "Vorbereitung",
             "label": "Übertrittsformulare",
             "motif": "letters"

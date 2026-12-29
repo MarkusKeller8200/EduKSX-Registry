@@ -214,6 +214,9 @@ function Editor({
         setSide(spot.page);
     };
     const place = (target: Entry) => {
+        // steht die gleiche Angabe schon auf dieser Seite, gehört das Feld auf seine bisherige
+        const taken = fieldMarks.some((item) => item.entry.key === target.key);
+        const page = taken ? standard.fields[target.id].page : side;
         setPlacement((now) => ({
             ...now,
             omitted: now.omitted.filter((id) => id !== target.id),
@@ -221,10 +224,11 @@ function Editor({
                 ...now.fields,
                 [target.id]: {
                     ...standard.fields[target.id],
-                    page: side,
+                    page,
                 },
             },
         }));
+        setSide(page);
         setExample(false);
         setSelected(target.id);
     };
@@ -252,7 +256,7 @@ function Editor({
     const save = () =>
         router.put(
             `${base}/entwurf`,
-            { layout: placement, lock },
+            { layout: placement, lock, basis: current?.id ?? null },
             {
                 ...visit,
                 onSuccess: (page) => {
@@ -508,7 +512,7 @@ function Editor({
                     : { eyebrow: `Einschulung ${schoolYear}` })}
                 title={classic ? form.title : 'Übertrittsformulare'}
                 {...(classic ? { back, badges: status } : {})}
-                page="transition-forms"
+                page="transition_forms"
             />
             {classic ? (
                 <>

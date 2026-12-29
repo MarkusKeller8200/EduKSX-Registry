@@ -39,7 +39,7 @@ export default function Forms({
                     ? {}
                     : { eyebrow: `Einschulung ${schoolYear}` })}
                 title="Übertrittsformulare"
-                page="transition-forms"
+                page="transition_forms"
             />
             <Alert variant="info">
                 Registry füllt diese Formulare für jedes Kind aus. Eine neue
@@ -54,6 +54,7 @@ export default function Forms({
                     title="Formulare"
                     empty="Keine Formulare."
                     columns={[
+                        { label: 'Seite 1', width: 'w-28' },
                         { label: 'Formular' },
                         { label: 'Status' },
                         { label: 'Aktionen', width: ACTIONS_WIDTH[3] },
@@ -61,6 +62,9 @@ export default function Forms({
                 >
                     {forms.map((form) => (
                         <TableRow key={form.slug}>
+                            <TableCell>
+                                <Thumbnail form={form} small />
+                            </TableCell>
                             <TableCell>
                                 <span className="font-medium">
                                     {form.title}
@@ -132,12 +136,24 @@ export default function Forms({
     );
 }
 
-/** Obere Hälfte der ersten Seite */
-function Thumbnail({ form }: { form: FormSummary }) {
+/** Obere Hälfte der ersten Seite, `small` für die Tabelle: ganze Seite */
+function Thumbnail({
+    form,
+    small = false,
+}: {
+    form: FormSummary;
+    small?: boolean;
+}) {
     const pdf = usePdf(backgroundUrl(form.slug, form.version));
 
     return (
-        <div className="h-64 overflow-hidden border-b border-border bg-muted px-8 pt-6">
+        <div
+            className={
+                small
+                    ? 'w-20 border border-border'
+                    : 'h-64 overflow-hidden border-b border-border bg-muted px-8 pt-6'
+            }
+        >
             <FormPaper
                 pdf={pdf}
                 page={1}

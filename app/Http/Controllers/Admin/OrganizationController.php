@@ -7,6 +7,7 @@ use App\Access\AccountLog;
 use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Documents\MunicipalityAgreement;
+use App\Escola\Lists\EscolaLists;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
@@ -14,6 +15,7 @@ use App\Models\SendingMunicipality;
 use App\Models\SendingMunicipalityImage;
 use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
+use App\Support\Features;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
@@ -69,6 +71,7 @@ class OrganizationController extends Controller
                 'teacher_email_domains' => implode(', ', TeacherEmailDomains::split($municipality->teacher_email_domains)),
                 // Domains, die heute für die Klassenlehrpersonen gelten (#320): eigene Domains, Domain, Funktionsadresse
                 'teacher_domains_effective' => TeacherEmailDomains::own($municipality),
+                'escola_key' => $municipality->escola_key ?? '',
                 'contact_phone' => $municipality->contact_phone ?? '',
                 'postal_name' => $municipality->postal_name ?? '',
                 'postal_street' => $municipality->postal_street ?? '',
@@ -89,6 +92,8 @@ class OrganizationController extends Controller
             'logos' => SendingMunicipalityLogo::describe($municipality->id, route('verwaltung.schulen.show', $municipality, false)),
             'has_signature' => trim((string) $municipality->mail_signature) !== '',
             'show_details' => RegistrySettings::municipalityDetails(),
+            // Kürzel für «Aus Escola laden» (#896), nur mit Schalter
+            'show_escola' => Features::enabled(Features::ESCOLA_LISTS),
             // Vereinbarung aus der Vorlage (#585): was fehlt, und wann sie zuletzt versendet wurde
             'agreement' => MunicipalityAgreement::problems($municipality) + [
                 'blocked' => MunicipalityAgreement::blocked($municipality),
@@ -125,7 +130,7 @@ class OrganizationController extends Controller
 
     public function update(Request $request, SendingMunicipality $municipality): RedirectResponse|HttpResponse
     {
-        foreach (['domain', 'platform_id'] as $field) {
+        foreach (['domain', 'platform_id', 'escola_key'] as $field) {
             if (is_string($request->input($field))) {
                 $request->merge([$field => strtolower(trim($request->input($field)))]);
             }
@@ -147,6 +152,8 @@ class OrganizationController extends Controller
                         $fail('Keine Freemail-Domain ('.implode(', ', $freemail).'): nur Domains der Schule bzw. Schulgemeinde.');
                     }
                 }],
+            // bestimmt, wohin die Primarschule Benutzername und Passwort schickt (#896): nur ein Kürzel, nie eine Adresse
+            'escola_key' => [Rule::excludeIf(! Features::enabled(Features::ESCOLA_LISTS)), 'nullable', 'string', 'regex:'.EscolaLists::KEY_PATTERN],
             'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +()\/.\-]{3,40}$/'],
             // Anschrift für Briefe (#581): nur Funktionsangaben, je eine Zeile
             'postal_name' => ['nullable', 'string', 'max:120', 'not_regex:/[\x00-\x1F]/'],
@@ -182,6 +189,7 @@ class OrganizationController extends Controller
             'platform_id.unique' => 'Diese Plattform-ID ist schon bei einer anderen Schulgemeinde eingetragen.',
             'domain.regex' => 'Bitte nur die Domain angeben, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
             'teacher_email_domains.regex' => 'Bitte nur Domains angeben, kommagetrennt, z. B. schule-beispiel.ch (ohne «@», ohne https://).',
+            'escola_key.regex' => 'Bitte nur das Kürzel angeben (2 bis 40 Kleinbuchstaben, Ziffern oder Bindestriche), keine Adresse.',
             'domain.not_in' => 'Keine Freemail-Domain: Konten nur mit Adressen der Schule bzw. Schulgemeinde.',
             'agreement_signed_on.required_if' => 'Bitte das Datum der Vereinbarung angeben.',
         ]);
@@ -189,6 +197,7 @@ class OrganizationController extends Controller
         $archiving = (bool) $data['archived'] && $municipality->archived_at === null;
         $platformBefore = $municipality->platform_id;
         $domainBefore = $municipality->domain;
+        $escolaBefore = $municipality->escola_key;
         $teacherDomainsBefore = $municipality->teacher_email_domains;
         $teacherDomains = TeacherEmailDomains::split(isset($data['teacher_email_domains']) ? (string) $data['teacher_email_domains'] : null);
 
@@ -201,19 +210,21 @@ class OrganizationController extends Controller
             'domain' => self::nullable($data['domain'] ?? null),
             'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
             'school_head_emails' => $heads === [] ? null : implode(',', $heads),
-        ] + ($details ? ['platform_id' => self::nullable($data['platform_id'] ?? null)] : []);
+        ] + ($details ? ['platform_id' => self::nullable($data['platform_id'] ?? null)] : [])
+            + (Features::enabled(Features::ESCOLA_LISTS) ? ['escola_key' => self::nullable($data['escola_key'] ?? null)] : []);
         $changed = (bool) $data['archived'] !== ($municipality->archived_at !== null)
             || array_filter($sensitive, fn (?string $value, string $field): bool => $value !== $municipality->getAttribute($field), ARRAY_FILTER_USE_BOTH) !== [];
         if ($changed && ! TwoFactor::isFresh($request, TwoFactor::minutes())) {
             return EnsureRecentTwoFactor::stepUp($request);
         }
 
-        DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $heads, $details, $platformBefore): void {
+        DB::transaction(function () use ($request, $municipality, $data, $agreement, $teacherDomains, $heads, $details, $platformBefore, $sensitive): void {
             $this->save($municipality, (int) $data['lock_version'], [
                 'name' => trim((string) $data['name']),
                 'contact_email' => self::nullable($data['contact_email'] ?? null),
                 'domain' => self::nullable(isset($data['domain']) ? strtolower((string) $data['domain']) : null),
                 'teacher_email_domains' => $teacherDomains === [] ? null : implode(',', $teacherDomains),
+                'escola_key' => array_key_exists('escola_key', $sensitive) ? $sensitive['escola_key'] : $municipality->escola_key,
                 'contact_phone' => self::nullable($data['contact_phone'] ?? null),
                 'postal_name' => self::nullable($data['postal_name'] ?? null),
                 'postal_street' => self::nullable($data['postal_street'] ?? null),
@@ -241,6 +252,12 @@ class OrganizationController extends Controller
         if ($municipality->teacher_email_domains !== $teacherDomainsBefore) {
             $actor = $request->user();
             SecurityLog::record('municipality.teacher_domains_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
+                actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
+        }
+        // Kürzel bestimmt, bei welcher Escola sich die Primarschule anmeldet (#896, Auflage 2282)
+        if ($municipality->escola_key !== $escolaBefore) {
+            $actor = $request->user();
+            SecurityLog::record('municipality.escola_key_changed', $municipality->organization_id, ['municipality_id' => $municipality->id],
                 actor: new Actor('user', $actor instanceof User ? $actor->id : ''));
         }
         // Domain bestimmt, wer ein Konto erhält (Auflage 253): Änderung als Sicherheitsereignis, nur mit IDs

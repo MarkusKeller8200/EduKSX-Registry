@@ -15,6 +15,8 @@ namespace App\Support;
  *   § 20 IDG liest die Tabellen weiter und bleibt erreichbar.
  * - escola_transfer (`REGISTRY_ESCOLA_TRANSFER`, #346): direkte Übertragung ins Escola-Dossier und Sammellauf. Die
  *   CSV-Dateien für CMI und Escola bleiben.
+ * - escola_lists (`REGISTRY_ESCOLA_LISTS`, #896): Klassenlisten aus der Escola der Primarschule laden. Auch in der Demo aus,
+ *   damit dort niemand sein echtes Escola-Passwort eingibt.
  *
  * Wege der Unterschrift (#347, Entscheid 1): Die Unterschrift auf Papier (Dokumentcode und Scan) gilt immer und lässt
  * sich nicht abschalten. Die beiden anderen Wege sind Optionen, einzeln einstellbar, Vorgabe aus:
@@ -30,6 +32,8 @@ final class Features
     public const CAREER = 'career';
 
     public const ESCOLA_TRANSFER = 'escola_transfer';
+
+    public const ESCOLA_LISTS = 'escola_lists';
 
     public const DEEPSIGN = 'deepsign';
 

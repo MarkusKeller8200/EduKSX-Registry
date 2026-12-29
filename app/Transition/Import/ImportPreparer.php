@@ -53,6 +53,10 @@ final class ImportPreparer
             ]);
             $this->evaluate($run, $rows);
 
+            // Spaltennamen aus Escola sind fest (#896): Das Profil gilt weiter für die Dateien der Gemeinde
+            if ($run->fromEscola()) {
+                return;
+            }
             // Spaltenprofil der Gemeinde: nur Spaltennamen (keine Werte)
             // (Felder ohne Schreibrecht behalten ihren Eintrag: Ihre Spalte hat dieser Lauf nie gesehen)
             $profile = array_intersect_key($run->municipality->import_column_map ?? [], array_flip(ImportGroups::fields($run->denied_groups ?? [])));

@@ -219,6 +219,17 @@ final class AccountRights
         return $known || ($user->isInUse() && self::managedInIdent($user) && ! AccessState::isBlocked($user->organization_id, AccessState::ACCOUNT, $user->id));
     }
 
+    /** @return array<string, int> Rolle → Anzahl Konten in Gebrauch, ohne Testpersonen; nur im bisherigen Rollenmodell (#912) */
+    public static function countsByRole(): array
+    {
+        /** @var array<string, int> $counts */
+        $counts = User::query()->inUse()->where('is_test_persona', false)->toBase()->selectRaw('role, count(*) as total')->groupBy('role')->pluck('total', 'role')
+            ->map(fn (mixed $total): int => (int) $total)->all();
+        $counts['subject_access'] = User::query()->inUse()->where('is_test_persona', false)->whereNotNull('subject_access_at')->whereIn('role', User::SUBJECT_ACCESS_BASE_ROLES)->count();
+
+        return $counts;
+    }
+
     /** Bezeichnung der Funktion für die Oberfläche. */
     public static function label(User $user): string
     {

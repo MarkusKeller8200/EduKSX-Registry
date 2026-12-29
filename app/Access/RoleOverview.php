@@ -81,7 +81,7 @@ final class RoleOverview
         $active = RoleModel::active();
         $labels = (array) config($active ? 'access.core.abilities' : 'access.today.abilities');
         // nach dem Rückweg ruhen Rollen einzelner Konten (RoleModel::dormant): dann keine Zahl
-        $accounts = $active || RoleModel::returned() ? null : self::accounts();
+        $accounts = $active || RoleModel::returned() ? null : AccountRights::countsByRole();
         $roles = [];
         foreach (array_keys((array) config($active ? 'access.core.roles' : 'access.today.roles')) as $role) {
             $role = (string) $role;
@@ -149,17 +149,6 @@ final class RoleOverview
         }
 
         return $rights;
-    }
-
-    /** @return array<string, int> Rolle → Anzahl Konten in Gebrauch, ohne Testpersonen */
-    private static function accounts(): array
-    {
-        /** @var array<string, int> $counts */
-        $counts = User::query()->inUse()->where('is_test_persona', false)->toBase()->selectRaw('role, count(*) as total')->groupBy('role')->pluck('total', 'role')
-            ->map(fn (mixed $total): int => (int) $total)->all();
-        $counts['subject_access'] = User::query()->inUse()->where('is_test_persona', false)->whereNotNull('subject_access_at')->whereIn('role', User::SUBJECT_ACCESS_BASE_ROLES)->count();
-
-        return $counts;
     }
 
     private static function given(string $role, bool $active): string

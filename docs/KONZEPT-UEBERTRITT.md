@@ -1233,7 +1233,8 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   `layouts/parent-layout.tsx` mit Warnung 2 Minuten vor Ablauf («Angemeldet bleiben»). KLP: Menüpunkt «Eltern»
   (`/uebertritt/eltern`, Seite `uebertritt/eltern.tsx`). Verwaltung: Menü Übertritt › «Elternzugänge»
   (`/verwaltung/einschulung/elternzugaenge` → `/verwaltung/einschulungen/{round}/elternzugaenge`), Entsperren und
-  Widerrufen mit frischem zweitem Faktor, neues Recht `parent_access.write` (Sekretariat, Administration).
+  Widerrufen mit frischem zweitem Faktor, neues Recht `parent_access.write` (Sekretariat, Administration). Seit #916 auch
+  ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (KONZEPT-ADMIN AD92).
 - **Löschen:** Cascade mit Person, Kind und Einschulung; `NotEnteringService` und der Abschluss der Einschulung löschen
   ausdrücklich (Auflage 744).
 - **Einmalcode je Anmeldung (#322, U76, RO21 b):** `POST /eltern/code` prüft Link, bestätigte Adresse (vor dem Code)

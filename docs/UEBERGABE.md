@@ -14,24 +14,24 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Im Test |
 | Welche Schritte es gibt, steht nur in `lib/form-steps.ts`, ihr Fortschritt nur in `FormProgress`. Neue Schritte an beiden Orten ergänzen, das Kurzzeichen in der Adresse bleibt neutral (Auflage 2317) | – |
-| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (schon vor #919 so) | Offen |
-| Nummern: 2310–2314 gehören zu PR #920, frei sind Auflagen ab 2320 und Konzept ab U144 | – |
+| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929, triage) | Offen |
+| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922, triage) | Offen |
 
 ## Nachtrag 2026-12-29: Titelbilder für Primar, Klassenlehrperson und Eltern
 
 | Punkt | Status |
 | --- | --- |
-| Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | In Arbeit |
-| Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | In Arbeit |
+| Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | Im Test |
+| Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | Im Test |
 | Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Offen |
 | Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), nach Freigabe der Primar-Seite | Offen |
-| 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Nicht mergen vor der Freigabe der Bilder Alt/Neu | In Arbeit |
+| 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Bilder Alt/Neu am 29.12.2026 freigegeben | Im Test |
 
 ## Nachtrag 2026-12-29: Rollen und Berechtigungen
 
 | Punkt | Status |
 | --- | --- |
-| Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293) | Im Test |
+| Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293) | Erledigt |
 
 Neue Adressen unter `admin`, `verwaltung`, `primar`, `uebertritt` und `eltern` immer in `App\Access\PageAccess` einer Seite zuordnen, sonst schlägt `RoleOverviewTest` fehl.
 Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHECKED`.
@@ -40,7 +40,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 
 | Punkt | Status |
 | --- | --- |
-| Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Im Test |
+| Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Erledigt |
 | Sichtbarer Verlauf der Änderungen auf der Seite: nicht gebaut, das Protokoll hält sie bereits fest | Offen |
 
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
@@ -49,9 +49,9 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 
 | Punkt | Status |
 | --- | --- |
-| Geschützte Kontaktangaben: ohne Schule, Klasse, Klassenlehrperson, Gesprächsort und Klassenzuteilung (#884, U134, Auflagen 2214, 2242, 2256, 2257). Neue Ausgaben an Eltern immer mit `ContactProtection` prüfen | Im Test |
-| Unterschriften gelten nur für die unterzeichnende Person (#887, U133, Auflagen 2250, 2258). Ob eine andere Person dasteht, entscheidet nur `OnsiteSignatures::otherPerson` | Im Test |
-| Haken «Adresse zeigen» in der Sekundarschule entfernen (#881, U132, Auflage 2254), Widerruf der Bildverwendung (#886, Auflage 2255), Escola-Wert für «divers» als Einstellung (#880) | Im Test |
+| Geschützte Kontaktangaben: ohne Schule, Klasse, Klassenlehrperson, Gesprächsort und Klassenzuteilung (#884, U134, Auflagen 2214, 2242, 2256, 2257). Neue Ausgaben an Eltern immer mit `ContactProtection` prüfen | Erledigt |
+| Unterschriften gelten nur für die unterzeichnende Person (#887, U133, Auflagen 2250, 2258). Ob eine andere Person dasteht, entscheidet nur `OnsiteSignatures::otherPerson` | Erledigt |
+| Haken «Adresse zeigen» in der Sekundarschule entfernen (#881, U132, Auflage 2254), Widerruf der Bildverwendung (#886, Auflage 2255), Escola-Wert für «divers» als Einstellung (#880) | Erledigt |
 | Escola-Wert für «divers» bei Escola erfragen und unter Administration › Einstellungen eintragen | Offen |
 | Test am echten Deepsign- und Escola-Konto (#145), nach 0.9.0 verschoben (Entscheid 29.12.2026) | Offen |
 | Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126, Auflage 2240, Migration 2026_12_29_020000) | Erledigt |
@@ -64,17 +64,19 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Erledigt |
 | Genügt bei gemeinsamem Sorgerecht eine Unterschrift, und genügt die Information der anderen Person? (Auflagen 2248, 2249, #45) | Offen |
 | Echtbetrieb startet mit lokaler Anmeldung und zweitem Faktor, EduKSX-Ident später (#28, 0.9.0) | Offen |
-| Verzicht auf das Übertrittsgespräch, Schalter je Schulgemeinde ab Werk aus, nur mit Deepsign (#879, U135 ersetzt U35, Auflage 2259, Migration 2026_12_29_020300). Ob ein Weg offen ist, entscheidet nur `TalkWaiver` | Im Test |
+| Verzicht auf das Übertrittsgespräch, Schalter je Schulgemeinde ab Werk aus, nur mit Deepsign (#879, U135 ersetzt U35, Auflage 2259, Migration 2026_12_29_020300). Ob ein Weg offen ist, entscheidet nur `TalkWaiver` | Erledigt |
 | Mit der Schulpflege klären, ob der Verzicht zulässig ist, erst dann einschalten (#45) | Offen |
-| Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Im Test |
-| Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Im Test |
+| Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Erledigt |
+| Stichprobe der neuen Übersetzungen (Auflage 2260): Texte seit 0.7.1 am 29.12.2026 geprüft (jeder fünfte gelesen, Platzhalter und Zahlen aller Texte verglichen), keine Abweichung. Kommen bis zum Release Texte dazu, mit `--seit v0.7.1` ergänzen | Erledigt |
+| Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Erledigt |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
 | Klassenlisten aus Escola laden, Teil Registry (#896, 0.9.0, U138, Auflagen 2280–2292, Migration 2026_12_29_040000), Schalter ab Werk aus. Ob der Weg offen ist, entscheidet nur `EscolaLists` | Im Test |
 | Abruf der Klassenlisten in EduKSX-Connectors ([#386](https://github.com/MarkusKeller8200/EduKSX-Connectors/issues/386)) und Klärung durch die Schule (Auflage 2292, #45), erst dann einschalten | Offen |
-| Ansicht der Eltern im Menü (#913, U141, Auflagen 2300–2302). Neue Angaben einer Elternseite auch in `ExampleFamily` ergänzen, sonst scheitert `ParentPreviewTest` | Im Test |
-| Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Im Test |
+| Ansicht der Eltern im Menü (#913, U141, Auflagen 2300–2302). Neue Angaben einer Elternseite auch in `ExampleFamily` ergänzen, sonst scheitert `ParentPreviewTest` | Erledigt |
+| Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
+| Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
-| Freie Nummern: Auflagen 2294–2299, 2303–2309 und ab 2320, Konzept U140, U142 und ab U144, Architektur ab AD91 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Freie Nummern: Auflagen 2294–2299, 2303–2309 und ab 2320, Konzept U140, U142 und ab U144, Architektur AD91 und ab AD93 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 
@@ -85,8 +87,8 @@ Freigabe Projektverantwortliche:r vom 29.12.2026. Alle Issues des Meilensteins 0
 | --- | --- |
 | Vor dem Update: Datenbank sichern, vier Migrationen (2026_12_28_101000 bis 101300) | Offen |
 | Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878): gebaut für 0.8.0 | Erledigt |
-| Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881) | Im Test |
-| Bilder der Anleitung zum Elternzugang neu aufgenommen (#892) | Im Test |
+| Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881) | Erledigt |
+| Bilder der Anleitung zum Elternzugang neu aufgenommen (#892) | Erledigt |
 
 ## Nachtrag 2026-12-28: Korrekturen aus dem Schlusstest
 
@@ -113,7 +115,7 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Erziehungsberechtigt, informationsberechtigt und acht Beziehungen (#877, U130, Auflagen 2237–2239, eine Migration) | Im Test |
 | Bildverwendung: Widerruf beim Sekretariat (#886) gebaut, übrige Punkte vor dem Echtbetrieb (Auflage 2236, #45) | Offen |
 | «Angaben» je Feld ändern, Adresse des Kindes, Schule und Unterricht (#874, U124, Auflagen 2229–2234, eine Migration). Liste der Gemeinden für den Heimatort jährlich mit `scripts/gemeinden.py` erneuern | Im Test |
-| Escola: Wert für «divers» als Einstellung (#880), bis dahin bleibt das Feld im Export leer | Im Test |
+| Escola: Wert für «divers» als Einstellung (#880), bis dahin bleibt das Feld im Export leer | Erledigt |
 | Zweite Person mit Link und Code einladen (#846, U122, Auflagen 2217–2222, zwei Migrationen). Schalter «Einladung einer zweiten Person im Elternzugang erlauben», Vorgabe aus; Einschalten erst nach der Folgenabschätzung der Schule | Im Test |
 | Acht weitere Sprachen (#842, U123, Auflagen 2223–2225, keine Migration). Neue Texte der Elternseiten immer mit `t`, `tx` oder `msg` aus `lib/parent-language.ts`, Meldungen des Servers in `locales/parents/texts.json` eintragen und in alle Sprachen übersetzen; `node scripts/eltern-sprachen.mjs` und der Test zeigen, was fehlt | Im Test |
 | Acht Sprachen ab Werk an, Freigabe nach Stichprobe (#888, Auflage 2224) | Im Test |

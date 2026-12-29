@@ -95,7 +95,7 @@ final class PageAccess
                     'create' => ['verwaltung.leitungen.store'],
                     'update' => ['verwaltung.vorschlaege.*', 'verwaltung.leitungen.renew', 'verwaltung.leitungen.withdraw'],
                 ],
-                'Elternzugänge' => ['read' => ['verwaltung.runden.parent_accesses'], 'update' => ['verwaltung.parent_accesses.*']],
+                'Elternzugänge' => ['read' => ['verwaltung.runden.parent_accesses', 'verwaltung.parent_accesses.show'], 'update' => ['verwaltung.parent_accesses.*']],
                 'Rückmeldungen der Eltern' => ['read' => ['verwaltung.runden.parent_reports'], 'update' => ['verwaltung.parent_reports.*']],
                 'Ansicht der Eltern' => ['read' => ['verwaltung.parent_preview.uebersicht', 'verwaltung.parent_preview.angaben', 'verwaltung.parent_preview.termin', 'verwaltung.parent_preview.rueckmeldung', 'verwaltung.parent_preview.gesuch', 'verwaltung.parent_preview.datenschutz']],
                 'Korrespondenzvorlagen' => ['read' => ['verwaltung.briefe', 'verwaltung.briefe.show']],

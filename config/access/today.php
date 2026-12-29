@@ -136,7 +136,7 @@ return [
         // Elternzugang (#224 E1c, O7, Auflage 742): Stand der Elternzugänge sehen, entsperren, widerrufen und den Vermerk
         // «kein Elternzugang» entfernen (Auflage 755); nur
         // Sekretariat und Administration (nicht editor), Aktionen mit frischem zweitem Faktor (Route)
-        'parent_access.write' => ['scope_action' => 'write', 'label' => 'Elternzugänge einsehen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen'],
+        'parent_access.write' => ['scope_action' => 'write', 'label' => 'Elternzugänge einsehen, neu auslösen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen'],
         // Meldungen der Eltern (#225 E2, Entscheid F3, Auflage 742): Korrekturen der Personalien übernehmen oder
         // verwerfen; nur Sekretariat und Administration (nicht editor)
         'parent_reports.write' => ['scope_action' => 'write', 'label' => 'Meldungen der Eltern zu den Personalien übernehmen oder verwerfen'],

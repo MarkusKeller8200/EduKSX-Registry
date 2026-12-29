@@ -972,6 +972,7 @@ final class RegistryDataClasses
                 'link_sent_at' => self::P,
                 'code_hash' => self::X,
                 'code_issued_at' => self::P,
+                'code_issued_by_office_at' => self::P,
                 'failed_attempts' => self::I,
                 'locked_at' => self::I,
                 'revoked_at' => self::I,

@@ -29,7 +29,7 @@ final class RoleOverviewTest extends TestCase
         // Dateien, Vorschauen und JSON einer Seite
         'verwaltung.briefe.download', 'verwaltung.runden.remind-signatures.preview', 'verwaltung.klasseneinteilung.letters.preview', 'verwaltung.klasseneinteilung.variants',
         'verwaltung.klasseneinteilung.class_list', '*.import.*', 'verwaltung.kinder.*', 'verwaltung.klassen.unassigned', 'verwaltung.klassen.teachers', 'verwaltung.klassen.history', 'verwaltung.schulen.*.show', 'verwaltung.schulen.agreement.download',
-        'verwaltung.sek-klassen.houses.image', 'primar.kinder.create', 'primar.gemeinde.logo.show', 'primar.gemeinde.sample_letter', 'admin.benutzer.disclosure', 'admin.benutzer.ident-handover.show', 'admin.einstellungen.logo.show', 'admin.mail.index',
+        'verwaltung.sek-klassen.houses.image', 'verwaltung.parent_accesses.history', 'verwaltung.parent_accesses.letter-preview', 'primar.kinder.create', 'primar.gemeinde.logo.show', 'primar.gemeinde.sample_letter', 'admin.benutzer.disclosure', 'admin.benutzer.ident-handover.show', 'admin.einstellungen.logo.show', 'admin.mail.index',
         'admin.mail.briefpapier.muster', 'admin.mail.dokument.fassung', 'admin.mail.dokument.vorschau', 'uebertritt.parents.*-preview', 'uebertritt.appointments.guardians', 'uebertritt.student.*', 'uebertritt.special-needs.pdf',
         'uebertritt.calendar-feed.show', 'uebertritt.signatures.sheets', 'eltern.booking.calendar',
         // Anmeldung und Hinweise

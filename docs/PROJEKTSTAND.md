@@ -9,25 +9,27 @@
 
 > 2026-12-29: Übertrittsformular der Klassenlehrperson: Schritte im Menü «Zuteilung», Personenwechsel im Kopf, aufklappbare Bereiche, Datenansicht nach dem Abschluss, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319, `form-menu.tsx`, `form-part.tsx`, `form-read-view.tsx`, `FormProgress`). Keine Migration. Status: Im Test.
 >
-> 2026-12-29: Klassenlehrperson: Statistik mit Kennzahlen, Hinweis, Fortschrittsbalken und Links auf die gefilterte Übersicht, zwei Kennzahlen mehr im Cockpit (#915, `teacher-statistics.tsx`). Auflage 1566 präzisiert, keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+> 2026-12-29: Klassenlehrperson: Statistik mit Kennzahlen, Hinweis, Fortschrittsbalken und Links auf die gefilterte Übersicht, zwei Kennzahlen mehr im Cockpit (#915, `teacher-statistics.tsx`). Auflage 1566 präzisiert, keine Migration. Status: Im Test.
 >
-> 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder. Offen: dieselbe Zeitachse für Sekundarschule und Klassenlehrperson (#902).
+> 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: Im Test. Offen: dieselbe Zeitachse für Sekundarschule und Klassenlehrperson (#902).
 >
-> 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+> 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: Im Test.
 >
-> 2026-12-29: «Ansicht der Eltern» im Menü für Administration und Verwaltung, Beispielfamilie ohne Speichern (#913, U141, Auflagen 2300–2302). Keine Migration. Status: Im Test.
+> 2026-12-29: Elternzugänge der Verwaltung ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (#916, AD92, Auflagen 2310–2313). Eine Migration, Manifest: Bezeichnung von `parent_access.write` ergänzt. Status: Erledigt.
 >
-> 2026-12-29: Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293), nur ansehen, keine Migration. Status: Im Test.
+> 2026-12-29: «Ansicht der Eltern» im Menü für Administration und Verwaltung, Beispielfamilie ohne Speichern (#913, U141, Auflagen 2300–2302). Keine Migration. Status: Erledigt.
 >
-> 2026-12-29: Seiten der Schulverwaltung der Primarschule neu (#903, #904, #906, U136, Auflagen 2261–2265): Übersicht mit Lieferstatus, «Lernende prüfen», «Schulhäuser und Klassen», Bestätigung und Vorschau beim erneuten Import nach dem Abschluss. Keine Migration. Status: Im Test.
+> 2026-12-29: Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293), nur ansehen, keine Migration. Status: Erledigt.
 >
-> 2026-12-29: Seite «Schulgemeinde» der Primar mit zwei Registern, Musterbrief und Zurücksetzen (#907, U139, Auflage 2275). Keine Migration. Status: Im Test.
+> 2026-12-29: Seiten der Schulverwaltung der Primarschule neu (#903, #904, #906, U136, Auflagen 2261–2265): Übersicht mit Lieferstatus, «Lernende prüfen», «Schulhäuser und Klassen», Bestätigung und Vorschau beim erneuten Import nach dem Abschluss. Keine Migration. Status: Erledigt.
+>
+> 2026-12-29: Seite «Schulgemeinde» der Primar mit zwei Registern, Musterbrief und Zurücksetzen (#907, U139, Auflage 2275). Keine Migration. Status: Erledigt.
 >
 > 2026-12-29: Klassenlisten aus der Escola der Primarschule laden, Teil Registry (#896, U138, Auflagen 2280–2292), Schalter `REGISTRY_ESCOLA_LISTS` ab Werk aus. Eine Migration. Der Abruf in EduKSX-Connectors fehlt noch, mit echter Escola ist nichts erprobt. Status: Im Test.
 >
-> 2026-12-29: Verzicht auf das Übertrittsgespräch mit Schalter je Schulgemeinde, ab Werk aus (#879, U135, Auflage 2259), Datenschutz in Kürze in den Sprachen des Elternzugangs (#891, Auflage 2260). Eine Migration. Status: Im Test.
+> 2026-12-29: Verzicht auf das Übertrittsgespräch mit Schalter je Schulgemeinde, ab Werk aus (#879, U135, Auflage 2259), Datenschutz in Kürze in den Sprachen des Elternzugangs (#891, Auflage 2260). Eine Migration. Status: Erledigt.
 >
-> 2026-12-29: Geschützte Kontaktangaben ohne Schule und Klasse (#884, U134), Unterschrift gilt nur für die unterzeichnende Person (#887, U133), Haken «Adresse zeigen» entfernen (#881, U132), Widerruf der Bildverwendung (#886), Escola-Wert für «divers» (#880). Auflagen 2254–2258. Keine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-29: Geschützte Kontaktangaben ohne Schule und Klasse (#884, U134), Unterschrift gilt nur für die unterzeichnende Person (#887, U133), Haken «Adresse zeigen» entfernen (#881, U132), Widerruf der Bildverwendung (#886), Escola-Wert für «divers» (#880). Auflagen 2254–2258. Keine Migration, Manifest unverändert. Status: Erledigt.
 >
 > 2026-12-29: Datei für DeepSign von Hand erst nach Bestätigung (#847, U131, Auflagen 2251–2253), schwache Scans besser erkannt (#844). Eine Migration, Manifest unverändert. Status: Im Test.
 >

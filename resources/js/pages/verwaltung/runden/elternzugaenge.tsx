@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -18,7 +18,9 @@ import { useState } from 'react';
 import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { MailPreview, letterVariants } from '@/components/mail-preview';
 import { PageSection, TablePanel } from '@/components/page-layout';
+import { ParentAccessDetails } from '@/components/parent-access-details';
 import {
     type ParentAccessAction,
     ParentAccessList,
@@ -30,8 +32,11 @@ import {
     ParentAccessSecurityNote,
 } from '@/components/parent-access-security';
 import { ParentsKeyPicture } from '@/components/parents-key-picture';
+import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { PictureHero } from '@/components/picture-hero';
 import AdminLayout from '@/layouts/admin-layout';
+import { postPdf } from '@/lib/post-pdf';
+import { ensureStepUp } from '@/lib/step-up';
 
 type Person = {
     guardian_id: string;
@@ -42,12 +47,12 @@ type Person = {
 
 /** Rückfrage je Aktion; den Vermerk «kein Elternzugang» entfernt nur die Verwaltung (Auflage 755). */
 const DIALOG: Record<
-    ParentAccessAction,
+    Exclude<ParentAccessAction, 'show'>,
     {
         title: string;
         confirm: string;
         action: string;
-        text: (person: string) => string;
+        text: (person: string, row: ParentAccessRow | null) => string;
     }
 > = {
     unlock: {
@@ -69,14 +74,14 @@ const DIALOG: Record<
         confirm: 'Widerruf aufheben',
         action: 'widerruf-aufheben',
         text: (person) =>
-            `${person} kann danach wieder einen Elternzugang erhalten. Zugang gibt es erst, wenn die Klassenlehrperson Link und Brief neu auslöst. Ist die E-Mail-Adresse noch bestätigt, gehen ab sofort wieder E-Mails an diese Person, zum Beispiel Einladung und Terminbestätigung. Soll sie dauerhaft keinen Zugang haben, vermerken Sie stattdessen «Kein Elternzugang».`,
+            `${person} kann danach wieder einen Elternzugang erhalten. Zugang gibt es erst, wenn Link und Brief neu ausgelöst sind, durch die Klassenlehrperson oder hier. Ist die E-Mail-Adresse noch bestätigt, gehen ab sofort wieder E-Mails an diese Person, zum Beispiel Einladung und Terminbestätigung. Soll sie dauerhaft keinen Zugang haben, vermerken Sie stattdessen «Kein Elternzugang».`,
     },
     letter: {
         title: 'Auf Brief umstellen?',
         confirm: 'Auf Brief umstellen',
         action: 'auf-brief',
         text: (person) =>
-            `${person} kann sich danach nicht mehr ohne Brief anmelden. Der Link gilt nicht mehr, eine laufende Anmeldung endet sofort. Die Klassenlehrperson druckt den Codebrief und sendet den Link neu.`,
+            `${person} kann sich danach nicht mehr ohne Brief anmelden. Der Link gilt nicht mehr, eine laufende Anmeldung endet sofort. Danach braucht es einen neuen Brief und einen neuen Link, durch die Klassenlehrperson oder hier.`,
     },
     deny: {
         title: '«Kein Elternzugang» vermerken?',
@@ -85,6 +90,27 @@ const DIALOG: Record<
         text: (person) =>
             `Link und Code von ${person} gelten danach nicht mehr, und es gibt keinen neuen Zugang, bis die Verwaltung den Vermerk entfernt.`,
     },
+    confirm: {
+        title: 'Bestätigung anfordern?',
+        confirm: 'Anfrage senden',
+        action: 'bestaetigung',
+        text: (person) =>
+            `${person} erhält eine E-Mail und bestätigt damit nur die E-Mail-Adresse. Eine frühere Anfrage gilt danach nicht mehr. Wurde die Adresse eben erst geändert, fragen Sie zuerst bei der Person nach.`,
+    },
+    send: {
+        title: 'Link senden?',
+        confirm: 'Link senden',
+        action: 'link',
+        text: (person, row) =>
+            `${person} erhält eine E-Mail mit einem persönlichen Link.${row?.link_active ? ' Der bisherige Link gilt danach nicht mehr.' : ''}`,
+    },
+    print: {
+        title: 'Brief mit Code drucken?',
+        confirm: 'PDF erstellen',
+        action: 'brief',
+        text: (person, row) =>
+            `${row?.has_code ? `Für ${person} entsteht ein neuer Code. Der bisherige Brief gilt danach nicht mehr, eine laufende Anmeldung endet sofort.` : `Für ${person} entsteht ein Code.`} Er erscheint nur dieses eine Mal. Geben Sie den Brief nur dieser Person selbst, nie über das Kind oder die andere Person, und löschen Sie die Datei nach dem Druck.`,
+    },
     allow: {
         title: 'Vermerk entfernen?',
         confirm: 'Vermerk entfernen',
@@ -92,6 +118,18 @@ const DIALOG: Record<
         text: (person) =>
             `${person} kann danach wieder einen Elternzugang erhalten. Bitte vorher klären, ob der Grund für den Vermerk weggefallen ist.`,
     },
+};
+
+const DONE: Record<Exclude<ParentAccessAction, 'show'>, string> = {
+    unlock: 'Zugang entsperrt.',
+    revoke: 'Zugang widerrufen.',
+    restore: 'Widerruf aufgehoben.',
+    letter: 'Auf Brief umgestellt.',
+    deny: '«Kein Elternzugang» vermerkt.',
+    allow: 'Vermerk entfernt.',
+    confirm: 'Die Bestätigung ist an die E-Mail-Adresse unterwegs.',
+    send: 'Der Link ist unterwegs. Ein früherer Link gilt nicht mehr.',
+    print: 'Der Brief ist erstellt.',
 };
 
 /**
@@ -116,13 +154,62 @@ export default function ParentAccesses({
     /** nur während der Sperre nach dem Zurückspielen einer Sicherung */
     without_access: Person[];
 }) {
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [pending, setPending] = useState<{
-        kind: ParentAccessAction;
+        kind: Exclude<ParentAccessAction, 'show'>;
         id: string;
         person: string;
+        row: ParentAccessRow | null;
     } | null>(null);
+    const [shownId, setShownId] = useState<string | null>(null);
+    const shown = accesses.find(({ id }) => id === shownId) ?? null;
+    /** Ergebnis der letzten Aktion, nur bei der Person, zu der es gehört */
+    const [result, setResult] = useState<{
+        person: string;
+        problem: string | null;
+        done: string | null;
+    } | null>(null);
+    const [version, setVersion] = useState(0);
+    const problem = result?.problem ?? null;
     const canDeny = round.status === 'open' && !round.reopened;
+
+    const onAction = (kind: ParentAccessAction, row: ParentAccessRow) => {
+        setResult(null);
+        if (kind === 'show') {
+            setShownId(row.id);
+        } else {
+            setPending({
+                kind,
+                id: kind === 'deny' ? row.guardian_id : row.id,
+                person: row.person,
+                row,
+            });
+        }
+    };
+
+    /** Der Code entsteht beim Druck: PDF als Antwort, danach die Liste neu laden */
+    const print = async (row: ParentAccessRow) => {
+        const step = await ensureStepUp();
+        if (step === 'cancelled') {
+            return;
+        }
+        const answer = await postPdf(
+            `/verwaltung/elternzugaenge/${row.id}/brief`,
+            { new_code: row.has_code },
+            'uebertritt-elternbrief.pdf',
+        );
+        setResult({
+            person: row.person,
+            problem: answer.ok
+                ? null
+                : (answer.message ??
+                  'Der Druck ist fehlgeschlagen. Bitte laden Sie die Seite neu.'),
+            done: answer.ok
+                ? 'Der Brief ist erstellt. Bitte löschen Sie die Datei nach dem Druck.'
+                : null,
+        });
+        setVersion((v) => v + 1);
+        router.reload({ only: ['accesses'] });
+    };
 
     const classic = useStil() === 'klassisch';
     const list = (
@@ -145,13 +232,7 @@ export default function ParentAccesses({
                     </ButtonRow>
                 ) : null
             }
-            onAction={(kind, row) =>
-                setPending({
-                    kind,
-                    id: kind === 'deny' ? row.guardian_id : row.id,
-                    person: row.person,
-                })
-            }
+            onAction={onAction}
         />
     );
 
@@ -167,9 +248,12 @@ export default function ParentAccesses({
                     label: 'Vorbereitung und Planung',
                 }}
             />
-            {errors.parent_access ? (
-                <Alert variant="destructive" announce>
-                    {errors.parent_access}
+            {shown === null && (result?.problem || result?.done) ? (
+                <Alert
+                    variant={result.problem ? 'destructive' : 'success'}
+                    announce
+                >
+                    {`${result.person}: ${result.problem ?? result.done}`}
                 </Alert>
             ) : null}
             {round.held ? (
@@ -213,7 +297,7 @@ export default function ParentAccesses({
                                 empty=""
                                 columns={[
                                     { label: 'Klasse', width: 'w-20' },
-                                    { label: 'Kind' },
+                                    { label: 'Lernende' },
                                     { label: 'Person' },
                                     {
                                         label: 'Aktion',
@@ -242,6 +326,7 @@ export default function ParentAccesses({
                                                                 kind: 'deny',
                                                                 id: p.guardian_id,
                                                                 person: p.person,
+                                                                row: null,
                                                             }),
                                                     },
                                                 ]}
@@ -313,7 +398,7 @@ export default function ParentAccesses({
                                                 Klasse
                                             </TableHead>
                                             <TableHead scope="col">
-                                                Kind
+                                                Lernende
                                             </TableHead>
                                             <TableHead scope="col">
                                                 Person
@@ -345,6 +430,7 @@ export default function ParentAccesses({
                                                                 kind: 'deny',
                                                                 id: p.guardian_id,
                                                                 person: p.person,
+                                                                row: null,
                                                             })
                                                         }
                                                     >
@@ -365,12 +451,28 @@ export default function ParentAccesses({
                     )}
                 </>
             )}
+            {shown ? (
+                <ParentAccessDetails
+                    key={shown.id}
+                    row={shown}
+                    version={version}
+                    problem={problem}
+                    done={result?.done ?? null}
+                    onAction={(kind) => onAction(kind, shown)}
+                    onClose={() => {
+                        setShownId(null);
+                        setResult(null);
+                    }}
+                />
+            ) : null}
             <AlertDialog
                 open={pending !== null}
                 onOpenChange={(open) => (open ? null : setPending(null))}
                 title={pending ? DIALOG[pending.kind].title : ''}
                 description={
-                    pending ? DIALOG[pending.kind].text(pending.person) : ''
+                    pending
+                        ? DIALOG[pending.kind].text(pending.person, pending.row)
+                        : ''
                 }
                 confirmLabel={pending ? DIALOG[pending.kind].confirm : ''}
                 tone={
@@ -379,16 +481,55 @@ export default function ParentAccesses({
                         : 'default'
                 }
                 onConfirm={() => {
-                    if (pending) {
+                    if (pending?.kind === 'print' && pending.row) {
+                        void print(pending.row);
+                    } else if (pending) {
                         router.post(
                             `/verwaltung/elternzugaenge/${pending.kind === 'deny' ? 'personen/' : ''}${pending.id}/${DIALOG[pending.kind].action}`,
                             {},
-                            { preserveScroll: true },
+                            {
+                                preserveScroll: true,
+                                onFinish: () => setVersion((v) => v + 1),
+                                onError: (errors) =>
+                                    setResult({
+                                        person: pending.person,
+                                        problem:
+                                            errors.parent_access ??
+                                            'Das hat nicht geklappt. Bitte laden Sie die Seite neu.',
+                                        done: null,
+                                    }),
+                                // auf der Seite meldet es die Kopfzeile, im Fenster wäre sie verdeckt
+                                onSuccess: () =>
+                                    shown === null
+                                        ? undefined
+                                        : setResult({
+                                              person: pending.person,
+                                              problem: null,
+                                              done: DONE[pending.kind],
+                                          }),
+                            },
                         );
                     }
                     setPending(null);
                 }}
-            />
+            >
+                {pending?.kind === 'confirm' ? (
+                    <MailPreview mails={[{ template: 'eltern-bestaetigen' }]} />
+                ) : pending?.kind === 'send' ? (
+                    <MailPreview
+                        mails={letterVariants(
+                            'eltern-zugang',
+                            !pending.row?.without_letter,
+                            pending.row?.without_letter ?? false,
+                        )}
+                    />
+                ) : pending?.kind === 'print' ? (
+                    <PdfPreviewLink
+                        href={`/verwaltung/elternzugaenge/${pending.id}/brief/vorschau.pdf`}
+                        subject={`Brief an ${pending.person}`}
+                    />
+                ) : null}
+            </AlertDialog>
         </AdminLayout>
     );
 }

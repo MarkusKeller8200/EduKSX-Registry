@@ -55,7 +55,7 @@ return [
         'signature_requests.write' => $right('Digitale Unterschrift zurückziehen, erneut senden oder auf Papier bestätigen'),
         'career_events.write' => $right('Schullaufbahn erfassen und korrigieren'),
         'placement_wishes.write' => $right('Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen'),
-        'parent_access.write' => $right('Elternzugänge einsehen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen'),
+        'parent_access.write' => $right('Elternzugänge einsehen, neu auslösen, entsperren und widerrufen, Vermerk «kein Elternzugang» entfernen'),
         'parent_reports.write' => $right('Meldungen der Eltern zu den Personalien übernehmen oder verwerfen', more: ['audit' => true]),
         'second_talks.write' => $right('Zweites Übertrittsgespräch planen und Lehrpersonen benachrichtigen'),
         'second_talk_teachers.write' => $right('Lehrpersonen der Sekundarschule für Zweitgespräche melden'),

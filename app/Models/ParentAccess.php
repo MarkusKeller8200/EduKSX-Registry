@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $link_sent_at
  * @property string|null $code_hash
  * @property Carbon|null $code_issued_at
+ * @property Carbon|null $code_issued_by_office_at wann die Verwaltung den geltenden Code gedruckt hat (#916)
  * @property int $failed_attempts
  * @property Carbon|null $locked_at
  * @property Carbon|null $revoked_at
@@ -92,6 +93,7 @@ class ParentAccess extends Model
             'link_expires_at' => 'datetime',
             'link_sent_at' => 'datetime',
             'code_issued_at' => 'datetime',
+            'code_issued_by_office_at' => 'datetime',
             'failed_attempts' => 'integer',
             'locked_at' => 'datetime',
             'revoked_at' => 'datetime',

@@ -1,6 +1,7 @@
 import {
     Button,
     NativeSelect,
+    Pagination,
     SearchField,
     Table,
     TableBody,
@@ -28,9 +29,8 @@ import {
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
-import { ClassicActions } from '@/components/classic-actions';
 import { EmptyResult } from '@/components/empty-result';
-import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { ClassicTable } from '@/components/classic-table';
 import { ActionMenu, menuItem } from '@/components/school-card';
 import { FOCUS_RING } from '@/lib/focus';
 import type { ParentAccessStatus } from '@/types/parent-access';
@@ -58,12 +58,21 @@ export type ParentAccessRow = Pick<
     id: string;
     guardian_id: string;
     class_name: string;
+    /** Schulhaus, weil Klassennamen nur dort eindeutig sind */
+    school: string | null;
     student: string;
     person: string;
     status: Status;
     /** Anmeldung jetzt möglich, auch nach dem Zustand der Einschulung */
     usable: boolean;
+    /** Was sich neu auslösen lässt (#916); den Grund nennt «Zugang ansehen» */
+    can: { confirm: boolean; link: boolean; letter: boolean };
 };
+
+const PER_PAGE = 10;
+
+const classLabel = (row: ParentAccessRow) =>
+    row.school ? `${row.class_name}, ${row.school}` : row.class_name;
 
 export type ParentAccessAction =
     | 'unlock'
@@ -71,7 +80,11 @@ export type ParentAccessAction =
     | 'restore'
     | 'letter'
     | 'allow'
-    | 'deny';
+    | 'deny'
+    | 'show'
+    | 'confirm'
+    | 'send'
+    | 'print';
 
 const STATUS: Record<
     Status,
@@ -154,24 +167,42 @@ export function ParentAccessList({
     const [search, setSearch] = useState('');
     const [className, setClassName] = useState('');
     const [status, setStatus] = useState<Status | ''>('');
+    const [page, setPage] = useState(1);
 
     const reset = () => {
         setSearch('');
         setClassName('');
         setStatus('');
+        setPage(1);
     };
-    const classes = [...new Set(rows.map((r) => r.class_name))];
+    const classes = [...new Set(rows.map(classLabel))];
     const words = normalizeSearch(search).split(' ').filter(Boolean);
     // Anzahl je Status passend zu Suche und Klasse, damit sie zur Liste darunter passt
     const matching = rows.filter((r) => {
         const text = normalizeSearch(`${r.student} ${r.person}`);
 
         return (
-            (className === '' || r.class_name === className) &&
+            (className === '' || classLabel(r) === className) &&
             words.every((word) => text.includes(word))
         );
     });
     const shown = matching.filter((r) => status === '' || r.status === status);
+    const pageCount = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+    const current = Math.min(page, pageCount);
+    const visible = shown.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+    const range =
+        shown.length === 0
+            ? '0 Zugänge'
+            : `${(current - 1) * PER_PAGE + 1}–${Math.min(current * PER_PAGE, shown.length)} von ${shown.length}`;
+    const pages = (
+        <Pagination
+            page={current}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            label="Seiten der Elternzugänge"
+            className="justify-end"
+        />
+    );
     const count = (key: Status) =>
         matching.filter((r) => r.status === key).length;
     const filtered = words.length > 0 || className !== '' || status !== '';
@@ -189,14 +220,20 @@ export function ParentAccessList({
                 <div className="grid gap-3 sm:grid-cols-3">
                     <SearchField
                         value={search}
-                        onValueChange={setSearch}
-                        placeholder="Kind oder Person suchen"
-                        aria-label="Kind oder erziehungsberechtigte Person suchen"
+                        onValueChange={(text) => {
+                            setSearch(text);
+                            setPage(1);
+                        }}
+                        placeholder="Lernende oder Person suchen"
+                        aria-label="Lernende oder erziehungsberechtigte Person suchen"
                     />
                     <NativeSelect
                         aria-label="Klasse"
                         value={className}
-                        onChange={(e) => setClassName(e.target.value)}
+                        onChange={(e) => {
+                            setClassName(e.target.value);
+                            setPage(1);
+                        }}
                     >
                         <option value="">Alle Klassen</option>
                         {classes.map((name) => (
@@ -208,9 +245,10 @@ export function ParentAccessList({
                     <NativeSelect
                         aria-label="Status"
                         value={status}
-                        onChange={(e) =>
-                            setStatus(e.target.value as Status | '')
-                        }
+                        onChange={(e) => {
+                            setStatus(e.target.value as Status | '');
+                            setPage(1);
+                        }}
                     >
                         <option value="">
                             Jeder Status ({matching.length})
@@ -245,15 +283,15 @@ export function ParentAccessList({
                         )
                     }
                     columns={[
-                        { label: 'Klasse', width: 'w-16' },
-                        { label: 'Kind' },
+                        { label: 'Klasse', width: 'w-44' },
+                        { label: 'Lernende' },
                         { label: 'Person' },
                         { label: 'Status', width: 'w-48' },
                         { label: 'Letzte Anmeldung', width: 'w-36' },
-                        { label: 'Aktionen', width: ACTIONS_WIDTH[2] },
+                        { label: 'Aktionen', width: 'w-[20.5rem]' },
                     ]}
                 >
-                    {shown.map((row) => (
+                    {visible.map((row) => (
                         <ClassicRow
                             key={row.id}
                             row={row}
@@ -263,6 +301,10 @@ export function ParentAccessList({
                         />
                     ))}
                 </ClassicTable>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm">{range}</p>
+                    {pages}
+                </div>
             </>
         );
     }
@@ -287,16 +329,22 @@ export function ParentAccessList({
                 <div className="w-full sm:w-80">
                     <SearchField
                         value={search}
-                        onValueChange={setSearch}
-                        placeholder="Kind oder Person suchen"
-                        aria-label="Kind oder erziehungsberechtigte Person suchen"
+                        onValueChange={(text) => {
+                            setSearch(text);
+                            setPage(1);
+                        }}
+                        placeholder="Lernende oder Person suchen"
+                        aria-label="Lernende oder erziehungsberechtigte Person suchen"
                     />
                 </div>
                 <NativeSelect
                     aria-label="Klasse"
                     className="w-full sm:w-56"
                     value={className}
-                    onChange={(e) => setClassName(e.target.value)}
+                    onChange={(e) => {
+                        setClassName(e.target.value);
+                        setPage(1);
+                    }}
                 >
                     <option value="">Alle Klassen</option>
                     {classes.map((name) => (
@@ -315,7 +363,10 @@ export function ParentAccessList({
                     label="Alle"
                     count={matching.length}
                     pressed={status === ''}
-                    onClick={() => setStatus('')}
+                    onClick={() => {
+                        setStatus('');
+                        setPage(1);
+                    }}
                 />
                 {chips.map((key) => (
                     <StatusChip
@@ -323,7 +374,10 @@ export function ParentAccessList({
                         label={STATUS[key].label}
                         count={count(key)}
                         pressed={status === key}
-                        onClick={() => setStatus(key)}
+                        onClick={() => {
+                            setStatus(key);
+                            setPage(1);
+                        }}
                     />
                 ))}
             </div>
@@ -344,7 +398,7 @@ export function ParentAccessList({
                             <TableHead scope="col" className="max-sm:hidden">
                                 Klasse
                             </TableHead>
-                            <TableHead scope="col">Kind</TableHead>
+                            <TableHead scope="col">Lernende</TableHead>
                             <TableHead scope="col" className="max-sm:hidden">
                                 Erziehungsberechtigte Person
                             </TableHead>
@@ -368,7 +422,7 @@ export function ParentAccessList({
                                 </span>
                             </TableEmpty>
                         ) : (
-                            shown.map((row) => (
+                            visible.map((row) => (
                                 <Row
                                     key={row.id}
                                     row={row}
@@ -380,6 +434,10 @@ export function ParentAccessList({
                         )}
                     </TableBody>
                 </Table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm">{range}</p>
+                {pages}
             </div>
         </section>
     );
@@ -441,12 +499,14 @@ function Row({
 
     return (
         <TableRow>
-            <TableCell className="max-sm:hidden">{row.class_name}</TableCell>
+            <TableCell className="max-sm:hidden">
+                <ClassName row={row} />
+            </TableCell>
             <TableCell>
                 {row.student}
                 {/* Handy: Klasse und Person unter dem Kind, damit Status und Aktionen ohne Schieben sichtbar sind */}
                 <span className="block text-xs text-muted-foreground sm:hidden">
-                    {row.class_name}, {row.person}
+                    {classLabel(row)}, {row.person}
                 </span>
             </TableCell>
             <TableCell className="max-sm:hidden">{row.person}</TableCell>
@@ -485,48 +545,10 @@ function Row({
                             onClick={() => onAction('unlock')}
                         />
                     ) : null}
-                    <ActionMenu
-                        label={`Weitere Aktionen für ${row.person}`}
-                        items={[
-                            row.no_access
-                                ? menuItem(
-                                      'allow',
-                                      'Vermerk «kein Elternzugang» entfernen …',
-                                      blocked.allow,
-                                      () => onAction('allow'),
-                                  )
-                                : menuItem(
-                                      'deny',
-                                      '«Kein Elternzugang» vermerken …',
-                                      blocked.deny,
-                                      () => onAction('deny'),
-                                      true,
-                                  ),
-                            row.status === 'revoked'
-                                ? menuItem(
-                                      'restore',
-                                      'Widerruf aufheben …',
-                                      blocked.restore,
-                                      () => onAction('restore'),
-                                  )
-                                : menuItem(
-                                      'revoke',
-                                      'Zugang widerrufen …',
-                                      blocked.revoke,
-                                      () => onAction('revoke'),
-                                      true,
-                                  ),
-                            ...(row.without_letter
-                                ? [
-                                      menuItem(
-                                          'letter',
-                                          'Auf Brief umstellen …',
-                                          blocked.letter,
-                                          () => onAction('letter'),
-                                      ),
-                                  ]
-                                : []),
-                        ]}
+                    <AccessMenu
+                        row={row}
+                        blocked={blocked}
+                        onAction={onAction}
                     />
                 </div>
             </TableCell>
@@ -534,7 +556,72 @@ function Row({
     );
 }
 
-/** Zeile im Stil «Klassisch»: alle Aktionen als gleich grosse Knöpfe */
+/** Alle Aktionen eines Zugangs als Menü, in beiden Stilen gleich */
+function AccessMenu({
+    row,
+    blocked,
+    onAction,
+}: {
+    row: ParentAccessRow;
+    blocked: ReturnType<typeof blockedFor>;
+    onAction: (kind: ParentAccessAction) => void;
+}) {
+    return (
+        <ActionMenu
+            label={`Weitere Aktionen für ${row.person}`}
+            items={[
+                menuItem('show', 'Zugang ansehen …', null, () =>
+                    onAction('show'),
+                ),
+                // nur was jetzt möglich ist; Gründe nennt «Zugang ansehen»
+                ...RESEND.filter(({ key }) => row.can[key]).map(
+                    ({ kind, label }) =>
+                        menuItem(kind, label(row), null, () => onAction(kind)),
+                ),
+                row.no_access
+                    ? menuItem(
+                          'allow',
+                          'Vermerk «kein Elternzugang» entfernen …',
+                          blocked.allow,
+                          () => onAction('allow'),
+                      )
+                    : menuItem(
+                          'deny',
+                          '«Kein Elternzugang» vermerken …',
+                          blocked.deny,
+                          () => onAction('deny'),
+                          true,
+                      ),
+                row.status === 'revoked'
+                    ? menuItem(
+                          'restore',
+                          'Widerruf aufheben …',
+                          blocked.restore,
+                          () => onAction('restore'),
+                      )
+                    : menuItem(
+                          'revoke',
+                          'Zugang widerrufen …',
+                          blocked.revoke,
+                          () => onAction('revoke'),
+                          true,
+                      ),
+                ...(row.without_letter
+                    ? [
+                          menuItem(
+                              'letter',
+                              'Auf Brief umstellen …',
+                              blocked.letter,
+                              () => onAction('letter'),
+                          ),
+                      ]
+                    : []),
+            ]}
+        />
+    );
+}
+
+/** Zeile im Stil «Klassisch»: «Ansehen» als Knopf, alles Weitere im Menü (Wunsch Projektverantwortliche:r 29.12.2026) */
 function ClassicRow({
     row,
     held,
@@ -552,7 +639,9 @@ function ClassicRow({
 
     return (
         <TableRow>
-            <TableCell>{row.class_name}</TableCell>
+            <TableCell>
+                <ClassName row={row} />
+            </TableCell>
             <TableCell className="font-medium">{row.student}</TableCell>
             <TableCell>{row.person}</TableCell>
             <TableCell>
@@ -573,54 +662,68 @@ function ClassicRow({
             </TableCell>
             <TableCell>{formatDate(row.last_used_on)}</TableCell>
             <TableCell>
-                <ClassicActions
-                    id={row.id}
-                    name={row.person}
-                    items={[
-                        row.no_access
-                            ? {
-                                  label: 'Wieder erlauben …',
-                                  blocked: blocked.allow,
-                                  run: () => onAction('allow'),
-                              }
-                            : {
-                                  label: 'Kein Zugang …',
-                                  blocked: blocked.deny,
-                                  run: () => onAction('deny'),
-                              },
-                        row.status === 'revoked'
-                            ? {
-                                  label: 'Aufheben …',
-                                  blocked: blocked.restore,
-                                  run: () => onAction('restore'),
-                              }
-                            : {
-                                  label: 'Widerrufen …',
-                                  blocked: blocked.revoke,
-                                  run: () => onAction('revoke'),
-                              },
-                        ...(row.without_letter
-                            ? [
-                                  {
-                                      label: 'Auf Brief …',
-                                      blocked: blocked.letter,
-                                      run: () => onAction('letter'),
-                                  },
-                              ]
-                            : []),
-                        ...(row.locked
-                            ? [
-                                  {
-                                      label: 'Entsperren …',
-                                      blocked: null,
-                                      run: () => onAction('unlock'),
-                                  },
-                              ]
-                            : []),
-                    ]}
-                />
+                {/* eine Zeile, feste Breiten: Knöpfe und Menü fluchten über alle Zeilen */}
+                <div className="grid w-fit grid-cols-[7.5rem_auto_7.5rem] items-center gap-2">
+                    <Button
+                        variant="outline"
+                        className="px-2"
+                        aria-label={`Zugang von ${row.person} ansehen`}
+                        onClick={() => onAction('show')}
+                    >
+                        Ansehen …
+                    </Button>
+                    <AccessMenu
+                        row={row}
+                        blocked={blocked}
+                        onAction={onAction}
+                    />
+                    {row.locked ? (
+                        <Button
+                            variant="outline"
+                            className="px-2"
+                            aria-label={`Zugang von ${row.person} entsperren`}
+                            onClick={() => onAction('unlock')}
+                        >
+                            Entsperren …
+                        </Button>
+                    ) : null}
+                </div>
             </TableCell>
         </TableRow>
+    );
+}
+
+/** Neu auslösen (#916), Reihenfolge wie im Ablauf */
+const RESEND = [
+    {
+        kind: 'confirm',
+        key: 'confirm',
+        label: () => 'Bestätigung anfordern …',
+    },
+    {
+        kind: 'send',
+        key: 'link',
+        label: (row: ParentAccessRow) =>
+            row.link_active ? 'Neuen Link senden …' : 'Link senden …',
+    },
+    {
+        kind: 'print',
+        key: 'letter',
+        label: (row: ParentAccessRow) =>
+            row.has_code ? 'Brief mit neuem Code …' : 'Brief mit Code …',
+    },
+] as const;
+
+function ClassName({ row }: { row: ParentAccessRow }) {
+    return (
+        <>
+            <span className="block font-medium">{row.class_name}</span>
+            {row.school ? (
+                <span className="block text-xs text-muted-foreground">
+                    {row.school}
+                </span>
+            ) : null}
+        </>
     );
 }
 

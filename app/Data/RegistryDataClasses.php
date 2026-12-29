@@ -681,6 +681,8 @@ final class RegistryDataClasses
                 'conversation_held_on' => self::S,
                 'conversation_place' => self::P,
                 'conversation_remark' => self::S,
+                // welche der erfassten Personen am Gespräch war (#831, Auflage 2243)
+                'guardians_present' => self::S,
                 // Aktennotiz zum Zweitgespräch (#325, Auflage 1234)
                 'file_note' => self::S,
                 'parent_consent' => self::S,
@@ -700,6 +702,8 @@ final class RegistryDataClasses
                 'referred_on' => self::S,
                 // Datum der durchgeführten Anhörung (#706, U92)
                 'hearing_held_on' => self::S,
+                // Entscheid ohne Anhörung: Grund (#830)
+                'hearing_absence' => self::S,
                 'notified_on' => self::S,
                 'decision_reference' => self::S,
                 'appeal_filed_on' => self::S,

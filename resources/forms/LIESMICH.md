@@ -17,7 +17,7 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
 **V8 (U114, #825)** gilt für neue Einschulungen (`transition_rounds.form_version` = 8), die Blätter darüber für ältere. Werte setzt
 `App\Transition\Form\FormsV8`, der gemeinsame Rahmen (Logo, Code, Fusszeile) steht in `v8-rahmen.php`. Die Hintergründe erzeugt
 `python3 -I scripts/vorlagen_v8.py <ordner>` aus den Vorlagen der Schule, ohne Logo, Adresse und Schulnamen. Danach `sha256` in den Layouts
-nachführen und die Koordinaten prüfen. Einträge sind fett, «-» steht für nicht erfasst. Unterschriftsfelder liegen auf den gezeichneten Kästchen.
+nachführen und die Koordinaten prüfen. Auf den Personaldaten nimmt das Skript den Abschnitt «Besondere Angaben» weg (#847). Einträge sind fett, «-» steht für nicht erfasst. Unterschriftsfelder liegen auf den gezeichneten Kästchen.
 
 - `ze1.pdf` und `ze2.pdf` erzeugt `python3 -I scripts/formulare_erzeugen.py` einmalig aus den bereinigten VSA-Word-Dateien
   (LibreOffice, PDF/A-1b, PDF 1.4). Nach einer neuen Vorlage: Skript laufen lassen, Koordinaten an der neuen Vorlage

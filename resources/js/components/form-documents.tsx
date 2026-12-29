@@ -25,7 +25,10 @@ export function personalDocuments(
     persons: Person[],
 ): FormDocument[] {
     return [
-        { label: 'Personaldaten', href: `${base}/personaldaten.pdf` },
+        {
+            label: 'Personaldaten (vollständig)',
+            href: `${base}/personaldaten.pdf`,
+        },
         ...persons
             .filter((person) => !person.no_delivery && person.name !== '')
             .map((person) => ({

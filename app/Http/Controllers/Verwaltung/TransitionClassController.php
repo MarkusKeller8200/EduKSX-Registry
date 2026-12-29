@@ -15,6 +15,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
@@ -202,7 +203,7 @@ class TransitionClassController extends Controller
                         'label' => $s['label'],
                         'status' => $s['status'],
                         'status_label' => $s['status_label'],
-                    ], self::signatureSummary($student, $withSpecialNeeds))),
+                    ], self::signatureSummary($student, $withSpecialNeeds, $withResult))),
                 ];
             })->values()->all(),
         ]);
@@ -383,6 +384,8 @@ class TransitionClassController extends Controller
                 'levels' => SchoolModel::describe($d->levels),
                 'parent_consent' => $d->parent_consent,
                 'conversation_held_on' => $d->conversation_held_on?->toDateString(),
+                // wer am Gespräch war (#831, Auflage 2244): nur read_sensitive, im Leseprotokoll oben
+                'present' => $sensitive ? self::presentLabels($student, $d) : [],
                 'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,
                 // «Papier liegt vor» über Papier zuordnen (Entscheid 11.12.2026)
                 'paper_received_on' => $d->signed_form_received_on?->toDateString(),
@@ -411,7 +414,7 @@ class TransitionClassController extends Controller
             'effective_visible' => $sensitive,
             'preliminary_talk_on' => $decisions !== null ? $student->form->preliminary_talk_on?->toDateString() : null,
             // Prozess nach VSA (#66): nur mit read_sensitive nach dem Abschluss (Leseprotokoll oben)
-            'board' => $sensitive && $decisions !== null && $stage->needsBoard() ? $this->boardProps($student) : null,
+            'board' => $sensitive && $decisions !== null && $stage->needsBoard() ? $this->boardProps($student, $this->user($request)) : null,
             'placement' => $sensitive && $decisions !== null ? EffectivePlacement::of($student)?->label() : null,
             // nur auf dem Formular der Sekundarschule (#124, M6, Auflage 328)
             'gymnasium' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_gymnasium : null,
@@ -433,7 +436,7 @@ class TransitionClassController extends Controller
             'scans' => PaperScans::forStudent($user, $student),
             'submitted' => $student->form?->submitted_at !== null,
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
-            'signatures' => self::signatureSummary($student, $specialNeeds),
+            'signatures' => self::signatureSummary($student, $specialNeeds, $sensitive),
             'signature_downloads' => [
                 'form' => $sensitive,
                 'ze2' => $sensitive,
@@ -611,9 +614,16 @@ class TransitionClassController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function boardProps(TransitionStudent $student): array
+    private function boardProps(TransitionStudent $student, User $user): array
     {
-        return BoardCases::values(BoardDecisionService::decision($student)) + [
+        $board = BoardDecisionService::decision($student);
+
+        return BoardCases::values($board) + [
+            // Anhörung nur, wer sie auch erfassen darf (Auflagen 639, 2240)
+            ...(HouseScope::has($user, $student, 'placement_decisions.board_write') ? [
+                'hearing_held_on' => $board?->hearing_held_on?->toDateString(),
+                'hearing_absence' => $board?->hearing_absence,
+            ] : []),
             // Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer und Stufen für die Auswahl
             'school_model' => SchoolModel::fromRound($student->round)->props(),
         ];
@@ -679,14 +689,27 @@ class TransitionClassController extends Controller
         return $user;
     }
 
+    /** @return list<string> Beziehung der Personen am Gespräch (#831), leer ohne Angabe */
+    private static function presentLabels(TransitionStudent $student, PlacementDecision $decision): array
+    {
+        return array_values(array_filter(array_map(
+            fn (int $position): ?string => OnsiteSignatures::guardian($student, $position)?->relationship_type->label(),
+            Attendance::present($decision) ?? [],
+        )));
+    }
+
     /**
-     * Stand der digitalen Unterschrift je Dokument; die Rückseite nur mit dem Recht dafür (Z7, #202, Auflage 632).
+     * Stand der digitalen Unterschrift je Dokument; die Rückseite nur mit dem Recht dafür (Z7, #202, Auflage 632). Die
+     * unterzeichnenden Personen nur mit read_sensitive: Daraus liesse sich ableiten, wer am Gespräch war (#831, Auflage 2244).
      *
      * @return array<string, array<string, mixed>>
      */
-    public static function signatureSummary(TransitionStudent $student, bool $withSpecialNeeds): array
+    public static function signatureSummary(TransitionStudent $student, bool $withSpecialNeeds, bool $withSignees): array
     {
         $summary = SignatureWorkflow::summary($student);
+        if (! $withSignees) {
+            $summary = array_map(fn (array $s): array => ['signees' => []] + $s, $summary);
+        }
 
         return $withSpecialNeeds ? $summary : array_diff_key($summary, [SignatureRequest::KIND_SPECIAL_NEEDS => true]);
     }

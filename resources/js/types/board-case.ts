@@ -61,6 +61,8 @@ export type BoardCase = HearingCase & {
     board: BoardValues;
     placement: string | null;
     hearing_held_on?: string | null;
+    /** Entscheid ohne Anhörung: Grund (#830) */
+    hearing_absence?: string | null;
     /** Einschulung war abgeschlossen: Vermerke zum Elternzugang sind gelöscht (#771) */
     letters_access_gone?: boolean;
     /** Entscheid als Word, je erziehungsberechtigte Person (#740); leer ohne Entscheid */

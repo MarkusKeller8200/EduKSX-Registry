@@ -391,7 +391,7 @@ final class RegistrySettings
         foreach (LevelSubject::cases() as $subject) {
             $settings->define(self::LEVEL_SUBJECT_PREFIX.$subject->value, [
                 'type' => 'bool', 'label' => 'Niveaufach '.$subject->label(), 'default' => false, 'group' => self::GROUP_MODEL,
-                'hint' => 'Anforderungsstufe im Zuteilungsentscheid erfassen und auf ZE1/ZE2 ankreuzen; aus = kein Niveau.',
+                'hint' => 'Anforderungsstufe im Zuteilungsentscheid erfassen und auf ZE1/ZE2 ankreuzen; aus = kein Niveau. Höchstens drei Fächer.',
             ]);
         }
         $settings->define('school_model.levels', [

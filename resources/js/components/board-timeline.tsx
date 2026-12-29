@@ -360,7 +360,9 @@ function StepList({
                             </Badge>
                         ) : step.state === 'skipped' ? (
                             <span className="shrink-0 text-sm text-muted-foreground">
-                                Nicht erfasst
+                                {step.key === 'hearing' && row.hearing_absence
+                                    ? 'Nicht durchgeführt'
+                                    : 'Nicht erfasst'}
                             </span>
                         ) : (
                             <span className="sr-only">{mark.text}</span>

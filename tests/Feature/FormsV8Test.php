@@ -155,6 +155,38 @@ final class FormsV8Test extends TestCase
         $this->assertSame([], preg_grep('/social|ahv/i', array_keys($values)));
     }
 
+    /** #847: kein Feld und kein Text zu Gesundheit und Konfession auf den Personaldaten. */
+    public function test_personaldaten_ohne_besondere_angaben(): void
+    {
+        $fields = array_merge(...array_map(fn (array $layout): array => array_keys($layout['fields']), FormsV8::layouts(DocumentCodes::PERSONAL_DATA)));
+        $this->assertSame([], preg_grep('/^isr$|religion|diet|pork|complaints|allerg|medication|remarks/', $fields));
+        $text = self::streams((string) file_get_contents(resource_path('forms/v8-personal.pdf')));
+        $this->assertStringContainsString('Erziehungsberechtigte Person 2', $text);
+        foreach (['esondere Angaben', 'Konfession', 'Allergien', 'Medikamente', 'Schweinefleisch', 'Beschwerden'] as $word) {
+            $this->assertStringNotContainsString($word, $text);
+        }
+    }
+
+    /** #826: Kästchen nur für geführte Abteilungen, Fächer und Stufen; ein gesetztes Kreuz bleibt sichtbar. */
+    public function test_kaestchen_nur_fuer_gefuehrte_abteilungen_und_faecher(): void
+    {
+        $student = $this->prepared();
+        $student->round->forceFill(['divisions' => 'A,B', 'level_subjects' => 'mathematics', 'levels' => 'I,II'])->save();
+        $boxes = function (string $document) use ($student): array {
+            $page = app(FormsV8::class)->pages($student->refresh(), $document, new FormView)[0];
+
+            return array_values(preg_grep('/^division_|^level_/', array_keys($page[0]['fields'])) ?: []);
+        };
+        $this->assertEqualsCanonicalizing(['division_a', 'division_b', 'level_mathematics_i', 'level_mathematics_ii'], $boxes(DocumentCodes::FIRST_DECISION));
+        // Beschriftung der fehlenden Kästchen ist abgedeckt
+        $page = app(FormsV8::class)->pages($student->refresh(), DocumentCodes::FIRST_DECISION, new FormView)[0];
+        $blank = array_values(preg_grep('/^blank_/', array_keys($page[0]['fields'])) ?: []);
+        $this->assertEqualsCanonicalizing(['blank_division_c', 'blank_german', 'blank_french', 'blank_english', 'blank_III'], $blank);
+        $this->assertStringStartsWith('%PDF', app(FormsV8::class)->blankBytes(DocumentCodes::FIRST_DECISION));
+        // ZE2 trägt schon die Abteilung C
+        $this->assertContains('division_c', $boxes(DocumentCodes::SECOND_DECISION));
+    }
+
     /** Auflage 2192: je Person ein eigenes Blatt. */
     public function test_blatt_fuer_eine_person_ohne_die_andere(): void
     {
@@ -167,6 +199,10 @@ final class FormsV8Test extends TestCase
         $this->assertSame([], preg_grep('/^guardian_2_|^emergency|^external_ref$/', array_keys($first)));
         // andere Adresse: wo das Kind lebt, steht nicht auf dem Blatt
         $this->assertSame([], preg_grep('/^guardian_1_|^emergency|^street_address$|^phone$|^locality$/', array_keys($second)));
+        // auch Schule, Klasse, Gemeinde und Klassenlehrperson nicht (#847)
+        $this->assertSame('Musterweg 1', $first['street_address']);
+        $this->assertArrayHasKey('school', $first);
+        $this->assertSame([], preg_grep('/school|^class$|^municipality$|^division$|^curriculum|^teacher_|^entry_on$|kindergarten/', array_keys($second)));
 
         $this->signInTeacher();
         $url = '/uebertritt/kinder/'.$student->id;

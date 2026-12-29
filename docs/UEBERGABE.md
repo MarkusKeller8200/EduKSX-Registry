@@ -8,6 +8,23 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
+
+0.8.0 enthält nur noch, was geklärt sein muss; Anbindungen an andere Module stehen in 0.9.0 (Meilenstein Nr. 15). Entscheide Projektverantwortliche:r vom 29.12.2026.
+
+| Punkt | Status |
+| --- | --- |
+| Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126, Auflage 2240, Migration 2026_12_29_020000) | Im Test |
+| Höchstens drei Niveaufächer (#826, U127). «Nur I und II» bleibt wählbar, die Sekundarschule entscheidet selbst (#827, geschlossen) | Im Test |
+| Blatt «Personaldaten» ohne besondere Angaben, bei anderer Adresse ohne Schule und Klasse (#847, U128, Auflage 2241). In #847 offen: Vertrag, Ablage und Löschung bei Deepsign (2196) | Im Test |
+| Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Im Test |
+| Genügt bei gemeinsamem Sorgerecht eine Unterschrift, und genügt die Information der anderen Person? (Auflagen 2248, 2249, #45) | Offen |
+| Unterschriften gelten nur für die unterzeichnende Person: vier Fragen aus der Prüfung (Auflage 2250, #887, `triage`, 0.8.0) | Offen |
+| Echtbetrieb startet mit lokaler Anmeldung und zweitem Faktor, EduKSX-Ident später (#28, 0.9.0) | Offen |
+| Verzicht auf das Übertrittsgespräch mit digitaler Unterschrift (#879), Schule und Klasse auf den Entscheiden bei getrennten Adressen (#884), Testkonto Deepsign und Escola (#145), `triage`, 0.8.0 | Offen |
+| Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
+| Freie Nummern: Auflagen ab 2251, Konzept ab U131, Architektur ab AD90 | – |
+
 ## Nachtrag 2026-12-29: Release 0.7.1
 
 Freigabe Projektverantwortliche:r vom 29.12.2026. Alle Issues des Meilensteins 0.7.1 sind geschlossen (#838–#842, #846, #851–#870, #872, #874);
@@ -60,7 +77,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | Vor dem Update: `EDUKSX_EMERGENCY_CONTACTS` setzen, Datenbank sichern (`DEPLOY.md`) | Offen |
 | Nach dem Update: Schulleitungen den Schulhäusern zuordnen, mit dem neuen Rollenmodell das Manifest erneut freigeben, vorliegende Bestätigungen erfassen (#780) | Offen |
 | Schlusstest über alle Rollen, ein Durchgang an der veröffentlichten Version: durchgeführt am 28.12.2026, 20 Befunde (#851–#870) | Erledigt |
-| Update `tecnickcom/tcpdf` 7.0.34 (PR 515) in 0.8.0; danach die Formulare als PDF ansehen | Offen |
+| Update `tecnickcom/tcpdf` 7.0.34 (PR 515) in 0.9.0; danach die Formulare als PDF ansehen | Offen |
 
 ## Nachtrag 2026-12-28: Formulare V8 und Vorschau
 
@@ -70,14 +87,14 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | Vorschau vor jedem Versand und Druck (#837). Neue Mail, neuer Brief oder neues Formular: immer `MailPreview` bzw. `PdfPreviewLink` einbauen; löst sie eine Klassenlehrperson oder die Schulverwaltung Primar aus, den Schlüssel in `MailPreviewController` ergänzen | Im Test |
 | Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt), #844, `triage`, 0.8.0 | Offen |
 | Platzhalter der digitalen Unterschrift erst nach Klärung von Vertrag, Ablage und Löschung einschalten (2196); DSFA um das Blatt «Personaldaten» ergänzen (#45) | Offen |
-| Zweck der besonderen Angaben (K5) auf dem Blatt «Personaldaten» (2193) und Umfang bei abweichender Adresse (2192) klären | Offen |
+| Zweck der besonderen Angaben (K5) auf dem Blatt «Personaldaten» (2193) und Umfang bei abweichender Adresse (2192): entschieden am 29.12.2026, umgesetzt mit #847 | Im Test |
 
 ## Nachtrag 2026-12-28: `@eduksx/ui` 0.18.0
 
 | Punkt | Status |
 | --- | --- |
 | `@eduksx/ui` 0.18.0: vierter Stil «Clay», Modul-Symbole je Stil, «Campus 3D» entfällt (eigene Wahl wird zu «Campus 2D», #785 war noch in keiner Version). Seiten in «Clay» sehen aufgebaut aus wie in «Campus», weil nur «Klassisch» eigene Fassungen hat | Im Test |
-| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (Speichern-Knopf, Bearbeiten im Seitenpanel, Knopfreihe, Seitenkopf mit Bild, Anzahl im Menü), #821, `triage`, 0.8.0 | Offen |
+| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (Speichern-Knopf, Bearbeiten im Seitenpanel, Knopfreihe, Seitenkopf mit Bild, Anzahl im Menü), #821, `triage`, 0.9.0 | Offen |
 
 ## Nachtrag 2026-12-28: Elternzugang ohne Brief
 
@@ -142,8 +159,8 @@ Auftrag Projektverantwortliche:r vom 28.12.2026: alle Issues im Test von 0.7.0 a
 | Punkt | Status |
 | --- | --- |
 | Geschlossen und 0.7.0 zugeordnet: #22, #387, #388, #506, #556, #557, #604, #605, #606, #616, #651, #669, #688, #689, #708, #716, #717, #720, #723–#725, #732, #744 | Erledigt (28.12.2026) |
-| Ebenfalls geschlossen (Kachel vom 28.12.2026): #397, #575, #730, #741, #748. Weiter offen: Scalar und Postman → #793 (`triage`, 0.8.0); neuer Satz zum Rekurs und nachträgliche Information der Schulleitungen → #780 | Erledigt (28.12.2026) |
-| Ebenfalls geschlossen (Kachel vom 28.12.2026, Abend): #745, #809, #812. Elternzugang ohne Brief einschalten → #834 (`triage`, «Echtbetrieb»); frühere Sitzung bei der Anmeldung über EduKSX-Ident → #835 (`triage`, 0.8.0) | Erledigt (28.12.2026) |
+| Ebenfalls geschlossen (Kachel vom 28.12.2026): #397, #575, #730, #741, #748. Weiter offen: Scalar und Postman → #793 (`triage`, 0.9.0); neuer Satz zum Rekurs und nachträgliche Information der Schulleitungen → #780 | Erledigt (28.12.2026) |
+| Ebenfalls geschlossen (Kachel vom 28.12.2026, Abend): #745, #809, #812. Elternzugang ohne Brief einschalten → #834 (`triage`, «Echtbetrieb»); frühere Sitzung bei der Anmeldung über EduKSX-Ident → #835 (`triage`, 0.9.0) | Erledigt (28.12.2026) |
 | Ebenfalls geschlossen (Auftrag vom 28.12.2026, Nachmittag): #439, #771, #785, #791, #796, #798, #802, #804, #808, #810. Nachweis der Schule zu Kindern ohne Schulhaus (1331, 1555, 2173) → #815 (`triage`, «Echtbetrieb») | Erledigt (28.12.2026) |
 | #746: Die Klassenlehrperson sieht nur, dass ein Gesuch eingegangen ist, mit Datum (Entscheid vom 28.12.2026, Auflage 2032) | Erledigt (28.12.2026) |
 | Textvorschläge zu #730, #748 und #780 übernommen, Wortlaut der Einladung zur Anhörung (#741) von der Schulpflege unverändert bestätigt, ohne Hinweis auf die Akteneinsicht | Im Test |
@@ -162,8 +179,8 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Am 28.12.2026 geschlossen und 0.6.0 zugeordnet: #510, #532, #540, #694, #696, #697, #719, #731, #733–#740, #742, #743, #747, #754–#758 | Erledigt (28.12.2026) |
 | Vor dem Update: Abschnitt «Vor dem Update» im CHANGELOG und `DEPLOY.md`, besonders `EDUKSX_ACCOUNT_CONTACT` setzen und gesperrte Konten durchsehen | Offen |
 | Fristenlauf bei eingeschränkter Bearbeitung (#506, Auflagen 2146–2149, eine Migration `2026_12_28_090500`), kommt mit 0.7.0. Jede Löschung nach einer Frist fragt zuerst `RestrictionHold`; neue Löschwege dort anschliessen. Ohne Wirkung bis zum Einschalten | Im Test |
-| Zugang der Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» (#440) nach 0.8.0 verschoben: Dem Core fehlt der Tausch eines Links bei gleichem Briefcode, er erlaubt höchstens 90 statt 150 Tage und weder AHV-Nummern noch Angaben der Rückseite. Angeglichen ist, was ohne ihn ging: Sperre nach 10 Fehlversuchen, Zähler ohne Lücke, ein Code öffnet nur eine Sitzung (1976) | Im Test |
-| Einschränkung einschalten: #783 (`triage`, 0.8.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
+| Zugang der Klassenlehrpersonen auf den Baustein «Zugang ohne Konto» (#440) nach 0.9.0 verschoben: Dem Core fehlt der Tausch eines Links bei gleichem Briefcode, er erlaubt höchstens 90 statt 150 Tage und weder AHV-Nummern noch Angaben der Rückseite. Angeglichen ist, was ohne ihn ging: Sperre nach 10 Fehlversuchen, Zähler ohne Lücke, ein Code öffnet nur eine Sitzung (1976) | Im Test |
+| Einschränkung einschalten: #783 (`triage`, 0.9.0), offene Punkte in `docs/plan/PLAN-506-*.md` Abschnitt 3 | Offen |
 | Nach 0.7.0 verschoben: #732, #744 und #746, deren erste Fassung 0.6.0 enthält; alle erledigt, siehe oben | Erledigt (28.12.2026) |
 | Ausgelagert nach #780: Bestätigung der digitalen Unterschrift, Wortlaut des Briefs «Klassenzuteilung». Erfassen lassen sie sich seither unter «Bestätigungen» (U112) | Im Test |
 | Demo (#242): steht im Meilenstein «Echtbetrieb» (Vertrag mit dem Hoster, Vorabkontrolle) | Offen |
@@ -223,9 +240,9 @@ Entscheid Projektverantwortliche:r vom 28.12.2026: Alle 79 Issues im Beta-Test s
 | Rechtsgrundlage für das Geschlecht bei der Klassenbildung (2066, #45) | Offen |
 | Reihenfolge der Regeln im automatischen Vorschlag (#742): Schulhausregel vor den übrigen Wünschen, Entscheid vom 28.12.2026 | Erledigt |
 | Sperren mit Grund und zweiter Faktor über den Core (#532, AD83, AD84, Auflagen 2110–2117). Vor dem Ausrollen `EDUKSX_ACCOUNT_CONTACT` und die Schritte in `DEPLOY.md` | Im Test |
-| Core #532: Befehl ohne auftraggebende Person, 7 Tage und Meldung beim Sperren prüft vorerst die Registry oder der Betrieb; folgt mit #726, #728 (0.8.0) | Offen |
+| Core #532: Befehl ohne auftraggebende Person, 7 Tage und Meldung beim Sperren prüft vorerst die Registry oder der Betrieb; folgt mit #726, #728 (0.9.0) | Offen |
 | #242 nach «Echtbetrieb», #506 nach 0.7.0 verschoben (Entscheide vom 28.12.2026) | Erledigt |
-| Übertritt an Ident, Fall A und C (Pakete 7 und 8 aus #510, Entscheid vom 28.12.2026): #777 (`triage`, 0.8.0), wartet auf E4, eigenen Plan und rechtliche Prüfung (UT13) | Offen |
+| Übertritt an Ident, Fall A und C (Pakete 7 und 8 aus #510, Entscheid vom 28.12.2026): #777 (`triage`, 0.9.0), wartet auf E4, eigenen Plan und rechtliche Prüfung (UT13) | Offen |
 
 ## Nachtrag 2026-12-26: Issues für 0.6.0
 

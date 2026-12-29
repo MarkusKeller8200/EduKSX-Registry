@@ -10,10 +10,14 @@ use App\Signature\OnsiteSignatures;
 use App\Support\CodeNames;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
+use App\Transition\Division;
+use App\Transition\Level;
+use App\Transition\LevelSubject;
 use App\Transition\MeasureType;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\ImageConsent;
+use App\Transition\SchoolModel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -55,6 +59,12 @@ final class FormsV8
 
     /** Bemerkungen nur mit read_sensitive (Auflage 2197) */
     private const REMARKS = ['remarks', 'conversation_remark'];
+
+    /**
+     * Angaben zu Schule, Klasse, Gemeinde und Klassenlehrperson auf den Personaldaten: Sie verraten, wo das Kind lebt (#847, Auflage 2192).
+     */
+    private const SCHOOLING = ['municipality', 'school', 'class', 'division', 'curriculum', 'curriculum_status', 'bista_school_type', 'external_school',
+        'previous_school_location', 'entry_on', 'kindergarten_entry_on', 'teacher_family_name', 'teacher_given_name', 'teacher_phone', 'teacher_email'];
 
     public function __construct(
         private readonly OverlayPdf $overlay = new OverlayPdf,
@@ -98,7 +108,7 @@ final class FormsV8
     {
         $school = Arr::except(self::schoolValues(), 'header_legend');
 
-        return $this->overlay->renderPages(array_map(fn (array $layout): array => [self::withLogo($layout), $school], self::layouts($document)));
+        return $this->overlay->renderPages(array_map(fn (array $layout): array => self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $school), self::layouts($document)));
     }
 
     /** @return list<Page> */
@@ -122,13 +132,68 @@ final class FormsV8
                 Output::Document => null,
             } : null;
 
+        $student->loadMissing('round');
+        $model = SchoolModel::fromRound($student->round);
+
         return array_map(fn (array $layout): array => [
-            self::withLogo($layout),
-            $values,
+            ...self::offered(self::withLogo($layout), $model, $values),
             $code,
             array_values(array_filter($marks, fn (array $mark): bool => $mark['page'] === $layout['page'])),
             ['preview' => $view->output === Output::Preview, 'placeholders' => $placeholders],
         ], self::layouts($document));
+    }
+
+    /**
+     * Ohne Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt (#826). Ein gesetztes Kreuz bleibt sichtbar.
+     *
+     * @param  Layout  $layout
+     * @param  array<string, string|bool|null>  $values
+     * @return array{0: Layout, 1: array<string, string|bool|null>}
+     */
+    private static function offered(array $layout, SchoolModel $model, array $values): array
+    {
+        $boxes = array_map(fn (string $division): string => 'division_'.strtolower($division), $model->divisionValues());
+        foreach ($model->subjectValues() as $subject) {
+            foreach ($model->levelValues() as $level) {
+                $boxes[] = 'level_'.$subject.'_'.strtolower($level);
+            }
+        }
+        $all = $layout['fields'];
+        $layout['fields'] = array_filter(
+            $all,
+            fn (string $key): bool => preg_match('/^(division_[abc]|level_\w+_i{1,3})$/', $key) !== 1 || in_array($key, $boxes, true) || ($values[$key] ?? null) === true,
+            ARRAY_FILTER_USE_KEY,
+        );
+        // Beschriftung der Vorlage weiss abdecken: Abteilung rechts vom Kästchen, Fach in der mittleren Spalte, Stufe über der Spalte
+        $labels = [];
+        $has = fn (string $pattern): bool => preg_grep($pattern, array_keys($layout['fields'])) !== [];
+        foreach (Division::cases() as $division) {
+            $key = 'division_'.strtolower($division->value);
+            if (isset($all[$key]) && ! isset($layout['fields'][$key])) {
+                $labels[$key] = ['x' => $all[$key]['x'], 'y' => $all[$key]['y'] - 0.6, 'w' => 50, 'h' => 5.2];
+            }
+        }
+        foreach (LevelSubject::cases() as $subject) {
+            $box = $all['level_'.$subject->value.'_i'] ?? null;
+            if ($box !== null && ! $has('/^level_'.$subject->value.'_/')) {
+                $labels[$subject->value] = ['x' => 74, 'y' => $box['y'] - 0.6, 'w' => 60, 'h' => 5.2];
+            }
+        }
+        foreach (Level::cases() as $level) {
+            $box = $all['level_'.LevelSubject::Mathematics->value.'_'.strtolower($level->value)] ?? null;
+            if ($box !== null && ! $has('/^level_.*_'.strtolower($level->value).'$/')) {
+                $labels[$level->value] = ['x' => $box['x'] - 1, 'y' => $box['y'] - 6.2, 'w' => 6.5, 'h' => 5];
+            }
+        }
+        if (isset($all['level_mathematics_i']) && ! $has('/^level_/')) {
+            $labels['title'] = ['x' => 74, 'y' => $all['level_mathematics_i']['y'] - 6.2, 'w' => 70, 'h' => 5];
+        }
+        foreach ($labels as $name => $area) {
+            $layout['fields']['blank_'.$name] = ['type' => 'blank'] + $area;
+            $values['blank_'.$name] = true;
+        }
+
+        return [$layout, $values];
     }
 
     /**
@@ -185,7 +250,7 @@ final class FormsV8
 
     /**
      * Blatt für eine erziehungsberechtigte Person (Auflage 2192): ohne die andere Person, Notfallkontakte und interne Angaben;
-     * Adresse und Telefon des Kindes nur bei gleicher Adresse (Auflage 751) und ohne Schutz der Kontaktangaben (Auflage 2214).
+     * Adresse, Telefon und Angaben zur Schule nur bei gleicher Adresse (Auflage 751) und ohne Schutz der Kontaktangaben (Auflage 2214).
      *
      * @param  array<string, string|bool|null>  $values
      * @return array<string, string|bool|null>
@@ -195,11 +260,7 @@ final class FormsV8
         $guardian = $student->guardians->firstWhere('position', $position);
         $hidden = ['external_ref', 'email', 'mobile_phone', 'emergency1_person', 'emergency1_phone', 'emergency2_person', 'emergency2_phone'];
         if ($guardian === null || ContactProtection::applies($student) || ! ChildAddress::visibleTo($guardian, $student)) {
-            $hidden = [...$hidden, ...ChildAddress::FIELDS, 'address_type', 'country', 'moved_in_on'];
-        }
-        // Schulhaus und Schulort verraten den Wohnort; bei abweichender Adresse ohne Schutz: ZU PRÜFEN (Auflage 2192)
-        if (ContactProtection::applies($student)) {
-            $hidden = [...$hidden, 'municipality', 'school', 'class', 'external_school', 'entry_on', 'kindergarten_entry_on', 'previous_school_location'];
+            $hidden = [...$hidden, ...ChildAddress::FIELDS, 'address_type', 'country', 'moved_in_on', ...self::SCHOOLING];
         }
         // nur die eigenen Antworten: das Ergebnis würde jene der anderen Person verraten (#878, Auflage 2235)
         if ($guardian !== null) {
@@ -312,7 +373,7 @@ final class FormsV8
 
     /**
      * Personaldaten: alle Angaben der Gemeindeliste ausser AHV-Nummer und besonderen Angaben (K5). Beide stehen nie im
-     * Dokument und nie im Stand des Codes (Auflagen 1423, 2193).
+     * Dokument und nie im Stand des Codes (Auflagen 1423, 2193); für die besonderen Angaben gibt es keine Felder (#847).
      *
      * @return array<string, string|bool|null>
      */

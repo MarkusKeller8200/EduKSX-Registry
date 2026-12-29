@@ -167,9 +167,11 @@ function Result({ paper }: { paper: PaperCode }) {
                 <Details result={result} />
                 {result.state === 'recognized' ? (
                     <Note>
-                        Bitte mit dem Papier abgleichen: Kind, Formular und
-                        Unterschriften der Eltern. Die Bestätigung wird mit
-                        Ihrem Namen protokolliert.
+                        Bitte mit dem Papier abgleichen: Kind und Formular.
+                        Bestätigen Sie nur, wenn alle nötigen Unterschriften auf
+                        dem Blatt sind; im Zweifel bei der Klassenlehrperson
+                        nachfragen. Die Bestätigung wird mit Ihrem Namen
+                        protokolliert.
                     </Note>
                 ) : (
                     <p>

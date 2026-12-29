@@ -25,6 +25,8 @@ export type OnsiteDocument = {
     needs_completion: boolean;
     code_needed: boolean;
     signers: OnsiteSigner[];
+    /** warum es beide Unterschriften braucht (#831), sonst null */
+    attendance_note: string | null;
 };
 
 export type OnsiteProps = {
@@ -148,7 +150,29 @@ function DocumentBlock({
             </p>
         );
     } else {
-        body = null;
+        const open = doc.signers.filter((s) => !s.signed);
+        body = (
+            <>
+                {doc.attendance_note ? (
+                    <p className="text-sm">{doc.attendance_note}</p>
+                ) : null}
+                <div role="status">
+                    {open.length > 0 && open.length < doc.signers.length ? (
+                        <p className="text-sm font-medium">
+                            Unvollständig: Es fehlt noch{' '}
+                            {open
+                                .map((s) =>
+                                    s.name
+                                        ? `${s.role_label} (${s.name})`
+                                        : s.role_label,
+                                )
+                                .join(', ')}
+                            .
+                        </p>
+                    ) : null}
+                </div>
+            </>
+        );
     }
 
     return (

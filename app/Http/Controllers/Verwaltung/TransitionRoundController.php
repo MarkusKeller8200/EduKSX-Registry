@@ -85,10 +85,15 @@ class TransitionRoundController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $model = SchoolModel::fromSettings();
+        // Vorgabe von früher mit vier Fächern (#826): zuerst in den Einstellungen korrigieren
+        if (count($model->subjects) > SchoolModel::MAX_SUBJECTS) {
+            throw ValidationException::withMessages(['school_year_start' => 'In den Einstellungen sind vier Niveaufächer gewählt, zulässig sind höchstens drei. Bitte zuerst dort eines abwählen.']);
+        }
         // Sek-Modell der Schule als Kopie (#124, M4): spätere Änderungen der Vorgabe wirken nicht auf diese Einschulung
         // Termine, die der Dialog nicht zeigt, aus den Standardwerten (#562); «+» lässt Eingaben vorgehen, auch leere
         $round = TransitionRound::query()->create($data + RegistrySettings::roundDefaults($data['school_year_start'])
-            + SchoolModel::fromSettings()->roundAttributes()
+            + $model->roundAttributes()
             + ['status' => RoundStatus::Draft->value, 'schedule_notes' => RoundSchedule::DEFAULT_NOTES]);
 
         return redirect()->route('verwaltung.runden.show', $round)->with('status', 'Einschulung angelegt.');

@@ -26,6 +26,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Stil und Theme im Elternzugang (#876):** Der Elternzugang erscheint in der Vorgabe der Schule, ab Werk «Campus» und «EduKSX - Blau», statt immer in
+  Grün. Eltern wählen im Fenster «Erscheinungsbild» etwas anderes. Der Stand der Angaben behält in jedem Theme dieselben Farben.
 - **«Angaben» im Elternzugang (#874):** Eltern ändern jedes Feld einzeln mit dem Stift daneben. Ein leeres Feld zeigt «–». Beim Geschlecht
   gibt es «divers», auch beim Import, in der Primarschule und auf den Formularen. Bei der Nationalität stehen die Schweiz und die zehn
   häufigsten Länder zuerst. Den Heimatort finden Eltern über PLZ oder Anfangsbuchstaben, ausserhalb der Schweiz gilt das Land. Die

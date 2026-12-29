@@ -383,17 +383,17 @@ function StepCard({
         <section
             aria-labelledby="naechster-schritt"
             data-step={step}
-            className="flex flex-col gap-4 rounded-xl border border-success/30 bg-success-soft p-4 text-foreground sm:p-6 lg:flex-row lg:items-center lg:gap-8"
+            className="flex flex-col gap-4 rounded-xl border border-primary/30 bg-accent p-4 text-foreground sm:p-6 lg:flex-row lg:items-center lg:gap-8"
         >
             <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-6">
                 <Icon
-                    className="size-12 shrink-0 text-success sm:size-16"
+                    className="size-12 shrink-0 text-accent-foreground sm:size-16"
                     strokeWidth={1.75}
                     aria-hidden
                 />
                 <div className="flex min-w-0 flex-col gap-1">
                     <h2 id="naechster-schritt" className="flex flex-col gap-1">
-                        <span className="text-sm font-bold tracking-wide text-success uppercase">
+                        <span className="text-sm font-bold tracking-wide text-accent-foreground uppercase">
                             {t('Ihr nächster Schritt')}
                         </span>
                         <span className="font-title text-2xl leading-tight font-bold sm:text-3xl">

@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Ansicht der Eltern (#913):** Unter «Übertritt › Ansicht der Eltern» sehen Administration und Schulverwaltung die Seiten des Elternzugangs so, wie sie
+  bei den Eltern erscheinen, auch in den anderen Sprachen. Gezeigt wird eine erfundene Beispielfamilie. Gespeichert oder verschickt wird nichts.
+  Der Menüpunkt erscheint nur bei eingeschaltetem Elternzugang.
 - **Klassenlisten aus Escola laden (#896):** Unter «Klassenlisten importieren» wählt die Schulverwaltung der Primarschule neu «Aus Escola laden»: mit dem eigenen
   Escola-Konto anmelden, 6. Klassen wählen, weiter zur Spaltenzuordnung oder als Excel im Format der Vorlage herunterladen. AHV-Nummer und
   besondere Angaben lassen sich abwählen. **Ab Werk aus** und noch nicht mit Escola nutzbar: Der Abruf in EduKSX-Connectors fehlt noch, bis dahin

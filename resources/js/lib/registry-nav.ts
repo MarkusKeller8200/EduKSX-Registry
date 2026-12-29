@@ -14,6 +14,12 @@ import {
     FolderSync,
     FileSignature,
     FileText,
+    Eye,
+    House,
+    ShieldCheck,
+    User,
+    ClipboardPenLine,
+    MessageCircleMore,
     Images,
     Gavel,
     Grid3x3,
@@ -91,11 +97,57 @@ type Houses = { active: boolean }[] | undefined;
 const has = (can: Can, ...rechte: string[]): boolean =>
     rechte.every((recht) => can?.[recht] === true);
 
+/** Elternseiten in der Reihenfolge des Elternzugangs, Beschriftung wie dort */
+const parentPages = (wishes: boolean): NavLink[] => [
+    {
+        id: 'elternansicht-uebersicht',
+        label: 'Übersicht',
+        href: '/verwaltung/elternansicht/uebersicht',
+        icon: icon(House),
+    },
+    {
+        id: 'elternansicht-angaben',
+        label: 'Angaben',
+        href: '/verwaltung/elternansicht/angaben',
+        icon: icon(User),
+    },
+    {
+        id: 'elternansicht-termin',
+        label: 'Termin',
+        href: '/verwaltung/elternansicht/termin',
+        icon: icon(CalendarDays),
+    },
+    {
+        id: 'elternansicht-rueckmeldung',
+        label: 'Rückmeldung',
+        href: '/verwaltung/elternansicht/rueckmeldung',
+        icon: icon(MessageCircleMore),
+    },
+    ...(wishes
+        ? [
+              {
+                  id: 'elternansicht-gesuch',
+                  label: 'Einteilungsgesuch',
+                  href: '/verwaltung/elternansicht/gesuch',
+                  icon: icon(ClipboardPenLine),
+              },
+          ]
+        : []),
+    {
+        id: 'elternansicht-datenschutz',
+        label: 'Datenschutz in Kürze',
+        href: '/verwaltung/elternansicht/datenschutz',
+        icon: icon(ShieldCheck),
+    },
+];
+
 /** Seitenleiste der Verwaltung Sek und der Administration: ein Modul, ein Menü. */
 export function sekNav(
     can: Can,
     features?: Features,
     houses?: Houses,
+    /** Einteilungsgesuche im Elternzugang erlaubt (#746) */
+    parentWishes?: boolean,
 ): NavGroup[] {
     // Klasseneinteilung ruht in der Januar-Fassung (#344): Schulhäuser, Klassen und Regel bleiben
     const classAssignment = features?.class_assignment === true;
@@ -202,6 +254,14 @@ export function sekNav(
                 label: 'Rückmeldungen der Eltern',
                 href: '/verwaltung/einschulung/elternmeldungen',
                 icon: icon(MessageSquareText),
+            },
+            // Seiten des Elternzugangs mit einer erfundenen Familie (#913): öffnen ohne Seitenleiste, wie bei den Eltern
+            has(can, 'parent_access.write') && {
+                id: 'elternansicht',
+                label: 'Ansicht der Eltern',
+                href: '/verwaltung/elternansicht/uebersicht',
+                icon: icon(Eye),
+                items: parentPages(parentWishes === true),
             },
             // Vorinformationen und Terminplan als Word oder PDF (#579)
             has(can, 'transition_rounds.write') && {

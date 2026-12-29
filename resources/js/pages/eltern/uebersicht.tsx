@@ -20,6 +20,7 @@ import {
 } from '@/components/parent-portal';
 import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
+import { useParentPreview } from '@/lib/parent-preview';
 import { dateParts, longDate, nextStep, upcoming } from '@/lib/parent-portal';
 import type {
     NextStep,
@@ -385,6 +386,7 @@ function StepCard({
     readOnly: boolean;
 }) {
     const texts = useParentText();
+    const { path } = useParentPreview();
     const { t } = texts;
     const info = step === 'done' ? null : STEPS[step];
     const Icon = info?.icon ?? CircleCheck;
@@ -425,7 +427,7 @@ function StepCard({
             </div>
             {info ? (
                 <Link
-                    href={info.href}
+                    href={path(info.href)}
                     className={buttonClasses({
                         size: 'lg',
                         className: cn(PORTAL_BUTTON, 'shrink-0 text-lg'),

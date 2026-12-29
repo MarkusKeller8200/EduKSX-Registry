@@ -10,6 +10,7 @@ import { SeasonPicture } from '@/components/season-picture';
 import { useSeason } from '@/hooks/use-season';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalTeacher } from '@/lib/parent-portal';
+import { useParentPreview } from '@/lib/parent-preview';
 import { TITLE_PICTURES } from '@/lib/title-pictures';
 import { useParentText } from '@/lib/parent-language';
 
@@ -167,6 +168,8 @@ export function PortalCard({
     action: string;
     children: ReactNode;
 }) {
+    const { path } = useParentPreview();
+
     return (
         <li className="relative flex min-w-0 items-center gap-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-card hover:bg-muted/50">
             <PortalIcon icon={icon} color={color} />
@@ -174,7 +177,7 @@ export function PortalCard({
                 <h2 className="font-title text-xl font-bold">{title}</h2>
                 <div className="wrap-anywhere">{children}</div>
                 <Link
-                    href={href}
+                    href={path(href)}
                     className={cn(
                         'mt-1 inline-flex w-fit items-center gap-2 font-semibold text-primary-mark after:absolute after:inset-0 after:rounded-xl hover:underline',
                         FOCUS_RING,

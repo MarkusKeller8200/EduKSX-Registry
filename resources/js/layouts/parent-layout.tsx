@@ -26,6 +26,7 @@ import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
+import ParentPreviewBar from '@/components/parent-preview-bar';
 import { ParentHero } from '@/components/parent-portal';
 import RegistryFooter from '@/components/registry-footer';
 import SchoolAppearanceButton from '@/components/school-appearance-button';
@@ -38,6 +39,7 @@ import {
 } from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
+import { useParentPreview } from '@/lib/parent-preview';
 import type { SharedProps } from '@/types/shared';
 import {
     GermanIsBinding,
@@ -92,6 +94,8 @@ const WARN_SECONDS = 120;
  *
  * `hero` ist der Kopf mit dem Bild der Jahreszeit. Mit `session` warnt das Layout 2 Minuten vor dem Ablauf der Sitzung und
  * bietet «Angemeldet bleiben» an (WCAG 2.2.1); die absolute Höchstdauer von 1 Stunde lässt sich nicht verlängern.
+ *
+ * In der Verwaltung («Ansicht der Eltern», #913) zeigt es dieselben Seiten als Vorschau: Leiste zuoberst, ohne «Abmelden» und Sitzung.
  */
 export default function ParentLayout({
     children,
@@ -111,7 +115,8 @@ export default function ParentLayout({
     useParentPageLanguage();
     const page = usePage<SharedProps>();
     const { flash, parentWishes, parentLimited, parentReadOnly } = page.props;
-    const nav =
+    const { preview, path } = useParentPreview();
+    const pages =
         !signedIn || only !== undefined
             ? []
             : parentReadOnly
@@ -123,6 +128,8 @@ export default function ParentLayout({
                 : parentWishes
                   ? [...PARENT_NAV, WISHES_NAV]
                   : PARENT_NAV;
+    const nav = pages.map((item) => ({ ...item, href: path(item.href) }));
+    const canSignOut = signedIn && !preview;
     const url = page.url.split('?')[0];
     const [view, setView] = useParentViewWidth();
     const [align] = usePageAlign();
@@ -147,6 +154,7 @@ export default function ParentLayout({
         <div data-elternportal className="flex min-h-screen flex-col">
             {/* nur im Testmodus und in der Demo (#804), sonst leer */}
             <TestModeBar view={view} />
+            {preview ? <ParentPreviewBar widthClassName={widthClass} /> : null}
             <AppHeader
                 product="Übertritt"
                 currentModule="registry"
@@ -157,14 +165,16 @@ export default function ParentLayout({
                     pageKind(page.component) !== 'schmal' && pageWidth,
                 )}
                 alignClassName={alignClass}
-                homeUrl={signedIn ? (only ?? '/eltern/uebersicht') : '/eltern'}
+                homeUrl={path(
+                    signedIn ? (only ?? '/eltern/uebersicht') : '/eltern',
+                )}
                 mobileMenuTitle={t('Menü')}
                 mobileMenu={
                     <ul className="flex flex-col gap-1">
                         {MENU_LINKS.map((link) => (
                             <li key={link.href}>
                                 <Link
-                                    href={link.href}
+                                    href={path(link.href)}
                                     className={cn(
                                         'flex min-h-11 items-center px-2 font-medium hover:bg-muted',
                                         FOCUS_RING,
@@ -178,7 +188,7 @@ export default function ParentLayout({
                 }
                 mobileMenuFooter={<MobileDisplayTools />}
                 mobileActions={
-                    signedIn ? (
+                    canSignOut ? (
                         <Button
                             variant="ghost"
                             className="min-h-11"
@@ -207,7 +217,7 @@ export default function ParentLayout({
                         onViewChange={setView}
                     />
                 </div>
-                {signedIn ? (
+                {canSignOut ? (
                     <Button
                         variant="outline"
                         icon={<LogOut className="size-4" aria-hidden />}
@@ -276,10 +286,10 @@ export default function ParentLayout({
                     {children}
                     <GermanIsBinding />
                     {/* in der Sprache der Seite; die Fusszeile führt zur deutschen Fassung (#891) */}
-                    {url !== '/eltern/datenschutz' ? (
+                    {url !== path('/eltern/datenschutz') ? (
                         <p className="text-sm">
                             <Link
-                                href="/eltern/datenschutz"
+                                href={path('/eltern/datenschutz')}
                                 className={cn(
                                     'underline underline-offset-4',
                                     FOCUS_RING,
@@ -291,7 +301,9 @@ export default function ParentLayout({
                     ) : null}
                 </div>
             </main>
-            {signedIn && session ? <SessionWarning session={session} /> : null}
+            {canSignOut && session ? (
+                <SessionWarning session={session} />
+            ) : null}
             {/* mit der Leiste am unteren Rand scrollt die Fusszeile mit */}
             <div lang="de-CH" className="contents">
                 <RegistryFooter

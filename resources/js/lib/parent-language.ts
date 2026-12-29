@@ -238,7 +238,9 @@ const releasedOnFirstPage = (): boolean => {
  * trotzdem und wechselt die Sprache, sobald die Datei da ist.
  */
 export const parentLanguageReady = (): Promise<unknown> =>
-    /^\/eltern(\/|$)/.test(window.location.pathname) && releasedOnFirstPage()
+    /^(\/verwaltung\/elternansicht|\/eltern)(\/|$)/.test(
+        window.location.pathname,
+    ) && releasedOnFirstPage()
         ? Promise.race([
               restoreParentLanguage(),
               new Promise((resolve) => setTimeout(resolve, 3000)),

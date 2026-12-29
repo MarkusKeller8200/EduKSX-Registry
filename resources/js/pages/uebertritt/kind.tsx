@@ -2642,6 +2642,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                     ...saveEffects,
                 ].join(' ')}
                 confirmLabel="Speichern und wechseln"
+                tone={discard ? 'destructive' : 'default'}
                 onConfirm={saveAndSwitch}
             />
             {leaveGuard}

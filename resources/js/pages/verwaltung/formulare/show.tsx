@@ -114,6 +114,7 @@ function Editor({
     const [placement, setPlacement] = useState(saved);
     // Stand, auf dem die Eingaben beruhen: Ein fremdes Speichern dazwischen darf nicht überschrieben werden
     const [lock, setLock] = useState(draft?.lock ?? null);
+    const [basis] = useState(current?.id ?? null);
     const [side, setSide] = useState(1);
     const [selected, setSelected] = useState<string | null>(null);
     const [example, setExample] = useState(!canEdit);
@@ -256,7 +257,7 @@ function Editor({
     const save = () =>
         router.put(
             `${base}/entwurf`,
-            { layout: placement, lock, basis: current?.id ?? null },
+            { layout: placement, lock, basis },
             {
                 ...visit,
                 onSuccess: (page) => {

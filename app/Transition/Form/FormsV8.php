@@ -214,6 +214,31 @@ final class FormsV8
         return [$row, $template];
     }
 
+    /**
+     * Unterschriebene Dokumente, die sich nicht mehr ausgeben lassen, weil ihre Fassung gelöscht ist (Auflage 2332).
+     *
+     * @param  array<int, string>  $students  IDs der Kinder
+     * @return array<string, array<string, true>> Kind → Dokument
+     */
+    public static function withdrawnSheets(array $students): array
+    {
+        $deleted = FormTemplate::query()->whereNotNull('withdrawn_at')->pluck('id')->flip();
+        if ($deleted->isEmpty()) {
+            return [];
+        }
+        $sheets = [];
+        foreach (DocumentCodeModel::query()->whereIn('transition_student_id', $students)->whereNotNull('signed_at')->orderBy('signed_at')->orderBy('id')->get() as $row) {
+            // das zuletzt unterschriebene Blatt zählt, wie in signedSheet()
+            if ($deleted->has((string) $row->form_template_id)) {
+                $sheets[$row->transition_student_id][$row->document] = true;
+            } else {
+                unset($sheets[$row->transition_student_id][$row->document]);
+            }
+        }
+
+        return $sheets;
+    }
+
     /** Das zuletzt unterschriebene Blatt eines Dokuments. */
     private static function signedSheet(TransitionStudent $student, string $document): ?DocumentCodeModel
     {

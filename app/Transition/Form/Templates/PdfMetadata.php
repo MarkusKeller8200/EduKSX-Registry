@@ -195,7 +195,7 @@ final class PdfMetadata
         while ($at + 8 <= strlen($data) && ! str_starts_with($data, "\xFF\x4F")) {
             $length = unpack('N', substr($data, $at, 4))[1] ?? 0;
             $type = substr($data, $at + 4, 4);
-            if ($length === 0 || $type === 'jp2c') {
+            if ($length === 0) {
                 break;
             }
             if ($length < 8 || $at + $length > strlen($data)) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseSight;
 use App\Auth\TwoFactor;
 use App\Models\DocumentCode;
 use App\Models\FormTemplate;
@@ -20,6 +21,7 @@ use App\Signature\SignatureFields;
 use App\Signature\SignatureService;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Transition\Export\SignedDecisions;
 use App\Transition\Form\DocumentCode as Code;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormsV8;
@@ -661,6 +663,43 @@ final class FormTemplateTest extends TestCase
         $sign(OnsiteSignatures::TEACHER);
         $name('Anna');
         $this->assertStringContainsString('ZWEITEFASSUNG', self::printed($student));
+    }
+
+    public function test_geloeschte_fassung_haelt_die_unterschriebenen_entscheide_der_uebrigen_nicht_auf(): void
+    {
+        $student = $this->prepared();
+        $first = $this->released();
+        $sign = function () use ($student): void {
+            (new FormsV8)->pin($student, self::ZE1);
+            foreach (array_keys(OnsiteSignatures::signers($student->fresh() ?? $student, self::ZE1)) as $role) {
+                $row = new OnsiteSignature(['transition_student_id' => $student->id, 'document' => self::ZE1, 'signer_role' => $role]);
+                $row->setTypedName('Nora Muster');
+                $row->signed_at = now();
+                $row->save();
+            }
+        };
+        $state = function () use ($student): string {
+            $class = app(SignedDecisions::class)->classes($this->round->refresh(), SignedDecisions::BY_CLASS, HouseSight::everyone())[$student->transition_class_id];
+
+            return collect($class['entries'])->first(fn (array $e): bool => $e['student']->id === $student->id)['state'] ?? '';
+        };
+        $sign();
+        $this->assertSame(SignedDecisions::ONSITE, $state());
+
+        // steht vor dem Laden da und kommt nicht ins ZIP, statt es für alle abzubrechen
+        $second = $this->released(text: 'ZWEITEFASSUNG');
+        (new FormTemplates)->withdraw($first);
+        $this->assertSame('withdrawn', $state());
+        $this->assertNotContains('withdrawn', SignedDecisions::READY);
+        $this->assertArrayHasKey('withdrawn', SignedDecisions::LABELS);
+
+        // wieder geöffnet und mit der geltenden Fassung unterschrieben
+        OnsiteSignatures::forget($student);
+        $this->travel(1)->minutes();
+        $student->forceFill(['given_name' => 'Neuername'])->save();
+        $sign();
+        $this->assertSame($second->id, (new FormsV8)->template($student->fresh() ?? $student, self::ZE1)?->id);
+        $this->assertSame(SignedDecisions::ONSITE, $state());
     }
 
     public function test_vor_ort_unterschreiben_nur_mit_der_gezeigten_fassung(): void

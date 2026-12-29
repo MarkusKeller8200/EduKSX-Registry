@@ -43,6 +43,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Datenschutz in Kürze neu gestaltet (#924):** Eltern finden die sieben Themen mit Symbol zum Aufklappen, auf dem Handy öffnet jedes als eigene Ansicht. E-Mail, Telefon
+  und Website der Schule sind direkt antippbar, der Hinweis zu AHV-Nummern und Gesundheitsangaben ist hervorgehoben. Die ausführliche Datenschutzseite trägt neu eine
+  Version und das Datum der letzten Änderung. Die Seite informiert nur, die Einwilligung für Bilder bleibt getrennt unter «Angaben».
 - **Seiten der Schulverwaltung der Primarschule neu gestaltet (#903, #904, #906):** Die Übersicht zeigt je Einschulung eine Karte mit Lieferstatus, Frist,
   Abschluss, Klassen und Lernenden und hebt hervor, was als Nächstes zu tun ist. «Kinder prüfen» heisst «Lernende prüfen» und hat Suche, Filter,
   Sortierung und Seiten zu zehn Einträgen; eine erfasste, aber ungültige AHV-Nummer steht als «ungültig» da, nie die Nummer selbst. «Schulhäuser und Klassen» zeigt

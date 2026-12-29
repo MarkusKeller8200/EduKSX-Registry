@@ -175,6 +175,22 @@ export const longDate = (date: string, locale = 'de-CH'): string => {
     );
 };
 
+/** «29. Dezember 2026», ohne Wochentag */
+export const plainDate = (date: string, locale = 'de-CH'): string => {
+    const day = local(date);
+    if (locale === 'sq') {
+        return `${day.getDate()} ${ALBANIAN.months[day.getMonth()]} ${day.getFullYear()}`;
+    }
+
+    return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    })
+        .format(day)
+        .replace(/( р)?\.$/, '');
+};
+
 /** Teile für das Datumsblatt: Tag, Monat kurz, Jahr */
 export function dateParts(
     date: string,

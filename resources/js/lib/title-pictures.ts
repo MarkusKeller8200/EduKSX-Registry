@@ -137,6 +137,12 @@ export const TITLE_PICTURES = {
         usedOn: ['Korrespondenzvorlagen'],
         layers: layers('sekundarschule', winterly('briefkasten')),
     },
+    privacy: {
+        ...LANDSCAPE,
+        title: 'Schild mit Schloss',
+        usedOn: ['Datenschutz in Kürze (Elternzugang)'],
+        layers: layers('sekundarschule', winterly('schild')),
+    },
     bridge: {
         ...LANDSCAPE,
         title: 'Brücke zwischen den Schulhäusern',

@@ -2,11 +2,14 @@ import { cn } from '@eduksx/ui';
 import ExternalLink from '@/components/external-link';
 import SchoolAddress, { type SchoolContact } from '@/components/school-address';
 import { FOCUS_RING } from '@/lib/focus';
+import { plainDate } from '@/lib/parent-portal';
 import InfoLayout, { InfoSection } from '@/layouts/info-layout';
 
 type Props = {
     school: SchoolContact;
     notice: {
+        /** Fassung der Texte, `updated` als JJJJ-MM-TT */
+        edition: { version: string; updated: string };
         groups: {
             title: string;
             items: {
@@ -47,6 +50,10 @@ export default function Datenschutz({ school, notice }: Props) {
             title="Datenschutz"
             lead="Welche Personendaten die Registry enthält, wozu, wie lange, und welche Rechte Sie haben."
         >
+            <p className="text-sm text-muted-foreground">
+                Version {notice.edition.version}, aktualisiert am{' '}
+                {plainDate(notice.edition.updated)}
+            </p>
             <InfoSection id="verantwortlich" title="Wer ist verantwortlich?">
                 <p>Verantwortlich ist die Schule, die diese Registry führt:</p>
                 {school.name !== '' ? (

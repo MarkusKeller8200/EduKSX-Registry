@@ -52,6 +52,24 @@ final class PublicPagesTest extends TestCase
             ->missing('school.requests_address'));
     }
 
+    /**
+     * Eltern sehen Version und Datum der ausführlichen Fassung (#924). Schlägt der Test fehl, hat sich ihr Text geändert: PrivacyNotice::VERSION
+     * und UPDATED anpassen, die Kurzfassung `eltern/datenschutz.tsx` prüfen, danach den Fingerabdruck übernehmen.
+     */
+    public function test_datenschutz_neuer_inhalt_braucht_neue_version(): void
+    {
+        // ganze Seite ohne Kommentare, Klassen und Umbrüche; eine reine Codeänderung schlägt auch an, dann nur den Fingerabdruck übernehmen
+        $page = (string) file_get_contents(resource_path('js/pages/datenschutz.tsx'));
+        $texts = (string) preg_replace(['#/\*.*?\*/#s', '/\sclassName="[^"]*"/', '/\s+/u'], ['', '', ' '], $page);
+        $this->assertStringContainsString('Senden Sie keine AHV-Nummern', $texts);
+        $content = [$texts, array_diff_key(PrivacyNotice::props(), array_flip(['edition', 'contact', 'school_url', 'glossary']))];
+
+        $this->assertSame(['1.0', '2026-12-29', '7867d522a2a214a8'],
+            [PrivacyNotice::VERSION, PrivacyNotice::UPDATED, substr(hash('sha256', (string) json_encode($content)), 0, 16)]);
+        $this->withoutVite()->get('/datenschutz')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('notice.edition', ['version' => PrivacyNotice::VERSION, 'updated' => PrivacyNotice::UPDATED]));
+    }
+
     public function test_beigezogene_dritte_bleiben_nicht_oeffentlich(): void
     {
         app(Settings::class)->set([RegistrySettings::PROCESSORS => 'Muster Hosting AG, Betrieb, Schweiz']);

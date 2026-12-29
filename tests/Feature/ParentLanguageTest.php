@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\TransitionRound;
+use App\Support\PrivacyNotice;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\ParentDates;
@@ -82,6 +83,7 @@ class ParentLanguageTest extends TestCase
         app(Settings::class)->set([RegistrySettings::PRIVACY_CONTACT => 'datenschutz@schule.example'], null);
         $this->get('/eltern/datenschutz')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('eltern/datenschutz')
             ->where('contact', 'datenschutz@schule.example')->has('school.name')->missing('school.requests_address')
+            ->where('notice', ['version' => PrivacyNotice::VERSION, 'updated' => PrivacyNotice::UPDATED])
             ->where('parentLanguages', array_keys(ParentLanguages::NAMES)));
 
         config(['registry.parents.enabled' => false]);

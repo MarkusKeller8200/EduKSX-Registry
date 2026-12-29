@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Datenschutz in Kürze für Eltern mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Keine Migration. Status: Im Test.
+>
 > 2026-12-29: Elternzugänge der Verwaltung ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (#916, AD92, Auflagen 2310–2313). Eine Migration, Manifest: Bezeichnung von `parent_access.write` ergänzt. Status: Erledigt.
 >
 > 2026-12-29: «Ansicht der Eltern» im Menü für Administration und Verwaltung, Beispielfamilie ohne Speichern (#913, U141, Auflagen 2300–2302). Keine Migration. Status: Erledigt.

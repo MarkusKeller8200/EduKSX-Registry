@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Transition\Delivery\DeliveryFields;
@@ -14,6 +17,7 @@ use App\Transition\Form\TransitionFormService;
 use App\Transition\Import\ImportPreparer;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\ChildAddress;
+use App\Transition\Parents\Reports\ParentReports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -121,6 +125,9 @@ final class ParentDetailsAddressTest extends TestCase
             'Strasse des Kindes' => ['student', ['street_address' => 'Neuweg 2'], false],
             'Ort des Kindes' => ['student', ['locality' => 'Neudorf'], false],
             'Schutz am Kind' => ['student', ['contact_protected_at' => '2026-12-29 10:00:00'], false],
+            'Schulgemeinde' => ['student', ['sending_municipality_id' => 'neu'], false],
+            'keine Zustellung' => ['guardian', ['no_delivery_at' => '2026-12-29 10:00:00'], false],
+            'kein Elternzugang' => ['access', ['no_access_at' => '2026-12-29 10:00:00'], false],
             'Telefon des Kindes' => ['student', ['phone' => '099 000 00 00'], true],
             'Name der Person' => ['guardian', ['last_name' => 'Neuperson'], false],
             'E-Mail der Person' => ['guardian', ['email' => 'neu@eltern.example'], false],
@@ -133,8 +140,21 @@ final class ParentDetailsAddressTest extends TestCase
     public function test_haken_faellt_mit_neuer_adresse_person_oder_schutz_weg(string $target, array $values, bool $stays): void
     {
         AddressRelease::set($this->father, true);
-        ($target === 'student' ? $this->student : $this->father)->refresh()->forceFill($values)->save();
+        if (isset($values['sending_municipality_id'])) {
+            $values['sending_municipality_id'] = SendingMunicipality::factory()->create()->id;
+            $values['transition_class_id'] = null;
+        }
+        if ($target === 'access') {
+            $this->prepareAccess($this->mother);
+        }
+        $record = match ($target) {
+            'student' => $this->student->refresh(),
+            'access' => ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole(),
+            default => $this->father->refresh(),
+        };
+        $record->forceFill($values)->save();
         $this->assertSame($stays, $this->released());
+        $this->assertSame($stays ? 1 : 2, DB::table('security_events')->where('action', 'guardian.address_released')->where('details', 'like', '%'.$this->father->id.'%')->count());
     }
 
     public function test_haken_setzt_nur_die_schulverwaltung_der_eigenen_gemeinde(): void
@@ -145,7 +165,8 @@ final class ParentDetailsAddressTest extends TestCase
         $office->forceFill(['sending_municipality_id' => $this->student->sending_municipality_id, 'last_login_on' => today()])->save();
         $delivery->forceFill(['invited_user_id' => $office->id])->save();
         $this->actingAs($office)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
-        // die Lieferung hat die Personen selbst erfasst (RS9)
+        // die Lieferung hat Kind und Personen selbst erfasst (RS9)
+        TransitionStudent::query()->toBase()->update(['delivery_fields' => json_encode(DeliveryFields::STUDENT)]);
         TransitionGuardian::query()->toBase()->update(['delivery_fields' => json_encode(DeliveryFields::GUARDIAN)]);
         $url = '/primar/einschulungen/'.$this->round->id.'/kinder/'.$this->student->id;
         $save = function (bool $released, array $extra = []) use ($url): void {
@@ -164,10 +185,17 @@ final class ParentDetailsAddressTest extends TestCase
         $this->assertNull($this->mother->refresh()->address_released_at);
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('student.guardians.0.address_released', false)->where('student.guardians.1.address_released', true));
         $save(true);
+        // neue Adresse und Haken in einem Schritt: kein Konflikt, die Eingabe gilt
+        $save(true, ['street_address' => 'Neuweg 2']);
+        $this->assertTrue($this->released());
         $save(false);
         $this->assertFalse($this->released());
+        // Adresse von der Sek: Die Primarschule sieht sie nicht und gibt sie nicht frei
+        $this->student->refresh()->forceFill(['street_address' => 'Sekweg 3'])->save();
+        $save(true);
+        $this->assertFalse($this->released());
         $events = DB::table('security_events')->where('action', 'guardian.address_released')->pluck('details');
-        $this->assertCount(2, $events, 'unverändert ergibt keinen Eintrag');
+        $this->assertCount(4, $events, 'unverändert ergibt keinen Eintrag');
         $this->assertStringNotContainsString('Musterweg', $events->implode(' '));
 
         // die Klassenlehrperson sieht und setzt den Haken nicht
@@ -223,6 +251,23 @@ final class ParentDetailsAddressTest extends TestCase
         $save(['curriculum' => 'anders'])->assertSessionHasErrors('schooling');
         $save(['entry_on' => 'gestern'])->assertSessionHasErrors('schooling.entry_on');
         $this->assertSame('Lehrplanmuster', $stored()['curriculum']);
+    }
+
+    public function test_meldung_zurueck_auf_die_geltende_angabe_und_schweiz_ohne_herkunftsland(): void
+    {
+        $this->student->forceFill(['nationality_code' => 'DE'])->save();
+        $this->student->details()->sole()->forceFill(['personal' => ['place_of_origin' => 'Deutschland', 'origin_country' => 'Deutschland']])->save();
+        $this->signInParent($this->father);
+        $report = fn (string $country) => $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['nationality_code' => $country]])->assertSessionHasNoErrors();
+        $report('Italien');
+        $this->assertSame(1, ParentReportItem::query()->count());
+        $report('Deutschland');
+        $this->assertSame(0, ParentReportItem::query()->count());
+        $report('Schweiz');
+        $this->flushSession();
+        app(ParentReports::class)->accept(ParentReportItem::query()->sole(), $this->signIn('secretariat'));
+        $this->assertSame('CH', $this->student->refresh()->nationality_code);
+        $this->assertArrayNotHasKey('origin_country', $this->student->details()->sole()->personal ?? []);
     }
 
     public function test_divers_im_import(): void

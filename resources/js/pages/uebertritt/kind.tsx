@@ -302,6 +302,7 @@ function stepOfField(key: string): StepId | null {
         key === 'personal' ||
         key.startsWith('personal.') ||
         key.startsWith('guardians') ||
+        key.startsWith('schooling') ||
         key === 'data_checked'
     ) {
         return 'daten';
@@ -689,10 +690,22 @@ export default function TransitionStudentForm(props: Props) {
                 remarks,
                 special_needs_required: required,
                 personal: { nationality_code: nationality, ...personal },
+                schooling,
                 ...rest
             }) => {
                 const data = {
                     ...rest,
+                    // nur Geändertes: eine offene Seite löscht nicht, was ein Import inzwischen ergänzt hat
+                    schooling: Object.fromEntries(
+                        Object.entries(schooling).filter(
+                            ([key, value]) =>
+                                key === 'reviewed' ||
+                                value !==
+                                    props.schooling[
+                                        key as keyof SchoolDetailValues
+                                    ],
+                        ),
+                    ),
                     personal: originVisible
                         ? { ...personal, nationality_code: nationality }
                         : personal,

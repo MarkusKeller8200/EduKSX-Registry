@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Delivery\DeliveryFields;
+use App\Transition\Parents\AddressRelease;
 use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -63,6 +64,13 @@ class TransitionGuardian extends Model
         });
         // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
         static::updated(function (self $guardian): void {
+            if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
+                AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
+            }
+            // «keine Zustellung» wirkt wie der Schutz: Der Haken fällt bei allen Personen des Kindes weg
+            if ($guardian->wasChanged('no_delivery_at')) {
+                AddressRelease::forget($guardian->transition_student_id);
+            }
             if ($guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 ParentAccess::query()->where('transition_guardian_id', $guardian->id)->whereNotNull('contact_shared_at')->update(['contact_shared_at' => null]);
             }

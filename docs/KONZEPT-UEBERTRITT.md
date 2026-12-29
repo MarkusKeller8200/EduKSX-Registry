@@ -631,7 +631,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-27: U93 Dokumenteneingang (#707); Datenschutz-Auflagen 615 (geändert), 1940–1949.
 - 2026-12-28: U97 Zuteilung als Cockpit mit Versandvorschau der Erinnerung (#758); Datenschutz-Auflagen 2000–2003.
 - 2026-12-28: U98 Reihenfolge des Vorschlags (#861) und U104 Klassenbrief ohne Adresse der Eltern (#865) geändert; Datenschutz-Auflagen 2226–2228.
-- 2026-12-29: U124 «Angaben» je Feld, Adresse des Kindes, Schule und Unterricht (#874); Datenschutz-Auflagen 2229–2233.
+- 2026-12-29: U124 «Angaben» je Feld, Adresse des Kindes, Schule und Unterricht (#874); Datenschutz-Auflagen 2229–2234.
 
 ## Datenschutz-Erweiterung
 

@@ -97,7 +97,7 @@ class DetailsController extends Controller
             'target' => ['required', Rule::in([ParentReports::STUDENT, ParentReports::GUARDIAN])],
             'values' => ['required', 'array', 'max:40'],
             'values.*' => ['nullable', 'string', 'max:300'],
-        ], ['values.*.max' => 'Die Angabe ist zu lang (höchstens 300 Zeichen).']);
+        ], ['values.required' => 'Bitte mindestens eine Angabe eintragen.', 'values.*.max' => 'Die Angabe ist zu lang (höchstens 300 Zeichen).']);
         $values = [];
         foreach ($data['values'] as $field => $value) {
             $values[(string) $field] = (string) $value;

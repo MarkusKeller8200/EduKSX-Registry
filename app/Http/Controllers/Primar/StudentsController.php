@@ -25,6 +25,7 @@ use App\Transition\Manual\ManualEntry;
 use App\Transition\Manual\StudentInput;
 use App\Transition\NameKey;
 use App\Transition\Parents\AddressRelease;
+use App\Transition\Parents\Details\DetailRights;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -332,13 +333,14 @@ class StudentsController extends Controller
                 throw ValidationException::withMessages(['class_id' => TransitionCodes::wanted() ? 'Die Klasse ändert jetzt die Sekundarschule.' : self::CLASS_LOCKED]);
             }
             // nur Felder des Formulars: AHV-Nummer, Geschlecht, ISR und weitere Angaben bleiben (Entscheid D3)
-            $fresh->fill($values + ['transition_class_id' => $classId]);
-            $fields = array_keys($fresh->getDirty());
-            $fresh->save();
+            // vor dem Speichern: Eine neue Adresse nimmt den Haken «Darf die Adresse sehen» weg und ändert damit die Personen
             $version = $request->input('guardians_version');
             if (is_string($version) && $version !== self::guardiansVersion($fresh)) {
                 throw ValidationException::withMessages(['delivery' => ManualEntry::STALE]);
             }
+            $fresh->fill($values + ['transition_class_id' => $classId]);
+            $fields = array_keys($fresh->getDirty());
+            $fresh->save();
             if ($this->saveGuardians($fresh, $input['guardians'], new Actor('user', $user->id))) {
                 $fields[] = 'guardians';
             }
@@ -497,6 +499,7 @@ class StudentsController extends Controller
     private function saveGuardians(TransitionStudent $student, array $guardians, Actor $actor): bool
     {
         $changed = false;
+        $unseen = array_intersect(DeliveryFields::hidden($student), DetailRights::ADDRESS) !== [];
         $existing = $student->guardians()->get()->keyBy('position');
         // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
         $byPosition = [];
@@ -535,7 +538,8 @@ class StudentsController extends Controller
 
                 continue;
             }
-            $released = ($values['address_released'] ?? null) === '1';
+            // eine Adresse, die sie nicht sieht, gibt die Primarschule nicht frei; ein bestehender Haken bleibt
+            $released = ($values['address_released'] ?? null) === '1' && ($current?->address_released_at !== null || ! $unseen);
             $attributes = [
                 'relationship_type' => $values['relationship'] ?? RelationshipType::Guardian->value,
                 'last_name' => $values['last_name'],

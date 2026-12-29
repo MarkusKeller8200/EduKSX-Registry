@@ -91,7 +91,6 @@
         "Angaben prüfen": "விவரங்களைச் சரிபார்க்கவும்",
         "Übertritt von {0} · {1}": "இடைநிலைக் கல்விக்கு மாறுதல்: {0} · {1}",
         "Angaben – Zugang Übertritt": "விவரங்கள் – இடைநிலை மாற்ற அணுகல்",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "ஒவ்வொரு பகுதியையும் சரிபார்க்கவும். ஏதாவது தவறாக இருந்தால் அல்லது இல்லாவிட்டால், “திருத்தவும்” மூலம் அறிவிக்கவும்.",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "நீங்கள் கடிதம் இல்லாமல் உள்நுழைந்திருப்பதால், விவரங்களில் ஒரு பகுதியை மட்டுமே இங்கே பார்க்கிறீர்கள்.",
         "Besondere Angaben": "சிறப்பு விவரங்கள்",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "உடல்நலம், உணவு, மதம், சிறப்புக் கல்வி உதவி பற்றிய விவரங்களைப் பெற்றோர் அணுகல் காட்டுவதில்லை. அவற்றைப் பாடசாலைச் செயலகத்துடன் நேரடியாகப் பேசவும். தொலைபேசியில் பேசுவது நல்லது.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "சுவிட்சர்லாந்துக்கு வெளியே நாடு பொருந்தும்.",
         "Gemeinde suchen": "நகராட்சியைத் தேடவும்",
         "Keine Gemeinde gefunden": "நகராட்சி எதுவும் கிடைக்கவில்லை",
-        "Braucht es bei der Schweiz nicht.": "சுவிட்சர்லாந்துக்குத் தேவையில்லை."
+        "Braucht es bei der Schweiz nicht.": "சுவிட்சர்லாந்துக்குத் தேவையில்லை.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "ஒவ்வொரு பகுதியையும் சரிபார்க்கவும். ஏதாவது தவறாக இருந்தால் அல்லது இல்லாவிட்டால், அருகிலுள்ள பென்சில் மூலம் மாற்றவும்."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "இது சரிவரவில்லை. குறியீடு பொருந்தவில்லை, அல்லது அணுகல் இனிச் செல்லாது. குறியீட்டைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும். வகுப்பு ஆசிரியர் உங்களுக்கு உதவுவார். இடைநிலைக் கல்விக்கு மாறிய பிறகு இடைநிலைப் பாடசாலை உதவும்.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "நீங்கள் எழுதியது சேமிக்கப்படவில்லை: இப்போது இங்கே வகுப்பு ஒதுக்கீட்டை மட்டுமே பார்க்கலாம். தயவுசெய்து இடைநிலைப் பாடசாலையைத் தொடர்புகொள்ளவும்.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "உங்கள் அமர்வு முடிந்துவிட்டது. மின்னஞ்சலில் உள்ள இணைப்பை மீண்டும் திறந்து உள்நுழையவும்.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "மின்னஞ்சலில் உள்ள இணைப்பைத் திறந்து உள்நுழையவும்.",
-        "Schuljahr {0}": "கல்வியாண்டு {0}"
+        "Schuljahr {0}": "கல்வியாண்டு {0}",
+        "Schweiz": "சுவிட்சர்லாந்து",
+        "Deutschland": "ஜெர்மனி",
+        "Italien": "இத்தாலி",
+        "Portugal": "போர்த்துகல்",
+        "Spanien": "ஸ்பெயின்",
+        "Österreich": "ஆஸ்திரியா",
+        "Frankreich": "பிரான்ஸ்",
+        "Grossbritannien": "ஐக்கிய இராச்சியம்",
+        "Türkei": "துருக்கி",
+        "Serbien": "செர்பியா",
+        "Eritrea": "எரித்திரியா"
     }
 }

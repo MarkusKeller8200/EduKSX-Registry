@@ -91,7 +91,6 @@
         "Angaben prüfen": "Kontrolloni të dhënat",
         "Übertritt von {0} · {1}": "Kalimi: {0} · {1}",
         "Angaben – Zugang Übertritt": "Të dhënat – Qasja për kalimin",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "Ju lutemi kontrolloni çdo pjesë. Nëse diçka nuk është e saktë ose mungon, na njoftoni me butonin „Korrigjo“.",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "Meqë hyni pa letër, këtu shihni vetëm një pjesë të të dhënave.",
         "Besondere Angaben": "Të dhëna të veçanta",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "Qasja për prindërit nuk tregon të dhëna për shëndetin, ushqimin, fenë ose mbështetjen e veçantë. Ju lutemi bisedoni për to drejtpërdrejt me sekretarinë, më së miri me telefon.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "Jashtë Zvicrës vlen shteti.",
         "Gemeinde suchen": "Kërko komunën",
         "Keine Gemeinde gefunden": "Nuk u gjet asnjë komunë",
-        "Braucht es bei der Schweiz nicht.": "Nuk nevojitet për Zvicrën."
+        "Braucht es bei der Schweiz nicht.": "Nuk nevojitet për Zvicrën.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Ju lutemi kontrolloni çdo pjesë. Nëse diçka nuk është e saktë ose mungon, ndryshojeni me lapsin pranë saj."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nuk funksionoi. Kodi nuk përputhet ose qasja nuk vlen më. Ju lutemi kontrolloni kodin dhe provoni përsëri. Ndihmë merrni nga mësuesi ose mësuesja e klasës, pas kalimit nga shkolla e mesme e ulët.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "Ajo që shënuat nuk u ruajt: këtu tani shihni vetëm caktimin e klasës. Ju lutemi drejtojuni shkollës së mesme të ulët.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "Sesioni juaj ka mbaruar. Ju lutemi hapni përsëri lidhjen nga e-maili dhe hyni.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "Ju lutemi hapni lidhjen nga e-maili dhe hyni.",
-        "Schuljahr {0}": "Viti shkollor {0}"
+        "Schuljahr {0}": "Viti shkollor {0}",
+        "Schweiz": "Zvicra",
+        "Deutschland": "Gjermania",
+        "Italien": "Italia",
+        "Portugal": "Portugalia",
+        "Spanien": "Spanja",
+        "Österreich": "Austria",
+        "Frankreich": "Franca",
+        "Grossbritannien": "Britania e Madhe",
+        "Türkei": "Turqia",
+        "Serbien": "Serbia",
+        "Eritrea": "Eritrea"
     }
 }

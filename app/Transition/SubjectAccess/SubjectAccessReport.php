@@ -1070,6 +1070,7 @@ final class SubjectAccessReport
                 'Vorname' => $guardian->first_name,
                 'E-Mail' => $guardian->email,
                 'Telefon mobil' => $guardian->mobile_phone,
+                'Darf die Adresse des Kindes im Elternzugang sehen seit' => self::date($guardian->address_released_at),
             ]),
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);

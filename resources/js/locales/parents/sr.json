@@ -91,7 +91,6 @@
         "Angaben prüfen": "Proverite podatke",
         "Übertritt von {0} · {1}": "Prelazak: {0} · {1}",
         "Angaben – Zugang Übertritt": "Podaci – Pristup za prelazak",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "Molimo proverite svaki deo. Ako nešto nije tačno ili nedostaje, prijavite to pomoću dugmeta „Ispravite“.",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "Pošto se prijavljujete bez pisma, ovde vidite samo deo podataka.",
         "Besondere Angaben": "Posebni podaci",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "Pristup za roditelje ne prikazuje podatke o zdravlju, ishrani, veroispovesti ili posebnoj podršci. Molimo razgovarajte o njima direktno sa sekretarijatom, najbolje telefonom.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "Izvan Švajcarske važi zemlja.",
         "Gemeinde suchen": "Potražite opštinu",
         "Keine Gemeinde gefunden": "Nije pronađena nijedna opština",
-        "Braucht es bei der Schweiz nicht.": "Za Švajcarsku nije potrebno."
+        "Braucht es bei der Schweiz nicht.": "Za Švajcarsku nije potrebno.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Molimo proverite svaki odeljak. Ako nešto nije tačno ili nedostaje, promenite to olovkom pored podatka."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nije uspelo. Kod nije tačan ili pristup više ne važi. Molimo proverite kod i pokušajte ponovo. Pomoć dobijate od razrednog starešine, a posle prelaska od sekundarne škole.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "Vaš unos nije sačuvan: ovde sada vidite samo raspoređivanje u odeljenje. Molimo obratite se sekundarnoj školi.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "Vaša sesija je završena. Molimo ponovo otvorite link iz e-mail poruke i prijavite se.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "Molimo otvorite link iz e-mail poruke i prijavite se.",
-        "Schuljahr {0}": "Školska godina {0}"
+        "Schuljahr {0}": "Školska godina {0}",
+        "Schweiz": "Švajcarska",
+        "Deutschland": "Nemačka",
+        "Italien": "Italija",
+        "Portugal": "Portugalija",
+        "Spanien": "Španija",
+        "Österreich": "Austrija",
+        "Frankreich": "Francuska",
+        "Grossbritannien": "Velika Britanija",
+        "Türkei": "Turska",
+        "Serbien": "Srbija",
+        "Eritrea": "Eritreja"
     }
 }

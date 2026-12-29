@@ -139,7 +139,7 @@ export default function ParentDetails(props: Props) {
             <Head title={t('Angaben – Zugang Übertritt')} />
             <p className="text-lg">
                 {t(
-                    'Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».',
+                    'Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.',
                 )}
                 {limited
                     ? t(

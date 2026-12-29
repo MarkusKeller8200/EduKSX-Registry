@@ -245,6 +245,10 @@ final class DetailFields
             $code = $type === 'country' ? CodeLists::country($value) : CodeLists::language($value);
             $record->forceFill([$field => $code])->save();
             self::personal($record, $type === 'country' ? 'nationality_text' : 'first_language_text', $code === null ? $value : null);
+            // bei der Schweiz gibt es kein Herkunftsland (#874)
+            if ($code === 'CH' && $type === 'country') {
+                self::personal($record, 'origin_country', null);
+            }
 
             return;
         }

@@ -91,7 +91,6 @@
         "Angaben prüfen": "Bilgileri kontrol et",
         "Übertritt von {0} · {1}": "Geçiş: {0} · {1}",
         "Angaben – Zugang Übertritt": "Bilgiler – Geçiş erişimi",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "Lütfen her bölümü kontrol edin. Yanlış veya eksik bir şey varsa “Düzelt” ile bildirin.",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "Mektup olmadan giriş yaptığınız için burada bilgilerin yalnızca bir kısmını görürsünüz.",
         "Besondere Angaben": "Özel bilgiler",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "Veli erişimi sağlık, beslenme, din veya özel destekle ilgili bilgileri göstermez. Lütfen bunları doğrudan okul sekreterliğiyle konuşun, en iyisi telefonla.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "İsviçre dışında ülke geçerlidir.",
         "Gemeinde suchen": "Belediye ara",
         "Keine Gemeinde gefunden": "Belediye bulunamadı",
-        "Braucht es bei der Schweiz nicht.": "İsviçre için gerekli değildir."
+        "Braucht es bei der Schweiz nicht.": "İsviçre için gerekli değildir.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Lütfen her bölümü kontrol edin. Bir şey yanlış veya eksikse, yanındaki kalemle değiştirin."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "İşlem başarısız oldu. Kod yanlış veya erişim artık geçerli değil. Lütfen kodu kontrol edip tekrar deneyin. Yardım için sınıf öğretmenine, geçişten sonra ortaokula başvurun.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "Yazdıklarınız kaydedilmedi: Burada artık yalnızca sınıf yerleştirmesini görürsünüz. Lütfen ortaokula başvurun.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "Oturumunuz sona erdi. Lütfen e-postadaki bağlantıyı tekrar açın ve giriş yapın.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "Lütfen e-postadaki bağlantıyı açın ve giriş yapın.",
-        "Schuljahr {0}": "Okul yılı {0}"
+        "Schuljahr {0}": "Okul yılı {0}",
+        "Schweiz": "İsviçre",
+        "Deutschland": "Almanya",
+        "Italien": "İtalya",
+        "Portugal": "Portekiz",
+        "Spanien": "İspanya",
+        "Österreich": "Avusturya",
+        "Frankreich": "Fransa",
+        "Grossbritannien": "Büyük Britanya",
+        "Türkei": "Türkiye",
+        "Serbien": "Sırbistan",
+        "Eritrea": "Eritre"
     }
 }

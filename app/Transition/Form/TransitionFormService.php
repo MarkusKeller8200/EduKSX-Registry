@@ -126,7 +126,6 @@ final class TransitionFormService
         if (! is_array($data['schooling'] ?? null)) {
             return;
         }
-        $student->schooling_reviewed_at = (bool) ($data['schooling']['reviewed'] ?? false) ? ($student->schooling_reviewed_at ?? now()) : null;
         $details = TransitionStudentDetail::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
         $schooling = $before = $details->schooling ?? [];
         foreach (self::SCHOOLING as $key) {
@@ -167,8 +166,12 @@ final class TransitionFormService
                 'street_address', 'postal_code', 'locality', 'phone',
             ])));
             $student->personal_data_reviewed_at = ($personal['reviewed'] ?? false) ? ($student->personal_data_reviewed_at ?? now()) : null;
-            self::applySchooling($student, $data);
+            if (is_array($data['schooling'] ?? null)) {
+                $student->schooling_reviewed_at = (bool) ($data['schooling']['reviewed'] ?? false) ? ($student->schooling_reviewed_at ?? now()) : null;
+            }
+            // zuerst das Kind, dann die Angaben sperren (gleiche Reihenfolge wie Meldungen der Eltern und Import)
             $student->save();
+            self::applySchooling($student, $data);
 
             foreach ([1, 2] as $position) {
                 /** @var array<string, mixed>|null $guardian */

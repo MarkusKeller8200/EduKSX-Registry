@@ -169,6 +169,8 @@ export function DetailAreaContent({
         onEditing(field !== null);
     };
 
+    const [adopting, setAdopting] = useState(false);
+
     // Die Eingabe verschwindet beim Schliessen: Fokus zurück auf den Stift dieser Angabe
     useEffect(() => {
         if (closed) {
@@ -220,12 +222,19 @@ export function DetailAreaContent({
                         size="lg"
                         variant="outline"
                         className={cn(PORTAL_BUTTON, 'mt-3')}
+                        loading={adopting}
                         icon={<House className="size-5" aria-hidden />}
                         onClick={() =>
                             router.post(
                                 '/eltern/angaben/adresse',
                                 {},
-                                { preserveScroll: true },
+                                {
+                                    preserveScroll: true,
+                                    onStart: () => setAdopting(true),
+                                    onFinish: () => setAdopting(false),
+                                    // der Knopf verschwindet: weiter bei den Angaben
+                                    onSuccess: () => list.current?.focus(),
+                                },
                             )
                         }
                     >
@@ -233,7 +242,11 @@ export function DetailAreaContent({
                     </Button>
                 </PortalNote>
             ) : null}
-            <dl ref={list} className="grid gap-x-8 sm:grid-cols-2">
+            <dl
+                ref={list}
+                tabIndex={-1}
+                className="grid gap-x-8 sm:grid-cols-2"
+            >
                 {rows.map((row) =>
                     origin && ORIGIN.includes(row.field) ? (
                         row.field === ORIGIN[0] ? (
@@ -435,9 +448,9 @@ function EditorForm({
                     className="flex flex-col gap-4"
                 >
                     {children(errors)}
-                    {errors.report ? (
+                    {(errors.values ?? errors.report) ? (
                         <Alert variant="destructive" announce>
-                            {ts(errors.report)}
+                            {ts(errors.values ?? errors.report)}
                         </Alert>
                     ) : null}
                     <p className="text-sm text-muted-foreground">
@@ -450,7 +463,6 @@ function EditorForm({
                             type="submit"
                             size="lg"
                             className={PORTAL_BUTTON}
-                            disabled={Object.keys(values).length === 0}
                             loading={form.processing}
                         >
                             {t('Änderung senden')}
@@ -494,7 +506,7 @@ function DetailEditor({
               : undefined;
     const changed =
         value.trim() !== '' &&
-        value !== before &&
+        (value !== before || row.pending) &&
         (state === null || state === 'valid');
 
     return (
@@ -595,7 +607,7 @@ function OriginEditor({
         .map((name) => ({ value: name, label: ts(name) }));
     const values = Object.fromEntries(
         [country, place, origin].flatMap((value, index) =>
-            value !== '' && value !== before[index]
+            value !== '' && (value !== before[index] || rows[index]?.pending)
                 ? [[ORIGIN[index], value]]
                 : [],
         ),
@@ -605,7 +617,8 @@ function OriginEditor({
         <EditorForm
             label={t('Nationalität und Heimatort')}
             target="student"
-            values={values}
+            // Schweiz ohne Heimatort wäre unvollständig, der frühere Heimatort bliebe stehen
+            values={swiss && place === '' ? {} : values}
             onClose={onClose}
         >
             {(errors) => (
@@ -661,7 +674,11 @@ function OriginEditor({
                             hint={
                                 swiss
                                     ? t('PLZ oder erste Buchstaben eingeben')
-                                    : t('Ausserhalb der Schweiz gilt das Land.')
+                                    : country === ''
+                                      ? undefined
+                                      : t(
+                                            'Ausserhalb der Schweiz gilt das Land.',
+                                        )
                             }
                         >
                             {swiss ? (

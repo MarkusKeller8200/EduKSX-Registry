@@ -91,7 +91,6 @@
         "Angaben prüfen": "Verifica dati",
         "Übertritt von {0} · {1}": "Passaggio di {0} · {1}",
         "Angaben – Zugang Übertritt": "Dati – Accesso passaggio alla secondaria",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "Verifichi ogni sezione. Se qualcosa è sbagliato o manca, lo segnali con «Correggi».",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "Poiché accede senza lettera, qui vede solo una parte dei dati.",
         "Besondere Angaben": "Dati particolari",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "L’accesso genitori non mostra dati su salute, alimentazione, religione o sostegno scolastico particolare. Ne parli direttamente con la segreteria, preferibilmente al telefono.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "Fuori dalla Svizzera vale il Paese.",
         "Gemeinde suchen": "Cerca un Comune",
         "Keine Gemeinde gefunden": "Nessun Comune trovato",
-        "Braucht es bei der Schweiz nicht.": "Non necessario per la Svizzera."
+        "Braucht es bei der Schweiz nicht.": "Non necessario per la Svizzera.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Controlli ogni sezione. Se qualcosa è sbagliato o manca, lo modifichi con la matita accanto."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Non ha funzionato. Il codice non è corretto oppure l’accesso non è più valido. Verifichi il codice e riprovi. Per aiuto si rivolga all’insegnante di classe o, dopo il passaggio, alla scuola secondaria.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "I Suoi dati non sono stati salvati: ora qui vede solo l’assegnazione alla classe. Si rivolga alla scuola secondaria.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "La Sua sessione è terminata. Apra di nuovo il link nell’e-mail e acceda.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "Apra il link nell’e-mail e acceda.",
-        "Schuljahr {0}": "Anno scolastico {0}"
+        "Schuljahr {0}": "Anno scolastico {0}",
+        "Schweiz": "Svizzera",
+        "Deutschland": "Germania",
+        "Italien": "Italia",
+        "Portugal": "Portogallo",
+        "Spanien": "Spagna",
+        "Österreich": "Austria",
+        "Frankreich": "Francia",
+        "Grossbritannien": "Gran Bretagna",
+        "Türkei": "Turchia",
+        "Serbien": "Serbia",
+        "Eritrea": "Eritrea"
     }
 }

@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-29: «Angaben» im Elternzugang je Feld ändern, Adresse des Kindes mit Haken der Schulverwaltung Primar, «Schule und Unterricht» bei der Klassenlehrperson (#874, U124, Auflagen 2229–2233). Eine Migration, Manifest unverändert. Status: Im Test.
+> 2026-12-29: «Angaben» im Elternzugang je Feld ändern, Adresse des Kindes mit Haken der Schulverwaltung Primar, «Schule und Unterricht» bei der Klassenlehrperson (#874, U124, Auflagen 2229–2234). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Korrekturen aus dem Schlusstest von 0.7.0 (#851–#870, Auflagen 2226–2228), unter anderem Klassenbriefe ohne Adresse der Eltern (#865) und Schulhauswunsch vor der Regel (#861). Keine Migration, Manifest unverändert. Status: Im Test.
 >

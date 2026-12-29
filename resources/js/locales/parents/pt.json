@@ -91,7 +91,6 @@
         "Angaben prüfen": "Verificar dados",
         "Übertritt von {0} · {1}": "Transição de {0} · {1}",
         "Angaben – Zugang Übertritt": "Dados – Acesso Transição",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "Por favor, verifique cada secção. Se algo estiver errado ou em falta, comunique-o com «Corrigir».",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "Como inicia sessão sem carta, vê aqui apenas uma parte dos dados.",
         "Besondere Angaben": "Dados especiais",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "O acesso dos pais não mostra dados sobre saúde, alimentação, religião ou apoio educativo especial. Por favor, fale sobre eles diretamente com a secretaria, de preferência por telefone.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "Fora da Suíça, conta o país.",
         "Gemeinde suchen": "Procurar município",
         "Keine Gemeinde gefunden": "Nenhum município encontrado",
-        "Braucht es bei der Schweiz nicht.": "Não é necessário no caso da Suíça."
+        "Braucht es bei der Schweiz nicht.": "Não é necessário no caso da Suíça.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Verifique cada secção. Se algo estiver errado ou em falta, altere-o com o lápis ao lado."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Não funcionou. O código não está certo ou o acesso já não é válido. Por favor, verifique o código e tente novamente. Pode pedir ajuda ao professor da turma ou, depois da transição, à escola secundária.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "O que escreveu não foi guardado: agora só pode ver aqui a atribuição da turma. Por favor, contacte a escola secundária.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "A sua sessão terminou. Por favor, abra novamente a ligação do e-mail e inicie sessão.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "Por favor, abra a ligação do e-mail e inicie sessão.",
-        "Schuljahr {0}": "Ano letivo {0}"
+        "Schuljahr {0}": "Ano letivo {0}",
+        "Schweiz": "Suíça",
+        "Deutschland": "Alemanha",
+        "Italien": "Itália",
+        "Portugal": "Portugal",
+        "Spanien": "Espanha",
+        "Österreich": "Áustria",
+        "Frankreich": "França",
+        "Grossbritannien": "Grã-Bretanha",
+        "Türkei": "Turquia",
+        "Serbien": "Sérvia",
+        "Eritrea": "Eritreia"
     }
 }

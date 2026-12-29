@@ -435,6 +435,10 @@ export default function PrimaryStudent({
                                     label="Darf die Adresse des Kindes im Elternzugang sehen"
                                     hint="Nur nötig, wenn die Person nicht beim Kind wohnt. Sie sieht dann Strasse, PLZ und Ort. Bitte nur ankreuzen, wenn Sorgerecht und Obhut geklärt sind, im Zweifel nicht. Ein Schutz der Kontaktangaben geht immer vor. Ändert die Adresse später, braucht es den Haken neu."
                                     checked={g.address_released}
+                                    disabled={
+                                        !g.address_released &&
+                                        ADDRESS.some(isHidden)
+                                    }
                                     onChange={(e) =>
                                         form.setData(
                                             'guardians',

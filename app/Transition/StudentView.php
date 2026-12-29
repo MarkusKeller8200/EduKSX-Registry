@@ -46,6 +46,8 @@ final class StudentView
                     'mobile_phone' => $g->mobile_phone,
                     // Vermerk «keine Zustellung» (#327, U70), ohne Grund
                     'no_delivery' => $g->no_delivery_at !== null,
+                    // Haken der Schulverwaltung Primar (#874)
+                    'address_released' => $g->address_released_at !== null,
                 ])->values()->all(),
             ];
         }

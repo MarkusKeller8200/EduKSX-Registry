@@ -91,7 +91,6 @@
         "Angaben prüfen": "Перевірити дані",
         "Übertritt von {0} · {1}": "Перехід до середньої школи: {0} · {1}",
         "Angaben – Zugang Übertritt": "Дані – Доступ «Перехід»",
-        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, melden Sie es mit «Korrigieren».": "Будь ласка, перевірте кожен розділ. Якщо щось неправильно або чогось бракує, повідомте про це кнопкою «Виправити».",
         "Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.": "Ви входите без паперового листа, тому бачите тут лише частину даних.",
         "Besondere Angaben": "Особливі дані",
         "Angaben zu Gesundheit, Ernährung, Konfession oder besonderer Förderung zeigt der Elternzugang nicht. Bitte besprechen Sie sie direkt mit dem Sekretariat, am besten am Telefon.": "Доступ для батьків не показує даних про здоров’я, харчування, віросповідання або особливу підтримку. Будь ласка, обговоріть їх прямо із секретаріатом, найкраще телефоном.",
@@ -347,7 +346,8 @@
         "Ausserhalb der Schweiz gilt das Land.": "За межами Швейцарії діє країна.",
         "Gemeinde suchen": "Шукати громаду",
         "Keine Gemeinde gefunden": "Громаду не знайдено",
-        "Braucht es bei der Schweiz nicht.": "Для Швейцарії не потрібно."
+        "Braucht es bei der Schweiz nicht.": "Для Швейцарії не потрібно.",
+        "Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.": "Будь ласка, перевірте кожен розділ. Якщо щось неправильно або чогось бракує, змініть це олівцем поруч."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Не вдалося. Код не підходить, або доступ більше не діє. Будь ласка, перевірте код і спробуйте ще раз. Допоможе класний керівник, а після переходу – середня школа.",
@@ -494,6 +494,17 @@
         "Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.": "Введене Вами не збережено: тепер Ви бачите тут лише розподіл у клас. Будь ласка, зверніться до середньої школи.",
         "Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und melden Sie sich an.": "Ваш сеанс завершено. Будь ласка, знову відкрийте посилання з електронного листа та увійдіть.",
         "Bitte öffnen Sie den Link aus der E-Mail und melden Sie sich an.": "Будь ласка, відкрийте посилання з електронного листа та увійдіть.",
-        "Schuljahr {0}": "Навчальний рік {0}"
+        "Schuljahr {0}": "Навчальний рік {0}",
+        "Schweiz": "Швейцарія",
+        "Deutschland": "Німеччина",
+        "Italien": "Італія",
+        "Portugal": "Португалія",
+        "Spanien": "Іспанія",
+        "Österreich": "Австрія",
+        "Frankreich": "Франція",
+        "Grossbritannien": "Велика Британія",
+        "Türkei": "Туреччина",
+        "Serbien": "Сербія",
+        "Eritrea": "Еритрея"
     }
 }

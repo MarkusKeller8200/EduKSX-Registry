@@ -177,22 +177,32 @@ final class ParentReports
                 $clean[$field] = self::validated(self::STUDENT, $field, $value);
             }
         }
-        $this->store($access, self::STUDENT, $clean);
+        // nur die Adresse vorgeschlagen, den Bereich nicht geprüft
+        $this->store($access, self::STUDENT, $clean, false);
     }
 
     /** @param array<string, string> $clean geprüfte Werte */
-    private function store(ParentAccess $access, string $target, array $clean): void
+    private function store(ParentAccess $access, string $target, array $clean, bool $checked = true): void
     {
         $student = $access->student;
         $guardianId = $target === self::GUARDIAN ? $access->transition_guardian_id : null;
 
-        $write = fn () => DB::transaction(function () use ($access, $student, $target, $clean, $guardianId): void {
+        $write = fn () => DB::transaction(function () use ($access, $student, $target, $clean, $guardianId, $checked): void {
             RoundLock::assertAccessible($student->transition_round_id, 'report');
-            ParentReportItem::query()->where('transition_student_id', $student->id)->where('target', $target)
+            $open = ParentReportItem::query()->where('transition_student_id', $student->id)->where('target', $target)
                 ->whereIn('field', array_keys($clean))->where('status', ParentReportItem::OPEN)
-                ->where('parent_access_id', $access->id)->get()->each->delete();
+                ->where('parent_access_id', $access->id)->get();
+            $withdrawn = $open->pluck('field')->filter(fn (string $field): bool => DetailFields::display($target, $field, $clean[$field])
+                === DetailFields::display($target, $field, DetailFields::current($target, $field, $student, $access->guardian)))->all();
+            $open->each->delete();
             foreach ($clean as $field => $value) {
-                $this->create($student, $access, $target, $field, $value, $guardianId);
+                // zurück auf die geltende Angabe: Die offene Meldung entfällt, es gibt nichts zu prüfen
+                if (! in_array($field, $withdrawn, true)) {
+                    $this->create($student, $access, $target, $field, $value, $guardianId);
+                }
+            }
+            if (! $checked) {
+                return;
             }
             // wer korrigiert, hat den Bereich geprüft
             self::markAreas($access, array_values(array_unique(array_filter(array_map(fn (string $f): ?string => DetailFields::area($target, $f), array_keys($clean))))));

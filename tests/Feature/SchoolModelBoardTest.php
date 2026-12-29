@@ -93,7 +93,7 @@ final class SchoolModelBoardTest extends TestCase
     /** @return array<string, mixed> */
     private function board(array $extra = []): array
     {
-        return $extra + ['lock_version' => $this->version(), 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A'];
+        return $extra + ['lock_version' => $this->version(), 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A', 'hearing_absence' => 'waived'];
     }
 
     // ── Schulpflege und Rekurs ───────────────────────────────────────────────────────────────────────────────────

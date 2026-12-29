@@ -75,11 +75,11 @@ class RoundPlanningController extends Controller
         }
         $data = $request->validate([
             'divisions' => ['required', Rule::in(array_keys(SchoolModel::DIVISION_CHOICES))],
-            'subjects' => ['present', 'array'],
+            'subjects' => ['present', 'array', 'max:'.SchoolModel::MAX_SUBJECTS],
             'subjects.*' => ['distinct', Rule::enum(LevelSubject::class)],
             'levels' => ['required', Rule::in(array_keys(SchoolModel::LEVEL_CHOICES))],
             'lock_version' => ['required', 'integer'],
-        ]);
+        ], ['subjects.max' => SchoolModel::TOO_MANY_SUBJECTS]);
         $model = SchoolModel::fromStrings($data['divisions'], implode(',', $data['subjects']), $data['levels'], $round->school_form, $round->special_needs_page);
         if ($round->secondaryClasses()->whereNotIn('division', $model->divisionValues())->exists()) {
             throw ValidationException::withMessages(['divisions' => 'Es gibt schon Sek-Klassen einer Abteilung, die wegfallen würde. Bitte zuerst diese Klassen ändern.']);

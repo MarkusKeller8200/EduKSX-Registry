@@ -55,6 +55,7 @@ use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
+use App\Transition\Process\HearingAbsence;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
@@ -700,6 +701,7 @@ final class SubjectAccessReport
             return [$this->fields([
                 'Überwiesen an die Schulpflege am' => self::date($d->referred_on),
                 'Anhörung durchgeführt am' => self::date($d->hearing_held_on),
+                'Keine Anhörung, Grund' => $d->hearing_absence !== null ? HearingAbsence::tryFrom($d->hearing_absence)?->label() : null,
                 'Entscheid der Schulpflege am' => self::date($d->decided_on),
                 'Abteilung' => $d->division,
                 'Anforderungsstufen' => SchoolModel::describe($d->levels),

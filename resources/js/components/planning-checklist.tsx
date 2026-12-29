@@ -675,6 +675,9 @@ export function PlanningSheets({
                     <legend className="text-sm font-medium">
                         Niveaufächer
                     </legend>
+                    <p className="text-sm text-muted-foreground">
+                        Höchstens drei Fächer.
+                    </p>
                     {(planning.choices?.subjects ?? []).map((subject) => (
                         <Checkbox
                             key={subject.value}
@@ -683,6 +686,10 @@ export function PlanningSheets({
                             checked={model.data.subjects.includes(
                                 subject.value,
                             )}
+                            disabled={
+                                model.data.subjects.length >= 3 &&
+                                !model.data.subjects.includes(subject.value)
+                            }
                             onChange={(e) =>
                                 model.setData(
                                     'subjects',

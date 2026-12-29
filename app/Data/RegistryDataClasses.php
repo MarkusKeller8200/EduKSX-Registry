@@ -691,6 +691,8 @@ final class RegistryDataClasses
                 'referred_on' => self::S,
                 // Datum der durchgeführten Anhörung (#706, U92)
                 'hearing_held_on' => self::S,
+                // Entscheid ohne Anhörung: Grund (#830)
+                'hearing_absence' => self::S,
                 'notified_on' => self::S,
                 'decision_reference' => self::S,
                 'appeal_filed_on' => self::S,

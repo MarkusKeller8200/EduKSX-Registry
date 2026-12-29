@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\BoardDecisionService;
+use App\Transition\Process\HearingAbsence;
 use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,8 @@ class BoardDecisionController extends Controller
             'division' => ['nullable', 'required_with:decided_on', Rule::in($model->divisionValues())],
             'decision_reference' => self::REFERENCE,
             'notified_on' => ['bail', 'nullable', 'date_format:Y-m-d', 'prohibited_if:decided_on,null', 'after_or_equal:decided_on', 'before_or_equal:today'],
+            // Entscheid ohne Anhörung (#830): feste Auswahl, ob nötig, prüft BoardDecisionService
+            'hearing_absence' => ['nullable', Rule::enum(HearingAbsence::class)],
         ] + self::levelRules($model, 'levels', 'required_with:decided_on'), [
             'referred_on.required' => 'Bitte das Datum der Überweisung eintragen.',
             'decided_on.required_with' => 'Bitte das Datum des Entscheids eintragen.',
@@ -45,6 +48,7 @@ class BoardDecisionController extends Controller
             '*.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
         ] + self::levelMessages($model, 'levels', 'required_with'));
         $service->recordBoard($student, $this->nullable($data, ['referred_on', 'decided_on', 'division', 'decision_reference', 'notified_on'])
+            + (array_key_exists('hearing_absence', $data) ? $this->nullable($data, ['hearing_absence']) : [])
             + ['levels' => $this->levels($model, $data['levels'] ?? null)], (int) $data['lock_version']);
 
         return back()->with('status', 'Angaben der Schulpflege gespeichert.');

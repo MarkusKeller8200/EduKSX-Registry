@@ -47,6 +47,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $conversation_mode ZE1: in_person oder correspondence (U35)
  * @property Carbon|null $referred_on Stufe 3: an die Schulpflege überwiesen
  * @property Carbon|null $hearing_held_on Stufe 3: Anhörung durchgeführt (#706), nur das Datum
+ * @property string|null $hearing_absence Stufe 3: Entscheid ohne Anhörung, waived oder not_attended (#830)
  * @property Carbon|null $notified_on Stufe 3: Entscheid eröffnet
  * @property string|null $decision_reference Stufe 3: Geschäftsnummer, verschlüsselt (Auflage 195)
  * @property Carbon|null $appeal_filed_on Rekurs eingereicht

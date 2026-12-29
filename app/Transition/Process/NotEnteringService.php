@@ -74,8 +74,8 @@ final class NotEnteringService
     public const DECISION_COLUMNS = ['conversation_remark', 'school_head_email', 'secondary_teacher_email', 'parent_division',
         // Aktennotiz zum Zweitgespräch (#325, Auflage 1234)
         'file_note',
-        // Datum der durchgeführten Anhörung (#706, Auflage 1930), wie der geplante Termin (637)
-        'hearing_held_on'];
+        // Datum der durchgeführten Anhörung (#706, Auflage 1930), wie der geplante Termin (637), und Grund ohne Anhörung (#830)
+        'hearing_held_on', 'hearing_absence'];
 
     public function __construct(
         private readonly SignatureWorkflow $signatures,

@@ -25,6 +25,11 @@ final readonly class SchoolModel
     public const DIVISION_CHOICES = ['A,B,C' => 'A, B und C (dreiteilige Sekundarschule)', 'A,B' => 'A und B (zweiteilige Sekundarschule)'];
 
     /** Erlaubte Stufen (transition_rounds.levels). */
+    /** Höchstens drei der vier Fächer mit Anforderungsstufen (§ 6 VSV, #826) */
+    public const MAX_SUBJECTS = 3;
+
+    public const TOO_MANY_SUBJECTS = 'Höchstens drei Niveaufächer sind zulässig. Bitte eines abwählen.';
+
     public const LEVEL_CHOICES = ['I,II,III' => 'I, II und III', 'I,II' => 'I und II'];
 
     /**

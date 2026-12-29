@@ -13,7 +13,9 @@ use App\Support\Appearance;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
+use App\Transition\LevelSubject;
 use App\Transition\Parents\Info\ClassParentInfos;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
@@ -154,6 +156,15 @@ class SettingsController extends Controller
                 continue;
             }
             $values[$key] = $value;
+        }
+        // Höchstens drei Niveaufächer (#826), mit den gespeicherten Werten der nicht gesendeten Schalter. Die Meldung steht beim gewählten Fach.
+        $subjects = array_filter(
+            array_map(fn (LevelSubject $s): string => RegistrySettings::LEVEL_SUBJECT_PREFIX.$s->value, LevelSubject::cases()),
+            fn (string $key): bool => (bool) ($values[$key] ?? $settings->bool($key)),
+        );
+        $sent = array_intersect($subjects, array_keys($values));
+        if (count($subjects) > SchoolModel::MAX_SUBJECTS && $sent !== []) {
+            $errors[(string) end($sent)] = SchoolModel::TOO_MANY_SUBJECTS;
         }
         // E-Mail der Schule und Funktionsadressen nur aus den erlaubten Domains (Auflage 186, #320), mit der neuen Liste,
         // wenn sie im selben Speichern ändert

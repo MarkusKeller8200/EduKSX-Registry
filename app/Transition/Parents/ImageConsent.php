@@ -29,7 +29,8 @@ final class ImageConsent
     public static function answer(ParentAccess $access, bool $recording, bool $sharing): void
     {
         $guardian = $access->guardian;
-        if ($guardian->image_recording === $recording && $guardian->image_sharing === $sharing) {
+        // ohne Zeitpunkt stammt das Nein von der früheren Person
+        if ($guardian->image_answered_at !== null && $guardian->image_recording === $recording && $guardian->image_sharing === $sharing) {
             return;
         }
         // direkt geschrieben: Eine Antwort der Eltern soll niemandem das Speichern der Personalien verwehren (lock_version)

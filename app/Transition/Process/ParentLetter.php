@@ -82,7 +82,8 @@ final class ParentLetter
     private static function address(TransitionStudent $student): array
     {
         // Wer eine andere Adresse hat als das Kind, steht nicht auf dem Brief: Er verriete sonst, wo das Kind lebt (Auflage 751)
-        $names = $student->guardians->sortBy('position')
+        // eingeladen sind nur Erziehungsberechtigte (#877)
+        $names = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental())->sortBy('position')
             ->filter(fn (TransitionGuardian $g): bool => ChildAddress::visibleTo($g, $student) || trim((string) (((array) $g->details)['street_address'] ?? '')) === '')
             ->map(fn (TransitionGuardian $g): string => trim(($g->first_name ?? '').' '.$g->last_name))
             ->filter()->values()->all();

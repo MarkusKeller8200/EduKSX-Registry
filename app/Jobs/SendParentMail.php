@@ -140,12 +140,15 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
                 $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter),
-            self::INVITATION => new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
-                // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
-                ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
-                // Betreff und Einleitung der KLP (#291 L5) frisch beim Senden; Hinweis auf die Zuteilung nur mit Freigabe (#294)
-                $withoutLetter ? ['subject' => null, 'intro' => null] : ClassParentInfos::texts($access->student->transition_class_id),
-                ! $withoutLetter && ClassParentInfos::provisionalReleasedFor($access->student), $withoutLetter),
+            self::INVITATION => ! $access->guardian->parental()
+                // nur der Link: Termin und Wahl des Termins sind für Erziehungsberechtigte (#877)
+                ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter)
+                : new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
+                    // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
+                    ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
+                    // Betreff und Einleitung der KLP (#291 L5) frisch beim Senden; Hinweis auf die Zuteilung nur mit Freigabe (#294)
+                    $withoutLetter ? ['subject' => null, 'intro' => null] : ClassParentInfos::texts($access->student->transition_class_id),
+                    ! $withoutLetter && ClassParentInfos::provisionalReleasedFor($access->student), $withoutLetter),
             self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
                 (string) AppointmentConfirmations::ics($access, neutral: $withoutLetter), $withoutLetter),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes(), $withoutLetter),
@@ -191,6 +194,10 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
         // Vermerk «keine Zustellung» (#327, Auflage 1236): keine Mail an diese Person, auch nicht bereits eingereihte
         if (! ParentAccessService::validEmail($access->guardian->email) || $access->guardian->blocked()) {
+            return 'address';
+        }
+        // nur informationsberechtigt (#877): keine Mail zum Termin, auch nicht eine schon eingereihte
+        if (in_array($this->type, [self::APPOINTMENT, self::BOOKING, self::TALK_DATE], true) && ! $access->guardian->parental()) {
             return 'address';
         }
         if ($this->type === self::APPOINTMENT) {

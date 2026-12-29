@@ -63,7 +63,7 @@ class StudentsController extends Controller
     public const GUARDIAN_LOCKED = 'Diese erziehungsberechtigte Person kann nur die Schulverwaltung der Sekundarschule ändern oder entfernen. E-Mail-Adresse und Mobilnummer lassen sich hier weiterhin anpassen.';
 
     /** Person mit Kontaktangaben von anderer Seite (RS9): Die Gemeinde sieht sie nicht und kann die Person nicht ersetzen. */
-    public const GUARDIAN_COMPLETED = 'Die Kontaktangaben dieser erziehungsberechtigten Person hat die Sekundarschule ergänzt oder geändert. Name und Position kann darum nur sie ändern.';
+    public const GUARDIAN_COMPLETED = 'Angaben zu dieser Person hat die Sekundarschule ergänzt oder geändert. Name und Position kann darum nur sie ändern.';
 
     public const STUDENT_LOCKED = 'Dieses Kind kann nur die Schulverwaltung der Sekundarschule löschen.';
 
@@ -457,14 +457,14 @@ class StudentsController extends Controller
                 'hidden' => $hidden,
                 'hidden_guardians' => $guardians->filter(DeliveryFields::hiddenPerson(...))->count(),
                 'guardians' => $guardians->reject(DeliveryFields::hiddenPerson(...))->map(fn (TransitionGuardian $guardian): array => [
-                    'authority' => $guardian->authority->value,
+                    'authority' => in_array('authority', DeliveryFields::hidden($guardian), true) ? null : $guardian->authority->value,
                     'relationship' => $guardian->relationship_type->value,
                     'last_name' => $guardian->last_name,
                     'first_name' => $guardian->first_name,
                     'email' => in_array('email', DeliveryFields::hidden($guardian), true) ? null : $guardian->email,
                     'mobile_phone' => in_array('mobile_phone', DeliveryFields::hidden($guardian), true) ? null : $guardian->mobile_phone,
                     'address_released' => $guardian->address_released_at !== null,
-                    'hidden' => array_values(array_intersect(DeliveryFields::hidden($guardian), ['email', 'mobile_phone'])),
+                    'hidden' => array_values(array_intersect(DeliveryFields::hidden($guardian), ['authority', 'email', 'mobile_phone'])),
                 ])->values()->all(),
             ],
             'relationships' => RelationshipType::options(),
@@ -563,7 +563,13 @@ class StudentsController extends Controller
             if ($current !== null) {
                 $current->delete();
             }
-            AddressRelease::set(TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]), $released, $actor);
+            $created = TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            // ein Nein zur Bildverwendung bleibt wie beim Ändern des Namens (#878, Auflage 2235)
+            $no = array_filter(['image_recording' => $current?->image_recording, 'image_sharing' => $current?->image_sharing], fn (?bool $answer): bool => $answer === false);
+            if ($no !== []) {
+                $created->forceFill($no)->save();
+            }
+            AddressRelease::set($created, $released, $actor);
             $changed = true;
         }
 

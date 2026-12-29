@@ -38,7 +38,7 @@ type Guardian = {
     email: string;
     mobile_phone: string;
     address_released: boolean;
-    hidden: ('email' | 'mobile_phone')[];
+    hidden: ('authority' | 'email' | 'mobile_phone')[];
 };
 
 type GuardianText = Exclude<keyof Guardian, 'hidden' | 'address_released'>;
@@ -60,14 +60,14 @@ type Props = {
         hidden: StudentField[];
         hidden_guardians: number;
         guardians: {
-            authority: string;
+            authority: string | null;
             relationship: string;
             last_name: string;
             first_name: string | null;
             email: string | null;
             mobile_phone: string | null;
             address_released: boolean;
-            hidden: ('email' | 'mobile_phone')[];
+            hidden: ('authority' | 'email' | 'mobile_phone')[];
         }[];
     } | null;
     relationships: { value: string; label: string }[];
@@ -138,7 +138,8 @@ const HIDDEN_HINT =
 const id = (field: string) => `f-${field.replaceAll('.', '-')}`;
 
 const guardianHidden = (g: Guardian, name: GuardianText) =>
-    (name === 'email' || name === 'mobile_phone') && g.hidden.includes(name);
+    (name === 'authority' || name === 'email' || name === 'mobile_phone') &&
+    g.hidden.includes(name);
 
 /**
  * Kind von Hand erfassen oder bearbeiten (#180, Entscheid D1): eigene Seite mit den Abschnitten Personalien, weitere
@@ -160,7 +161,7 @@ export default function PrimaryStudent({
     const initialGuardians: Guardian[] =
         student !== null && student.guardians.length > 0
             ? student.guardians.map((g) => ({
-                  authority: g.authority,
+                  authority: g.authority ?? '',
                   relationship: g.relationship,
                   last_name: g.last_name,
                   first_name: g.first_name ?? '',
@@ -371,6 +372,12 @@ export default function PrimaryStudent({
                                 error={errors[`guardians.${index}.authority`]}
                             >
                                 <NativeSelect
+                                    placeholder={
+                                        guardianHidden(g, 'authority')
+                                            ? 'Von der Sekundarschule festgelegt'
+                                            : undefined
+                                    }
+                                    disabled={guardianHidden(g, 'authority')}
                                     value={g.authority}
                                     onChange={(e) =>
                                         setGuardian(

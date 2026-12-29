@@ -11,11 +11,13 @@ use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Erziehungsberechtigte Person eines Kindes (höchstens zwei, Position 1 oder 2; K2, read_personal). E-Mail und Mobile
@@ -72,7 +74,15 @@ class TransitionGuardian extends Model
             }
         });
         // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
+        static::created(function (self $guardian): void {
+            if (! $guardian->parental()) {
+                $guardian->logAuthority();
+            }
+        });
         static::updated(function (self $guardian): void {
+            if ($guardian->wasChanged('authority')) {
+                $guardian->logAuthority();
+            }
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
             }
@@ -114,6 +124,14 @@ class TransitionGuardian extends Model
     public function receivesMail(): bool
     {
         return ! $this->blocked() && trim((string) $this->email) !== '';
+    }
+
+    /** Jede Änderung der Berechtigung, von welcher Seite auch immer: Stufe und IDs, ohne Namen (#877, Auflage 2238) */
+    private function logAuthority(): void
+    {
+        $details = ['student_id' => $this->transition_student_id, 'guardian_id' => $this->id, 'authority' => $this->authority->value];
+        $organization = $this->organization_id;
+        DB::afterCommit(fn () => SecurityLog::record('guardian.authority', $organization, $details));
     }
 
     /** Erziehungsberechtigt: unterschreibt, meldet, wählt den Termin (#877) */

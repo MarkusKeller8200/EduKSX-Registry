@@ -226,7 +226,7 @@ final class FormsV8
             'conversation_remark' => null,
         ];
         foreach ([1, 2] as $position) {
-            $guardian = $student->guardians->firstWhere('position', $position);
+            $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->parental());
             // die zweite Zeile bleibt ohne zweite Person frei: sie kann von Hand ausgefüllt werden
             if ($guardian !== null || $position === 1) {
                 $values["guardian_{$position}_first_name"] = $guardian?->first_name;
@@ -270,7 +270,7 @@ final class FormsV8
         $form = $student->form;
         $values = $this->head($student);
         foreach ([1, 2] as $position) {
-            $guardian = $student->guardians->firstWhere('position', $position);
+            $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->parental());
             if ($guardian !== null || $position === 1) {
                 $values["guardian_{$position}_first_name"] = $guardian?->first_name;
                 $values["guardian_{$position}_last_name"] = $guardian?->last_name;

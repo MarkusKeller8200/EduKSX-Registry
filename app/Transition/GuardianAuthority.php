@@ -22,6 +22,12 @@ enum GuardianAuthority: string
         };
     }
 
+    /** Gibt weniger Rechte als $other */
+    public function below(self $other): bool
+    {
+        return array_search($this, self::cases(), true) > array_search($other, self::cases(), true);
+    }
+
     /** @return list<array{value: string, label: string}> */
     public static function options(): array
     {

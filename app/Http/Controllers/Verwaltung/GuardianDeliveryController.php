@@ -53,7 +53,7 @@ class GuardianDeliveryController extends Controller
         }.($hasAccess ? ' Ein bereits bestätigter Elternzugang bleibt nutzbar; sperren mit «kein Elternzugang».' : ''));
     }
 
-    /** Berechtigung einer Person (#877, U130): Historie mit altem und neuem Wert, Sicherheitsprotokoll nur mit IDs und neuer Stufe. */
+    /** Berechtigung einer Person (#877, U130): Historie ohne Wert, Sicherheitsprotokoll mit IDs und neuer Stufe (im Modell). */
     public function authority(Request $request, TransitionStudent $student, int $position): RedirectResponse
     {
         $data = $request->validate(['authority' => ['required', Rule::enum(GuardianAuthority::class)]]);
@@ -64,11 +64,6 @@ class GuardianDeliveryController extends Controller
             return back();
         }
         $guardian->forceFill(['authority' => $authority])->save();
-        SecurityLog::record('guardian.authority', Organization::id(), [
-            'student_id' => $student->id,
-            'guardian_id' => $guardian->id,
-            'authority' => $authority->value,
-        ]);
         $running = $authority !== GuardianAuthority::Parental && SignatureRequest::query()->where('transition_student_id', $student->id)
             ->whereIn('status', SignatureRequest::WITHDRAWABLE)->exists();
 

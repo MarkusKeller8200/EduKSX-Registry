@@ -287,7 +287,7 @@ final class PersonInvitations
 
     private static function allowed(ParentAccess $access): bool
     {
-        return self::enabled() && ! LoginWithoutLetter::applies($access) && $access->revoked_at === null && $access->no_access_at === null
+        return self::enabled() && $access->guardian->parental() && ! LoginWithoutLetter::applies($access) && $access->revoked_at === null && $access->no_access_at === null
             // gesperrt oder Adresse nicht mehr bestätigt, zum Beispiel nach einem Wechsel der Person
             && $access->locked_at === null && ParentAccessService::confirmed($access, $access->guardian)
             && ParentAccessService::studentOpen($access->student) && ! ContactProtection::applies($access->student);

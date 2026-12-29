@@ -17,6 +17,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Division;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\GuardianAddress;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
@@ -62,7 +63,7 @@ final class BoardDecisionLetter
         }
         $withoutAccess ??= self::withoutAccess([$student->id]);
 
-        return array_values($student->guardians->sortBy('position')->map(fn (TransitionGuardian $g): array => [
+        return array_values($student->guardians->reject(fn (TransitionGuardian $g): bool => $g->authority === GuardianAuthority::None)->sortBy('position')->map(fn (TransitionGuardian $g): array => [
             'id' => $g->id,
             'name' => GuardianAddress::name($g),
             'address' => GuardianAddress::of($g) !== '',

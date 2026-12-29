@@ -41,6 +41,11 @@ class ParentLetterPdf
     /** Was im Zugang bearbeitet und wann es gelöscht wird (Datenschutz-Prüfung, Punkt 3) */
     public const DATA_TEXT = 'Im Zugang bearbeitet die Schule Ihre Angaben und die von Ihnen gemeldeten Korrekturen, den Gesprächstermin und Ihre Rückmeldung vor dem Gespräch (Vorinformation). Die Vorinformation hat keine rechtliche Wirkung: Massgebend ist Ihre Unterschrift auf dem Zuteilungsentscheid. Sie wird gelöscht, sobald der Zuteilungsentscheid erfasst ist. Den Code speichert die Schule nicht, nur eine Prüfsumme. Den Zugang löscht sie spätestens mit dem Abschluss des Übertrittsverfahrens.';
 
+    /** Nur informationsberechtigte Person (#877) */
+    public const READ_ONLY_TEXT = 'Sie sind informationsberechtigt: Sie sehen den Stand des Übertritts und die erfassten Angaben. Änderungen melden und Termine wählen können nur Erziehungsberechtigte.';
+
+    public const READ_ONLY_DATA_TEXT = 'Im Zugang zeigt die Schule erfasste Angaben, Sie melden dort nichts. Den Code speichert die Schule nicht, nur eine Prüfsumme. Den Zugang löscht sie spätestens mit dem Abschluss des Übertrittsverfahrens.';
+
     /** Steht in der Vorschau an der Stelle des Codes */
     public const EXAMPLE_CODE = 'MUSTER';
 
@@ -156,7 +161,8 @@ class ParentLetterPdf
         $child = trim($student->given_name);
         $y = $this->text($pdf, $y, 'Dieser Brief betrifft den Übertritt von '.$child.' in die Sekundarstufe.', 11, '', 6);
 
-        $appointment = self::appointment($student);
+        // nur informationsberechtigt (#877): kein Termin, keine Korrekturen
+        $appointment = $guardian->parental() ? self::appointment($student) : null;
         if ($appointment !== null) {
             $y = $this->text($pdf, $y, 'Gesprächstermin', 12, 'B', 2);
             $y = $this->text($pdf, $y, $appointment, 11, '', 6);
@@ -181,11 +187,11 @@ class ParentLetterPdf
 
         // Information zum Zugang nur im Brief mit Code (Datenschutz-Prüfung, Punkt 3)
         $y = $this->text($pdf, $y, 'Wozu dient der Zugang?', 11, 'B', 1);
-        $y = $this->text($pdf, $y, 'Sie können die Angaben zu Ihrem Kind und zu Ihnen prüfen und Korrekturen melden, einen Termin für das Gespräch wählen und der Klassenlehrperson vor dem Gespräch eine Rückmeldung geben.', 10, '', 3);
+        $y = $this->text($pdf, $y, ! $guardian->parental() ? self::READ_ONLY_TEXT : 'Sie können die Angaben zu Ihrem Kind und zu Ihnen prüfen und Korrekturen melden, einen Termin für das Gespräch wählen und der Klassenlehrperson vor dem Gespräch eine Rückmeldung geben.', 10, '', 3);
         $y = $this->text($pdf, $y, 'Ist der Zugang freiwillig?', 11, 'B', 1);
-        $y = $this->text($pdf, $y, 'Ja. Sie können alles auch im Gespräch mit der Klassenlehrperson oder auf Papier erledigen.', 10, '', 3);
+        $y = $this->text($pdf, $y, ! $guardian->parental() ? 'Ja. Auskunft erhalten Sie auch bei der Schule.' : 'Ja. Sie können alles auch im Gespräch mit der Klassenlehrperson oder auf Papier erledigen.', 10, '', 3);
         $y = $this->text($pdf, $y, 'Was wird gespeichert und wann gelöscht?', 11, 'B', 1);
-        $y = $this->text($pdf, $y, self::DATA_TEXT, 10, '', 3);
+        $y = $this->text($pdf, $y, $guardian->parental() ? self::DATA_TEXT : self::READ_ONLY_DATA_TEXT, 10, '', 3);
         $this->text($pdf, $y, 'Auskunft über Ihre Daten erhalten Sie bei der Schule. Bei Fragen wenden Sie sich bitte an die Klassenlehrperson.', 10, '', 0);
     }
 

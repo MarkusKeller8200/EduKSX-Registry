@@ -4,14 +4,19 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Eltern\DetailsController;
 use App\Http\Controllers\Eltern\OverviewController;
+use App\Mail\ParentAccessMail;
+use App\Mail\ParentInvitationMail;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ImageConsent;
+use App\Transition\Parents\Invitations\ParentInvitations;
+use App\Transition\Process\ParentLetter;
 use App\Transition\RelationshipType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use RuntimeException;
 use Tests\Concerns\ParentAccessFixtures;
 use Tests\Concerns\TransitionFixtures;
@@ -256,5 +262,69 @@ final class GuardianAuthorityTest extends TestCase
         $this->assertSame('parental', DB::table('transition_guardians')->where('id', $this->mother->id)->value('authority'));
         DB::table('transition_guardians')->where('id', $this->mother->id)->update(['relationship_type' => 'foster_mother']);
         $this->assertSame(3, DB::table('transition_guardians')->count());
+    }
+
+    /** @param array<string, mixed> $person */
+    private function saveForm(array $person): void
+    {
+        app(TransitionFormService::class)->save($this->student->refresh(), ['guardians' => ['1' => $person, '2' => null]], $this->student->form()->value('lock_version') ?? 0);
+    }
+
+    public function test_einschraenkung_hebt_nur_die_verwaltung_auf(): void
+    {
+        $this->father->delete();
+        $person = ['relationship_type' => 'mother', 'last_name' => 'Elternteil', 'first_name' => 'Erika', 'email' => $this->mother->email, 'mobile_phone' => ''];
+        $this->authority($this->mother, GuardianAuthority::None);
+        // vorher geöffnete Seite der Klassenlehrperson
+        $this->saveForm($person + ['authority' => 'parental']);
+        $this->assertSame(GuardianAuthority::None, $this->mother->refresh()->authority);
+        try {
+            $this->saveForm(['last_name' => '']);
+            $this->fail('eingeschränkte Person nicht entfernen');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('guardians', $e->errors());
+        }
+        $this->assertNotNull(TransitionGuardian::query()->find($this->mother->id));
+        // jede Änderung steht im Protokoll, auch die der Klassenlehrperson
+        $this->authority($this->mother->refresh(), GuardianAuthority::Parental);
+        $this->saveForm($person + ['authority' => 'information']);
+        $this->assertSame(3, DB::table('security_events')->where('action', 'guardian.authority')->count());
+    }
+
+    public function test_primarschule_sieht_nur_die_eigene_einschraenkung(): void
+    {
+        DeliveryFields::record(fn () => $this->authority($this->mother, GuardianAuthority::Information));
+        $this->assertNotContains('authority', DeliveryFields::hidden($this->mother->refresh()));
+        $this->authority($this->mother, GuardianAuthority::None);
+        $this->assertContains('authority', DeliveryFields::hidden($this->mother->refresh()));
+        $this->assertNotContains('authority', DeliveryFields::hidden($this->father->refresh()));
+    }
+
+    public function test_einladung_und_brief_ohne_termin(): void
+    {
+        $this->authority($this->mother, GuardianAuthority::Information);
+        $this->prepareAccess($this->mother);
+        $this->travel(2)->minutes();
+        $before = Mail::sent(ParentAccessMail::class)->count();
+        app(ParentInvitations::class)->invite($this->student->refresh());
+        Mail::assertNotSent(ParentInvitationMail::class);
+        $this->assertSame($before + 1, Mail::sent(ParentAccessMail::class)->count());
+    }
+
+    public function test_nicht_eingeladene_stehen_nicht_auf_brief_und_formular(): void
+    {
+        $this->authority($this->father, GuardianAuthority::None);
+        $student = $this->student->refresh()->load('guardians');
+        $lines = implode("\n", (new ReflectionMethod(ParentLetter::class, 'address'))->invoke(null, $student));
+        $this->assertStringContainsString('Elternteil', $lines);
+        $this->assertStringNotContainsString('Vaterteil', $lines);
+    }
+
+    public function test_nein_der_neuen_person_wird_gespeichert(): void
+    {
+        $this->mother->forceFill(['image_recording' => false, 'image_sharing' => false])->save();
+        $this->signInParent();
+        $this->put('/eltern/angaben/bildverwendung', ['recording' => '0', 'sharing' => '0'])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->mother->refresh()->image_answered_at);
     }
 }

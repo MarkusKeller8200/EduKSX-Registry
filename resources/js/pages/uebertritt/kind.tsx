@@ -1145,7 +1145,7 @@ export default function TransitionStudentForm(props: Props) {
                                     <Field
                                         label="Erziehungsberechtigt"
                                         className="sm:col-span-2"
-                                        hint={AUTHORITY_HINT}
+                                        hint={`${AUTHORITY_HINT} Eine gespeicherte Einschränkung hebt nur das Sekretariat auf.`}
                                         error={
                                             errors[
                                                 `guardians.${position}.authority`
@@ -1166,14 +1166,24 @@ export default function TransitionStudentForm(props: Props) {
                                                 )
                                             }
                                         >
-                                            {props.authorities.map((a) => (
-                                                <option
-                                                    key={a.value}
-                                                    value={a.value}
-                                                >
-                                                    {a.label}
-                                                </option>
-                                            ))}
+                                            {props.authorities
+                                                .slice(
+                                                    props.authorities.findIndex(
+                                                        (a) =>
+                                                            a.value ===
+                                                            props.guardians[
+                                                                position
+                                                            ].authority,
+                                                    ),
+                                                )
+                                                .map((a) => (
+                                                    <option
+                                                        key={a.value}
+                                                        value={a.value}
+                                                    >
+                                                        {a.label}
+                                                    </option>
+                                                ))}
                                         </NativeSelect>
                                     </Field>
                                     <Field label="Beziehung zum Kind">

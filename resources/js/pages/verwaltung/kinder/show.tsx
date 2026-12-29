@@ -492,11 +492,11 @@ function AuthoritySelect({
                     ))}
                 </NativeSelect>
             </Field>
-            {form.data.authority !== value ? (
-                <Button type="submit" loading={form.processing}>
-                    Speichern
-                </Button>
-            ) : null}
+            <SaveButton
+                changed={form.data.authority !== value}
+                loading={form.processing}
+                aria-label={`Berechtigung speichern: ${name}`}
+            />
         </form>
     );
 }

@@ -8,6 +8,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Features;
 use App\Support\SchoolYear;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\RelationshipType;
@@ -330,7 +331,8 @@ final class EscolaImportFile
 
         $names = [];
         foreach ([1, 2] as $position) {
-            $guardian = $student->guardians->firstWhere('position', $position);
+            // weder erziehungs- noch informationsberechtigt (#877): nicht als Vertretung weitergeben
+            $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->authority !== GuardianAuthority::None);
             foreach (self::guardianValues($guardian) as $key => $value) {
                 $values['g'.$position.'_'.$key] = $value;
             }

@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -12,6 +12,7 @@ import {
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import DemoHint from '@/components/demo-hint';
+import { menuSteps, PageStepNav } from '@/components/form-menu';
 import { PageSection, SectionNote } from '@/components/page-layout';
 import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
@@ -19,6 +20,9 @@ import { SaveButton } from '@/components/save-button';
 import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
 import { StickyActions } from '@/components/sticky-actions';
 import { afterOwnSave } from '@/lib/after-save';
+import { stepHash } from '@/lib/form-steps';
+import type { FormProgress } from '@/lib/form-steps';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 
 type Option = { value: string; label: string };
 
@@ -42,7 +46,10 @@ type Values = {
 };
 
 type Props = {
-    student: { id: string; name: string };
+    student: { id: string; name: string; class: string };
+    /** Menü «Zuteilung» (#919): dieselben Schritte wie im Formular */
+    progress: FormProgress;
+    second_talk: boolean;
     measures: Measure[];
     values: Values;
     completed: boolean;
@@ -81,6 +88,10 @@ export default function TransitionSpecialNeeds(props: Props) {
         complete: props.completed,
     });
     const errors = form.errors as Record<string, string | undefined>;
+    const leaveGuard = useLeaveGuard(
+        form.isDirty,
+        'Ihre Eingaben in dieser Beilage sind noch nicht gespeichert.',
+    );
 
     const setMeasure = (index: number, key: keyof Measure, value: string) =>
         form.setData(
@@ -106,8 +117,22 @@ export default function TransitionSpecialNeeds(props: Props) {
         });
     };
 
+    const menu = menuSteps(props.second_talk, true, {
+        ...props.progress,
+        sonderpaedagogik: props.completed,
+    });
+    const base = `/uebertritt/kinder/${props.student.id}`;
+
     return (
-        <TransitionLayout>
+        <TransitionLayout
+            form={{
+                studentId: props.student.id,
+                name: props.student.name,
+                className: props.student.class,
+                steps: menu,
+                current: 'sonderpaedagogik',
+            }}
+        >
             <Head title="Beilage «Fördermassnahmen» – Übertritt" />
             <PictureBand
                 picture="talk"
@@ -118,7 +143,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                         : 'Beilage «Fördermassnahmen»'
                 }
                 back={{
-                    href: `/uebertritt/kinder/${props.student.id}`,
+                    href: `/uebertritt/kinder/${props.student.id}${stepHash('sonderpaedagogik')}`,
                     label: 'Zurück zum Formular',
                 }}
                 badges={
@@ -129,6 +154,16 @@ export default function TransitionSpecialNeeds(props: Props) {
             />
             <DemoHint />
             <SaveConflict message={errors.lock_version} />
+            <PageStepNav
+                steps={menu}
+                current="sonderpaedagogik"
+                href={(id) => base + stepHash(id)}
+                onSelect={(id) => {
+                    if (id !== 'sonderpaedagogik') {
+                        router.visit(base + stepHash(id));
+                    }
+                }}
+            />
             {props.completed ? (
                 <Alert variant="success">
                     Die Beilage «Fördermassnahmen» ist ausgefüllt.
@@ -404,6 +439,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                     </a>
                 ))}
             </StickyActions>
+            {leaveGuard}
         </TransitionLayout>
     );
 }

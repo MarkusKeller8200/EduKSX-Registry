@@ -8,6 +8,15 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Übertrittsformular der Klassenlehrperson
+
+| Punkt | Status |
+| --- | --- |
+| Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Im Test |
+| Welche Schritte es gibt, steht nur in `lib/form-steps.ts`, ihr Fortschritt nur in `FormProgress`. Neue Schritte an beiden Orten ergänzen, das Kurzzeichen in der Adresse bleibt neutral (Auflage 2317) | – |
+| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929, triage) | Offen |
+| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922, triage) | Offen |
+
 ## Nachtrag 2026-12-29: Titelbilder für Primar, Klassenlehrperson und Eltern
 
 | Punkt | Status |
@@ -67,7 +76,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
-| Freie Nummern: Auflagen 2294–2299, 2303–2309 und ab 2320, Konzept U140 und ab U142, Architektur AD91 und ab AD93 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Freie Nummern: Auflagen 2294–2299, 2303–2309 und ab 2320, Konzept U140, U142 und ab U144, Architektur AD91 und ab AD93 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

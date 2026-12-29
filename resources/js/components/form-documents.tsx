@@ -1,4 +1,5 @@
 import { buttonClasses } from '@eduksx/ui';
+import { Eye, FileDown, FileText, FileUp } from '@eduksx/ui/lucide';
 import { DOCUMENT_PATH } from '@/lib/document-path';
 
 export type FormDocument = {
@@ -62,28 +63,37 @@ export function FormDocuments({ documents }: { documents: FormDocument[] }) {
     }
 
     return (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
             {documents.map(({ label, href, upload }) => (
                 <li
                     key={href}
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
                 >
-                    <span className="min-w-0 text-sm font-medium break-words">
-                        {label}
+                    <span className="flex min-w-0 items-center gap-3 text-sm font-medium">
+                        <FileText
+                            aria-hidden
+                            className="size-5 shrink-0 text-primary"
+                        />
+                        <span className="min-w-0 break-words">{label}</span>
                     </span>
                     <span className="flex flex-wrap gap-2">
                         {[
-                            { text: 'Vorschau', query: 'vorschau=1' },
-                            { text: 'PDF', query: null },
+                            {
+                                text: 'Vorschau',
+                                query: 'vorschau=1',
+                                Icon: Eye,
+                            },
+                            { text: 'PDF', query: null, Icon: FileDown },
                             ...(upload
                                 ? [
                                       {
                                           text: 'Für DeepSign',
                                           query: 'ausgabe=deepsign',
+                                          Icon: FileUp,
                                       },
                                   ]
                                 : []),
-                        ].map(({ text, query }) => (
+                        ].map(({ text, query, Icon }) => (
                             <a
                                 key={text}
                                 href={
@@ -99,6 +109,7 @@ export function FormDocuments({ documents }: { documents: FormDocument[] }) {
                                     className: 'min-w-28 justify-center',
                                 })}
                             >
+                                <Icon aria-hidden />
                                 {text}
                             </a>
                         ))}

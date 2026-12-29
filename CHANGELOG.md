@@ -66,6 +66,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Statistik der Klassenlehrperson (#915):** Kennzahlen stehen als Karten zuoberst, ein Hinweis nennt den nächsten offenen Schritt. Gespräch, Formular,
   Unterschrift und Abschluss zeigen als Balken, wie viele Lernende erledigt sind; ein Klick öffnet die Liste der offenen. Die Übersicht zeigt neu auch
   «ohne Eintritt in die Sek» und «Rückfragen der Verwaltung». «Daten geprüft» zählt jetzt gleich wie in der Übersicht.
+- **Ablauf überall gleich aufgebaut (#902):** Sekundarschule und Klassenlehrperson sehen in «Campus» dieselbe aufklappbare Zeitachse wie die
+  Schulverwaltung Primar, mit Zuständigkeit, Stand und Termin je Schritt. Filter nach Stelle, «Nächste Fristen», «Meine Aufgaben», Fortschritt und
+  Links bleiben. In «Alle Schritte» der Klassenlehrperson steht neu der Stand der eigenen Schritte schon in der Zeile.
 - **Ablauf der Schulverwaltung Primar (#901):** Zuoberst steht der Stand der eigenen Datenlieferung. Die elf Schritte lassen sich auf- und zuklappen, mit
   «Meine Aufgaben» bleiben nur die zwei eigenen. Menü und Seiten der Schulverwaltung Primar sagen in der Mehrzahl «Lernende» statt «Kinder».
 - **Seiten der Schulverwaltung der Primarschule neu gestaltet (#903, #904, #906):** Die Übersicht zeigt je Einschulung eine Karte mit Lieferstatus, Frist,

@@ -38,7 +38,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | Im Test |
 | Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | Im Test |
 | Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Offen |
-| Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), nach Freigabe der Primar-Seite | Offen |
+| Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), Bilder Alt/Neu am 29.12.2026 freigegeben | Im Test |
 | 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Bilder Alt/Neu am 29.12.2026 freigegeben | Im Test |
 
 ## Nachtrag 2026-12-29: Rollen und Berechtigungen

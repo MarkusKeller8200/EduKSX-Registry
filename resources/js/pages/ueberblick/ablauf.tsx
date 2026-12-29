@@ -7,7 +7,7 @@ import { OverviewLayout, RoundSelect } from '@/components/overview-layout';
 import type { OverviewArea, OverviewRound } from '@/components/overview-layout';
 import { PictureBand } from '@/components/picture-band';
 import { PrimaryOverviewHero } from '@/components/primary-overview-hero';
-import { WorkflowTimeline } from '@/components/workflow-timeline';
+import { PrimaryTimeline } from '@/components/primary-timeline';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatRange } from '@/lib/schedule-format';
 import type { TimelineStep, TimelineTone } from '@/lib/workflow-timeline';
@@ -132,7 +132,7 @@ export default function OwnWorkflow({
                     {classic ? (
                         <ClassicSteps steps={shown} total={steps.length} />
                     ) : (
-                        <WorkflowTimeline
+                        <PrimaryTimeline
                             key={`${round.id}-${view}`}
                             steps={shown}
                         />

@@ -51,7 +51,7 @@ export default function ImportResult({ run, layout, urls }: Props) {
                     urls.next !== null ? (
                         <Link href={urls.next} className={buttonClasses()}>
                             {layout === 'primary'
-                                ? 'Kinder prüfen'
+                                ? 'Lernende prüfen'
                                 : 'Zu Klassen und Zugängen'}
                             <ArrowRight aria-hidden />
                         </Link>

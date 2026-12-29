@@ -86,6 +86,18 @@ final class Bista
         }
     }
 
+    /**
+     * Fehlende Felder, zu denen etwas erfasst ist, das nicht zählt (#904): eine AHV-Nummer mit falscher Prüfziffer. Liest nur, ob die
+     * verschlüsselte Spalte gefüllt ist, und entschlüsselt nichts.
+     *
+     * @return list<string>
+     */
+    public static function invalid(TransitionStudent $student): array
+    {
+        return ($student->bista_missing_mask & self::BITS['social_security_number']) !== 0
+            && ($student->getRawOriginal('social_security_number') ?? '') !== '' ? ['social_security_number'] : [];
+    }
+
     /** @return list<string> fehlende Felder (Schlüssel wie ImportFields::BISTA) */
     public static function missing(int $mask): array
     {

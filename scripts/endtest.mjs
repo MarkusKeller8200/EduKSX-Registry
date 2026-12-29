@@ -524,9 +524,10 @@ function fakeParentCode() {
  */
 async function checkParentAccess() {
     where = 'Elternzugang mit fremdem Link';
-    const token = Array.from({ length: 40 }, () =>
+    // gleich aufgebaut wie ein echtes: Anderes hinter `#t=` nimmt die Seite nicht als Link (lib/link-token.ts)
+    const token = `registry_par_${Array.from({ length: 43 }, () =>
         Math.floor(Math.random() * 16).toString(16),
-    ).join('');
+    ).join('')}`;
     const start = await page.goto(`${BASE}/eltern#t=${token}`, {
         waitUntil: 'networkidle',
     });

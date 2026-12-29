@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Rollen und Berechtigungen (#912):** Unter Administration sieht man neu, welche Benutzerrollen es gibt, was sie dürfen, wer sie vergibt und wie viele Konten sie
+  haben. «Zugriff je Seite» zeigt je Rolle, welche Seiten sie öffnet, ob sie dort liest, erstellt, ändert oder löscht, und ob sie auf Schulhaus, Schulgemeinde,
+  Klasse oder das eigene Kind beschränkt ist. Beide Seiten zeigen nur an. Sie stehen Konten offen, die Benutzer verwalten.
 - **Seite «Schulgemeinde» der Primarschule neu gestaltet (#907):** In «Campus» stehen Angaben, Schulhäuser und Personen im Register «Gemeinde und Personen»,
   Signatur, Logos und der Verzicht auf das Gespräch im Register «Einstellungen». Neu sind ein Musterbrief mit dem gespeicherten Logo, das Zurücksetzen von Signatur und
   Brief-Logo auf die Vorgaben der Sekundarschule und der Grund, wenn eine Einstellung zurzeit nicht wirkt. Logos lassen sich überall mit der Maus ablegen.

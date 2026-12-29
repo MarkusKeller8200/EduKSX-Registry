@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Titelbilder austauschen (#932):** Administration › Titelbilder zeigt neu jede Seite mit ihrem Titelbild. «Bild ändern» wählt eine andere
+  Zeichnung oder ein eigenes Bild, auf Wunsch gleich für alle Seiten mit demselben Bild. Den Ausschnitt eines eigenen Bildes stellt man mit der Maus oder mit
+  Reglern ein. Zurück zur Vorgabe geht jederzeit. Ändern können Konten mit dem Recht für Einstellungen. **Vor dem Update:** eine Migration.
 - **Elternzugänge ansehen und neu auslösen (#916):** Unter «Elternzugänge» öffnet die Schulverwaltung neu «Zugang ansehen»: Was ist bestätigt, gesendet und gedruckt,
   was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
   neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.

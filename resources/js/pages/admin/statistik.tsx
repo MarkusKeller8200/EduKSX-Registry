@@ -31,7 +31,7 @@ export default function Statistics(props: AdminStatistics) {
                     <PictureHero
                         eyebrow={round?.name}
                         title="Statistik"
-                        picture="school"
+                        page="statistics"
                         badges={
                             round !== null ? (
                                 <Badge variant="outline">

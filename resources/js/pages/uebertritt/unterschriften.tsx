@@ -56,7 +56,7 @@ export default function ClassSignatures({
     return (
         <TransitionLayout>
             <Head title="Unterschriften – Übertritt" />
-            <ClassHeader class={klass} />
+            <ClassHeader class={klass} page="teacher_signatures" />
             <TextLink href="/uebertritt/uebersicht">
                 Zurück zur Übersicht
             </TextLink>

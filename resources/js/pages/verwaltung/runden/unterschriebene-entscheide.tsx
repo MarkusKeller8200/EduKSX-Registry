@@ -100,7 +100,7 @@ export default function SignedDecisions({
             <PictureHero
                 eyebrow={round.name}
                 title={TITLE}
-                picture="bridge"
+                page="signed_decisions"
                 back={
                     canClose
                         ? {

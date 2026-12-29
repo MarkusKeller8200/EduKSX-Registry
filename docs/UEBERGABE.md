@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Titelbilder austauschen
+
+| Punkt | Status |
+| --- | --- |
+| Administration › Titelbilder: Übersicht je Seite, Editor mit Zeichnungen und eigenen Bildern (#932, AD93, Auflage 2330, Migration 2026_12_29_060000) | Im Test |
+| Seiten mit Titelbild und ihre Vorgabe stehen nur in `resources/title-pages.json`. Köpfe nennen neu `page` statt `picture`; neue Seiten dort eintragen | – |
+
 ## Nachtrag 2026-12-29: Übertrittsformular der Klassenlehrperson
 
 | Punkt | Status |

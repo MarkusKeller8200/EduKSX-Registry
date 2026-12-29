@@ -196,7 +196,7 @@ export default function TransitionParents({
             <PictureHero
                 eyebrow={klass.school}
                 title="Elterninfo"
-                picture="talk"
+                page="teacher_parents"
                 badges={
                     <>
                         <Badge variant="outline">Klasse {klass.name}</Badge>

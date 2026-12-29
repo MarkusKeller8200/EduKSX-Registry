@@ -66,7 +66,7 @@ export default function ClassOverview(props: CockpitPage) {
     return (
         <TransitionLayout>
             <Head title="Übersicht – Übertritt" />
-            <ClassHeader class={klass} />
+            <ClassHeader class={klass} page="teacher_class" />
             <Deadlines class={klass} />
             {queries.length > 0 ? (
                 <Alert variant="warning" title="Rückfrage der Verwaltung">

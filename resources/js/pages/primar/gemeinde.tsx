@@ -99,6 +99,7 @@ export default function PrimaryMunicipality({
             {municipality === null ? (
                 <>
                     <PrimaryBand
+                        page="primary_municipality"
                         title="Schulgemeinde und Personen"
                         back={{
                             href: '/primar',

@@ -64,7 +64,7 @@ function Views({ round, class: klass, tasks, steps }: TeacherWorkflowPage) {
             <PictureHero
                 eyebrow={round}
                 title={`Ablauf · Klasse ${klass.name}`}
-                picture="signpost"
+                page="teacher_workflow"
                 badges={
                     <Badge variant="outline" className="gap-1.5">
                         <Lock aria-hidden className="size-3.5" />

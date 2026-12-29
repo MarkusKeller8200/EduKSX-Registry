@@ -124,7 +124,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
         recht: 'roles.confirm',
         ready: true,
     },
-    // Titelbilder (#655): erzeugte Bilder der Seitenköpfe, ohne Personendaten, darum nur «Administration öffnen»
+    // Titelbilder (#655, #932): ohne Personendaten, darum ansehen nur mit «Administration öffnen»; austauschen mit `settings.write`
     {
         href: '/admin/titelbilder',
         label: 'Titelbilder',

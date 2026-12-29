@@ -34,7 +34,7 @@ export default function TransitionCode({
         <TransitionLayout signedIn={stepUp}>
             <Head title="Code – Übertritt" />
             <PictureBand
-                picture="school"
+                page="teacher_code"
                 title={stepUp ? 'Code erneut bestätigen' : 'Anmelden mit Code'}
                 badges={
                     <Badge variant="outline">

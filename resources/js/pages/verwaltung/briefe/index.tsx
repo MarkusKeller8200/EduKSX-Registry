@@ -85,7 +85,7 @@ export default function Letters({
             <PictureHero
                 eyebrow={round?.name}
                 title="Korrespondenzvorlagen"
-                picture="letters"
+                page="letters"
                 tools={
                     round !== null ? (
                         <LetterYearMenu

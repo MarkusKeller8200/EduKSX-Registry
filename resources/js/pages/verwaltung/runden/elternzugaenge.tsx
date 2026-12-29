@@ -242,7 +242,7 @@ export default function ParentAccesses({
             <PictureHero
                 eyebrow={round.name}
                 title="Elternzugänge"
-                picture="parents"
+                page="parent_accesses"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Vorbereitung und Planung',

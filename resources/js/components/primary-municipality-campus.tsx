@@ -58,7 +58,7 @@ export function MunicipalityCampus(view: MunicipalityView) {
         <>
             <PictureHero
                 title="Schulgemeinde und Personen"
-                picture="municipality"
+                page="primary_municipality"
                 badges={
                     <Badge variant="outline">{view.municipality.name}</Badge>
                 }

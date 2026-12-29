@@ -313,7 +313,7 @@ export default function PrimaryOffices({
             <PictureHero
                 eyebrow={shownRound?.name ?? 'Übertritt'}
                 title="Schulgemeinden"
-                picture="municipality"
+                page="municipalities"
                 action={classic ? createButton : undefined}
                 tools={
                     lists !== null && lists.rounds.length > 1 ? (

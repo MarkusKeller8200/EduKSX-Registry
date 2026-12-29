@@ -194,7 +194,10 @@ export default function TransitionAccesses({
     return (
         <AdminLayout>
             <Head title="Zugänge im Übertritt" />
-            <PictureHero title="Zugänge im Übertritt" picture="school" />
+            <PictureHero
+                title="Zugänge im Übertritt"
+                page="transition_accounts"
+            />
             {error ? (
                 <Alert variant="destructive" announce>
                     {error}

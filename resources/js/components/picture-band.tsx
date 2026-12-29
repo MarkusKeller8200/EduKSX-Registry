@@ -2,7 +2,7 @@ import { useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import { PageBand } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
-import type { TitlePictureKey } from '@/lib/title-pictures';
+import type { TitlePageKey } from '@/lib/title-pictures';
 
 /**
  * Seitenkopf für Seiten mit Erklärung oder Knöpfen im Kopf (#851): in «Campus» das Titelbild, Text und Knöpfe darunter; in
@@ -10,7 +10,7 @@ import type { TitlePictureKey } from '@/lib/title-pictures';
  */
 export function PictureBand({
     title,
-    picture,
+    page,
     eyebrow,
     back,
     badges,
@@ -21,7 +21,7 @@ export function PictureBand({
     children,
 }: {
     title: string;
-    picture: TitlePictureKey;
+    page: TitlePageKey;
     /** Überzeile, nur in «Campus» */
     eyebrow?: string;
     back?: { href: string; label: string };
@@ -64,7 +64,7 @@ export function PictureBand({
             <PictureHero
                 eyebrow={eyebrow}
                 title={title}
-                picture={picture}
+                page={page}
                 back={back}
                 badges={badges}
                 action={actionsInPicture ? actions : undefined}

@@ -235,7 +235,7 @@ export default function TeacherSchedule({
             <PictureHero
                 eyebrow={round.name}
                 title={`Terminplan · Klasse ${klass.name}`}
-                picture="school"
+                page="teacher_schedule"
                 badges={
                     <Badge variant="outline" className="gap-1.5">
                         <LockKeyhole aria-hidden className="size-3.5" />

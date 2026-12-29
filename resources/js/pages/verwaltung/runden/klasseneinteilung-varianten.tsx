@@ -160,7 +160,7 @@ export default function ClassAssignmentVariants({
             <PictureHero
                 eyebrow={round.name}
                 title="Varianten vergleichen"
-                picture="school"
+                page="assignment_variants"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Zur Einschulung',

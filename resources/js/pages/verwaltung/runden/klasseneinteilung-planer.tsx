@@ -30,7 +30,7 @@ export default function ClassAssignmentPlanner({
             <PictureHero
                 eyebrow={round.name}
                 title="Lernende einteilen"
-                picture="school"
+                page="assignment"
                 back={{
                     href: `/verwaltung/einschulungen/${round.id}`,
                     label: 'Zur Einschulung',

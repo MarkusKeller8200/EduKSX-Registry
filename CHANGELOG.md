@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Elternzugänge ansehen und neu auslösen (#916):** Unter «Elternzugänge» öffnet die Schulverwaltung neu «Zugang ansehen»: Was ist bestätigt, gesendet und gedruckt,
+  was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
+  neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.
+  Die Liste zeigt zehn Zugänge je Seite und immer das Schulhaus. **Vor dem Update:** eine Migration.
 - **Ansicht der Eltern (#913):** Unter «Übertritt › Ansicht der Eltern» sehen Administration und Schulverwaltung die Seiten des Elternzugangs so, wie sie
   bei den Eltern erscheinen, auch in den anderen Sprachen. Gezeigt wird eine erfundene Beispielfamilie. Gespeichert oder verschickt wird nichts.
   Der Menüpunkt erscheint nur bei eingeschaltetem Elternzugang.

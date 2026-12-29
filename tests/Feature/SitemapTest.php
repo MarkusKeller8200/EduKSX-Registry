@@ -85,6 +85,7 @@ final class SitemapTest extends TestCase
         // Downloads
         '/verwaltung/einschulungen/{round}/briefe/{key}.{format}',   // #579
         '/verwaltung/kinder/{student}/schulpflege/entscheid/{guardian}.docx',   // #740
+        '/verwaltung/elternzugaenge/{access}', '/verwaltung/elternzugaenge/{access}/verlauf',   // Angaben im Fenster «Zugang ansehen» (#916)
         '/verwaltung/schulen/{municipality}/vereinbarung.{format}', '/admin/mail/dokumente/{key}/vorschau.pdf',   // #585
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
         '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',

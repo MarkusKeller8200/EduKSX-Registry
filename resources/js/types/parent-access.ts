@@ -12,6 +12,8 @@ export type ParentAccessStatus = {
     /** Anmeldung ohne Brief, mit Einmalcode auf Anforderung (#745) */
     without_letter: boolean;
     code_issued_on: string | null;
+    /** die Verwaltung hat den geltenden Brief gedruckt (#916) */
+    code_by_office: boolean;
     locked: boolean;
     no_access: boolean;
     no_delivery: boolean;

@@ -5,7 +5,7 @@ const TITLE = 'Sicherheit und Löschung';
 const RULES = [
     'Nach 10 falschen Codes ist ein Zugang gesperrt.',
     'Entsperren kann nur die Verwaltung.',
-    'Entsperren, Widerrufen und der Vermerk «kein Elternzugang» verlangen eine erneute Zwei-Faktor-Bestätigung, wenn die letzte mehr als 60 Minuten zurückliegt. Beim Entfernen des Vermerks sind es 10 Minuten.',
+    'Entsperren, Widerrufen und der Vermerk «kein Elternzugang» verlangen eine erneute Zwei-Faktor-Bestätigung, wenn die letzte mehr als 60 Minuten zurückliegt. Beim Entfernen des Vermerks, beim Aufheben und beim Auslösen von Bestätigung, Link und Brief sind es 10 Minuten.',
     'Beim Abschluss der Einschulung werden alle Elternzugänge automatisch gelöscht.',
 ];
 

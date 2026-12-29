@@ -32,6 +32,8 @@ class OnsiteSignatureController extends Controller
             'document' => ['required', 'string', Rule::in(array_keys(DocumentCodes::LABELS))],
             'role' => ['required', 'string', Rule::in(OnsiteSignatures::ROLES)],
             'lock_version' => ['nullable', 'integer', 'min:0'],
+            // gezeigte Fassung des Formulars (#933)
+            'form_version' => ['nullable', 'string', 'max:36'],
             'method' => ['required', Rule::in(['image', 'typed'])],
             // Base64 eines PNG bis SignatureImage::MAX_BYTES (4/3) mit Präfix
             'image' => ['required_if:method,image', 'nullable', 'string', 'max:'.(int) ceil(SignatureImage::MAX_BYTES * 4 / 3 + 64)],
@@ -53,7 +55,7 @@ class OnsiteSignatureController extends Controller
             }
         }
         $signatures->sign($student, TransitionSession::access($request), $document, (string) $data['role'], $png, $typed,
-            isset($data['lock_version']) ? (int) $data['lock_version'] : null);
+            isset($data['lock_version']) ? (int) $data['lock_version'] : null, $data['form_version'] ?? null);
 
         return back()->with('status', OnsiteSignatures::DONE);
     }

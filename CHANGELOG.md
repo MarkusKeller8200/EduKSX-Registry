@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Übertrittsformulare selbst hochladen und bearbeiten (#933):** Unter «Übertritt › Übertrittsformulare» lädt die Schulverwaltung neu eigene Fassungen von
+  Personaldaten, Zuteilungsentscheid 1 und 2 und Fördermassnahmen hoch: als PDF, zwei Seiten A4, zum Beispiel aus Word gespeichert. Registry legt die Angaben der
+  Kinder als Felder darüber. Felder lassen sich mit Maus, Tastatur oder Zahlen verschieben, ein ausgefülltes Beispiel zeigt das Ergebnis. Eine Fassung gilt erst nach
+  «Freigeben». Gedruckte und unterschriebene Formulare behalten ihre Fassung, der Standard lässt sich jederzeit wiederherstellen. **Vor dem Update:** eine Migration.
 - **«Vorbereitung und Planung» mit einer Karte je Schuljahr (#925):** Die Liste der Schuljahre zeigt in «Campus» je Einschulung eine Karte mit Status, Frist ZE1, Ende
   der Zugänge, Klassen und Lernenden, dazu «Einschulung öffnen» und «Ablauf anzeigen». Abgeschlossene Schuljahre stehen zugeklappt unter «Frühere
   Schuljahre». In «Klassisch» bleibt die Tabelle, mit denselben Funktionen. Der Menüpunkt führt neu auf diese Seite statt direkt auf die laufende Einschulung.

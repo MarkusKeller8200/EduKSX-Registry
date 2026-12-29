@@ -499,9 +499,16 @@ final class Purposes
             ],
             // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
             'document_codes' => [
-                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift)',
+                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift), sowie Fassung des Formulars und Zeitpunkt der letzten Unterschrift, damit das Dokument in der unterschriebenen Fassung bleibt (#933)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Beilage «Fördermassnahmen» am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
+                'proposal' => true,
+            ],
+            // Fassungen der Übertrittsformulare (#933)
+            'form_templates' => [
+                'purpose' => 'Eigene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
+                'legal_basis' => 'keine Personendaten vorgesehen (Auflage 2331)',
+                'retention' => 'die letzten 10 je Formular und jene, mit denen ein Blatt gedruckt ist; Inhalt jederzeit löschbar; Entwürfe 90 Tage nach der letzten Änderung (Löschjob registry:loeschfristen)',
                 'proposal' => true,
             ],
             // Logos der Sekundarschule (#578, #812)

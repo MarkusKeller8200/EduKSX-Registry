@@ -3,14 +3,23 @@
 namespace App\Transition\Form;
 
 use App\Documents\DocumentLogo;
+use App\Models\DocumentCode as DocumentCodeModel;
+use App\Models\FormTemplate;
+use App\Models\OnsiteSignature;
+use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Signature\OnsiteSignatures;
+use App\Signature\PaperConfirmation;
 use App\Support\CodeNames;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\Division;
+use App\Transition\Form\Templates\FormCatalog;
+use App\Transition\Form\Templates\FormTemplateIncomplete;
+use App\Transition\Form\Templates\FormTemplates;
+use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\Level;
 use App\Transition\LevelSubject;
 use App\Transition\MeasureType;
@@ -74,7 +83,7 @@ final class FormsV8
         private readonly DocumentCodes $codes = new DocumentCodes,
     ) {}
 
-    /** @return list<Layout> */
+    /** @return list<Layout> mitgeliefertes Formular; eigene Fassungen über FormTemplates::layouts (#933) */
     public static function layouts(string $document): array
     {
         $name = self::LAYOUTS[$document] ?? throw new InvalidArgumentException("Dokument {$document} gibt es nicht.");
@@ -83,14 +92,14 @@ final class FormsV8
     }
 
     /**
-     * Unterschriftsfelder beider Seiten.
+     * Unterschriftsfelder beider Seiten, mit eigener Fassung an ihren Stellen.
      *
      * @return array<string, array{label: string, page: int, x: float|int, y: float|int, width: float|int, height: float|int}>
      */
-    public static function signatures(string $document): array
+    public static function signatures(string $document, ?FormTemplate $template = null): array
     {
         $fields = [];
-        foreach (self::layouts($document) as $layout) {
+        foreach ($template === null ? self::layouts($document) : FormTemplates::layouts($document, $template) as $layout) {
             foreach ($layout['signatures'] ?? [] as $key => $field) {
                 $fields[$key] = ['page' => $layout['page']] + $field;
             }
@@ -111,7 +120,144 @@ final class FormsV8
     {
         $school = Arr::except(self::schoolValues(), 'header_legend');
 
-        return $this->overlay->renderPages(array_map(fn (array $layout): array => self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $school), self::layouts($document)));
+        return $this->overlay->renderPages(array_map(fn (array $layout): array => self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $school), FormTemplates::layouts($document, FormTemplates::current($document))));
+    }
+
+    /**
+     * Vorschau mit erfundenen Angaben (#933), ohne Kind und ohne gültigen Code.
+     *
+     * @param  list<Layout>  $layouts
+     * @param  array<string, string|bool|null>  $values
+     */
+    public function exampleBytes(array $layouts, array $values, string $code): string
+    {
+        $values += self::schoolValues();
+
+        return $this->overlay->renderPages(array_map(
+            fn (array $layout): array => [...self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $values), $code, [], ['preview' => true]],
+            $layouts,
+        ));
+    }
+
+    /**
+     * Fassung für dieses Kind (#933, U146, Auflage 2330), null = Standard. Unterschrieben: jene des unterschriebenen Blatts. Sonst jene des
+     * Blatts, das es zu diesem Stand schon gibt, sonst die geltende. Eine zurückgezogene Fassung ersetzt die geltende nur, solange nichts
+     * unterschrieben ist (Auflage 2332).
+     *
+     * @param  array<string, string|bool|null>|null  $values
+     */
+    public function template(TransitionStudent $student, string $document, ?array $values = null): ?FormTemplate
+    {
+        $values ??= $this->values($student, $document);
+        $signed = self::signed($student, $document);
+        $row = ($signed ? self::signedSheet($student, $document) : null) ?? $this->codes->lookup($student, $document, $values);
+        if ($row === null) {
+            // unterschrieben ohne vermerktes Blatt: nur vor #933 möglich (pin, pinPaper), damals gab es nur den Standard
+            return $signed ? null : FormTemplates::current($document);
+        }
+        $template = FormTemplates::find($row->form_template_id);
+        if ($template?->withdrawn_at === null) {
+            return $template;
+        }
+        if ($signed) {
+            throw new FormTemplateWithdrawn;
+        }
+
+        return FormTemplates::current($document);
+    }
+
+    /**
+     * Fassung festhalten, bevor jemand unterschreibt: legt den Code zu diesem Stand an, falls es ihn noch nicht gibt, und vermerkt das Blatt.
+     */
+    public function pin(TransitionStudent $student, string $document): ?FormTemplate
+    {
+        $values = $this->values($student, $document);
+        [$row, $template] = $this->sheet($student, $document, $values);
+        self::assertTicks($document, $template, $values);
+        $row->fill(['signed_at' => now()])->save();
+
+        return $template;
+    }
+
+    /**
+     * Papier liegt vor; vor dem Setzen der Bestätigung aufrufen. Unterschrieben ist das zugeordnete Blatt, ohne Code (Bestätigung auf der
+     * Seite des Kindes) jenes zum heutigen Stand, sonst das zuletzt gedruckte, sonst eines in der geltenden Fassung.
+     */
+    public function pinPaper(TransitionStudent $student, string $document, ?DocumentCodeModel $sheet = null): void
+    {
+        $values = $this->values($student, $document);
+        $sheet ??= $this->codes->lookup($student, $document, $values)
+            ?? DocumentCodeModel::query()->where('transition_student_id', $student->id)->where('document', $document)->orderByDesc('created_at')->orderByDesc('id')->first()
+            ?? $this->sheet($student, $document, $values)[0];
+        $sheet->fill(['signed_at' => now()])->save();
+    }
+
+    /**
+     * Blatt zu diesem Stand mit seiner Fassung.
+     *
+     * @param  array<string, string|bool|null>  $values
+     * @return array{0: DocumentCodeModel, 1: FormTemplate|null}
+     */
+    private function sheet(TransitionStudent $student, string $document, array $values): array
+    {
+        $template = $this->template($student, $document, $values);
+        $row = $this->codes->rowFor($student, $document, $values, $template?->id);
+        if ($row->form_template_id !== $template?->id) {
+            $printed = FormTemplates::find($row->form_template_id);
+            if ($printed?->withdrawn_at === null && ! self::signed($student, $document)) {
+                // gleichzeitig gedruckt: das bestehende Blatt gilt
+                return [$row, $printed];
+            }
+            $row->fill(['form_template_id' => $template?->id])->save();
+        }
+
+        return [$row, $template];
+    }
+
+    /** Das zuletzt unterschriebene Blatt eines Dokuments. */
+    private static function signedSheet(TransitionStudent $student, string $document): ?DocumentCodeModel
+    {
+        return DocumentCodeModel::query()->where('transition_student_id', $student->id)->where('document', $document)
+            ->whereNotNull('signed_at')->orderByDesc('signed_at')->orderByDesc('id')->first();
+    }
+
+    /**
+     * Kein Kreuz des Entscheids darf still fehlen (Auflage 2336): Führt die Schule eine Abteilung oder Stufe erst seit der Freigabe, hat die
+     * Fassung dafür vielleicht keine Stelle.
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    private static function assertTicks(string $document, ?FormTemplate $template, array $values): void
+    {
+        if ($template === null || $template->layout === null) {
+            return;
+        }
+        $fields = array_merge(...array_map(fn (array $layout): array => array_keys($layout['fields']), FormTemplates::layouts($document, $template)));
+        $known = array_column(FormCatalog::entries($document, false), 'key');
+        foreach ($values as $key => $value) {
+            if ($value === true && FormCatalog::decides($key) && in_array($key, $known, true) && ! in_array($key, $fields, true)) {
+                throw new FormTemplateIncomplete(FormCatalog::label($key));
+            }
+        }
+    }
+
+    /** Unterschrieben oder zur Unterschrift unterwegs, vor Ort, mit DeepSign oder auf Papier? */
+    private static function signed(TransitionStudent $student, string $document): bool
+    {
+        if ($document === DocumentCodes::PERSONAL_DATA) {
+            return false;
+        }
+        $student->loadMissing(['form', 'placementDecisions']);
+        $kind = match ($document) {
+            DocumentCodes::SPECIAL_NEEDS => SignatureRequest::KIND_SPECIAL_NEEDS,
+            DocumentCodes::SECOND_DECISION => SignatureRequest::KIND_SECOND_DECISION,
+            default => SignatureRequest::KIND_FORM,
+        };
+
+        return OnsiteSignature::query()->where('transition_student_id', $student->id)->where('document', $document)->exists()
+            || PaperConfirmation::confirmedOn($student, $document) !== null
+            || SignatureRequest::query()->where('transition_student_id', $student->id)->where('document_kind', $kind)
+                ->whereIn('status', array_diff(SignatureRequest::ACTIVE, ['prepared', 'sending']))->exists();
     }
 
     /** @return list<Page> */
@@ -119,13 +265,14 @@ final class FormsV8
     {
         $values = $this->values($student, $document);
         // Vorschau ohne Wirkung: kein neuer Code (Auflage 2199)
-        $code = $view->output === Output::Preview ? null : $this->codes->codeFor($student, $document, $values);
+        [$row, $template] = $view->output === Output::Preview ? [null, $this->template($student, $document, $values)] : $this->sheet($student, $document, $values);
+        self::assertTicks($document, $template, $values);
         $values = self::limit($student, $document, $values, $view) + self::schoolValues();
         $marks = [];
         // Datei zum Hochladen: unterschrieben wird erst digital (Auflagen 607, 2196)
         if ($view->onsite && $view->remarks && $view->output !== Output::Upload && $document !== DocumentCodes::PERSONAL_DATA) {
             $student->loadMissing(['guardians', 'placementDecisions', 'round']);
-            $marks = OnsiteSignatures::marks($student, $document);
+            $marks = OnsiteSignatures::marks($student, $document, $template);
         }
         // Platzhalter nie auf den Fördermassnahmen und nie auf den Personaldaten (Auflage 2196)
         $placeholders = RegistrySettings::signaturePlaceholders() && in_array($document, [DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION], true)
@@ -140,10 +287,10 @@ final class FormsV8
 
         return array_map(fn (array $layout): array => [
             ...self::offered(self::withLogo($layout), $model, $values),
-            $code,
+            $row?->code,
             array_values(array_filter($marks, fn (array $mark): bool => $mark['page'] === $layout['page'])),
             ['preview' => $view->output === Output::Preview, 'placeholders' => $placeholders],
-        ], self::layouts($document));
+        ], FormTemplates::layouts($document, $template));
     }
 
     /**
@@ -164,10 +311,11 @@ final class FormsV8
         $all = $layout['fields'];
         $layout['fields'] = array_filter(
             $all,
-            fn (string $key): bool => preg_match('/^(division_[abc]|level_\w+_i{1,3})$/', $key) !== 1 || in_array($key, $boxes, true) || ($values[$key] ?? null) === true,
+            fn (string $key): bool => ! FormCatalog::decides($key) || in_array($key, $boxes, true) || ($values[$key] ?? null) === true,
             ARRAY_FILTER_USE_KEY,
         );
-        // Beschriftung der Vorlage weiss abdecken: Abteilung rechts vom Kästchen, Fach in der mittleren Spalte, Stufe über der Spalte
+        // Beschriftung der mitgelieferten Vorlage weiss abdecken (eigene Hintergründe zeigen nur, was die Schule führt, #933): Abteilung rechts vom Kästchen, Fach in der mittleren Spalte, Stufe über der Spalte
+        $all = $layout['printed'] ?? $all;
         $labels = [];
         $has = fn (string $pattern): bool => preg_grep($pattern, array_keys($layout['fields'])) !== [];
         foreach (Division::cases() as $division) {
@@ -191,10 +339,13 @@ final class FormsV8
         if (isset($all['level_mathematics_i']) && ! $has('/^level_/')) {
             $labels['title'] = ['x' => 74, 'y' => $all['level_mathematics_i']['y'] - 6.2, 'w' => 70, 'h' => 5];
         }
+        $blanks = [];
         foreach ($labels as $name => $area) {
-            $layout['fields']['blank_'.$name] = ['type' => 'blank'] + $area;
+            $blanks['blank_'.$name] = ['type' => 'blank'] + $area;
             $values['blank_'.$name] = true;
         }
+        // zuerst abdecken: ein verschobenes Feld darf auf der freien Fläche liegen
+        $layout['fields'] = $blanks + $layout['fields'];
 
         return [$layout, $values];
     }

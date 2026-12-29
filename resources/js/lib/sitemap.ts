@@ -154,6 +154,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Korrespondenzvorlagen › Prüfen',
         },
     ],
+    formulare: [
+        {
+            path: '/verwaltung/formulare/{form}',
+            label: 'Übertrittsformular bearbeiten (Felder, Fassungen)',
+            reach: 'link',
+            via: 'Übertrittsformulare › Bearbeiten',
+        },
+    ],
     elternzugaenge: [
         {
             path: `${ROUND}/elternzugaenge`,

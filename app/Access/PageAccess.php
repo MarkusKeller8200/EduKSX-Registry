@@ -99,6 +99,12 @@ final class PageAccess
                 'Rückmeldungen der Eltern' => ['read' => ['verwaltung.runden.parent_reports'], 'update' => ['verwaltung.parent_reports.*']],
                 'Ansicht der Eltern' => ['read' => ['verwaltung.parent_preview.uebersicht', 'verwaltung.parent_preview.angaben', 'verwaltung.parent_preview.termin', 'verwaltung.parent_preview.rueckmeldung', 'verwaltung.parent_preview.gesuch', 'verwaltung.parent_preview.datenschutz']],
                 'Korrespondenzvorlagen' => ['read' => ['verwaltung.briefe', 'verwaltung.briefe.show']],
+                'Übertrittsformulare' => [
+                    'read' => ['verwaltung.formulare', 'verwaltung.formulare.show', 'verwaltung.formulare.background', 'verwaltung.formulare.preview'],
+                    'create' => ['verwaltung.formulare.upload'],
+                    'update' => ['verwaltung.formulare.draft-preview', 'verwaltung.formulare.save', 'verwaltung.formulare.release', 'verwaltung.formulare.restore'],
+                    'delete' => ['verwaltung.formulare.discard', 'verwaltung.formulare.withdraw'],
+                ],
                 'Abschluss und Datenübernahme' => ['read' => ['verwaltung.abschluss'], 'update' => ['verwaltung.abschluss.transfer.*']],
                 'Importdateien für CMI und Escola' => ['read' => ['verwaltung.runden.escola-datei'], 'sub' => true],
                 'Einteilung als CSV-Datei' => ['read' => ['verwaltung.runden.export'], 'sub' => true],

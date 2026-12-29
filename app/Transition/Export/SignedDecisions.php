@@ -17,6 +17,8 @@ use App\Support\MemoryZip;
 use App\Support\SchoolYear;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\Templates\FormTemplateIncomplete;
+use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -272,12 +274,17 @@ final class SignedDecisions
             if ($student === null) {
                 return null;
             }
-            $bytes = match ($entry['document']) {
-                DocumentCodes::FORM => $this->pdf->formBytes($student),
-                DocumentCodes::FIRST_DECISION => $this->pdf->placementDecisionBytes($student, 1),
-                DocumentCodes::SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
-                default => throw new InvalidArgumentException('Kein Entscheid.'),
-            };
+            try {
+                $bytes = match ($entry['document']) {
+                    DocumentCodes::FORM => $this->pdf->formBytes($student),
+                    DocumentCodes::FIRST_DECISION => $this->pdf->placementDecisionBytes($student, 1),
+                    DocumentCodes::SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
+                    default => throw new InvalidArgumentException('Kein Entscheid.'),
+                };
+            } catch (FormTemplateWithdrawn|FormTemplateIncomplete) {
+                // Fassung des Formulars gelöscht oder unvollständig (#933): die Dateien der übrigen Kinder trotzdem ausgeben
+                return null;
+            }
             // Wurde das Formular inzwischen wieder geöffnet, sind die Unterschriften gelöscht: lieber keine Datei als ein Blatt ohne sie
             $after = TransitionStudent::query()->find($student->id);
 

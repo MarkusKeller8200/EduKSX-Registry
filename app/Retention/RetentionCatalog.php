@@ -6,6 +6,7 @@ use App\Retention\Categories\AccessLinkCategory;
 use App\Retention\Categories\CareerCategory;
 use App\Retention\Categories\ChildCategory;
 use App\Retention\Categories\EmailCategory;
+use App\Retention\Categories\FormTemplateDraftCategory;
 use App\Retention\Categories\ImportRunCategory;
 use App\Retention\Categories\PersonalCategory;
 use App\Retention\Categories\PrimaryAccountCategory;
@@ -173,6 +174,13 @@ final class RetentionCatalog
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 27.12.2026, #649, Auflage 1757',
             ],
+            'form_template_drafts' => [
+                'label' => 'Liegen gebliebene Entwürfe der Übertrittsformulare',
+                'tables' => ['form_templates'],
+                'retention' => '90 Tage nach der letzten Änderung',
+                'status' => 'vorschlag',
+                'source' => '#933, Auflage 2339',
+            ],
             'history' => [
                 'label' => 'Historie gelöschter Datensätze',
                 'tables' => [],
@@ -222,6 +230,7 @@ final class RetentionCatalog
             new QueueCategory,
             new CareerCategory,
             new TemplateHistoryCategory,
+            new FormTemplateDraftCategory,
         ];
     }
 

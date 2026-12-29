@@ -19,6 +19,9 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
 `python3 -I scripts/vorlagen_v8.py <ordner>` aus den Vorlagen der Schule, ohne Logo, Adresse und Schulnamen. Danach `sha256` in den Layouts
 nachführen und die Koordinaten prüfen. Auf den Personaldaten nimmt das Skript den Abschnitt «Besondere Angaben» weg (#847). Einträge sind fett, «-» steht für nicht erfasst. Unterschriftsfelder liegen auf den gezeichneten Kästchen.
 
+**Eigene Fassungen (U146, #933):** Die Schule kann den Hintergrund jedes Blatts V8 unter «Übertritt › Übertrittsformulare» ersetzen und die Felder
+verschieben. Die Dateien hier bleiben der Standard. Neue Felder brauchen eine Bezeichnung in `App\Transition\Form\Templates\FormCatalog`.
+
 - `ze1.pdf` und `ze2.pdf` erzeugt `python3 -I scripts/formulare_erzeugen.py` einmalig aus den bereinigten VSA-Word-Dateien
   (LibreOffice, PDF/A-1b, PDF 1.4). Nach einer neuen Vorlage: Skript laufen lassen, Koordinaten an der neuen Vorlage
   prüfen und `sha256` im Layout nachführen (Test `FormPdfTest` bricht sonst).

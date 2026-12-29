@@ -19,7 +19,7 @@ use RuntimeException;
  * @phpstan-type Field array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
  * @phpstan-type Signature array{label: string, page?: int, x: float|int, y: float|int, width: float|int, height: float|int}
  * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}, size?: float, label?: bool, page?: bool}
- * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot, style?: string, dash?: bool, logo?: Logo|null}
+ * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot, style?: string, dash?: bool, logo?: Logo|null, source?: \Closure(): string, printed?: array<string, Field>}
  * @phpstan-type Options array{preview?: bool, placeholders?: 'visible'|'hidden'|null}
  * @phpstan-type Page array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>, 4?: Options}
  * @phpstan-type Mark array{x: float, y: float, width: float, height: float, image: string|null, text: string|null, page?: int}
@@ -31,6 +31,9 @@ use RuntimeException;
  * Mit `preview` trägt jede Seite den Vermerk der Vorschau; `placeholders` setzt den Platzhalter von DeepSign in die
  * Unterschriftsfelder, sichtbar in der Vorschau, unsichtbar in der Datei zum Hochladen (Auflagen 2196, 2199).
  * Eingesetzte Werte können keinen Befehl von DeepSign auslösen (Auflage 2195).
+ *
+ * Eigene Übertrittsformulare (#933): `source` liefert das PDF des Hintergrunds statt `template`; `printed` nennt die Felder, deren
+ * Beschriftung auf dem Hintergrund steht (FormsV8::offered).
  *
  * Dokumentcode (#199, Z5): Mit einem Code setzt render() auf jede Seite «Dokumentcode (für die Verwaltung):
  * XXXX-XXXX-XXXX» in Monospace (CODE_SIZE) und einen QR-Code nur mit dem Code an die Stelle «code» des Layouts – auf
@@ -250,7 +253,8 @@ final class OverlayPdf
     /** @param  Layout  $layout */
     private function page(TemplatePdf $pdf, array $layout): void
     {
-        $template = $pdf->importTemplatePage($pdf->setSourceFile(base_path($layout['template'])), $layout['page']);
+        $source = isset($layout['source']) ? $pdf->setSourceData(($layout['source'])()) : $pdf->setSourceFile(base_path($layout['template']));
+        $template = $pdf->importTemplatePage($source, $layout['page']);
         $size = $pdf->templateSize($template);
         $pdf->AddPage($size['orientation'], [$size['width'], $size['height']]);
         $pdf->useTemplatePage($template, 0, 0, $size['width'], $size['height']);

@@ -26,10 +26,12 @@ use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormProgress;
+use App\Transition\Form\FormsV8;
 use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\ProcessFields;
 use App\Transition\Form\ReviewState;
+use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\GuardianAuthority;
 use App\Transition\ParentConsent;
@@ -527,6 +529,7 @@ class StudentController extends Controller
                 'document' => $document,
                 'label' => DocumentCodes::LABELS[$document],
                 'completed_at' => $completed?->toIso8601String(),
+                'form_version' => $available ? self::formVersion($student, $document) : null,
                 'signed_elsewhere' => PaperConfirmation::confirmedOn($student, $document) !== null
                     || in_array($status[$kind]['status'] ?? null, ['completed', 'stored'], true),
                 'needs_completion' => $document === DocumentCodes::SPECIAL_NEEDS && $student->form?->special_needs_completed_at === null,
@@ -546,6 +549,19 @@ class StudentController extends Controller
             'second_talk_info' => OnsiteSignatures::SECOND_TALK_INFO,
             'documents' => $documents,
         ];
+    }
+
+    /** Fassung, die jetzt unterschrieben würde (#933, Auflage 2330); nur Formulare V8. */
+    private static function formVersion(TransitionStudent $student, string $document): ?string
+    {
+        if (! SchoolModel::v8For($student)) {
+            return null;
+        }
+        try {
+            return OnsiteSignatures::version((new FormsV8)->template($student, $document));
+        } catch (FormTemplateWithdrawn) {
+            return null;
+        }
     }
 
     /** @return list<string> Dokumente zur Unterschrift; die Rückseite nur mit einem Link (Auflage 1540) */

@@ -2,6 +2,7 @@
 
 namespace App\Signature;
 
+use App\Models\FormTemplate;
 use App\Models\SignatureRequest;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
@@ -76,14 +77,14 @@ final class SignatureFields
     }
 
     /**
-     * Positionen in Millimetern für die Felder der Unterzeichnenden (gleiche Reihenfolge wie $fields).
+     * Positionen in Millimetern für die Felder der Unterzeichnenden (gleiche Reihenfolge wie $fields); $template = Fassung des Blatts (#933).
      *
      * @param  array<int, string>  $fields
      * @return list<SignaturePosition>
      */
-    public static function positions(string $kind, array $fields, bool $withSecondStage = false, bool $schoolForm = true, bool $v8 = false): array
+    public static function positions(string $kind, array $fields, bool $withSecondStage = false, bool $schoolForm = true, bool $v8 = false, ?FormTemplate $template = null): array
     {
-        $available = self::available($kind, $withSecondStage, $schoolForm, $v8);
+        $available = self::available($kind, $withSecondStage, $schoolForm, $v8, $template);
         $counts = array_count_values($fields);
         $seen = [];
         $positions = [];
@@ -99,14 +100,10 @@ final class SignatureFields
     }
 
     /** @return array<string, array{label: string, page: int, x: float|int, y: float|int, width: float|int, height: float|int, stage?: int}> */
-    public static function available(string $kind, bool $withSecondStage, bool $schoolForm = true, bool $v8 = false): array
+    public static function available(string $kind, bool $withSecondStage, bool $schoolForm = true, bool $v8 = false, ?FormTemplate $template = null): array
     {
         if ($v8) {
-            return FormsV8::signatures(match ($kind) {
-                SignatureRequest::KIND_SPECIAL_NEEDS => DocumentCodes::SPECIAL_NEEDS,
-                SignatureRequest::KIND_SECOND_DECISION => DocumentCodes::SECOND_DECISION,
-                default => DocumentCodes::FIRST_DECISION,
-            });
+            return FormsV8::signatures(self::document($kind), $template);
         }
 
         return match (true) {
@@ -114,6 +111,16 @@ final class SignatureFields
             $kind === SignatureRequest::KIND_SECOND_DECISION => FormPdf::placementDecisionSignatures(2),
             $schoolForm => FormPdf::formSignatures($withSecondStage),
             default => FormPdf::placementDecisionSignatures(1),
+        };
+    }
+
+    /** Dokument V8 zur Art des Auftrags. */
+    public static function document(string $kind): string
+    {
+        return match ($kind) {
+            SignatureRequest::KIND_SPECIAL_NEEDS => DocumentCodes::SPECIAL_NEEDS,
+            SignatureRequest::KIND_SECOND_DECISION => DocumentCodes::SECOND_DECISION,
+            default => DocumentCodes::FIRST_DECISION,
         };
     }
 }

@@ -149,7 +149,7 @@ export const TITLE_PICTURES = {
     letters: {
         ...LANDSCAPE,
         title: 'Briefkasten',
-        usedOn: ['Korrespondenzvorlagen'],
+        usedOn: ['Korrespondenzvorlagen', 'Übertrittsformulare'],
         layers: layers('sekundarschule', winterly('briefkasten')),
     },
     privacy: {

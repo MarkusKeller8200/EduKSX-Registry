@@ -22,6 +22,21 @@ class TemplatePdf extends TCPDF
         return $this->engine()->setImportSourceFile($path);
     }
 
+    /**
+     * Vorlage aus dem Arbeitsspeicher einlesen (#933), gibt die Quellen-ID zurück.
+     *
+     * @param  array<string, int|bool>  $limits
+     */
+    public function setSourceData(string $bytes, array $limits = []): string
+    {
+        return $this->engine()->setImportSourceData($bytes, $limits);
+    }
+
+    public function sourcePages(string $source): int
+    {
+        return $this->engine()->getSourcePageCount($source);
+    }
+
     /** Seite der Vorlage (ab 1) als Vorlagenseite. */
     public function importTemplatePage(string $source, int $page): PageTemplateInterface
     {

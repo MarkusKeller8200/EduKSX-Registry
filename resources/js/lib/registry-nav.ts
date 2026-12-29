@@ -274,6 +274,13 @@ export function sekNav(
                 href: '/verwaltung/briefe',
                 icon: icon(Mail),
             },
+            // Formulare V8 ansehen und eigene Fassungen hochladen (#933)
+            has(can, 'transition_rounds.write') && {
+                id: 'formulare',
+                label: 'Übertrittsformulare',
+                href: '/verwaltung/formulare',
+                icon: icon(FileText),
+            },
             // Dateien und Abschluss einer Einschulung (#572, #644): Rechte wie die Route
             has(
                 can,

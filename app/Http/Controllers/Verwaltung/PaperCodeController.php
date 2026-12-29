@@ -123,8 +123,8 @@ class PaperCodeController extends Controller
             throw ValidationException::withMessages(['code' => self::SIGNATURE_STARTED]);
         }
         $status = $row->document === DocumentCodes::SPECIAL_NEEDS
-            ? $paper->confirm($student, $user, 'code')
-            : $paper->confirmDocument($student, $user, $row->document);
+            ? $paper->confirm($student, $user, 'code', $row)
+            : $paper->confirmDocument($student, $user, $row->document, 'code', $row);
         // erledigt: Die Seite ist bereit für das nächste Blatt
         $request->session()->forget([self::SESSION, self::SESSION_CONFIRM]);
 

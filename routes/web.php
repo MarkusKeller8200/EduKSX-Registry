@@ -99,6 +99,7 @@ use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\EscolaImportFileController;
 use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
+use App\Http\Controllers\Verwaltung\FormTemplateController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\LeadInvitationController;
@@ -153,6 +154,7 @@ use App\Support\PrivacyNotice;
 use App\Support\RegistrySettings;
 use App\Support\ReleaseNotes;
 use App\Transition\Form\DocumentPath;
+use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentPortal;
@@ -468,6 +470,27 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/einschulungen/{round}/briefe/{key}.{format}', [LetterController::class, 'download'])->whereUuid('round')
                 ->where('key', '[a-z0-9-]+')->whereIn('format', array_keys(Letters::FORMATS))
                 ->middleware('throttle:60,1')->name('briefe.download');
+
+            // Übertritt › Übertrittsformulare (#933): ansehen und mit erfundenen Angaben ausgefüllt; bearbeiten nur mit settings.write
+            Route::controller(FormTemplateController::class)->prefix('formulare')->name('formulare')->where(['form' => implode('|', array_keys(FormCatalog::DOCUMENTS))])->group(function (): void {
+                Route::get('/', 'index');
+                Route::get('/{form}', 'show')->name('.show');
+                Route::middleware('throttle:120,1')->group(function (): void {
+                    Route::get('/{form}/hintergrund/{version}.pdf', 'background')->where('version', 'standard|[0-9a-f-]{36}')->name('.background');
+                    Route::get('/{form}/vorschau/{version}.pdf', 'preview')->where('version', 'standard|aktuell|[0-9a-f-]{36}')->name('.preview');
+                });
+                Route::middleware('can:settings.write')->group(function (): void {
+                    Route::post('/{form}/vorschau', 'draftPreview')->middleware('throttle:60,1')->name('.draft-preview');
+                    Route::put('/{form}/entwurf', 'save')->middleware('throttle:60,1')->name('.save');
+                    Route::middleware(['two-factor.fresh', 'throttle:20,1'])->group(function (): void {
+                        Route::post('/{form}/datei', 'upload')->name('.upload');
+                        Route::delete('/{form}/entwurf', 'discard')->name('.discard');
+                        Route::post('/{form}/freigeben', 'release')->name('.release');
+                        Route::post('/{form}/fassungen/{version}/gelten-lassen', 'restore')->where('version', 'standard|[0-9a-f-]{36}')->name('.restore');
+                        Route::delete('/{form}/fassungen/{version}', 'withdraw')->whereUuid('version')->name('.withdraw');
+                    });
+                });
+            });
         });
 
         // Übertritt › Abschluss und Datenübernahme (#572, #644, #645): Exporte einer Einschulung, ohne Angabe die aktuelle

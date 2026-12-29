@@ -607,6 +607,8 @@ const VIEW_KEYS = [
     'eduksx:ansicht',
     'eduksx:ausrichtung',
     'eduksx:ausrichtung-kopfzeile',
+    // der Elternzugang merkt sich seine Breite getrennt (#872)
+    'registry:ansicht-eltern',
 ];
 const near = (a, b) => Math.abs(a - b) <= PX;
 const px = (n) => `${Math.round(n)} px`;
@@ -627,7 +629,7 @@ async function setView(view, align = null, header = false) {
                     ? localStorage.removeItem(key)
                     : localStorage.setItem(key, values[i]),
             ),
-        [VIEW_KEYS, [view, align, header ? 'an' : 'aus']],
+        [VIEW_KEYS, [view, align, header ? 'an' : 'aus', view]],
     );
 }
 

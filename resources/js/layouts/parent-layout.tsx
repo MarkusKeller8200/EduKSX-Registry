@@ -142,7 +142,7 @@ export default function ParentLayout({
     return (
         <div data-elternportal className="flex min-h-screen flex-col">
             {/* nur im Testmodus und in der Demo (#804), sonst leer */}
-            <TestModeBar />
+            <TestModeBar view={view} />
             <AppHeader
                 product="Übertritt"
                 currentModule="registry"
@@ -256,7 +256,7 @@ export default function ParentLayout({
                         )}
                     />
                 ) : null}
-                {/* der Kopf geht über die ganze Breite: die Seitenbreite gilt für den Inhalt (misst auch der Endtest) */}
+                {/* bis 1280 Pixel geht der Kopf über die ganze Breite: die Seitenbreite gilt für den Inhalt (misst auch der Endtest) */}
                 <div
                     data-page-width
                     className={cn(
@@ -277,6 +277,7 @@ export default function ParentLayout({
             {/* mit der Leiste am unteren Rand scrollt die Fusszeile mit */}
             <div lang="de-CH" className="contents">
                 <RegistryFooter
+                    view={view}
                     className={nav.length > 0 ? 'max-xl:static' : undefined}
                 />
             </div>
@@ -357,7 +358,9 @@ function PortalNav({
                                     'relative flex items-center justify-center',
                                     bottom
                                         ? 'min-h-16 flex-col gap-1 text-xs tracking-tight hover:bg-muted'
-                                        : 'min-h-14 gap-3 rounded-xl border px-4 text-center text-lg shadow-card',
+                                        : items.length > 4
+                                          ? 'min-h-14 gap-2 rounded-xl border px-2 text-center shadow-card'
+                                          : 'min-h-14 gap-3 rounded-xl border px-4 text-center text-lg shadow-card',
                                     bottom
                                         ? current
                                             ? 'font-bold text-foreground after:absolute after:inset-x-2 after:bottom-0.5 after:h-1 after:rounded-full after:bg-primary-mark'

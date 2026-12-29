@@ -206,7 +206,12 @@ export function EscolaList({
     return escola.active ? (
         <Code escola={escola} intro={intro} />
     ) : (
-        <Login escola={escola} intro={intro} failure={failure} />
+        <Login
+            escola={escola}
+            intro={intro}
+            failure={failure}
+            onFailure={setFailure}
+        />
     );
 }
 
@@ -221,7 +226,15 @@ function TestHint({ show }: { show: boolean }) {
     ) : null;
 }
 
-function Login({ escola, intro, failure }: Props & { failure: string | null }) {
+function Login({
+    escola,
+    intro,
+    failure,
+    onFailure,
+}: Props & {
+    failure: string | null;
+    onFailure: (message: string | null) => void;
+}) {
     const form = useForm({ username: '', password: '' });
     // Endet die Anmeldung mit einem Fehler, kommt er aus einem anderen Schritt (Code, Laden, Excel)
     const errors = usePage<{ errors: Record<string, string | undefined> }>()
@@ -236,6 +249,7 @@ function Login({ escola, intro, failure }: Props & { failure: string | null }) {
             className="contents"
             onSubmit={(event: FormEvent) => {
                 event.preventDefault();
+                onFailure(null);
                 form.post(
                     `${escola.url}/anmelden`,
                     clearAfter(() => form.reset('password')),
@@ -460,6 +474,7 @@ function Classes({
         without: [],
     });
     const [downloading, setDownloading] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
     const chosen = classes.filter((c) => form.data.classes.includes(c.id));
     const children = chosen.reduce((sum, c) => sum + c.students, 0);
     const errors = form.errors as Record<string, string | undefined>;
@@ -482,6 +497,7 @@ function Classes({
     const download = async () => {
         setDownloading(true);
         onFailure(null);
+        setNotice(null);
         // die Datei kommt ausserhalb von Inertia: Bestätigung mit dem zweiten Faktor vorher einholen
         if (['fresh', 'confirmed'].includes(await ensureStepUp())) {
             const result = await postFile(
@@ -490,7 +506,9 @@ function Classes({
                 'spreadsheetml',
                 'klassenliste-escola.xlsx',
             );
-            if (!result.ok) {
+            if (result.ok) {
+                setNotice(result.message);
+            } else {
                 onFailure(
                     result.message ?? 'Die Datei konnte nicht erstellt werden.',
                 );
@@ -507,6 +525,8 @@ function Classes({
             className="contents"
             onSubmit={(event: FormEvent) => {
                 event.preventDefault();
+                onFailure(null);
+                setNotice(null);
                 form.post(`${escola.url}/laden`, options);
             }}
         >
@@ -556,9 +576,10 @@ function Classes({
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() =>
-                            router.post(`${escola.url}/abmelden`, {}, options)
-                        }
+                        onClick={() => {
+                            onFailure(null);
+                            router.post(`${escola.url}/abmelden`, {}, options);
+                        }}
                     >
                         Bei Escola abmelden
                     </Button>
@@ -653,6 +674,9 @@ function Classes({
                     (ISR) enthalten. Lösche sie nach dem Gebrauch und verschicke
                     sie nicht per E-Mail.
                 </Alert>
+                <div role="status">
+                    {notice ? <Alert variant="info">{notice}</Alert> : null}
+                </div>
                 {error || failure ? (
                     <div role="alert">
                         <FieldError>{error ?? failure}</FieldError>

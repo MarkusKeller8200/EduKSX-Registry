@@ -18,7 +18,7 @@ final class EscolaListFilter
     /**
      * @param  list<string>  $requested
      * @param  bool  $mixed  gemischte Klasse gewählt: Kinder ohne Stufe weglassen, sonst kämen auch jüngere mit
-     * @param  bool  $withoutAhv  AHV-Nummern auch aus Freitexten entfernen
+     * @param  bool  $withoutAhv  auch Texte leeren, in denen eine AHV-Nummer steht (ganzer Text, wie beim Import ab Datei)
      *
      * @throws EscolaException
      */
@@ -26,7 +26,7 @@ final class EscolaListFilter
     {
         $positions = array_flip($table->columns);
         $gradeAt = $positions[EscolaListColumns::GRADE] ?? throw new EscolaException('invalid_response');
-        $withoutGrade = $withoutCustody = 0;
+        $withoutGrade = $withoutCustody = $withAhv = 0;
         $columns = array_values(array_filter($requested, fn (string $column): bool => isset($positions[$column])));
         $custody = ['A' => $positions['A_Sorgeberechtigt'] ?? null, 'B' => $positions['B_Sorgeberechtigt'] ?? null];
         $rows = [];
@@ -43,7 +43,11 @@ final class EscolaListFilter
             $values = [];
             foreach ($columns as $column) {
                 $value = trim($cells[$positions[$column]] ?? '');
-                $values[$column] = $withoutAhv && ImportStarter::hasAhv($value) ? '' : $value;
+                if ($withoutAhv && ImportStarter::hasAhv($value)) {
+                    $withAhv++;
+                    $value = '';
+                }
+                $values[$column] = $value;
             }
             $allowed = array_values(array_filter(['A', 'B'], fn (string $prefix): bool => $custody[$prefix] !== null && Str::lower(trim($cells[$custody[$prefix]] ?? '')) === 'ja'));
             foreach (array_diff(['A', 'B'], $allowed) as $prefix) {
@@ -62,7 +66,7 @@ final class EscolaListFilter
         }
         $unknown = array_diff($table->columns, $requested, [EscolaListColumns::GRADE]);
 
-        return new EscolaListTable($columns, $rows, array_values(array_unique(array_map(self::name(...), [...$table->omitted, ...$unknown]))), $withoutGrade, $withoutCustody);
+        return new EscolaListTable($columns, $rows, array_values(array_unique(array_map(self::name(...), [...$table->omitted, ...$unknown]))), $withoutGrade, $withoutCustody, $withAhv);
     }
 
     /** Spaltenname für die Meldung: kurz und ohne Ziffernfolgen, falls Escola einen Wert statt eines Namens schickt. */

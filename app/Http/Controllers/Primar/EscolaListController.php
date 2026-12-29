@@ -128,17 +128,28 @@ final class EscolaListController extends Controller
             'classes' => count($classes), 'rows' => $run->row_count, 'without' => $without,
         ], actor: new Actor('user', $user->id));
 
-        $skipped = array_filter([
+        $redirect = redirect()->route('primar.import.mapping', $run);
+        $skipped = self::skipped($table);
+
+        return $skipped === null ? $redirect : $redirect->with('status', $skipped);
+    }
+
+    /** Meldung zu weggelassenen Personen, Kindern und Texten: nur Anzahlen, nie Namen. */
+    private static function skipped(EscolaListTable $table): ?string
+    {
+        $parts = array_filter([
             match ($table->guardiansWithoutCustody) {
                 0 => null, 1 => '1 Person ohne bestätigtes Sorgerecht', default => $table->guardiansWithoutCustody.' Personen ohne bestätigtes Sorgerecht'
             },
             match ($table->studentsWithoutGrade) {
                 0 => null, 1 => '1 Kind ohne Stufe', default => $table->studentsWithoutGrade.' Kinder ohne Stufe'
             },
+            match ($table->textsWithAhv) {
+                0 => null, 1 => '1 Text mit einer AHV-Nummer', default => $table->textsWithAhv.' Texte mit einer AHV-Nummer'
+            },
         ]);
-        $redirect = redirect()->route('primar.import.mapping', $run);
 
-        return $skipped === [] ? $redirect : $redirect->with('status', 'Nicht geladen: '.implode(' und ', $skipped).'. Fehlt jemand, die Angabe in Escola ergänzen und neu laden.');
+        return $parts === [] ? null : 'Nicht geladen: '.implode(', ', $parts).'. Fehlt etwas, die Angabe in Escola ergänzen oder berichtigen und neu laden.';
     }
 
     /** Dieselbe Liste als Excel im Format der Vorlage. */
@@ -152,7 +163,13 @@ final class EscolaListController extends Controller
             'delivery_id' => $delivery->id, 'classes' => count($classes), 'rows' => count($table->rows), 'without' => $without,
         ], actor: new Actor('user', $this->user($request)->id));
 
-        return EscolaListExcel::response($table);
+        $response = EscolaListExcel::response($table);
+        $skipped = self::skipped($table);
+        if ($skipped !== null) {
+            $response->headers->set('X-Message', rawurlencode($skipped));
+        }
+
+        return $response;
     }
 
     private function loadClasses(Request $request, string $token): void
@@ -199,7 +216,9 @@ final class EscolaListController extends Controller
             throw $this->abandon($request, 'classes', $e, true);
         }
         if ($table->rows === []) {
-            throw ValidationException::withMessages(['classes' => 'In den gewählten Klassen hat Escola keine Kinder der 6. Klasse geliefert.']);
+            throw ValidationException::withMessages(['classes' => $table->studentsWithoutGrade > 0
+                ? 'In den gewählten Klassen fehlt bei den Kindern die Stufe. Bitte in Escola ergänzen und neu laden.'
+                : 'In den gewählten Klassen hat Escola keine Kinder der 6. Klasse geliefert.']);
         }
 
         return $table;

@@ -75,7 +75,7 @@ final class FakeEscolaListClient implements EscolaListClient
         return [
             new EscolaListClass(601, '6a', 'Schulhaus Dorf', 'Lea Muster', [6], 3),
             new EscolaListClass(602, '6b', 'Schulhaus Bach', 'Jonas Muster', [6], 2),
-            new EscolaListClass(603, '5/6 M', 'Schulhaus Bach', 'Nina Muster', [5, 6], 2),
+            new EscolaListClass(603, '5/6 M', 'Schulhaus Bach', 'Nina Muster', [5, 6], 3),
         ];
     }
 
@@ -112,7 +112,7 @@ final class FakeEscolaListClient implements EscolaListClient
         foreach ([
             [601, 'Bergmann', 'Mila', '14.03.2015', '6'], [601, 'Sommer', 'Nino', '02.09.2015', '6'], [601, 'Winter', 'Lia', '21.06.2015', '6'],
             [602, 'Kieselbach', 'Tim', '08.01.2015', '6'], [602, 'Lindner', 'Eva', '30.11.2014', '6'],
-            [603, 'Morgental', 'Jan', '17.04.2015', '6'], [603, 'Abendrot', 'Ida', '05.05.2016', '5'],
+            [603, 'Morgental', 'Jan', '17.04.2015', '6'], [603, 'Abendrot', 'Ida', '05.05.2016', '5'], [603, 'Nebel', 'Ole', '11.02.2016', ''],
         ] as $i => [$class, $family, $given, $born, $grade]) {
             [$name, $school, $teacher] = [601 => ['6a', 'Schulhaus Dorf', 'Lea'], 602 => ['6b', 'Schulhaus Bach', 'Jonas'], 603 => ['5/6 M', 'Schulhaus Bach', 'Nina']][$class];
             $children[] = ['class_id' => $class, 'values' => [
@@ -120,7 +120,7 @@ final class FakeEscolaListClient implements EscolaListClient
                 'S_AHV-Nummer' => sprintf('756.0000.00%02d.00', $i), 'S_Geschlecht' => $i % 2 === 0 ? 'weiblich' : 'männlich', 'S_Nationalität' => 'CH', 'S_Erstsprache' => 'Deutsch',
                 'S_Strasse' => 'Musterweg '.($i + 1), 'S_PLZ' => '8888', 'S_Ort' => 'Musterhausen', 'Schulhaus' => $school, 'Klasse' => $name,
                 'KLP Name' => 'Muster', 'KLP Vorname' => $teacher, 'KLP E-Mail' => Str::lower($teacher).'.muster@primar-musterhausen.example',
-                'Notfallnummer 1' => '000 000 00 00', 'Notfallperson 1' => 'Nachbarin', 'ISR' => 'Nein', 'Konfession' => 'keine', 'Allergien' => $i === 0 ? 'Erfundene Allergie' : '',
+                'Notfallnummer 1' => '000 000 00 00', 'Notfallperson 1' => 'Nachbarin', 'ISR' => 'Nein', 'Konfession' => 'keine', 'Allergien' => $i === 0 ? 'Erfundene Allergie' : '', 'Bemerkungen' => $i === 3 ? 'Nr. 756.0000.0003.00' : '',
                 'A_Beziehung' => 'Mutter', 'A_Name' => $family, 'A_Vorname' => 'Anna', 'A_E-Mail' => 'anna.'.Str::lower($family).'@familie.example', 'A_Mobile' => '000 111 22 33', 'A_Sorgeberechtigt' => $i === 1 ? 'Nein' : 'Ja',
                 'B_Beziehung' => 'Vater', 'B_Name' => $family, 'B_Vorname' => 'Beat', 'B_E-Mail' => 'beat.'.Str::lower($family).'@familie.example', 'B_Sorgeberechtigt' => $i === 2 ? '' : 'Ja',
             ]];

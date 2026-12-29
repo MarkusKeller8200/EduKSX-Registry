@@ -18,5 +18,7 @@ final readonly class EscolaListTable
         public int $studentsWithoutGrade = 0,
         /** weggelassene Personen ohne bestätigtes Sorgerecht */
         public int $guardiansWithoutCustody = 0,
+        /** geleerte Texte, weil eine abgewählte AHV-Nummer darin stand */
+        public int $textsWithAhv = 0,
     ) {}
 }

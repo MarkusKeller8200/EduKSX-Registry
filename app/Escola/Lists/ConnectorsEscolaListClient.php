@@ -71,7 +71,11 @@ final class ConnectorsEscolaListClient implements EscolaListClient
         }
         $classes = [];
         foreach (array_slice($rows, 0, self::MAX_CLASSES) as $row) {
-            $grades = array_values(array_filter((array) (is_array($row) ? ($row['stufen'] ?? []) : []), is_int(...)));
+            $grades = array_values((array) (is_array($row) ? ($row['stufen'] ?? []) : []));
+            // unklare Stufe: die Klasse könnte gemischt sein, ohne dass wir es merken
+            if (array_filter($grades, fn (mixed $grade): bool => ! is_int($grade)) !== []) {
+                throw new EscolaException('invalid_response');
+            }
             if (is_array($row) && is_int($row['id'] ?? null) && $row['id'] > 0 && in_array(self::GRADE, $grades, true)) {
                 $classes[] = new EscolaListClass($row['id'], self::text($row['name'] ?? null), self::text($row['schulhaus'] ?? null), self::text($row['lehrperson'] ?? null), $grades, max(0, is_int($row['anzahl'] ?? null) ? $row['anzahl'] : 0));
             }

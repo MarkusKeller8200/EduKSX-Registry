@@ -33,7 +33,7 @@ final class EscolaListColumns
     /** Stufe des Kindes: nur zum Weglassen anderer Stufen, kommt nie in den Import */
     public const GRADE = 'Stufe';
 
-    /** Feldgruppen, die sich vor dem Laden abwählen lassen (Auflage 2290) */
+    /** Feldgruppen, die sich vor dem Laden abwählen lassen (Auflage 2281) */
     public const OPTIONAL = ['social_security_number', 'special_details'];
 
     /** @return list<string> */

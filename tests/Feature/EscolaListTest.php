@@ -232,6 +232,20 @@ final class EscolaListTest extends TestCase
         EscolaListFilter::apply(new EscolaListTable($columns, []), $columns);
     }
 
+    public function test_weggelassenes_melden_beim_laden_und_bei_excel(): void
+    {
+        $this->authenticate();
+        $data = ['classes' => [602, 603], 'without' => ['social_security_number']];
+        $expected = 'Nicht geladen: 1 Kind ohne Stufe, 1 Text mit einer AHV-Nummer.';
+        $excel = $this->postJson($this->url('/escola/excel'), ['classes' => [603]])->assertOk();
+        $this->assertStringStartsWith('Nicht geladen: 1 Kind ohne Stufe.', rawurldecode((string) $excel->headers->get('X-Message')));
+        $this->load($data)->assertSessionHasNoErrors()->assertSessionHas('status', fn (string $text): bool => str_starts_with($text, $expected));
+        $run = ImportRun::query()->sole();
+        $values = ImportRow::query()->get()->map(fn (ImportRow $row): array => array_combine($run->source_columns, $row->values));
+        $this->assertEqualsCanonicalizing(['Kieselbach', 'Lindner', 'Morgental'], $values->pluck('S_Name')->all());
+        $this->assertStringNotContainsString('756.', (string) json_encode($values));
+    }
+
     public function test_ohne_schalter_kuerzel_oder_in_produktion_mit_testdaten_gibt_es_die_option_nicht(): void
     {
         $gone = function (): void {
@@ -405,6 +419,13 @@ final class EscolaListTest extends TestCase
         $this->assertSame([[['Muster', '']], ['Blutgruppe']], [$table->rows, $table->omitted]);
         Http::assertSent(fn (HttpRequest $r): bool => str_ends_with($r->url(), '/auth/login') && $r['schule'] === 'musterhausen' && $r['zweck'] === 'klassenliste' && $r->hasHeader('X-API-Key', 'nur-listen'));
         Http::assertSent(fn (HttpRequest $r): bool => str_ends_with($r->url(), '/import-lists') && $r['klassen'] === [1] && $r['stufe'] === 6 && $r->hasHeader('X-Escola-Session', 'abcdefgh12345678'));
+    }
+
+    public function test_treiber_connectors_lehnt_unklare_stufen_ab(): void
+    {
+        Http::fake(['*' => Http::response(['klassen' => [['id' => 1, 'name' => '6a', 'stufen' => [6, '5']]]])]);
+        $this->expectException(EscolaException::class);
+        $this->connectors()->classes('abcdefgh12345678');
     }
 
     public function test_treiber_connectors_lehnt_unsicheres_und_unvollstaendiges_ab(): void

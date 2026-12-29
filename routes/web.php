@@ -895,6 +895,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         */
         Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_access.write'])->group(function (): void {
             Route::get('/einschulungen/{round}/elternzugaenge', [ParentAccessController::class, 'index'])->whereUuid('round')->name('runden.parent_accesses');
+            // Zugang ansehen (#916): Einzelheiten und, erst auf Klick, der Verlauf
+            Route::middleware('throttle:60,1')->group(function (): void {
+                Route::get('/elternzugaenge/{access}', [ParentAccessController::class, 'show'])->whereUuid('access')->name('parent_accesses.show');
+                Route::get('/elternzugaenge/{access}/verlauf', [ParentAccessController::class, 'history'])->whereUuid('access')->name('parent_accesses.history');
+                Route::get('/elternzugaenge/{access}/brief/vorschau.pdf', [ParentAccessController::class, 'letterPreview'])->whereUuid('access')->name('parent_accesses.letter-preview');
+            });
             Route::middleware(['two-factor.fresh:extended', 'throttle:30,1'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/entsperren', [ParentAccessController::class, 'unlock'])->whereUuid('access')->name('parent_accesses.unlock');
                 Route::post('/elternzugaenge/{access}/widerrufen', [ParentAccessController::class, 'revoke'])->whereUuid('access')->name('parent_accesses.revoke');
@@ -905,6 +911,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternzugaenge/{access}/vermerk-entfernen', [ParentAccessController::class, 'allowAccess'])->whereUuid('access')->name('parent_accesses.allow');
                 Route::post('/elternzugaenge/{access}/auf-brief', [ParentAccessController::class, 'requireLetter'])->whereUuid('access')->name('parent_accesses.require-letter');
                 Route::post('/elternzugaenge/{access}/widerruf-aufheben', [ParentAccessController::class, 'restore'])->whereUuid('access')->name('parent_accesses.restore');
+                // Bestätigung, Link und Brief mit Code neu auslösen (#916)
+                Route::post('/elternzugaenge/{access}/bestaetigung', [ParentAccessController::class, 'confirm'])->whereUuid('access')->name('parent_accesses.confirm');
+                Route::post('/elternzugaenge/{access}/link', [ParentAccessController::class, 'send'])->whereUuid('access')->name('parent_accesses.send');
+                Route::post('/elternzugaenge/{access}/brief', [ParentAccessController::class, 'letter'])->whereUuid('access')->name('parent_accesses.letter');
             });
         });
         /*

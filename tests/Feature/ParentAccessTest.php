@@ -343,7 +343,7 @@ final class ParentAccessTest extends TestCase
             $this->get('/verwaltung/einschulungen/'.$this->round->id.'/elternzugaenge')->assertOk()
                 ->assertInertia(function (AssertableInertia $page) use (&$seen): void {
                     $row = $page->toArray()['props']['accesses'][0];
-                    $this->assertEqualsCanonicalizing(['id', 'guardian_id', 'class_name', 'student', 'person', 'status', 'state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on', 'usable', 'without_letter'], array_keys($row));
+                    $this->assertEqualsCanonicalizing(['id', 'guardian_id', 'class_name', 'school', 'blocked', 'student', 'person', 'status', 'state', 'label', 'link_active', 'has_code', 'locked', 'no_access', 'last_used_on', 'usable', 'without_letter'], array_keys($row));
                     $seen = $row['status'];
                 });
 
@@ -364,12 +364,12 @@ final class ParentAccessTest extends TestCase
         $this->assertSame('no_access', $status(['no_access_at' => now()]));
     }
 
-    public function test_liste_nennt_bei_gleichem_klassennamen_das_schulhaus(): void
+    public function test_liste_nennt_immer_das_schulhaus(): void
     {
         $this->prepare();
         $url = '/verwaltung/einschulungen/'.$this->round->id.'/elternzugaenge';
         $this->signIn('secretariat');
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('accesses.0.class_name', $this->class->name));
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('accesses.0.class_name', $this->class->name)->where('accesses.0.school', $this->class->school->name));
 
         app(ParentAccessService::class)->accessFor($this->foreignGuardian);
         $other = $this->foreignStudent->transitionClass;
@@ -378,7 +378,7 @@ final class ParentAccessTest extends TestCase
         $other->forceFill(['sending_school_id' => $school->id, 'name' => $this->class->name])->save();
         $names = [];
         $this->get($url)->assertInertia(function (AssertableInertia $page) use (&$names): void {
-            $names = array_column($page->toArray()['props']['accesses'], 'class_name');
+            $names = array_map(fn (array $a): string => $a['class_name'].', '.$a['school'], $page->toArray()['props']['accesses']);
         });
         $this->assertEqualsCanonicalizing([$this->class->name.', '.$this->class->school->name, $this->class->name.', Schulhaus Beispiel'], $names);
     }

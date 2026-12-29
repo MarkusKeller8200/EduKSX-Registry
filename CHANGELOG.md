@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Elternzugänge ansehen und neu auslösen (#916):** Unter «Elternzugänge» öffnet die Schulverwaltung neu «Zugang ansehen»: Was ist bestätigt, gesendet und gedruckt,
+  was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
+  neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.
+  Die Liste zeigt zehn Zugänge je Seite und immer das Schulhaus. **Vor dem Update:** eine Migration.
 - **Klassenlisten aus Escola laden (#896):** Unter «Klassenlisten importieren» wählt die Schulverwaltung der Primarschule neu «Aus Escola laden»: mit dem eigenen
   Escola-Konto anmelden, 6. Klassen wählen, weiter zur Spaltenzuordnung oder als Excel im Format der Vorlage herunterladen. AHV-Nummer und
   besondere Angaben lassen sich abwählen. **Ab Werk aus** und noch nicht mit Escola nutzbar: Der Abruf in EduKSX-Connectors fehlt noch, bis dahin

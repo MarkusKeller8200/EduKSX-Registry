@@ -652,7 +652,9 @@ function Stand({ guardian: g }: { guardian: Guardian }) {
         g.link_valid_until
             ? `Link gültig bis ${formatDate(g.link_valid_until)}`
             : null,
-        g.code_issued_on ? `Brief vom ${formatDate(g.code_issued_on)}` : null,
+        g.code_issued_on
+            ? `Brief vom ${formatDate(g.code_issued_on)}${g.code_by_office ? ', von der Schulverwaltung gedruckt, frühere Briefe gelten nicht mehr' : ''}`
+            : null,
         g.last_used_on
             ? `zuletzt angemeldet ${formatDate(g.last_used_on)}`
             : null,

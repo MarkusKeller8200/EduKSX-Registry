@@ -120,7 +120,7 @@ final class ParentAccessService
      * Stand eines Zugangs für die Seiten der KLP und der Verwaltung: nur Zustände und Daten, nie Hashes. Die Adresse
      * nur gekürzt.
      *
-     * @return array{state: string, label: string, has_email: bool, masked_email: string|null, confirmed: bool, confirmation_pending: bool, link_active: bool, link_valid_until: string|null, has_code: bool, without_letter: bool, code_issued_on: string|null, locked: bool, no_access: bool, no_delivery: bool, last_used_on: string|null}
+     * @return array{state: string, label: string, has_email: bool, masked_email: string|null, confirmed: bool, confirmation_pending: bool, link_active: bool, link_valid_until: string|null, has_code: bool, without_letter: bool, code_issued_on: string|null, code_by_office: bool, locked: bool, no_access: bool, no_delivery: bool, last_used_on: string|null}
      */
     public static function status(?ParentAccess $access, TransitionGuardian $guardian): array
     {
@@ -163,6 +163,8 @@ final class ParentAccessService
             'has_code' => $hasCode,
             'without_letter' => $withoutLetter,
             'code_issued_on' => $date($access?->code_issued_at),
+            // Verwaltung hat den geltenden Brief gedruckt (#916): ein früherer der Klassenlehrperson gilt nicht mehr
+            'code_by_office' => $hasCode && $access->code_issued_by_office_at !== null,
             'locked' => $access?->locked_at !== null,
             'no_access' => $access?->no_access_at !== null,
             'no_delivery' => $guardian->no_delivery_at !== null,
@@ -274,11 +276,11 @@ final class ParentAccessService
     /**
      * Neuen Papiercode erzeugen (Brief, E1b): nur der Hash wird gespeichert, der Code geht nur in das PDF zurück. Ein
      * bestehender Code gilt danach nicht mehr (Entscheid F5); laufende Sitzungen enden. Der Aufrufer schliesst Code und
-     * PDF in eine Transaktion ein: scheitert das PDF, bleibt der bisherige Code gültig.
+     * PDF in eine Transaktion ein: scheitert das PDF, bleibt der bisherige Code gültig. $byOffice: gedruckt durch die Verwaltung (#916).
      *
      * @throws ValidationException
      */
-    public function issueCode(TransitionGuardian $guardian, bool $replace, ?Actor $actor = null, ?ParentAccess $known = null): string
+    public function issueCode(TransitionGuardian $guardian, bool $replace, ?Actor $actor = null, ?ParentAccess $known = null, bool $byOffice = false): string
     {
         $student = $guardian->student;
         $this->assertWritable($student);
@@ -303,13 +305,14 @@ final class ParentAccessService
         }
         $code = ParentCode::generate();
         $normalized = (string) ParentCode::normalize($code);
-        DB::transaction(function () use ($access, $guardian, $normalized, $existing): void {
+        DB::transaction(function () use ($access, $guardian, $normalized, $existing, $byOffice): void {
             RoundLock::assertAccessible($guardian->student->transition_round_id, 'parent_access');
             // eben erst auf «ohne Brief» gestellt (#745)?
             LoginWithoutLetter::assertLetter((string) ParentAccess::query()->whereKey($access->id)->lockForUpdate()->value('login_mode'));
             $access->forceFill([
                 'code_hash' => ParentCode::hash($access->id, $normalized),
                 'code_issued_at' => now(),
+                'code_issued_by_office_at' => $byOffice ? now() : null,
             ] + ParentOneTimeCode::CLEARED)->save();
             if ($existing) {
                 self::endSessions($access);

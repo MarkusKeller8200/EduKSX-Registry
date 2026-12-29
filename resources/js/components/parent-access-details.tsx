@@ -35,10 +35,13 @@ type Trail = {
 const UNREACHABLE =
     'Die Angaben lassen sich gerade nicht laden. Bitte schliessen Sie das Fenster und versuchen Sie es nochmals.';
 
-/** Angaben zu einem Zugang; lädt neu, sobald sich die Zeile der Liste geändert hat. */
-function useRow<T>(
+/**
+ * Angaben zu einem Zugang; lädt nach jeder Aktion neu. Die Zeile der Liste genügt dafür nicht: Ein neuer Link oder Brief ändert sie
+ * nicht, und Inertia behält gleich gebliebene Props.
+ */
+function useDetails<T>(
     url: string | null,
-    row: ParentAccessRow,
+    version: number,
 ): T | null | undefined {
     const [data, setData] = useState<T | null>();
     useEffect(() => {
@@ -55,7 +58,7 @@ function useRow<T>(
         return () => {
             current = false;
         };
-    }, [url, row]);
+    }, [url, version]);
 
     return data;
 }
@@ -66,12 +69,15 @@ function useRow<T>(
  */
 export function ParentAccessDetails({
     row,
+    version,
     problem,
     done,
     onAction,
     onClose,
 }: {
     row: ParentAccessRow;
+    /** Zahl der abgeschlossenen Aktionen auf der Seite */
+    version: number;
     /** Meldung zur letzten Aktion, weil die Seite dahinter verdeckt ist */
     problem: string | null;
     /** Erfolg der letzten Aktion, ebenso */
@@ -80,7 +86,7 @@ export function ParentAccessDetails({
     onClose: () => void;
 }) {
     const url = `/verwaltung/elternzugaenge/${row.id}`;
-    const details = useRow<Details>(url, row);
+    const details = useDetails<Details>(url, version);
     const reasonId = useId();
     const actions = [
         {
@@ -201,7 +207,7 @@ export function ParentAccessDetails({
                         </ul>
                     ) : null}
                 </section>
-                <Trail url={`${url}/verlauf`} row={row} />
+                <Trail url={`${url}/verlauf`} version={version} />
             </div>
         </InputWindow>
     );
@@ -262,9 +268,9 @@ function Facts({ details: d }: { details: Details }) {
     );
 }
 
-function Trail({ url, row }: { url: string; row: ParentAccessRow }) {
+function Trail({ url, version }: { url: string; version: number }) {
     const [open, setOpen] = useState(false);
-    const trail = useRow<Trail>(open ? url : null, row);
+    const trail = useDetails<Trail>(open ? url : null, version);
     const id = useId();
 
     return (

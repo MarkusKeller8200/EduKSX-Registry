@@ -168,6 +168,7 @@ export default function ParentAccesses({
         problem: string | null;
         done: string | null;
     } | null>(null);
+    const [version, setVersion] = useState(0);
     const problem = result?.problem ?? null;
     const canDeny = round.status === 'open' && !round.reopened;
 
@@ -206,6 +207,7 @@ export default function ParentAccesses({
                 ? 'Der Brief ist erstellt. Bitte löschen Sie die Datei nach dem Druck.'
                 : null,
         });
+        setVersion((v) => v + 1);
         router.reload({ only: ['accesses'] });
     };
 
@@ -453,6 +455,7 @@ export default function ParentAccesses({
                 <ParentAccessDetails
                     key={shown.id}
                     row={shown}
+                    version={version}
                     problem={problem}
                     done={result?.done ?? null}
                     onAction={(kind) => onAction(kind, shown)}
@@ -486,6 +489,7 @@ export default function ParentAccesses({
                             {},
                             {
                                 preserveScroll: true,
+                                onFinish: () => setVersion((v) => v + 1),
                                 onError: (errors) =>
                                     setResult({
                                         person: pending.person,

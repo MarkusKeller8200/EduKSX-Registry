@@ -9,7 +9,6 @@ import {
     Dialog,
     useColorScheme,
     useContrast,
-    useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
 import {
@@ -32,7 +31,11 @@ import RegistryFooter from '@/components/registry-footer';
 import SchoolAppearanceButton from '@/components/school-appearance-button';
 import TestModeBar from '@/components/test-mode-bar';
 import { usePageTitle } from '@/hooks/use-page-title';
-import { pageWidthClass } from '@/hooks/use-view-width';
+import {
+    pageKind,
+    pageWidthClass,
+    useParentViewWidth,
+} from '@/hooks/use-view-width';
 import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
 import type { SharedProps } from '@/types/shared';
@@ -82,8 +85,8 @@ const WARN_SECONDS = 120;
 
 /**
  * Rahmen des Elternzugangs (#224, #838, U120): Seiten der Registry unter «EduKSX-Übertritt», mobil zuerst, ohne Namen von Schule oder
- * Ort. Das Menü Übersicht · Angaben · Termin · Rückmeldung steht bis 1280 Pixel Breite fest am unteren Rand, darüber in der
- * Kopfzeile; nach der Anmeldung «Abmelden» auf jeder Seite. Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall
+ * Ort. Das Menü Übersicht · Angaben · Termin · Rückmeldung steht bis 1280 Pixel Breite fest am unteren Rand, darüber als
+ * Knöpfe unter dem Bild; nach der Anmeldung «Abmelden» auf jeder Seite. Ansicht, Farbschema, Kontrast und Erscheinungsbild wie überall
  * (EduKSX-UI DS15/DS16: Externe haben dieselben Umschalter; Wahl nur im Browser), auf dem Handy im Menü. Breite wie
  * Info-Seiten: «Darstellungsoptimiert» und «Breit»; die Code-Eingabe bleibt schmal (#303).
  *
@@ -117,12 +120,11 @@ export default function ParentLayout({
                 ? [...PARENT_NAV, WISHES_NAV]
                 : PARENT_NAV;
     const url = page.url.split('?')[0];
-    const [view, setView] = useViewWidth();
+    const [view, setView] = useParentViewWidth();
     const [align] = usePageAlign();
-    const widthClass = cn(
-        viewAlignClass(align, false),
-        pageWidthClass(view, page.component),
-    );
+    const alignClass = viewAlignClass(align, false);
+    const pageWidth = pageWidthClass(view, page.component);
+    const widthClass = cn(alignClass, pageWidth);
     const title = usePageTitle();
     // Zähler der Aktionen: Die gleiche Meldung zweimal nacheinander erhält wieder den Fokus
     const [actions, setActions] = useState(0);
@@ -140,22 +142,17 @@ export default function ParentLayout({
     return (
         <div data-elternportal className="flex min-h-screen flex-col">
             {/* nur im Testmodus und in der Demo (#804), sonst leer */}
-            <TestModeBar />
+            <TestModeBar view={view} />
             <AppHeader
                 product="Übertritt"
                 currentModule="registry"
-                brandActions={
-                    <>
-                        <DeveloperPreview />
-                        {nav.length > 0 ? (
-                            <PortalNav
-                                items={nav}
-                                url={url}
-                                className="ml-2 hidden xl:block"
-                            />
-                        ) : null}
-                    </>
-                }
+                brandActions={<DeveloperPreview />}
+                /* gleiche Breite wie der Inhalt, damit links und rechts alles auf einer Linie steht */
+                widthClassName={cn(
+                    'sm:px-6',
+                    pageKind(page.component) !== 'schmal' && pageWidth,
+                )}
+                alignClassName={alignClass}
                 homeUrl={signedIn ? (only ?? '/eltern/uebersicht') : '/eltern'}
                 mobileMenuTitle={t('Menü')}
                 mobileMenu={
@@ -217,11 +214,49 @@ export default function ParentLayout({
                 ) : null}
             </AppHeader>
             <main id="inhalt" className="flex w-full flex-1 flex-col">
-                <ParentLanguageSelect widthClassName={widthClass} />
+                <ParentLanguageSelect
+                    widthClassName={widthClass}
+                    className={nav.length > 0 ? 'xl:hidden' : undefined}
+                />
+                {nav.length > 0 ? (
+                    <div
+                        className={cn(
+                            'hidden w-full px-6 pt-3 xl:block',
+                            widthClass,
+                        )}
+                    >
+                        <div className="flex min-h-11 items-center justify-between gap-6">
+                            {/* Pfad (#302): nur nach der Anmeldung; auf dem Handy zeigt das Menü, wo man ist */}
+                            <PageTrail
+                                items={parentTrail(
+                                    url,
+                                    title,
+                                    nav.map((item) => ({
+                                        ...item,
+                                        label: t(item.label),
+                                    })),
+                                    t('Elternzugang'),
+                                )}
+                            />
+                            <ParentLanguageSelect inline />
+                        </div>
+                    </div>
+                ) : null}
                 {hero ? (
                     <ParentHero {...hero} widthClassName={widthClass} />
                 ) : null}
-                {/* der Kopf geht über die ganze Breite: die Seitenbreite gilt für den Inhalt (misst auch der Endtest) */}
+                {/* grosse Bildschirme: Pfad, Bild, Menü, Inhalt (#872) */}
+                {nav.length > 0 ? (
+                    <PortalNav
+                        items={nav}
+                        url={url}
+                        className={cn(
+                            'hidden w-full px-6 pt-4 xl:block',
+                            widthClass,
+                        )}
+                    />
+                ) : null}
+                {/* bis 1280 Pixel geht der Kopf über die ganze Breite: die Seitenbreite gilt für den Inhalt (misst auch der Endtest) */}
                 <div
                     data-page-width
                     className={cn(
@@ -229,21 +264,6 @@ export default function ParentLayout({
                         widthClass,
                     )}
                 >
-                    {/* Pfad (#302): nur nach der Anmeldung; auf der Übersicht und dem Handy zeigt das Menü, wo man ist */}
-                    {nav.length > 0 && url !== nav[0].href ? (
-                        <PageTrail
-                            className="hidden xl:block"
-                            items={parentTrail(
-                                url,
-                                title,
-                                nav.map((item) => ({
-                                    ...item,
-                                    label: t(item.label),
-                                })),
-                                t('Elternzugang'),
-                            )}
-                        />
-                    ) : null}
                     <FocusMessage trigger={flash.status} source={actions}>
                         <Alert variant="success" announce>
                             {ts(flash.status)}
@@ -257,6 +277,7 @@ export default function ParentLayout({
             {/* mit der Leiste am unteren Rand scrollt die Fusszeile mit */}
             <div lang="de-CH" className="contents">
                 <RegistryFooter
+                    view={view}
                     className={nav.length > 0 ? 'max-xl:static' : undefined}
                 />
             </div>
@@ -291,7 +312,7 @@ function MobileDisplayTools() {
     );
 }
 
-/** Menü des Elternzugangs: am unteren Rand mit Symbol über dem Text, in der Kopfzeile nur Text. Der aktive Punkt ist fett und unterstrichen. */
+/** Menü des Elternzugangs: am unteren Rand mit Symbol über dem Text, auf grossen Bildschirmen als gleich breite Knöpfe unter dem Bild. Der aktive Punkt ist gefüllt bzw. fett und unterstrichen. */
 function PortalNav({
     items,
     url,
@@ -319,17 +340,14 @@ function PortalNav({
                     'flex',
                     bottom
                         ? 'mx-auto w-full max-w-2xl items-stretch'
-                        : 'items-center gap-1',
+                        : 'items-stretch gap-3',
                 )}
             >
                 {items.map(({ href, label, short, icon: Icon }) => {
                     const current = url === href;
 
                     return (
-                        <li
-                            key={href}
-                            className={cn(bottom && 'min-w-0 flex-1')}
-                        >
+                        <li key={href} className="min-w-0 flex-1">
                             <Link
                                 href={href}
                                 aria-label={
@@ -337,26 +355,31 @@ function PortalNav({
                                 }
                                 aria-current={current ? 'page' : undefined}
                                 className={cn(
-                                    'relative flex items-center justify-center hover:bg-muted',
+                                    'relative flex items-center justify-center',
                                     bottom
-                                        ? 'min-h-16 flex-col gap-1 text-xs tracking-tight'
-                                        : 'min-h-11 px-2.5 text-sm whitespace-nowrap 2xl:px-3 2xl:text-base',
-                                    current
-                                        ? 'font-bold text-foreground after:absolute after:inset-x-2 after:bottom-0.5 after:h-1 after:rounded-full after:bg-primary-mark'
-                                        : 'font-medium text-muted-foreground',
+                                        ? 'min-h-16 flex-col gap-1 text-xs tracking-tight hover:bg-muted'
+                                        : items.length > 4
+                                          ? 'min-h-14 gap-2 rounded-xl border px-2 text-center shadow-card'
+                                          : 'min-h-14 gap-3 rounded-xl border px-4 text-center text-lg shadow-card',
+                                    bottom
+                                        ? current
+                                            ? 'font-bold text-foreground after:absolute after:inset-x-2 after:bottom-0.5 after:h-1 after:rounded-full after:bg-primary-mark'
+                                            : 'font-medium text-muted-foreground'
+                                        : current
+                                          ? 'border-primary bg-primary font-bold text-primary-foreground'
+                                          : 'border-border bg-card font-semibold text-card-foreground hover:bg-muted',
                                     FOCUS_RING,
-                                    'focus-visible:-outline-offset-2',
+                                    bottom && 'focus-visible:-outline-offset-2',
                                 )}
                             >
-                                {bottom ? (
-                                    <Icon
-                                        className={cn(
-                                            'size-6 shrink-0',
-                                            current && 'text-primary-mark',
-                                        )}
-                                        aria-hidden
-                                    />
-                                ) : null}
+                                <Icon
+                                    className={cn(
+                                        'size-6 shrink-0',
+                                        (bottom ? current : !current) &&
+                                            'text-primary-mark',
+                                    )}
+                                    aria-hidden
+                                />
                                 {t(bottom ? (short ?? label) : label)}
                             </Link>
                         </li>

@@ -524,9 +524,10 @@ function fakeParentCode() {
  */
 async function checkParentAccess() {
     where = 'Elternzugang mit fremdem Link';
-    const token = Array.from({ length: 40 }, () =>
+    // gleich aufgebaut wie ein echtes: Anderes hinter `#t=` nimmt die Seite nicht als Link (lib/link-token.ts)
+    const token = `registry_par_${Array.from({ length: 43 }, () =>
         Math.floor(Math.random() * 16).toString(16),
-    ).join('');
+    ).join('')}`;
     const start = await page.goto(`${BASE}/eltern#t=${token}`, {
         waitUntil: 'networkidle',
     });
@@ -607,6 +608,8 @@ const VIEW_KEYS = [
     'eduksx:ansicht',
     'eduksx:ausrichtung',
     'eduksx:ausrichtung-kopfzeile',
+    // der Elternzugang merkt sich seine Breite getrennt (#872)
+    'registry:ansicht-eltern',
 ];
 const near = (a, b) => Math.abs(a - b) <= PX;
 const px = (n) => `${Math.round(n)} px`;
@@ -627,7 +630,7 @@ async function setView(view, align = null, header = false) {
                     ? localStorage.removeItem(key)
                     : localStorage.setItem(key, values[i]),
             ),
-        [VIEW_KEYS, [view, align, header ? 'an' : 'aus']],
+        [VIEW_KEYS, [view, align, header ? 'an' : 'aus', view]],
     );
 }
 

@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Button, cn, useViewWidth, viewAlignClass } from '@eduksx/ui';
+import type { ViewWidth } from '@eduksx/ui';
 import { useEffect, useId, useRef } from 'react';
 import type { RefObject } from 'react';
 import { usePageAlign } from '@/hooks/use-page-align';
@@ -99,14 +100,18 @@ function DemoStrip({ demo, align }: { demo: Demo; align: string }) {
  */
 export default function TestModeBar({
     sideNav = false,
+    view: ownView,
 }: {
     /** Layout mit Seitenleiste: Die Leisten gehen darüber über die ganze Breite */
     sideNav?: boolean;
+    /** eigene Breite des Layouts (Elternzugang) statt der gemeinsamen */
+    view?: ViewWidth;
 } = {}) {
     const page = usePage<SharedProps>();
     const { demo, testMode } = page.props;
     const [viewAlign] = usePageAlign();
-    const [view] = useViewWidth();
+    const [sharedView] = useViewWidth();
+    const view = ownView ?? sharedView;
     const ref = useRef<HTMLDivElement>(null);
     useBarHeight(ref, Boolean(demo ?? testMode));
     // Ohne Seitenleiste Breite und Ausrichtung wie der Inhalt der Seite (#303)

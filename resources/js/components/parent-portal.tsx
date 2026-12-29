@@ -18,7 +18,7 @@ import { useParentText } from '@/lib/parent-language';
  * aus Tokens; die Hauptfarbe des Elternzugangs setzt resources/css/elternportal.css.
  */
 
-/** Kopf über die ganze Breite mit dem Bild der Jahreszeit; das Bild ist Schmuck und läuft zum Text hin aus. */
+/** Kopf mit dem Bild der Jahreszeit, auf grossen Bildschirmen so breit wie der Inhalt, sonst über die ganze Breite; das Bild ist Schmuck und läuft zum Text hin aus. */
 export function ParentHero({
     eyebrow,
     title,
@@ -34,39 +34,46 @@ export function ParentHero({
     const { season, paused } = useSeason();
 
     return (
-        <header
-            data-slot="parent-hero"
-            className="relative overflow-hidden border-b border-border bg-accent"
+        <div
+            className={cn(
+                'w-full max-xl:max-w-none xl:px-6 xl:pt-3',
+                widthClassName,
+            )}
         >
-            <SeasonPicture
-                picture={TITLE_PICTURES.school}
-                season={season}
-                still={paused}
-                className="absolute! inset-x-0 bottom-0 h-32 mask-t-from-60% mask-t-to-100% sm:inset-y-0 sm:left-auto sm:h-full sm:w-3/4 sm:mask-t-from-100% sm:mask-l-from-55% sm:mask-l-to-100% dark:brightness-75"
-            />
-            <div
-                className={cn(
-                    'relative flex w-full flex-col gap-1 px-4 pt-5 pb-32 sm:min-h-52 sm:justify-center sm:px-6 sm:py-8',
-                    widthClassName,
-                )}
+            <header
+                data-slot="parent-hero"
+                className="relative overflow-hidden border-b border-border bg-accent xl:rounded-xl xl:border"
             >
-                {eyebrow ? (
-                    <p className="text-lg text-accent-foreground sm:max-w-1/2">
-                        {eyebrow}
-                    </p>
-                ) : null}
-                <h1 className="font-title text-3xl leading-tight font-bold tracking-tight wrap-anywhere hyphens-auto sm:max-w-3/7 sm:text-4xl lg:max-w-2/5">
-                    {title}
-                </h1>
-                {subtitle ? (
-                    <p className="text-accent-foreground sm:max-w-1/2">
-                        {subtitle}
-                    </p>
-                ) : null}
-            </div>
-            {/* nach dem Text, sonst liegt dieser über dem Knopf */}
-            <SeasonControl className="absolute right-3 bottom-3" />
-        </header>
+                <SeasonPicture
+                    picture={TITLE_PICTURES.school}
+                    season={season}
+                    still={paused}
+                    className="absolute! inset-x-0 bottom-0 h-32 mask-t-from-60% mask-t-to-100% sm:inset-y-0 sm:left-auto sm:h-full sm:w-3/4 sm:mask-t-from-100% sm:mask-l-from-55% sm:mask-l-to-100% dark:brightness-75"
+                />
+                <div
+                    className={cn(
+                        'relative flex w-full flex-col gap-1 px-4 pt-5 pb-32 sm:min-h-52 sm:justify-center sm:px-6 sm:py-8',
+                        widthClassName,
+                    )}
+                >
+                    {eyebrow ? (
+                        <p className="text-lg text-accent-foreground sm:max-w-1/2">
+                            {eyebrow}
+                        </p>
+                    ) : null}
+                    <h1 className="font-title text-3xl leading-tight font-bold tracking-tight wrap-anywhere hyphens-auto sm:max-w-3/7 sm:text-4xl lg:max-w-2/5">
+                        {title}
+                    </h1>
+                    {subtitle ? (
+                        <p className="text-accent-foreground sm:max-w-1/2">
+                            {subtitle}
+                        </p>
+                    ) : null}
+                </div>
+                {/* nach dem Text, sonst liegt dieser über dem Knopf */}
+                <SeasonControl className="absolute right-3 bottom-3" />
+            </header>
+        </div>
     );
 }
 

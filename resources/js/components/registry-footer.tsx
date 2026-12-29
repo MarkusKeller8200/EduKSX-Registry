@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { AppFooter, useViewWidth, viewAlignClass } from '@eduksx/ui';
+import type { ViewWidth } from '@eduksx/ui';
 import { usePageAlign } from '@/hooks/use-page-align';
 import { pageWidthClass } from '@/hooks/use-view-width';
 import { stageLabel } from '@/lib/app-stage';
@@ -14,15 +15,19 @@ export default function RegistryFooter({
     sideNav = false,
     centered = false,
     className,
+    view: ownView,
 }: {
     /** Layout mit Seitenleiste: «Automatisch» richtet links aus */
     sideNav?: boolean;
     /** Immer zentriert wie der Inhalt der Anmeldeseiten, unabhängig von der Ausrichtung */
     centered?: boolean;
     className?: string;
+    /** eigene Breite des Layouts (Elternzugang) statt der gemeinsamen */
+    view?: ViewWidth;
 }) {
     const page = usePage<SharedProps>();
-    const [view] = useViewWidth();
+    const [sharedView] = useViewWidth();
+    const view = ownView ?? sharedView;
     const [align] = usePageAlign();
 
     return (

@@ -1,5 +1,6 @@
 import { VIEW_WIDTH_STORAGE_KEY, viewWidthClass } from '@eduksx/ui';
 import type { ViewWidth } from '@eduksx/ui';
+import { useSyncExternalStore } from 'react';
 
 /**
  * Ansicht (Breite) nach EduKSX-UI DS15 (#38, #54): Zustand, Speicherung und Klassen kommen aus `@eduksx/ui`
@@ -100,4 +101,50 @@ export function pageWidthClass(view: ViewWidth, component: string): string {
     }
 
     return viewWidthClass(kind === 'info' && view === 'full' ? 'wide' : view);
+}
+
+/**
+ * Ansicht im Elternzugang: startet immer «Darstellungsoptimiert», auch wenn im selben Browser für die übrige Registry eine
+ * andere Breite gewählt ist. Eine Wahl im Elternzugang bleibt darum unter einem eigenen Schlüssel.
+ */
+const PARENT_KEY = 'registry:ansicht-eltern';
+const parentListeners = new Set<() => void>();
+let parentView: ViewWidth | null = null;
+
+function readParentView(): ViewWidth {
+    if (parentView === null) {
+        let stored: string | null = null;
+        try {
+            stored = window.localStorage.getItem(PARENT_KEY);
+        } catch {
+            // gesperrter Speicher: Vorgabe
+        }
+        parentView =
+            stored === 'wide' || stored === 'full' ? stored : 'optimized';
+    }
+
+    return parentView;
+}
+
+function subscribeParentView(listener: () => void): () => void {
+    parentListeners.add(listener);
+
+    return () => parentListeners.delete(listener);
+}
+
+function chooseParentView(view: ViewWidth): void {
+    parentView = view;
+    try {
+        window.localStorage.setItem(PARENT_KEY, view);
+    } catch {
+        // gesperrter Speicher: gilt bis zum Neuladen
+    }
+    parentListeners.forEach((listener) => listener());
+}
+
+export function useParentViewWidth(): [ViewWidth, (view: ViewWidth) => void] {
+    return [
+        useSyncExternalStore(subscribeParentView, readParentView),
+        chooseParentView,
+    ];
 }

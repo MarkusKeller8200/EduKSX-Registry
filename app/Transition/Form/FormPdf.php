@@ -13,11 +13,13 @@ use App\Transition\Level;
 use App\Transition\LevelSubject;
 use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Process\ConversationMode;
 use App\Transition\RelationshipType;
 use App\Transition\SchoolModel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -97,7 +99,13 @@ class FormPdf
     {
         $code = $output === Output::Preview ? null : $this->codes->codeFor($student, DocumentCodes::FORM, $this->documentValues($student, DocumentCodes::FORM));
 
-        return [OverlayPdf::layout(self::LAYOUT_FORM), $this->labelled($student, $this->formValues($student, $withPersonal, $withProtected, $withOrigin)), $code, $this->marks($student, DocumentCodes::FORM, $withOnsite), ['preview' => $output === Output::Preview]];
+        $values = FormsV8::protect($student, $this->labelled($student, $this->formValues($student, $withPersonal, $withProtected, $withOrigin)));
+        // dasselbe Blatt geht an beide Eltern: bei Schutz auch ohne Adresse und Kontakte (#884)
+        if (ContactProtection::applies($student)) {
+            $values = Arr::except($values, ['address', 'phone', 'mother_email', 'mother_mobile', 'father_email', 'father_mobile']);
+        }
+
+        return [OverlayPdf::layout(self::LAYOUT_FORM), $values, $code, $this->marks($student, DocumentCodes::FORM, $withOnsite), ['preview' => $output === Output::Preview]];
     }
 
     /**
@@ -267,7 +275,7 @@ class FormPdf
         $values = $this->specialNeedsValues($student);
         $code = $output === Output::Preview ? null : $this->codes->codeFor($student, DocumentCodes::SPECIAL_NEEDS, $values);
 
-        return [[OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), $values, $code, $this->marks($student, DocumentCodes::SPECIAL_NEEDS, $withOnsite), ['preview' => $output === Output::Preview]]];
+        return [[OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), FormsV8::protect($student, $values), $code, $this->marks($student, DocumentCodes::SPECIAL_NEEDS, $withOnsite), ['preview' => $output === Output::Preview]]];
     }
 
     /** @return array<string, string|bool|null> */
@@ -444,7 +452,7 @@ class FormPdf
 
         $code = $view->output === Output::Preview ? null : $this->codes->codeFor($student, $document, $values);
 
-        return [[OverlayPdf::layout($name), $values, $code, $this->marks($student, $document, $view->onsite), ['preview' => $view->output === Output::Preview]]];
+        return [[OverlayPdf::layout($name), FormsV8::protect($student, $values), $code, $this->marks($student, $document, $view->onsite), ['preview' => $view->output === Output::Preview]]];
     }
 
     /** @return array<string, string|bool|null> */

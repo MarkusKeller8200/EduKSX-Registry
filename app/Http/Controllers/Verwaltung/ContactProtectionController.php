@@ -29,7 +29,7 @@ class ContactProtectionController extends Controller
         }
 
         return back()->with('status', $set
-            ? '«Kontaktangaben geschützt» vermerkt. Der Elternzugang zeigt Adresse und Kontakte ab sofort niemandem mehr.'
+            ? '«Kontaktangaben geschützt» vermerkt. Der Elternzugang zeigt Adresse, Kontakte, Klassenlehrperson und Gesprächsort ab sofort niemandem mehr, neue Blätter nennen Schule und Klasse nicht.'
             : '«Kontaktangaben geschützt» aufgehoben.');
     }
 }

@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ParentPortal;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -173,7 +174,7 @@ final class ParentInvitations
         $at = $appointment->scheduled_at->copy()->setTimezone('Europe/Zurich');
         $at->locale('de');
         $text = $at->isoFormat('dddd, DD.MM.YYYY').', '.$at->format('H:i').' Uhr';
-        $place = trim((string) $appointment->place);
+        $place = trim((string) ParentPortal::place($student, $appointment->place));
 
         return $withPlace && $place !== '' ? $text.', '.$place : $text;
     }

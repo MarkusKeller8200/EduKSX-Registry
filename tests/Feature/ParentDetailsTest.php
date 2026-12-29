@@ -179,7 +179,14 @@ final class ParentDetailsTest extends TestCase
         $plain = $this->details();
         unset($protected['session'], $plain['session']);
         unset($protected['errors'], $plain['errors']);
-        $this->assertSame($plain, $protected);
+        // nur bei Schutz fehlt die Klassenlehrperson (#884), wie bei einer Klasse ohne zugeteilte Lehrperson
+        $row = fn (array $page): array => collect($page['areas'])->flatMap(fn (array $a): array => $a['rows'])->firstWhere('label', 'Klassenlehrperson');
+        $this->assertStringContainsString('klp.6a', (string) $row($plain)['value']);
+        $this->assertNull($row($protected)['value']);
+        $this->class->teachers()->detach();
+        $empty = $this->details();
+        unset($empty['session'], $empty['errors']);
+        $this->assertSame($empty, $protected);
     }
 
     public function test_andere_person_bei_gleicher_adresse_sofort_sonst_nach_freigabe(): void

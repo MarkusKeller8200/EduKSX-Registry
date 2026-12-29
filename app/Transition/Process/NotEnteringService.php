@@ -134,6 +134,8 @@ final class NotEnteringService
             $escolaFiles = EscolaTransfer::query()->where('transition_student_id', $fresh->id)->removable()->count();
             $recall = $this->signatures->recall($fresh);
 
+            // Unterschriften vor Ort (#201, Auflage 608) vor den Personen: Mit ihnen fielen ihre Unterschriften ungezählt weg (#887)
+            $onsiteSignatures = OnsiteSignatures::forget($fresh);
             // K2/K3/K5 mit Elternzugängen, Meldungen und Vorinformation (#22: gemeinsamer Baustein, Verhalten gleich);
             // Spalten des Kindes speichert der Schluss unten mit not_entering_at
             $personal = TransitionDataEraser::forgetPersonal($fresh, save: false);
@@ -191,8 +193,6 @@ final class NotEnteringService
 
             // Dokumentcodes (#199): Papier lässt sich danach nicht mehr zuordnen
             $documentCodes = DocumentCodes::forget($fresh);
-            // Unterschriften vor Ort (#201, Auflage 608)
-            $onsiteSignatures = OnsiteSignatures::forget($fresh);
             // Vermerke «Eltern wünschen Mail» (#205, Z6)
             $parentMailRequests = ParentDecisionMail::forget($fresh);
             // Scans unterschriebener Blätter (#231, Auflage 773)

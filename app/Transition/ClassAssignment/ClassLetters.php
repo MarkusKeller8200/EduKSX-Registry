@@ -256,7 +256,8 @@ final class ClassLetters
         foreach ($groups as $key => $guardians) {
             $key = (string) $key;
             $address = $key === $home ? GuardianAddress::ofChild($student) : GuardianAddress::of($guardians[0]);
-            if ($key === '' || $address === '' || array_any($held, fn (string $other): bool => self::similar($key, $other)) || array_any($guardians, self::hasCareOf(...))) {
+            // «Kontaktangaben geschützt» (#884): Klasse und Schulhaus gehen nur an die Adresse des Kindes
+            if ($key === '' || $address === '' || ($key !== $home && $student->contact_protected_at !== null) || array_any($held, fn (string $other): bool => self::similar($key, $other)) || array_any($guardians, self::hasCareOf(...))) {
                 $state = self::CLARIFY;
 
                 continue;

@@ -13,6 +13,7 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Process\ProceedingMark;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\RoundLock;
@@ -137,14 +138,15 @@ final class ClassAnnouncement
     }
 
     /**
-     * Was die Eltern im Fenster sehen; null = nur «Die Schule informiert Sie direkt», gleich für jeden Grund (Auflage 2046).
+     * Was die Eltern im Fenster sehen; null = nur «Die Schule informiert Sie direkt», gleich für jeden Grund (Auflage 2046), auch bei
+     * geschützten Kontaktangaben (#884).
      *
      * @return array{class: string, house: string, teacher: string|null}|null
      */
     public static function forParents(TransitionStudent $student): ?array
     {
         $class = $student->classAssignment?->secondaryClass;
-        if ($class === null || ClassLetters::excluded($student, ProceedingMark::for($student->round)) !== null) {
+        if ($class === null || ClassLetters::excluded($student, ProceedingMark::for($student->round)) !== null || ContactProtection::applies($student)) {
             return null;
         }
         $teacher = trim((string) $class->teacher_name);
@@ -166,18 +168,21 @@ final class ClassAnnouncement
 
         return ClassLetters::group($students, function (TransitionStudent $student) use ($accesses, $proceedings, $from): array {
             $excluded = ClassLetters::excluded($student, $proceedings);
+            // wie ContactProtection, aus den geladenen Angaben
+            $protected = $student->contact_protected_at !== null
+                || $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->no_delivery_at !== null || $accesses->get($g->id)?->no_access_at !== null);
 
             return [
                 'student' => $student,
                 'excluded' => $excluded,
                 'persons' => $excluded !== null ? [] : array_values($student->guardians->sortBy('position')
-                    ->map(fn (TransitionGuardian $g): array => self::person($student, $g, $accesses->get($g->id), $from))->all()),
+                    ->map(fn (TransitionGuardian $g): array => self::person($student, $g, $accesses->get($g->id), $from, $protected))->all()),
             ];
         });
     }
 
     /** @return Person */
-    private static function person(TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, ?CarbonImmutable $from): array
+    private static function person(TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, ?CarbonImmutable $from, bool $protected): array
     {
         // geladenes Kind mitgeben: sonst eine Abfrage je Person beim Versand
         $guardian->setRelation('student', $student);
@@ -188,7 +193,7 @@ final class ClassAnnouncement
             $status['no_delivery'] => [self::NONE, 'keine Zustellung'],
             in_array($status['state'], ['no_access', 'locked', 'revoked'], true) || ! $status['confirmed'] => [self::NONE, $status['label']],
             // ohne Brief zeigt der Elternzugang die Klasse nicht (#745)
-            $status['without_letter'] => [self::NONE, 'per Brief'],
+            $status['without_letter'], $protected => [self::NONE, 'per Brief'],
             // auch mit Link kein Zugang: Die Anmeldung verlangt den Code vom Brief
             ! $status['has_code'] => [self::NONE, 'Brief mit Code fehlt'],
             // ohne gültigen Link (Widerruf, neue Adresse) nützt die frühere Mail nichts mehr

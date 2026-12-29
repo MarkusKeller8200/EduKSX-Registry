@@ -12,6 +12,7 @@ use App\Models\TransitionTeacher;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
@@ -89,6 +90,27 @@ final class ParentPortalTest extends TestCase
         $moved = (string) $this->get('/eltern/termin/kalender')->assertOk()->getContent();
         $number = fn (string $file): int => (int) (preg_match('/SEQUENCE:(\d+)/', $file, $m) === 1 ? $m[1] : 0);
         $this->assertGreaterThan($number($ics), $number($moved));
+    }
+
+    /** Geschützte Kontaktangaben (#884, Auflage 2242): weder Klassenlehrperson noch Ort, ohne den Schutz zu verraten. */
+    public function test_geschuetzte_kontaktangaben_ohne_klassenlehrperson_und_ort(): void
+    {
+        $this->signInParent();
+        $slot = $this->book();
+        $free = new ConversationSlot;
+        $free->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addHours(200)->startOfMinute(), 'duration_minutes' => 30, 'place' => 'Schulzimmer 12', 'released_at' => now()])->save();
+        $this->assertStringContainsString('Schulzimmer 12', (string) ParentInvitations::appointmentText($this->student->refresh(), true));
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        foreach (['uebersicht', 'termin', 'angaben'] as $page) {
+            $json = (string) json_encode($this->get('/eltern/'.$page)->assertOk()->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+            foreach (['Klara', 'klp.6a', 'Schulzimmer', 'schützt'] as $value) {
+                $this->assertStringNotContainsString($value, $json, $page.': '.$value);
+            }
+        }
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->where('teachers', [])->has('slots', 1)
+            ->where('appointment.date', $slot->starts_at->copy()->setTimezone('Europe/Zurich')->toDateString())->where('appointment.place', null)->where('slots.0.place', null));
+        $this->assertStringNotContainsString('LOCATION', (string) $this->get('/eltern/termin/kalender')->assertOk()->getContent());
+        $this->assertStringNotContainsString('Schulzimmer', (string) ParentInvitations::appointmentText($this->student->refresh(), true));
     }
 
     public function test_ohne_brief_kein_kontakt_und_neutrale_kalenderdatei(): void

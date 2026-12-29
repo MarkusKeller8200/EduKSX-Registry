@@ -446,7 +446,7 @@ function ContactProtectionToggle({
                 description={
                     active
                         ? 'Erziehungsberechtigte an der gleichen Anschrift sehen danach im Elternzugang wieder Anschrift, Telefon und Notfallkontakte des Kindes und die andere Person.'
-                        : 'Im Elternzugang sieht danach niemand mehr Anschrift, Telefon und Notfallkontakte des Kindes oder Angaben der anderen erziehungsberechtigten Person. Bitte keinen Grund notieren.'
+                        : 'Im Elternzugang sieht danach niemand mehr Anschrift, Telefon und Notfallkontakte des Kindes, die Klassenlehrperson, den Ort des Gesprächs oder Angaben der anderen erziehungsberechtigten Person. Auf Zuteilungsentscheiden und Fördermassnahmen fehlen Schule, Klasse und Klassenlehrperson; schon gedruckte oder versendete Blätter ändern sich nicht. Den Ort des Gesprächs bitte persönlich mitteilen. Bitte keinen Grund notieren.'
                 }
                 confirmLabel={active ? 'Schutz aufheben' : 'Schützen'}
                 onConfirm={submit}
@@ -503,6 +503,155 @@ function AuthoritySelect({
                 loading={form.processing}
                 aria-label={`Berechtigung speichern: ${name}`}
             />
+        </form>
+    );
+}
+
+/** Haken der Primarschule «Adresse des Kindes zeigen» entfernen (#881); setzen kann ihn nur die Primarschule. */
+function AddressReleaseRemove({
+    studentId,
+    position,
+    name,
+}: {
+    studentId: string;
+    position: number;
+    name: string;
+}) {
+    const [confirming, setConfirming] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    return (
+        <>
+            <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2"
+                aria-label={`Adresse des Kindes nicht mehr zeigen: ${name}`}
+                onClick={() => setConfirming(true)}
+            >
+                Adresse nicht mehr zeigen
+            </Button>
+            {error ? (
+                <span role="alert" className="block text-sm text-destructive">
+                    {error}
+                </span>
+            ) : null}
+            <AlertDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title="Adresse nicht mehr zeigen?"
+                description={`${name} sieht die Adresse des Kindes im Elternzugang danach nicht mehr. Wieder freigeben kann sie nur die Schulverwaltung der Primarschule.`}
+                confirmLabel="Nicht mehr zeigen"
+                onConfirm={() =>
+                    router.delete(
+                        `/verwaltung/kinder/${studentId}/eltern/${position}/adressfreigabe`,
+                        {
+                            preserveScroll: true,
+                            onSuccess: () => setError(null),
+                            onError: (errors) =>
+                                setError(
+                                    Object.values(errors)[0] ??
+                                        'Die Freigabe liess sich nicht entfernen.',
+                                ),
+                            onFinish: () => setConfirming(false),
+                        },
+                    )
+                }
+            />
+        </>
+    );
+}
+
+/** Widerruf der Bildverwendung, der auf Papier, am Telefon oder per E-Mail eingeht (#886); ein Ja erfasst die Schule nie. */
+function ImageWithdrawal({
+    studentId,
+    guardians,
+}: {
+    studentId: string;
+    guardians: { position: number; name: string }[];
+}) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({
+        position: String(guardians[0]?.position ?? ''),
+        scope: '',
+    });
+
+    if (guardians.length === 0) {
+        return null;
+    }
+    if (!open) {
+        return (
+            <Button
+                variant="ghost"
+                size="sm"
+                className="ml-2"
+                onClick={() => setOpen(true)}
+            >
+                Widerruf erfassen
+            </Button>
+        );
+    }
+
+    return (
+        <form
+            className="flex flex-wrap items-end gap-2 py-2"
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.transform(({ scope }) => ({ scope }));
+                form.put(
+                    `/verwaltung/kinder/${studentId}/eltern/${form.data.position}/bildverwendung`,
+                    {
+                        preserveScroll: true,
+                        onSuccess: () => {
+                            form.reset();
+                            setOpen(false);
+                        },
+                    },
+                );
+            }}
+        >
+            <Field label="Widerruf der Bildverwendung von">
+                <NativeSelect
+                    value={form.data.position}
+                    onChange={(e) => form.setData('position', e.target.value)}
+                >
+                    {guardians.map((g) => (
+                        <option key={g.position} value={g.position}>
+                            {g.name}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </Field>
+            <Field label="Was die Person widerruft" error={form.errors.scope}>
+                <NativeSelect
+                    value={form.data.scope}
+                    onChange={(e) => form.setData('scope', e.target.value)}
+                >
+                    <option value="">Bitte wählen</option>
+                    <option value="all">Aufnahmen und Weitergabe</option>
+                    <option value="sharing">
+                        nur die Weitergabe in der Klasse
+                    </option>
+                </NativeSelect>
+            </Field>
+            <SaveButton
+                changed={form.data.scope !== ''}
+                loading={form.processing}
+                aria-label="Widerruf speichern"
+            />
+            <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                    form.reset();
+                    setOpen(false);
+                }}
+            >
+                Abbrechen
+            </Button>
+            <p className="w-full text-sm text-muted-foreground">
+                Es gilt sofort Nein. Den Grund bitte nicht notieren.
+            </p>
         </form>
     );
 }
@@ -1049,6 +1198,18 @@ function StudentPage(props: Props) {
                                 <ImageConsentResult
                                     consent={student.personal.image_consent}
                                 />
+                                {auth?.can['transition_rounds.write'] ===
+                                    true && !props.round_closed ? (
+                                    <ImageWithdrawal
+                                        studentId={student.id}
+                                        guardians={student.personal.guardians.map(
+                                            (g) => ({
+                                                position: g.position,
+                                                name: `${g.first_name ?? ''} ${g.last_name}`.trim(),
+                                            }),
+                                        )}
+                                    />
+                                ) : null}
                             </dd>
                             {student.personal.guardians.map((g) => (
                                 <div key={g.position} className="contents">
@@ -1106,6 +1267,13 @@ function StudentPage(props: Props) {
                                                         g.no_delivery === true
                                                     }
                                                 />
+                                                {g.address_released ? (
+                                                    <AddressReleaseRemove
+                                                        studentId={student.id}
+                                                        position={g.position}
+                                                        name={`${g.first_name ?? ''} ${g.last_name}`.trim()}
+                                                    />
+                                                ) : null}
                                             </>
                                         ) : null}
                                     </dd>

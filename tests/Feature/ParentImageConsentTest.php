@@ -123,6 +123,40 @@ final class ParentImageConsentTest extends TestCase
         $this->assertStringNotContainsString('image_recording', (string) json_encode($view));
     }
 
+    /** Widerruf, der beim Sekretariat eingeht (#886) */
+    public function test_sekretariat_erfasst_einen_widerruf_nie_ein_ja(): void
+    {
+        $this->set($this->mother, true, true);
+        $url = '/verwaltung/kinder/'.$this->student->id.'/eltern/'.$this->mother->position.'/bildverwendung';
+        $this->signIn('reader');
+        $this->put($url, ['scope' => 'all'])->assertForbidden();
+        $this->signIn('editor');
+        $this->put($url, ['scope' => 'ja'])->assertSessionHasErrors('scope');
+        $this->put($url, ['scope' => 'sharing'])->assertSessionHasNoErrors()->assertSessionHas('status');
+        $this->assertSame(['yes', 'no', 1], $this->outcome());
+        $this->put($url, ['scope' => 'all'])->assertSessionHasNoErrors();
+        $this->put($url, ['scope' => 'all'])->assertSessionHasNoErrors();
+        $this->assertSame(['no', 'no', 1], $this->outcome());
+        $events = DB::table('security_events')->where('action', 'guardian.image_withdrawn')->pluck('details');
+        $this->assertCount(2, $events, 'unverändert ergibt keinen Eintrag');
+        $this->assertStringNotContainsString('sharing', $events->implode(' '));
+
+        // Nein der früheren Person: Der Widerruf der neuen wird trotzdem festgehalten
+        $this->mother->refresh()->forceFill(['image_answered_at' => null])->save();
+        $this->put($url, ['scope' => 'all'])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->mother->refresh()->image_answered_at);
+        $this->assertSame(3, DB::table('security_events')->where('action', 'guardian.image_withdrawn')->count());
+
+        // nur die Weitergabe, ohne Antwort zu Aufnahmen: Die Frage zu den Aufnahmen bleibt offen, das Nein ist sichtbar
+        $this->set($this->mother, null, null);
+        $this->put($url, ['scope' => 'sharing'])->assertSessionHasNoErrors();
+        $this->assertSame(['open', 'no', 1], $this->outcome());
+        $this->assertSame('Aufnahmen: nicht beantwortet; in der Klasse: Nein', ImageConsent::own($this->mother->refresh()));
+        $this->round->forceFill(['status' => 'closed'])->save();
+        $this->put($url, ['scope' => 'all'])->assertSessionHasErrors();
+        $this->assertSame(['open', 'no', 1], $this->outcome());
+    }
+
     public function test_ohne_anmeldung_kein_zugriff(): void
     {
         $this->put(self::URL, ['recording' => '1', 'sharing' => '1']);

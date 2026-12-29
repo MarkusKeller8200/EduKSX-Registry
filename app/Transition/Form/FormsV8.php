@@ -57,6 +57,9 @@ final class FormsV8
 
     private const GUARDIAN = ['last_name', 'first_name', 'relationship', 'email', 'mobile_phone'];
 
+    /** Kopf der Entscheide und Fördermassnahmen: wo das Kind zur Schule geht; `school_class_teachers` steht im früheren Formular */
+    private const SCHOOLING_HEAD = ['municipality', 'school', 'class', 'teacher_family_name', 'teacher_given_name', 'teacher_phone', 'school_class_teachers'];
+
     /** Bemerkungen nur mit read_sensitive (Auflage 2197) */
     private const REMARKS = ['remarks', 'conversation_remark'];
 
@@ -225,6 +228,7 @@ final class FormsV8
             if (! $view->remarks) {
                 $values = Arr::except($values, self::REMARKS);
             }
+            $values = self::protect($student, $values);
 
             return $view->personal ? $values : array_filter($values, fn (string $key): bool => ! str_starts_with($key, 'gender_') && ! str_starts_with($key, 'guardian_'), ARRAY_FILTER_USE_KEY);
         }
@@ -246,6 +250,29 @@ final class FormsV8
         }
 
         return $view->guardian === null ? $values : self::forGuardian($student, $values, $view->guardian);
+    }
+
+    /**
+     * Bei geschützten Kontaktangaben (#884, U134, Auflage 2242) nennen Entscheide und Fördermassnahmen nicht, wo das Kind zur Schule geht:
+     * ohne Schulgemeinde, Schulhaus, Klasse, Klassenlehrperson, Schulleitung und ohne Ort vor dem Datum. Gilt für jede Ausgabe, denn es ist ein Blatt für
+     * alle. Der Dokumentcode bleibt gleich, bereits gedruckte Blätter lassen sich einlesen.
+     *
+     * @param  array<string, string|bool|null>  $values
+     * @return array<string, string|bool|null>
+     */
+    public static function protect(TransitionStudent $student, array $values): array
+    {
+        if (! ContactProtection::applies($student)) {
+            return $values;
+        }
+        foreach ($values as $key => $value) {
+            if (is_string($value) && str_ends_with($key, 'place_date')) {
+                // «Ort, 12.02.2027»: nur das Datum
+                $values[$key] = preg_match('/\d{2}\.\d{2}\.\d{4}$/', $value, $date) === 1 ? $date[0] : null;
+            }
+        }
+
+        return Arr::except($values, [...self::SCHOOLING_HEAD, 'school_head_name']);
     }
 
     /**

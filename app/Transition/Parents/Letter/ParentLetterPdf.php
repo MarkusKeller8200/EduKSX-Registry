@@ -9,6 +9,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Form\OverlayPdf;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use Illuminate\Support\Carbon;
 use TCPDF;
@@ -145,7 +146,7 @@ class ParentLetterPdf
     private function page(TCPDF $pdf, TransitionStudent $student, TransitionGuardian $guardian, ?ParentAccess $access, #[\SensitiveParameter] ?string $code): void
     {
         $pdf->AddPage();
-        $logo = $this->logo($student->sending_municipality_id);
+        $logo = $this->logo(ContactProtection::applies($student) ? null : $student->sending_municipality_id);
         LogoHead::draw($pdf, $logo, self::RIGHT);
         $band = LogoHead::band($logo);
         // unter einem Band enger und mit kleinerem unterem Rand: ein Brief bleibt eine Seite, auch im Sammelbrief

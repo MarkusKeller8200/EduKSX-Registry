@@ -205,6 +205,22 @@ final class ParentDetailsAddressTest extends TestCase
         $this->get('/uebertritt/kinder/'.$this->student->id)->assertOk()->assertDontSee('address_released');
     }
 
+    /** Die Sekundarschule entfernt den Haken, setzen kann sie ihn nicht (#881). */
+    public function test_sekundarschule_entfernt_den_haken(): void
+    {
+        AddressRelease::set($this->father, true);
+        $url = '/verwaltung/kinder/'.$this->student->id.'/eltern/'.$this->father->position.'/adressfreigabe';
+        $this->signIn('reader');
+        $this->delete($url)->assertForbidden();
+        $this->assertTrue($this->released());
+        $this->signIn('editor');
+        $this->delete($url)->assertSessionHasNoErrors()->assertSessionHas('status');
+        $this->assertFalse($this->released());
+        $this->delete($url)->assertSessionHasNoErrors();
+        $this->put($url, ['released' => '1'])->assertNotFound();
+        $this->assertCount(2, DB::table('security_events')->where('action', 'guardian.address_released')->get());
+    }
+
     /** @return array<string, array{string, bool, bool}> */
     public static function spellings(): array
     {

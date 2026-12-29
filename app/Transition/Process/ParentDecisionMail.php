@@ -12,6 +12,7 @@ use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Transition\Access\TeacherAccess;
 use App\Transition\Form\FormPdf;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
@@ -148,7 +149,7 @@ final class ParentDecisionMail
         $positions = [];
         foreach ($guardians as $guardian) {
             $email = (string) $guardian->email;
-            $mail = (new DecisionPdfParentsMail($bytes))->signedBy($student->sending_municipality_id);
+            $mail = (new DecisionPdfParentsMail($bytes))->signedBy(ContactProtection::applies($student) ? null : $student->sending_municipality_id);
             try {
                 Mail::to($email)->send($mail);
                 $this->protocol($student, $email, 'sent', mailer: MailRouting::currentMailer($mail));

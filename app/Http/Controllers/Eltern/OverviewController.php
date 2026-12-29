@@ -57,7 +57,7 @@ class OverviewController extends Controller
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
-                'place' => $appointment->place,
+                'place' => ParentPortal::place($student, $appointment->place),
                 'past' => $at->isPast(),
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs

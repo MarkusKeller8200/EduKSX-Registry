@@ -9,6 +9,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\MailRouting;
 use App\Support\Organization;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
@@ -37,6 +38,8 @@ use Throwable;
  */
 final class SecondTalkInvitation
 {
+    private const PLACE_OPEN = 'wird noch mitgeteilt';
+
     public const MESSAGE_TYPE = 'second_talk_invite';
 
     public const NO_DATE = 'Für dieses Kind ist noch kein Termin für das Zweitgespräch geplant.';
@@ -81,15 +84,17 @@ final class SecondTalkInvitation
     public function pdf(TransitionStudent $student): string
     {
         $plan = self::plan($student);
+        // geschützte Kontaktangaben (#884): ohne Ort und Klasse, die Klassenlehrperson teilt den Ort direkt mit
+        $protected = ContactProtection::applies($student);
         $content = ParentLetter::pdf(
             $student,
             'Einladung zum zweiten Gespräch zum Übertritt',
             'Wir laden Sie zum zweiten Gespräch zum Übertritt von '.trim($student->given_name.' '.$student->family_name).' in die Sekundarschule ein.',
             [
                 'Termin' => self::scheduledLabel(self::scheduledAt($plan)),
-                'Ort' => $plan->place ?? 'wird noch mitgeteilt',
+                'Ort' => $protected ? self::PLACE_OPEN : ($plan->place ?? self::PLACE_OPEN),
                 'Lehrperson Sekundarschule' => $plan->secondary_teacher_name,
-                'Klasse' => trim($student->className().', '.$student->schoolName(), ', '),
+                ...($protected ? [] : ['Klasse' => trim($student->className().', '.$student->schoolName(), ', ')]),
             ],
             'Am Gespräch nehmen die Klassenlehrperson und eine Lehrperson der Sekundarschule teil. Ist der Termin nicht möglich, melden Sie sich bitte bei der Klassenlehrperson.',
         );
@@ -135,11 +140,12 @@ final class SecondTalkInvitation
         ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
         $sent = 0;
         $failed = 0;
+        $protected = ContactProtection::applies($student);
         foreach ($guardians as $guardian) {
             /** @var string $email */
             $email = $guardian->email;
-            $mail = (new SecondTalkInvitationMail(self::scheduledLabel(self::scheduledAt($plan)), $plan->place ?? 'wird noch mitgeteilt'))
-                ->signedBy($student->sending_municipality_id);
+            $mail = (new SecondTalkInvitationMail(self::scheduledLabel(self::scheduledAt($plan)), $protected ? self::PLACE_OPEN : ($plan->place ?? self::PLACE_OPEN)))
+                ->signedBy($protected ? null : $student->sending_municipality_id);
             try {
                 Mail::to($email)->send($mail);
                 $this->protocol($student, $email, 'sent', null, MailRouting::currentMailer($mail));

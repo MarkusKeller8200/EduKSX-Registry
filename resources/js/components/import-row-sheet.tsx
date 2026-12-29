@@ -109,7 +109,7 @@ export function CorrectRow({
             open
             onClose={onClose}
             title={`Zeile ${line} korrigieren`}
-            description="Die Korrektur gilt für diesen Import. Die Datei bleibt unverändert."
+            description="Die Korrektur gilt für diesen Import. Die ursprüngliche Liste bleibt unverändert."
             changed={Object.keys(changed).length > 0}
             loading={form.processing}
             onSave={() => {

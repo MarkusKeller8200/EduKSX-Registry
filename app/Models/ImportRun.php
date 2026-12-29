@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $sending_municipality_id
  * @property string|null $started_by_id
  * @property string $file_sha256
+ * @property string $source file oder escola (#896)
  * @property string $file_format
  * @property string $file_encoding
  * @property ImportStatus $status
@@ -54,7 +55,7 @@ class ImportRun extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'transition_round_id', 'sending_municipality_id', 'started_by_id', 'file_sha256', 'file_format', 'file_encoding',
+        'transition_round_id', 'sending_municipality_id', 'started_by_id', 'source', 'file_sha256', 'file_format', 'file_encoding',
         'status', 'source_columns', 'dropped_columns', 'denied_groups', 'column_map', 'row_count', 'error_count', 'duplicate_count', 'created_count',
         'applied_at', 'discarded_at',
     ];
@@ -82,6 +83,12 @@ class ImportRun extends Model
             'discarded_at' => 'datetime',
             'lock_version' => 'integer',
         ];
+    }
+
+    /** Aus der Escola der Primarschule geladen statt ab Datei (#896) */
+    public function fromEscola(): bool
+    {
+        return $this->source === 'escola';
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

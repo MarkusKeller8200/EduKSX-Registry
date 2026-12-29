@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SpecialDetailsEncrypted;
 use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\ImportRowFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -11,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Zwischenstand einer Importzeile für Vorschau, Fehler und Dubletten. Werte verschlüsselt (B6); gelöscht bei Übernahme
+ * Zwischenstand einer Importzeile für Vorschau, Fehler und Dubletten. Werte verschlüsselt mit dem Schlüssel der besonderen
+ * Angaben (B6, seit #896), weil eine Zeile auch Gesundheit und Konfession enthalten kann; gelöscht bei Übernahme
  * oder Verwerfen, spätestens nach 24 Stunden (registry:import-aufraeumen). Ohne Historie: kurzlebige Arbeitsdaten.
  *
  * @property string $id
@@ -43,7 +45,7 @@ class ImportRow extends Model
     {
         return [
             'line_number' => 'integer',
-            'values' => 'encrypted:array',
+            'values' => SpecialDetailsEncrypted::class.':values',
             'error_codes' => 'array',
             'difference_codes' => 'array',
             'warning_codes' => 'array',

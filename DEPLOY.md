@@ -51,6 +51,12 @@ auf dev in `/docker/registry/.env` `REGISTRY_ESCOLA_DRIVER=connectors`, `ESCOLA_
 Connectors-API braucht `ESCOLA_DOKUMENTE=1`, `ESCOLA_SCHREIBEN=1` und einen API-Key. Schlüssel trägt
 Projektverantwortliche:r ein. Der `scheduler` meldet abgelaufene Escola-Anmeldungen jede Minute ab
 (`registry:escola-abmelden`); er muss laufen.
+Klassenlisten aus Escola laden (#896): ab Werk aus. Zum Testen mit erfundenen Kindern `REGISTRY_ESCOLA_LISTS=true` setzen und bei der Schulgemeinde ein
+Kürzel der Escola eintragen (Code `123456`). In Produktion braucht es zusätzlich `REGISTRY_ESCOLA_LISTS_DRIVER=connectors`,
+`ESCOLA_LISTS_CONNECTOR_API_KEY` (eigener Schlüssel, trägt Projektverantwortliche:r ein) und `ESCOLA_CONNECTOR_URL` mit https; einschalten erst nach den
+Auflagen 2291 und 2292. Zum Update: Der Zwischenstand offener Importe ist neu mit `REGISTRY_SPECIAL_DETAILS_KEY` verschlüsselt, ältere Zeilen bleiben
+lesbar. `registry:schluessel-wechseln` meldet solche älteren Zeilen bis 24 Stunden nach dem Update als nicht lesbar, darum erst danach wechseln. Nach
+einem Rollback sind neu begonnene Importe nicht lesbar, die Liste dann neu einlesen.
 Stand der Connectors (#371): Die Registry ruft Escola und Deepsign nach Vertrag 2.0 auf (Pfade unter `/api/v1/`). `ESCOLA_CONNECTOR_URL` und
 `DEEPSIGN_CONNECTOR_URL` nennen nur die Adresse der API, ohne `/api/v1`, am Connector-Server zum Beispiel `https://<server>/escola`.
 Reihenfolge: zuerst den Connector-Server auf Vertrag 2.0 bringen (`/escola/plugin.json` und

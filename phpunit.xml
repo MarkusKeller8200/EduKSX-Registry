@@ -37,6 +37,8 @@
         <env name="REGISTRY_SIGNATURE_DEEPSIGN" value="true"/>
         <env name="REGISTRY_SIGNATURE_ONSITE" value="true"/>
         <env name="REGISTRY_ESCOLA_DRIVER" value="fake"/>
+        <env name="REGISTRY_ESCOLA_LISTS" value="true"/>
+        <env name="REGISTRY_ESCOLA_LISTS_DRIVER" value="fake"/>
         <env name="REGISTRY_ESCOLA_WRITE_ALLOWLIST" value="649,650,120,3"/>
         <env name="ESCOLA_FOLDER_TRANSITION" value="Übertritt"/>
         <env name="ESCOLA_FOLDER_SPECIAL_NEEDS" value="Schulleitung und SHP"/>

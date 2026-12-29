@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Seite «Schulgemeinde» der Primar
+
+| Punkt | Status |
+| --- | --- |
+| Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Im Test |
+| Sichtbarer Verlauf der Änderungen auf der Seite: nicht gebaut, das Protokoll hält sie bereits fest | Offen |
+
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
 
 0.8.0 enthält nur noch, was geklärt sein muss; Anbindungen an andere Module stehen in 0.9.0 (Meilenstein Nr. 15). Entscheide Projektverantwortliche:r vom 29.12.2026.
@@ -38,7 +45,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Abruf der Klassenlisten in EduKSX-Connectors ([#386](https://github.com/MarkusKeller8200/EduKSX-Connectors/issues/386)) und Klärung durch die Schule (Auflage 2292, #45), erst dann einschalten | Offen |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Im Test |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
-| Freie Nummern: Auflagen 2267–2279 (2275–2279 reserviert für die Seite «Schulgemeinde») und ab 2293, Konzept U137 und ab U140 (U139 reserviert für «Schulgemeinde»), Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2293, Konzept ab U140, Architektur ab AD90 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

@@ -417,6 +417,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
+        // Musterbrief mit dem Logo der Gemeinde (#907): erfundene Angaben, keine Personendaten
+        Route::get('/gemeinde/musterbrief.pdf', [PrimaryMunicipalityController::class, 'sampleLetter'])->middleware('throttle:30,1')->name('gemeinde.sample_letter');
         // Mail-Signatur der Gemeinde (#315): Primar-Admin mit frischem zweitem Faktor (60 Minuten, #590)
         Route::put('/gemeinde/signatur', [PrimaryMunicipalityController::class, 'updateSignature'])
             ->middleware(['can:primary_staff.manage', 'two-factor.fresh:extended', 'throttle:20,1'])->name('gemeinde.signature');

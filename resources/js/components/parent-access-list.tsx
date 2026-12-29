@@ -283,7 +283,7 @@ export function ParentAccessList({
                         )
                     }
                     columns={[
-                        { label: 'Klasse', width: 'w-32' },
+                        { label: 'Klasse', width: 'w-44' },
                         { label: 'Lernende' },
                         { label: 'Person' },
                         { label: 'Status', width: 'w-48' },

@@ -408,6 +408,8 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Elternzugang, ab Werk aus. Erst einschalten, wenn die Datenschutz-Folgenabschätzung ergänzt ist. Die Angaben der eingeladenen Person
   erscheinen unter «Rückmeldungen der Eltern». Link und Code beweisen nicht, wer sie ist: vor dem Übernehmen die Erziehungsberechtigung prüfen.
   Verlangt eine eingeladene, noch nicht erfasste Person Auskunft, beantwortet das Sekretariat das Gesuch von Hand.
+- **Ansicht der Eltern (#913):** Unter Übertritt › Ansicht der Eltern sieht die Verwaltung die Seiten des Elternzugangs mit einer erfundenen Familie,
+  zum Beispiel, um am Telefon zu helfen. Gespeichert und verschickt wird dort nichts.
 - **Sprachen (#842):** Schalter je Sprache unter Administration › Einstellungen › Sprachen des Elternzugangs, ab Werk an (#888).
   Die acht Sprachen sind nach einer Stichprobe freigegeben, nicht Zeile für Zeile geprüft. Meldet jemand einen Fehler: Sprache ausschalten,
   Korrektur dem Betrieb melden, danach wieder einschalten. Neue und geänderte Texte vor jedem Release als Stichprobe prüfen. Wer eine Sprache ganz prüfen will, holt die Prüfliste

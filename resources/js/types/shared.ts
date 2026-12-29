@@ -88,8 +88,10 @@ export type SharedProps = {
     } | null;
     /** Elternzugang eingeschaltet (#224): nur im Zugang der KLP, sonst fehlt die Angabe (Menüpunkte «Terminfenster», «Elterninfo») */
     parentAccess?: boolean;
-    /** Einteilungsgesuche im Elternzugang erlaubt (#746): nur im Elternzugang, sonst fehlt die Angabe */
+    /** Einteilungsgesuche im Elternzugang erlaubt (#746): im Elternzugang und für «Ansicht der Eltern» (#913), sonst fehlt die Angabe */
     parentWishes?: boolean;
+    /** «Ansicht der Eltern» in der Verwaltung (#913): Elternseite mit erfundener Familie */
+    parentPreview?: boolean;
     /** Elternzugang ohne Brief: weniger Seiten (#745) */
     parentLimited?: boolean;
     /** nur informationsberechtigt: Übersicht und Angaben, nur lesen (#877) */

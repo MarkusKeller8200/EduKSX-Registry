@@ -36,6 +36,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Seiten der Schulverwaltung der Primarschule neu gestaltet (#903, #904, #906):** Die Übersicht zeigt je Einschulung eine Karte mit Lieferstatus, Frist,
+  Abschluss, Klassen und Lernenden und hebt hervor, was als Nächstes zu tun ist. «Kinder prüfen» heisst «Lernende prüfen» und hat Suche, Filter,
+  Sortierung und Seiten zu zehn Einträgen; eine erfasste, aber ungültige AHV-Nummer steht als «ungültig» da, nie die Nummer selbst. «Schulhäuser und Klassen» zeigt
+  Karten je Schulhaus; ein Klick auf die Klasse öffnet ihre Lernenden, E-Mail-Adressen und Telefonnummern sind anklickbar.
+- **Erneuter Import nach dem Abschluss der Lieferung (#903):** Die Schulverwaltung der Primarschule sieht zuerst, wer neu dazukommt und was abweicht, und
+  bestätigt, dass der Import die Lieferung wieder öffnet. Erfasste Angaben überschreibt der Import wie bisher nie.
 - **Geschützte Kontaktangaben (#884):** Ist der Schutz vermerkt, fehlen Schule, Klasse und Klassenlehrperson auf den Zuteilungsentscheiden, auf dem Blatt
   Fördermassnahmen und im Elternzugang. Auch der Ort des Gesprächs, die Klassenzuteilung sowie Logo und Signatur der Schulgemeinde fehlen dort.
   Diese Angaben teilt die Schule den Eltern direkt mit. Für alle anderen Kinder ändert nichts.

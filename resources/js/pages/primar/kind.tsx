@@ -303,7 +303,7 @@ export default function PrimaryStudent({
                 title={title}
                 back={{
                     href: `${base}/kinder`,
-                    label: 'Zurück zu den Kindern',
+                    label: 'Zurück zu den Lernenden',
                 }}
                 round={round.name}
                 municipality={municipality}

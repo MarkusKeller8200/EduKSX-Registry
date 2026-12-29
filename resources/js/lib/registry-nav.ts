@@ -658,7 +658,7 @@ export function primaryNav(): NavGroup[] {
                 },
                 {
                     id: 'primar-kinder',
-                    label: 'Kinder',
+                    label: 'Lernende',
                     href: '/primar/aktuell/kinder',
                     icon: icon(Users),
                 },

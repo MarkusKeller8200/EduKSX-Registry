@@ -26,9 +26,11 @@ import {
 } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
 import { plural } from '@/lib/class-review';
+import { classLabel } from '@/lib/primary-students';
 import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ImportBack } from '@/components/import-back';
+import { ImportChanges, willImport } from '@/components/import-changes';
 import type { ImportLayout } from '@/components/import-frame';
 import { CompareRow, CorrectRow } from '@/components/import-row-sheet';
 import {
@@ -101,6 +103,8 @@ type Props = {
         bista_incomplete: number;
         unassigned: number;
     };
+    /** öffnet eine abgeschlossene Lieferung wieder: Vorschau der Änderungen und zweite Bestätigung (#903) */
+    reopens: boolean;
     suggestions: Suggestion[];
     ignoredColumns: string[];
     /** Hinweise zu besonderen Angaben, die diese Person nicht ansehen darf (1432) */
@@ -213,6 +217,7 @@ export default function ImportPreview({
     ignoredColumns,
     hiddenWarnings,
     suggestions,
+    reopens,
 }: Props) {
     const [confirming, setConfirming] = useState(false);
     const [view, setView] = useState<View>(
@@ -227,8 +232,12 @@ export default function ImportPreview({
     const [skipping, setSkipping] = useState(false);
     const [failed, setFailed] = useState<string | null>(null);
     const listRef = useRef<HTMLHeadingElement>(null);
-    const form = useForm<{ accept_suggestions: string[] }>({
+    const form = useForm<{
+        accept_suggestions: string[];
+        confirm_reopen: boolean;
+    }>({
         accept_suggestions: [],
+        confirm_reopen: false,
     });
     const [agreed, setAgreed] = useState(false);
     const topRef = useRef<HTMLDivElement>(null);
@@ -308,6 +317,7 @@ export default function ImportPreview({
     useEffect(() => {
         if (recheckError !== undefined) {
             setAgreed(false);
+            form.setData('confirm_reopen', false);
             setConfirming(false);
             setView(summary.open > 0 ? 'klaeren' : 'alle');
             setKind('alle');
@@ -742,6 +752,30 @@ export default function ImportPreview({
             : null,
     ].filter((note): note is string => note !== null);
 
+    // Namen, die mit der Übernahme neu entstehen: unbekannte und ähnliche ohne bestätigten Vorschlag
+    const created = (type: Suggestion['type']): string[] => [
+        ...new Set([
+            ...all
+                .filter((row) => willImport(row) && row.matches[type] === 'new')
+                // «6a» kann in mehreren Schulhäusern neu sein
+                .map((row) =>
+                    type === 'class'
+                        ? classLabel(row.school ?? '', row.class ?? '')
+                        : (row[type] ?? ''),
+                ),
+            // eine ähnliche Lehrperson ohne Häkchen wird nicht angelegt
+            ...(type === 'teacher'
+                ? []
+                : suggestions
+                      .filter(
+                          (s) =>
+                              s.type === type &&
+                              !form.data.accept_suggestions.includes(s.token),
+                      )
+                      .map((s) => s.value)),
+        ]),
+    ];
+
     const confirm = (
         <WizardCard
             number={1}
@@ -753,6 +787,7 @@ export default function ImportPreview({
                     disabled={form.processing}
                     onClick={() => {
                         setAgreed(false);
+                        form.setData('confirm_reopen', false);
                         setConfirming(false);
                     }}
                 >
@@ -763,7 +798,7 @@ export default function ImportPreview({
             next={
                 <Button
                     loading={form.processing}
-                    disabled={!agreed}
+                    disabled={!agreed || (reopens && !form.data.confirm_reopen)}
                     onClick={() =>
                         form.post(urls.apply, {
                             // dieselbe Meldung ein zweites Mal soll wieder zurückführen
@@ -780,7 +815,22 @@ export default function ImportPreview({
             }
         >
             {runError ? <Alert variant="destructive">{runError}</Alert> : null}
+            {form.errors.confirm_reopen ? (
+                <Alert variant="warning" announce>
+                    {form.errors.confirm_reopen}
+                </Alert>
+            ) : null}
             <ImportNumbers numbers={numbers} />
+            {reopens ? (
+                <ImportChanges
+                    rows={all}
+                    created={{
+                        Schulhäuser: created('school'),
+                        Klassen: created('class'),
+                        Klassenlehrpersonen: created('teacher'),
+                    }}
+                />
+            ) : null}
             {notes.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     <h3 className="font-semibold">Zu beachten</h3>
@@ -791,7 +841,16 @@ export default function ImportPreview({
                     </ul>
                 </div>
             ) : null}
-            <div className="rounded-lg bg-muted p-4">
+            <div className="flex flex-col gap-3 rounded-lg bg-muted p-4">
+                {reopens ? (
+                    <Checkbox
+                        label="Ich weiss, dass die abgeschlossene Lieferung damit wieder offen ist und ich sie erneut abschliessen muss."
+                        checked={form.data.confirm_reopen}
+                        onChange={(e) =>
+                            form.setData('confirm_reopen', e.target.checked)
+                        }
+                    />
+                ) : null}
                 <Checkbox
                     label={`Ich habe die Angaben geprüft und importiere sie verbindlich für ${run.municipality}.`}
                     checked={agreed}

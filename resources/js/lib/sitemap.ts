@@ -70,13 +70,8 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         {
             path: ROUND,
             label: 'Einschulung (Übersicht, Terminplan, Einstellungen)',
-            reach: 'menu',
-        },
-        {
-            path: '/verwaltung/einschulungen',
-            label: 'Alle Schuljahre',
             reach: 'link',
-            via: 'Vorbereitung und Planung › Schuljahr › Alle Schuljahre',
+            via: 'Vorbereitung und Planung › Einschulung öffnen',
         },
     ],
     schulen: [
@@ -764,7 +759,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/zuteilung',
-                label: 'Zuteilung',
+                label: 'Zuteilung › Provisorische Zuteilung',
                 reach: 'menu',
             },
             {
@@ -784,9 +779,9 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/kinder/{student}',
-                label: 'Gespräch je Kind (Daten prüfen, Gespräch, ZE1, Abschluss)',
+                label: 'Zuteilung › Übertrittsformular je Kind (Daten prüfen, Gespräch, Zuteilungsentscheid 1, Abschluss)',
                 reach: 'link',
-                via: 'Übersicht › Kind',
+                via: 'Übersicht › Kind; danach im Menü «Zuteilung»',
             },
             {
                 path: '/uebertritt/kinder/{student}/rueckseite',

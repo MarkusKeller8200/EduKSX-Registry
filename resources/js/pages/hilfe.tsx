@@ -297,7 +297,8 @@ export default function Hilfe({ school, loginUrl, demoContact }: Props) {
                         <strong className="font-medium">
                             Einschulung anlegen
                         </strong>{' '}
-                        unter «Alle Schuljahre» mit Schuljahr und Fristen.
+                        unter «Vorbereitung und Planung» mit Schuljahr und
+                        Fristen.
                     </li>
                     <li>
                         <strong className="font-medium">

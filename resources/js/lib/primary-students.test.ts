@@ -54,10 +54,9 @@ describe('filterStudents', () => {
             ids(filterStudents(list, { ...NO_FILTER, ...part }));
         expect(pick({ view: 'unassigned' })).toBe('3');
         expect(pick({ view: 'ahv' })).toBe('2');
-        expect(pick({ onlyMissing: true })).toBe('23');
-        expect(pick({ onlyMissing: true, className: 'Erlenhof, 6b' })).toBe(
-            '2',
-        );
+        expect(pick({ details: 'offen' })).toBe('23');
+        expect(pick({ details: 'offen', className: 'Erlenhof, 6b' })).toBe('2');
+        expect(pick({ details: 'vollstaendig' })).toBe('1');
         expect(pick({ view: 'unassigned', className: 'Erlenhof, 6b' })).toBe(
             '',
         );

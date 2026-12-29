@@ -24,18 +24,21 @@ export type PrimaryStudent = {
 /** Auswahl über die Kennzahlen */
 export type StudentView = 'all' | 'unassigned' | 'ahv';
 
+/** Stand der Angaben: noch etwas nachzutragen oder nicht; leer = alle */
+export type DetailsFilter = '' | 'offen' | 'vollstaendig';
+
 export type StudentFilter = {
     query: string;
     /** `classText` der Klasse; leer = alle */
     className: string;
-    onlyMissing: boolean;
+    details: DetailsFilter;
     view: StudentView;
 };
 
 export const NO_FILTER: StudentFilter = {
     query: '',
     className: '',
-    onlyMissing: false,
+    details: '',
     view: 'all',
 };
 
@@ -43,7 +46,7 @@ export function isFiltered(filter: StudentFilter): boolean {
     return (
         filter.query.trim() !== '' ||
         filter.className !== '' ||
-        filter.onlyMissing ||
+        filter.details !== '' ||
         filter.view !== 'all'
     );
 }
@@ -89,7 +92,8 @@ export function filterStudents(
                 needle,
             ) &&
             (filter.className === '' || classText(s) === filter.className) &&
-            (!filter.onlyMissing || s.missing.length > 0) &&
+            (filter.details === '' ||
+                (filter.details === 'offen') === s.missing.length > 0) &&
             inView(s, filter.view),
     );
 }

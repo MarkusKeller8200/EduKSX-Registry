@@ -104,7 +104,7 @@ type Confirm = {
 const NEW = 'neu';
 
 const NOTE_HINT =
-    'Nur dienstliche Angaben, z. B. Stellenteilung oder Erreichbarkeit. Keine Angaben zu Kindern, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für Ihre Schulgemeinde und die Sekundarschule.';
+    'Nur dienstliche Angaben, z. B. Stellenteilung oder Erreichbarkeit. Keine Angaben zu Lernenden, Gesundheit oder Beurteilungen. Höchstens 200 Zeichen; sichtbar für Ihre Schulgemeinde und die Sekundarschule.';
 
 const EMPTY_TEACHER = {
     teacher_id: '',

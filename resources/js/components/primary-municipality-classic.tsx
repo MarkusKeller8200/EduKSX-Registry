@@ -232,7 +232,7 @@ export function MunicipalityClassic({
                         eigene Signatur steht die Signatur der Sekundarschule.
                         Nur Funktionsangaben (Stelle, Adresse, Telefon,
                         Funktionsadresse), keine Namen von Personen und keine
-                        Angaben zu Kindern.
+                        Angaben zu Lernenden.
                     </p>
                 }
             >

@@ -46,6 +46,7 @@ export default function SidebarShell({
     storageKey,
     flashVariant = 'success',
     guest,
+    open,
     children,
 }: {
     groups: NavGroup[];
@@ -64,6 +65,16 @@ export default function SidebarShell({
         logoutHref: string;
         /** weitere Einträge im Menü der Person, zwischen Hilfe und Abmelden */
         items?: { id: string; label: string; onSelect: () => void }[];
+    };
+    /**
+     * Geöffneter Datensatz mit eigenen Einträgen in der Seitenleiste (#919). Nur für die Anzeige: Die Suche nach Seiten kennt weiter
+     * bloss `groups`, damit kein Name einer Person darin steht.
+     */
+    open?: {
+        groups: NavGroup[];
+        current: string;
+        trail: { label: string; href?: string }[];
+        onNavigate: (id: string) => void;
     };
     children: ReactNode;
 }) {
@@ -137,8 +148,12 @@ export default function SidebarShell({
                 nav={
                     <InertiaLinks>
                         <SideNav
-                            groups={withNavCounts(groups, navCounts)}
-                            current={match?.id}
+                            groups={withNavCounts(
+                                open?.groups ?? groups,
+                                navCounts,
+                            )}
+                            current={open?.current ?? match?.id}
+                            onNavigate={(link) => open?.onNavigate(link.id)}
                             variant="flaeche"
                             storageKey={storageKey}
                         />
@@ -236,8 +251,10 @@ export default function SidebarShell({
                     <div className="flex min-h-9 items-center justify-between gap-2">
                         <InertiaLinks className="min-w-0">
                             <Trail
-                                trail={match?.trail ?? []}
-                                exact={match?.href === path}
+                                trail={open?.trail ?? match?.trail ?? []}
+                                exact={
+                                    open !== undefined || match?.href === path
+                                }
                             />
                         </InertiaLinks>
                         <div className="flex shrink-0 items-center gap-2">

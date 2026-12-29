@@ -19,11 +19,13 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TransitionSession;
+use App\Transition\Assistant\TeacherChecklist;
 use App\Transition\Deadline;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormProgress;
 use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\ProcessFields;
@@ -90,6 +92,7 @@ class StudentController extends Controller
         // Rückseite und AHV-Nummer nur mit einem Link (Auflage 1540)
         $protected = TransitionSession::access($request)->protectedData();
         $specialNeedsPage = $model->specialNeedsPage && $protected;
+        $missing = $this->forms->missing($student);
         ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
 
         return Inertia::render('uebertritt/kind', [
@@ -231,7 +234,11 @@ class StudentController extends Controller
                 'remarks_signed_place' => $form->remarks_signed_place ?? '',
                 'remarks_signed_on' => $form?->remarks_signed_on?->toDateString() ?? '',
             ] : null,
-            'missing' => self::visibleMissing(TransitionSession::access($request), $this->forms->missing($student)),
+            'missing' => self::visibleMissing(TransitionSession::access($request), $missing),
+            // Menü «Zuteilung» (#919): Fortschritt je Schritt nur für dieses Kind, Unterschriften getrennt vom Formular
+            'progress' => FormProgress::of($student, $missing, $protected),
+            'signed' => TeacherChecklist::signed($student),
+            'classmates' => FormProgress::classmates($student),
             'signature' => $this->signatureProps($request, $student),
             'onsite' => $this->onsiteProps($request, $student),
             // PDF ZE1/ZE2 auf Wunsch der Eltern per E-Mail (#205, Z6): null, solange die Funktion aus ist (Auflage 623)

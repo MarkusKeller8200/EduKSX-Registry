@@ -7,7 +7,15 @@
 
 ## Umgesetzt
 
-> 2026-12-29: «Vorbereitung und Planung» (Liste der Schuljahre) mit einer Karte je Schuljahr, abgeschlossene zugeklappt unter «Frühere Schuljahre», neues Titelbild mit Kalender (#925). Keine Migration, gleiche Angaben wie bisher. Status: In Arbeit.
+> 2026-12-29: «Vorbereitung und Planung» (Liste der Schuljahre) mit einer Karte je Schuljahr, abgeschlossene zugeklappt unter «Frühere Schuljahre», neues Titelbild mit Kalender. Der Menüpunkt führt auf diese Liste statt direkt auf die laufende Einschulung (#925). Keine Migration, gleiche Angaben wie bisher. Status: Im Test.
+>
+> 2026-12-29: Übertrittsformular der Klassenlehrperson: Schritte im Menü «Zuteilung», Personenwechsel im Kopf, aufklappbare Bereiche, Datenansicht nach dem Abschluss, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319, `form-menu.tsx`, `form-part.tsx`, `form-read-view.tsx`, `FormProgress`). Keine Migration. Status: Im Test.
+>
+> 2026-12-29: Klassenlehrperson: Statistik mit Kennzahlen, Hinweis, Fortschrittsbalken und Links auf die gefilterte Übersicht, zwei Kennzahlen mehr im Cockpit (#915, `teacher-statistics.tsx`). Auflage 1566 präzisiert, keine Migration. Status: Im Test.
+>
+> 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: Im Test. Offen: dieselbe Zeitachse für Sekundarschule und Klassenlehrperson (#902).
+>
+> 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: Im Test.
 >
 > 2026-12-29: Elternzugänge der Verwaltung ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (#916, AD92, Auflagen 2310–2313). Eine Migration, Manifest: Bezeichnung von `parent_access.write` ergänzt. Status: Erledigt.
 >

@@ -1,7 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Alert, Button, Field, Input } from '@eduksx/ui';
 import type { FormEvent } from 'react';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
 import ParentLayout from '@/layouts/parent-layout';
 import { useParentText } from '@/lib/parent-language';
 
@@ -33,13 +33,15 @@ export default function ParentOneTimeCode({
     const error = form.errors.code;
 
     return (
-        <ParentLayout>
-            <Head title={t('Zugang Übertritt')} />
-            <PageBand title={t('Zugang Übertritt')}>
-                {t(
+        <ParentLayout
+            hero={{
+                title: t('Zugang Übertritt'),
+                subtitle: t(
                     'Angaben zum Übertritt in die Sekundarstufe für Erziehungsberechtigte.',
-                )}
-            </PageBand>
+                ),
+            }}
+        >
+            <Head title={t('Zugang Übertritt')} />
             <PageSection
                 number={2}
                 title={t('Code aus der E-Mail eingeben')}

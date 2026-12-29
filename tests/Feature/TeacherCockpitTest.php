@@ -66,7 +66,7 @@ final class TeacherCockpitTest extends TestCase
             ->component('uebertritt/uebersicht')
             ->where('class.name', '6a')
             ->where('teacher.name', 'Klara Lehrperson')
-            ->where('figures', ['students' => 2, 'planned_talks' => 1, 'to_sign' => 2,
+            ->where('figures', ['students' => 2, 'not_entering' => 0, 'queries' => 0, 'planned_talks' => 1, 'to_sign' => 2,
                 'checklist' => ['conversation' => 1, 'form' => 1, 'signature' => 1, 'submitted' => 1]])
             ->has('students', 2)
             ->where('tasks', fn ($tasks): bool => collect($tasks)->pluck('done', 'key')->all() === ['list' => 1, 'talks' => 1, 'decision' => 1, 'signatures' => 1]

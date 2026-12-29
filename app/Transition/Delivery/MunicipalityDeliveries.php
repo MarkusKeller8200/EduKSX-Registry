@@ -392,7 +392,7 @@ final class MunicipalityDeliveries
             if ($missing > 0) {
                 $this->deny('delivery', sprintf(
                     'Bei %d %s fehlen noch Angaben für die Bildungsstatistik (BISTA). Bitte zuerst nachtragen.',
-                    $missing, $missing === 1 ? 'Kind' : 'Kindern',
+                    $missing, $missing === 1 ? 'Kind' : 'Lernenden',
                 ));
             }
             $this->close($locked, $user);

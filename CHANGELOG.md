@@ -11,7 +11,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **«Vorbereitung und Planung» mit einer Karte je Schuljahr (#925):** Die Liste der Schuljahre zeigt in «Campus» je Einschulung eine Karte mit Status, Frist ZE1, Ende
   der Zugänge, Klassen und Lernenden, dazu «Einschulung öffnen» und «Ablauf anzeigen». Abgeschlossene Schuljahre stehen zugeklappt unter «Frühere
-  Schuljahre». In «Klassisch» bleibt die Tabelle, mit denselben Funktionen.
+  Schuljahre». In «Klassisch» bleibt die Tabelle, mit denselben Funktionen. Der Menüpunkt führt neu auf diese Seite statt direkt auf die laufende Einschulung.
 - **Elternzugänge ansehen und neu auslösen (#916):** Unter «Elternzugänge» öffnet die Schulverwaltung neu «Zugang ansehen»: Was ist bestätigt, gesendet und gedruckt,
   was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
   neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.
@@ -46,6 +46,22 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Übertrittsformular der Klassenlehrperson (#919):** Die Schritte des Formulars stehen neu im Menü unter «Zuteilung», bei der geöffneten Person und mit
+  Fortschritt. Im Kopf wechseln Klassenlehrpersonen zur nächsten Person, der Schritt bleibt; offene Eingaben werden nach einer Rückfrage gespeichert.
+  Bereiche lassen sich zuklappen und zeigen dann das Wichtigste. Abgeschlossene Formulare zeigen die Angaben als Text, der Stand des Formulars und
+  der Unterschriften steht getrennt. Vor Ort unterschreibt jede Person einzeln in einem grossen Fenster. «Klassisch» behält sein Aussehen, mit
+  denselben Funktionen.
+- **Titelbilder auf allen Seiten von Primar, Klassenlehrperson und Eltern (#895):** 13 Seiten, darunter Statistik, Ablauf, Gespräch je Kind und die
+  Anmeldung der Eltern, zeigen in «Campus» neu ein Titelbild wie die übrigen Seiten. «Klassisch» bleibt für Primar und Klassenlehrperson
+  unverändert, der Elternzugang zeigt das Bild in jedem Stil.
+- **Statistik der Schulverwaltung Primar (#900):** Lernende, Klassen und Klassen mit Klassenlehrperson stehen als Karten zuoberst. Ein Ring mit Tabelle
+  zeigt, bei wie vielen Lernenden noch Angaben nachzutragen sind. Jede Zahl führt zur passenden, bereits gefilterten Liste. «Klassisch» zeigt dieselben
+  Zahlen als Tabelle mit Links.
+- **Statistik der Klassenlehrperson (#915):** Kennzahlen stehen als Karten zuoberst, ein Hinweis nennt den nächsten offenen Schritt. Gespräch, Formular,
+  Unterschrift und Abschluss zeigen als Balken, wie viele Lernende erledigt sind; ein Klick öffnet die Liste der offenen. Die Übersicht zeigt neu auch
+  «ohne Eintritt in die Sek» und «Rückfragen der Verwaltung». «Daten geprüft» zählt jetzt gleich wie in der Übersicht.
+- **Ablauf der Schulverwaltung Primar (#901):** Zuoberst steht der Stand der eigenen Datenlieferung. Die elf Schritte lassen sich auf- und zuklappen, mit
+  «Meine Aufgaben» bleiben nur die zwei eigenen. Menü und Seiten der Schulverwaltung Primar sagen in der Mehrzahl «Lernende» statt «Kinder».
 - **Seiten der Schulverwaltung der Primarschule neu gestaltet (#903, #904, #906):** Die Übersicht zeigt je Einschulung eine Karte mit Lieferstatus, Frist,
   Abschluss, Klassen und Lernenden und hebt hervor, was als Nächstes zu tun ist. «Kinder prüfen» heisst «Lernende prüfen» und hat Suche, Filter,
   Sortierung und Seiten zu zehn Einträgen; eine erfasste, aber ungültige AHV-Nummer steht als «ungültig» da, nie die Nummer selbst. «Schulhäuser und Klassen» zeigt

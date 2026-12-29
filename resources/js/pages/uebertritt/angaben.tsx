@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Button, PrintHeader } from '@eduksx/ui';
-import { PageBand, PageSection } from '@/components/page-layout';
+import { PageSection } from '@/components/page-layout';
+import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
 
 /**
@@ -29,7 +30,9 @@ export default function OwnAccount({
             <Head title="Meine Angaben – Übertritt" />
             <PrintHeader title="Meine Angaben (vertraulich)" />
             <div data-print="hide">
-                <PageBand
+                <PictureBand
+                    picture="talk"
+                    actionsInPicture
                     title="Meine Angaben"
                     back={
                         has_class

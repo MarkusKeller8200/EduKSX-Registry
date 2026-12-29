@@ -17,6 +17,7 @@ export function PictureBand({
     classicBadges = badges,
     actions,
     actionsInPicture = false,
+    tools,
     children,
 }: {
     title: string;
@@ -30,6 +31,8 @@ export function PictureBand({
     actions?: ReactNode;
     /** in «Campus» die Knöpfe im Kopf statt darunter, wenn dort kein Text steht */
     actionsInPicture?: boolean;
+    /** in «Campus» oben rechts auf dem Bild, in «Klassisch» rechts neben dem Titel */
+    tools?: ReactNode;
     children?: ReactNode;
 }) {
     if (useStil() === 'klassisch') {
@@ -38,7 +41,16 @@ export function PictureBand({
                 title={title}
                 back={back}
                 badges={classicBadges}
-                actions={actions}
+                actions={
+                    tools ? (
+                        <>
+                            {actions}
+                            {tools}
+                        </>
+                    ) : (
+                        actions
+                    )
+                }
             >
                 {children}
             </PageBand>
@@ -56,6 +68,7 @@ export function PictureBand({
                 back={back}
                 badges={badges}
                 action={actionsInPicture ? actions : undefined}
+                tools={tools}
             />
             {children || below ? (
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

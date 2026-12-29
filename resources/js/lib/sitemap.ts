@@ -764,7 +764,7 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/zuteilung',
-                label: 'Zuteilung',
+                label: 'Zuteilung › Provisorische Zuteilung',
                 reach: 'menu',
             },
             {
@@ -784,9 +784,9 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
             },
             {
                 path: '/uebertritt/kinder/{student}',
-                label: 'Gespräch je Kind (Daten prüfen, Gespräch, ZE1, Abschluss)',
+                label: 'Zuteilung › Übertrittsformular je Kind (Daten prüfen, Gespräch, Zuteilungsentscheid 1, Abschluss)',
                 reach: 'link',
-                via: 'Übersicht › Kind',
+                via: 'Übersicht › Kind; danach im Menü «Zuteilung»',
             },
             {
                 path: '/uebertritt/kinder/{student}/rueckseite',

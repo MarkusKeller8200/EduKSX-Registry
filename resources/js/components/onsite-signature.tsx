@@ -1,5 +1,14 @@
 import { router } from '@inertiajs/react';
-import { Alert, AlertDialog, Button, Field, Input } from '@eduksx/ui';
+import {
+    Alert,
+    AlertDialog,
+    Badge,
+    Button,
+    Dialog,
+    Field,
+    Input,
+} from '@eduksx/ui';
+import { CircleCheck, UserRound } from '@eduksx/ui/lucide';
 import { useRef, useState, type PointerEvent } from 'react';
 import { sameName } from '@/lib/same-name';
 import { formatDate } from '@/types/shared';
@@ -48,8 +57,9 @@ const HEIGHT = 280;
 type Errors = Record<string, string | undefined>;
 
 /**
- * Bereich «Unterschrift vor Ort» im Schritt «Abschluss»: je Dokument ein Block je Person. Nichts wird im Browser
- * zwischengespeichert (kein localStorage, Auflage 612); gesendet wird erst mit «Übernehmen» bzw. «Name bestätigen».
+ * Unterschrift vor Ort im Schritt «Abschluss» (Inhalt ohne Titel): je Dokument eine Liste der Personen, unterschrieben wird
+ * einzeln in einem grossen Fenster (#919). Nichts wird im Browser zwischengespeichert (kein localStorage, Auflage 612);
+ * gesendet wird erst mit «Übernehmen» bzw. «Name bestätigen».
  */
 export function OnsiteSignatures({
     studentId,
@@ -60,20 +70,14 @@ export function OnsiteSignatures({
     onsite: OnsiteProps;
     errors: Errors;
 }) {
-    // zuletzt gesendeter Block: dort stehen die Fehlermeldungen
+    // zuletzt gesendete Unterschrift: dort stehen die Fehlermeldungen
     const [active, setActive] = useState<string | null>(null);
 
     return (
-        <section
-            className="flex flex-col gap-4"
-            aria-labelledby="onsite-heading"
-        >
-            <h3 id="onsite-heading" className="text-lg font-semibold">
-                Unterschrift vor Ort
-            </h3>
+        <>
             <p className="text-sm">
                 Im Gespräch unterschreiben die Erziehungsberechtigten und Sie
-                direkt auf diesem Gerät, mit Maus, Stift oder Finger. Wer nicht
+                direkt auf diesem Gerät, eine Person nach der anderen. Wer nicht
                 zeichnen kann, tippt den Namen ein und bestätigt ihn.
             </p>
             <Alert
@@ -100,7 +104,7 @@ export function OnsiteSignatures({
                     onSend={setActive}
                 />
             ))}
-        </section>
+        </>
     );
 }
 
@@ -179,6 +183,14 @@ function DocumentBlock({
         );
     }
 
+    // hier nicht (mehr) zu unterschreiben: nur zeigen, was vorliegt
+    const closed =
+        doc.completed_at !== null ||
+        doc.signed_elsewhere ||
+        doc.digital_only !== null ||
+        doc.needs_completion ||
+        doc.code_needed;
+
     return (
         <div
             className="flex flex-col gap-3 rounded-md border border-border p-4"
@@ -189,75 +201,37 @@ function DocumentBlock({
                 {doc.label}
             </h4>
             {body}
-            {doc.completed_at !== null ||
-            doc.code_needed ||
-            doc.needs_completion ||
-            (doc.signed_elsewhere && doc.completed_at === null)
-                ? doc.signers
-                      .filter((s) => s.signed)
-                      .map((s) => (
-                          <SignedView
-                              key={s.role}
-                              signer={s}
-                              document={doc.label}
-                          />
-                      ))
-                : doc.signers.map((signer) => (
-                      <SignerBlock
-                          key={signer.role}
-                          studentId={studentId}
-                          document={doc.document}
-                          documentLabel={doc.label}
-                          signer={signer}
-                          errors={
-                              active === `${doc.document}.${signer.role}`
-                                  ? errors
-                                  : {}
-                          }
-                          onSend={() =>
-                              onSend(`${doc.document}.${signer.role}`)
-                          }
-                      />
-                  ))}
+            <ul className="flex flex-col divide-y divide-border">
+                {(closed
+                    ? doc.signers.filter((s) => s.signed)
+                    : doc.signers
+                ).map((signer) => (
+                    <SignerRow
+                        key={signer.role}
+                        studentId={studentId}
+                        document={doc.document}
+                        documentLabel={doc.label}
+                        signer={signer}
+                        closed={closed}
+                        errors={
+                            active === `${doc.document}.${signer.role}`
+                                ? errors
+                                : {}
+                        }
+                        onSend={() => onSend(`${doc.document}.${signer.role}`)}
+                    />
+                ))}
+            </ul>
         </div>
     );
 }
 
-function SignedView({
-    signer,
-    document,
-}: {
-    signer: OnsiteSigner;
-    document: string;
-}) {
-    return (
-        <div className="flex flex-col gap-1">
-            <p className="text-sm">
-                {signer.role_label}
-                {signer.name ? ` (${signer.name})` : ''}: unterschrieben
-                {signer.signed_at ? ` am ${formatDate(signer.signed_at)}` : ''}
-            </p>
-            {signer.image ? (
-                <img
-                    src={signer.image}
-                    alt={`Unterschrift ${signer.role_label} auf ${document}`}
-                    className="h-16 w-auto max-w-full self-start rounded-sm border border-border bg-white"
-                />
-            ) : null}
-            {signer.typed_name ? (
-                <p className="text-sm italic">
-                    Eingetippter Name: {signer.typed_name}
-                </p>
-            ) : null}
-        </div>
-    );
-}
-
-function SignerBlock({
+function SignerRow({
     studentId,
     document,
     documentLabel,
     signer,
+    closed,
     errors,
     onSend,
 }: {
@@ -265,16 +239,115 @@ function SignerBlock({
     document: string;
     documentLabel: string;
     signer: OnsiteSigner;
+    closed: boolean;
     errors: Errors;
     onSend: () => void;
 }) {
-    const [editing, setEditing] = useState(!signer.signed);
-    const [confirming, setConfirming] = useState(false);
+    const [open, setOpen] = useState(false);
+    const buttonId = `onsite-${document}-${signer.role}-button`;
+    const close = () => {
+        setOpen(false);
+        // das Fenster verschwindet samt Fokus: zurück zum Knopf
+        requestAnimationFrame(() =>
+            window.document.getElementById(buttonId)?.focus(),
+        );
+    };
+
+    return (
+        <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3 first:pt-0 last:pb-0">
+            <UserRound
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground"
+            />
+            <div className="min-w-0 flex-1 basis-48">
+                <p className="font-medium wrap-anywhere">
+                    {signer.name || signer.role_label}
+                </p>
+                {signer.name ? (
+                    <p className="text-sm text-muted-foreground">
+                        {signer.role_label}
+                    </p>
+                ) : null}
+            </div>
+            {signer.image ? (
+                <img
+                    src={signer.image}
+                    alt={`Unterschrift ${signer.role_label} auf ${documentLabel}`}
+                    className="h-12 w-auto max-w-full rounded-sm border border-border bg-white"
+                />
+            ) : null}
+            {signer.typed_name ? (
+                <p className="text-sm italic">
+                    Eingetippter Name: {signer.typed_name}
+                </p>
+            ) : null}
+            {signer.signed ? (
+                <Badge variant="success">
+                    <CircleCheck aria-hidden />
+                    {`unterschrieben${signer.signed_at ? ` am ${formatDate(signer.signed_at)}` : ''}`}
+                </Badge>
+            ) : (
+                <Badge variant="warning">noch offen</Badge>
+            )}
+            {closed ? null : (
+                <>
+                    <Button
+                        id={buttonId}
+                        variant={signer.signed ? 'outline' : 'default'}
+                        className="min-w-44"
+                        aria-label={`${signer.signed ? 'Neu unterschreiben' : 'Unterschreiben'}: ${signer.role_label}${signer.name ? ` (${signer.name})` : ''}, ${documentLabel}`}
+                        onClick={() => setOpen(true)}
+                    >
+                        {signer.signed
+                            ? 'Neu unterschreiben'
+                            : 'Unterschreiben'}
+                    </Button>
+                    {open ? (
+                        <SignatureDialog
+                            studentId={studentId}
+                            document={document}
+                            documentLabel={documentLabel}
+                            signer={signer}
+                            errors={errors}
+                            onSend={onSend}
+                            onClose={close}
+                        />
+                    ) : null}
+                </>
+            )}
+        </li>
+    );
+}
+
+/** Ein Strich, der neben dem Feld endet, löst auch einen Klick auf den Hintergrund aus; so lange danach gilt er nicht. */
+const STROKE_END_MS = 500;
+
+/** Grosses Fenster für genau eine Unterschrift. */
+function SignatureDialog({
+    studentId,
+    document,
+    documentLabel,
+    signer,
+    errors,
+    onSend,
+    onClose,
+}: {
+    studentId: string;
+    document: string;
+    documentLabel: string;
+    signer: OnsiteSigner;
+    errors: Errors;
+    onSend: () => void;
+    onClose: () => void;
+}) {
     const [typed, setTyped] = useState('');
     const [differs, setDiffers] = useState(false);
     const [sending, setSending] = useState(false);
+    const [sent, setSent] = useState(false);
+    const [discardAsk, setDiscardAsk] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null);
     const drawing = useRef(false);
+    const strokeEnd = useRef(-STROKE_END_MS);
     const [empty, setEmpty] = useState(true);
     const label = `${signer.role_label}${signer.name ? ` (${signer.name})` : ''}`;
     const fieldId = `onsite-${document}-${signer.role}`;
@@ -289,7 +362,7 @@ function SignerBlock({
     };
     const down = (e: PointerEvent<HTMLCanvasElement>) => {
         const ctx = e.currentTarget.getContext('2d');
-        if (!ctx) {
+        if (!ctx || sending) {
             return;
         }
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -304,6 +377,7 @@ function SignerBlock({
         ctx.lineTo(p.x + 0.1, p.y + 0.1);
         ctx.stroke();
         setEmpty(false);
+        setDiscardAsk(false);
     };
     const move = (e: PointerEvent<HTMLCanvasElement>) => {
         if (!drawing.current) {
@@ -316,14 +390,28 @@ function SignerBlock({
     };
     const up = () => {
         drawing.current = false;
+        strokeEnd.current = performance.now();
     };
     const clear = () => {
         canvas.current?.getContext('2d')?.clearRect(0, 0, WIDTH, HEIGHT);
         setEmpty(true);
+        setDiscardAsk(false);
+    };
+    /** Esc, Kreuz oder Klick daneben: eine gezeichnete Unterschrift geht erst beim zweiten Mal verloren */
+    const requestClose = () => {
+        if (sending || performance.now() - strokeEnd.current < STROKE_END_MS) {
+            return;
+        }
+        if (!empty && !discardAsk) {
+            setDiscardAsk(true);
+        } else {
+            onClose();
+        }
     };
     const send = (payload: Record<string, string | number | null>) => {
         onSend();
         setSending(true);
+        setSent(true);
         router.post(
             `/uebertritt/kinder/${studentId}/unterschrift-vor-ort`,
             {
@@ -334,110 +422,93 @@ function SignerBlock({
             },
             {
                 preserveScroll: true,
-                onSuccess: () => {
-                    setEditing(false);
-                    setTyped('');
-                    clear();
-                },
+                onSuccess: onClose,
                 onFinish: () => setSending(false),
             },
         );
     };
-
     const sendTyped = () => send({ method: 'typed', typed_name: typed });
-
-    if (!editing) {
-        return (
-            <div className="flex flex-col gap-2">
-                <SignedView signer={signer} document={documentLabel} />
-                <div>
-                    <Button
-                        variant="outline"
-                        onClick={() => setConfirming(true)}
-                    >
-                        Neu unterschreiben: {signer.role_label}
-                    </Button>
-                </div>
-                <AlertDialog
-                    open={confirming}
-                    onOpenChange={setConfirming}
-                    title="Neu unterschreiben?"
-                    description="Die bisherige Unterschrift wird ersetzt, sobald die neue übernommen ist."
-                    confirmLabel="Neu unterschreiben"
-                    onConfirm={() => setEditing(true)}
-                />
-            </div>
-        );
-    }
-
-    const error = errors.onsite ?? errors.image;
+    // Meldungen eines früheren Versuchs gehören nicht in ein neu geöffnetes Fenster
+    const shown: Errors = sent ? errors : {};
+    const error = shown.onsite ?? shown.image;
 
     return (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium" id={`${fieldId}-label`}>
-                Unterschrift {label}
-            </p>
+        <Dialog
+            open
+            onOpenChange={(next) => (next ? undefined : requestClose())}
+            size="lg"
+            className="sm:max-w-3xl"
+            title={`Unterschrift ${label}`}
+            description={`Dokument: ${documentLabel}.${signer.signed ? ' Die bisherige Unterschrift wird ersetzt, sobald die neue übernommen ist.' : ''}`}
+            footer={
+                <>
+                    <Button
+                        variant="outline"
+                        onClick={onClose}
+                        disabled={sending}
+                    >
+                        Abbrechen
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={clear}
+                        disabled={empty || sending}
+                    >
+                        Löschen
+                    </Button>
+                    <Button
+                        onClick={() =>
+                            send({
+                                method: 'image',
+                                image:
+                                    canvas.current?.toDataURL('image/png') ??
+                                    null,
+                            })
+                        }
+                        disabled={empty}
+                        loading={sending}
+                    >
+                        Übernehmen
+                    </Button>
+                </>
+            }
+        >
             {error ? (
                 <Alert variant="destructive" announce>
                     {error}
                 </Alert>
             ) : null}
-            <canvas
-                ref={canvas}
-                width={WIDTH}
-                height={HEIGHT}
-                role="img"
-                aria-labelledby={`${fieldId}-label`}
-                aria-describedby={`${fieldId}-hint`}
-                className="aspect-[16/7] w-full max-w-[640px] min-w-[320px] cursor-crosshair rounded-sm border-2 border-neutral-700 bg-white"
-                style={{ touchAction: 'none' }}
-                onPointerDown={down}
-                onPointerMove={move}
-                onPointerUp={up}
-                onPointerCancel={up}
-            />
-            <p id={`${fieldId}-hint`} className="text-sm">
-                Mit Maus, Stift oder Finger im Feld unterschreiben. Ohne
-                Zeichnen: unten den Namen eintippen und bestätigen.
-            </p>
-            <div className="flex flex-wrap gap-2">
-                <Button
-                    variant="outline"
-                    onClick={clear}
-                    disabled={empty || sending}
-                >
-                    Löschen
-                </Button>
-                <Button
-                    onClick={() =>
-                        send({
-                            method: 'image',
-                            image:
-                                canvas.current?.toDataURL('image/png') ?? null,
-                        })
-                    }
-                    disabled={empty}
-                    loading={sending}
-                >
-                    Übernehmen
-                </Button>
-                {signer.signed ? (
-                    <Button
-                        variant="outline"
-                        onClick={() => {
-                            clear();
-                            setEditing(false);
-                        }}
-                    >
-                        Abbrechen
-                    </Button>
-                ) : null}
+            {discardAsk ? (
+                <Alert variant="warning" announce>
+                    Die Unterschrift ist noch nicht übernommen. Beim nächsten
+                    Schliessen geht sie verloren.
+                </Alert>
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-2">
+                <canvas
+                    ref={canvas}
+                    width={WIDTH}
+                    height={HEIGHT}
+                    role="img"
+                    aria-label={`Unterschriftsfeld ${label}`}
+                    aria-describedby={`${fieldId}-hint`}
+                    className="aspect-[16/7] w-full min-w-0 cursor-crosshair rounded-md border-2 border-neutral-700 bg-white"
+                    style={{ touchAction: 'none' }}
+                    onPointerDown={down}
+                    onPointerMove={move}
+                    onPointerUp={up}
+                    onPointerCancel={up}
+                />
+                <p id={`${fieldId}-hint`} className="text-sm">
+                    Mit Maus, Stift oder Finger im Feld unterschreiben. Ohne
+                    Zeichnen: den Namen eintippen und bestätigen.
+                </p>
             </div>
-            <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2 border-t border-border pt-4">
                 <Field
-                    label={`Name eintippen (${signer.role_label})`}
-                    error={errors.typed_name}
-                    className="min-w-64"
+                    label="Stattdessen den Namen eintippen"
+                    error={shown.typed_name}
+                    className="min-w-0 flex-1 basis-56"
                 >
                     <Input
                         value={typed}
@@ -458,18 +529,18 @@ function SignerBlock({
                 >
                     Name bestätigen
                 </Button>
-                <AlertDialog
-                    open={differs}
-                    onOpenChange={setDiffers}
-                    title="Der Name passt nicht zur Person"
-                    description={`Hier unterschreibt ${label}. Eingetippt ist «${typed.trim()}». Bitte prüfen Sie, ob das richtige Feld gewählt ist.`}
-                    confirmLabel="Trotzdem bestätigen"
-                    onConfirm={() => {
-                        setDiffers(false);
-                        sendTyped();
-                    }}
-                />
             </div>
-        </div>
+            <AlertDialog
+                open={differs}
+                onOpenChange={setDiffers}
+                title="Der Name passt nicht zur Person"
+                description={`Hier unterschreibt ${label}. Eingetippt ist «${typed.trim()}». Bitte prüfen Sie, ob das richtige Feld gewählt ist.`}
+                confirmLabel="Trotzdem bestätigen"
+                onConfirm={() => {
+                    setDiffers(false);
+                    sendTyped();
+                }}
+            />
+        </Dialog>
     );
 }

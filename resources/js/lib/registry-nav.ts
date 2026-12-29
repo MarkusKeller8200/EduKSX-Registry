@@ -19,6 +19,7 @@ import {
     Grid3x3,
     Import,
     KeyRound,
+    Layers,
     LayoutDashboard,
     LayoutList,
     Mail,
@@ -625,31 +626,21 @@ export function primaryNav(): NavGroup[] {
     ];
 }
 
+/** Hauptmenü «Zuteilung» der Klassenlehrperson und darin die geöffnete Person (#919) */
+export const TEACHER_PLACEMENT = 'klp-zuteilung-bereich';
+export const TEACHER_STUDENT = 'klp-kind';
+
 /**
- * Seitenleiste der Klassenlehrperson (#673): nur ihre Aufgaben in der Reihenfolge der Arbeit, keine Seite der Verwaltung.
- * Terminfenster und Elterninfo nur mit eingeschaltetem Elternzugang.
+ * Seitenleiste der Klassenlehrperson (#673, #919): nur ihre Aufgaben, keine Seite der Verwaltung. «Zuteilung» ist ein eigener
+ * Bereich; die Schritte der geöffneten Person ergänzt `withFormSteps`. Terminfenster und Elterninfo nur mit eingeschaltetem
+ * Elternzugang.
  */
 export function teacherNav(parents: boolean): NavGroup[] {
-    const parentPages: NavLink[] = [
-        {
-            id: 'klp-terminfenster',
-            label: 'Terminfenster',
-            href: '/uebertritt/terminfenster',
-            icon: icon(CalendarRange),
-        },
-        {
-            id: 'klp-eltern',
-            label: 'Elterninfo',
-            href: '/uebertritt/eltern',
-            icon: icon(Mail),
-        },
-    ];
-
     return [
         {
             id: 'klp-uebertritt',
             label: 'Übertritt',
-            icon: icon(ClipboardCheck),
+            icon: icon(ArrowRightLeft),
             color: 'var(--chart-1)',
             items: [
                 {
@@ -676,26 +667,53 @@ export function teacherNav(parents: boolean): NavGroup[] {
                     href: '/uebertritt/terminplan',
                     icon: icon(CalendarDays),
                 },
+            ],
+        },
+        {
+            id: TEACHER_PLACEMENT,
+            label: 'Zuteilung',
+            icon: icon(Layers),
+            color: 'var(--chart-1)',
+            items: [
                 {
                     id: 'klp-zuteilung',
-                    label: 'Zuteilung',
+                    label: 'Provisorische Zuteilung',
                     href: '/uebertritt/zuteilung',
                     icon: icon(ListChecks),
                 },
-                ...(parents ? parentPages : []),
-                {
-                    id: 'klp-gespraeche',
-                    label: 'Gespräche planen',
-                    href: '/uebertritt/gespraeche',
-                    icon: icon(MessagesSquare),
-                },
-                {
-                    id: 'klp-leitfaden',
-                    label: 'Leitfaden',
-                    href: '/uebertritt/leitfaden',
-                    icon: icon(BookOpen),
-                },
             ],
+        },
+        ...(parents
+            ? [
+                  {
+                      id: 'klp-terminfenster',
+                      label: 'Terminfenster',
+                      href: '/uebertritt/terminfenster',
+                      icon: icon(CalendarRange),
+                      color: 'var(--chart-1)',
+                  },
+                  {
+                      id: 'klp-eltern',
+                      label: 'Elterninfo',
+                      href: '/uebertritt/eltern',
+                      icon: icon(Mail),
+                      color: 'var(--chart-1)',
+                  },
+              ]
+            : []),
+        {
+            id: 'klp-gespraeche',
+            label: 'Gespräche planen',
+            href: '/uebertritt/gespraeche',
+            icon: icon(MessagesSquare),
+            color: 'var(--chart-1)',
+        },
+        {
+            id: 'klp-leitfaden',
+            label: 'Leitfaden',
+            href: '/uebertritt/leitfaden',
+            icon: icon(BookOpen),
+            color: 'var(--chart-1)',
         },
     ];
 }
@@ -713,7 +731,8 @@ const ALIASES: Record<string, string[]> = {
     'klasseneinteilung-liste': ['/verwaltung/sek-klassen'],
     'primar-start': ['/primar/einschulungen'],
     'primar-liste': ['/primar/importe'],
-    'klp-start': ['/uebertritt/kinder', '/uebertritt/unterschriften'],
+    'klp-start': ['/uebertritt/unterschriften'],
+    'klp-zuteilung': ['/uebertritt/kinder'],
 };
 
 /**

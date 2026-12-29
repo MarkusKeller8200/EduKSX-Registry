@@ -1,13 +1,18 @@
 import { router } from '@inertiajs/react';
 import { AlertDialog } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 /**
  * Fragt nach, bevor ungespeicherte Änderungen verloren gehen, auch beim Wechsel auf dieselbe Seite mit anderen Angaben in der
  * Adresse. Gibt den Dialog zurück, der auf der Seite stehen muss.
  */
-export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
+export function useLeaveGuard(
+    dirty: boolean,
+    description: string,
+    /** auf true, während die Seite selbst nach dem Speichern weitergeht */
+    pass?: RefObject<boolean>,
+): ReactNode {
     const guard = useRef(dirty);
     const [next, setNext] = useState<URL | null>(null);
 
@@ -26,6 +31,7 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
             const { visit } = event.detail;
             if (
                 guard.current &&
+                !pass?.current &&
                 visit.method === 'get' &&
                 !visit.prefetch &&
                 // gleiche Adresse mit erhaltenem Zustand verwirft nichts
@@ -44,7 +50,7 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
             window.removeEventListener('beforeunload', warn);
             off();
         };
-    }, []);
+    }, [pass]);
 
     return (
         <AlertDialog

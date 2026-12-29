@@ -1,16 +1,5 @@
-import { ImageConsentResult } from '@/components/image-consent-result';
-import { AUTHORITY_HINT } from '@/lib/guardian-authority';
-import type { ImageConsent } from '@/components/image-consent-result';
-import { SchoolDetails } from '@/components/school-details';
-import type { SchoolDetailValues } from '@/components/school-details';
-import {
-    Head,
-    Link,
-    router,
-    useForm,
-    usePage,
-    type InertiaFormProps,
-} from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import type { InertiaFormProps } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -20,440 +9,128 @@ import {
     Field,
     Input,
     NativeSelect,
+    Tabs,
     Textarea,
+    useSidebar,
 } from '@eduksx/ui';
-import DemoHint from '@/components/demo-hint';
-import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useStil } from '@eduksx/ui/experimental';
+import {
+    ArrowLeft,
+    ArrowRight,
+    CalendarDays,
+    Camera,
+    CircleAlert,
+    CircleCheck,
+    ClipboardCheck,
+    FileText,
+    GraduationCap,
+    HandHeart,
+    IdCard,
+    Info,
+    PenLine,
+    Send,
+    StickyNote,
+    Users,
+    UsersRound,
+} from '@eduksx/ui/lucide';
+import { useEffect, useRef, useState } from 'react';
+import type { ComponentProps } from 'react';
 import { AttendanceChoice } from '@/components/attendance-choice';
 import { ChoiceGroup } from '@/components/choice-group';
+import DemoHint from '@/components/demo-hint';
 import {
-    type OnsiteProps,
-    OnsiteSignatures,
-} from '@/components/onsite-signature';
-import {
-    ParentDecisionMail,
-    type ParentMailProps,
-} from '@/components/parent-decision-mail';
-import {
-    type ParentWishes,
-    ParentWishesSection,
-} from '@/components/parent-wishes';
-import { StepNav } from '@/components/step-nav';
-import {
-    SecondTalkAppointment,
-    type SecondTalkProps,
-} from '@/components/second-talk-appointment';
-import {
-    SecondTalkRequest,
-    type SecondTalkRequestProps,
-} from '@/components/second-talk-request';
-import {
-    type SignatureSignee,
-    SigneeList,
-} from '@/components/signature-status';
-import { GuideHelp } from '@/components/guide-help';
-import { PictureBand } from '@/components/picture-band';
-import TransitionLayout from '@/layouts/transition-layout';
-import { formatDate } from '@/types/shared';
-import { SaveButton } from '@/components/save-button';
+    DigitalSignatures,
+    joinLabels,
+    signatureStateOf,
+    signedOnsite,
+} from '@/components/digital-signatures';
 import {
     FormDocuments,
     decisionDocument,
     personalDocuments,
 } from '@/components/form-documents';
-import { DOCUMENT_PATH } from '@/lib/document-path';
+import { menuSteps } from '@/components/form-menu';
+import { FormPart, PartState } from '@/components/form-part';
+import {
+    Decision1View,
+    Decision2View,
+    guardianNames,
+    GuardiansView,
+    ParentTalkView,
+    PersonalView,
+    PreliminaryTalkView,
+    RemarksView,
+    SchoolingView,
+    SecondTalkView,
+} from '@/components/form-read-view';
+import { GuideHelp } from '@/components/guide-help';
+import { ImageConsentResult } from '@/components/image-consent-result';
+import { OnsiteSignatures } from '@/components/onsite-signature';
+import { ParentDecisionMail } from '@/components/parent-decision-mail';
+import { ParentWishesSection } from '@/components/parent-wishes';
+import { PersonSwitch } from '@/components/person-switch';
+import { PictureBand } from '@/components/picture-band';
+import { SaveButton } from '@/components/save-button';
 import { SaveConflict, showSaveConflict } from '@/components/save-conflict';
+import { SchoolDetails } from '@/components/school-details';
+import type { SchoolDetailValues } from '@/components/school-details';
+import { SecondTalkAppointment } from '@/components/second-talk-appointment';
+import { SecondTalkRequest } from '@/components/second-talk-request';
+import { StepNav } from '@/components/step-nav';
 import { StickyActions } from '@/components/sticky-actions';
-import { afterOwnSave } from '@/lib/after-save';
 import { TalkDateMail } from '@/components/talk-date-mail';
-import type { TalkMail } from '@/components/talk-date-mail';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import TransitionLayout from '@/layouts/transition-layout';
+import { afterOwnSave } from '@/lib/after-save';
+import {
+    availableStep,
+    FORM_STEPS,
+    isStep,
+    partOfField,
+    stepFromHash,
+    stepHash,
+    stepOfField,
+    visibleSteps,
+} from '@/lib/form-steps';
+import type { StepId } from '@/lib/form-steps';
+import { AUTHORITY_HINT } from '@/lib/guardian-authority';
+import { formatDate } from '@/types/shared';
+import type {
+    Decision,
+    Guardian,
+    TransitionFormData,
+    TransitionFormProps,
+} from '@/types/transition-form';
 
-type Personal = {
-    family_name: string;
-    given_name: string;
-    born_on: string;
-    nationality_code: string;
-    first_language_code: string;
-    street_address: string;
-    postal_code: string;
-    locality: string;
-    phone: string;
-    reviewed: boolean;
-};
-
-type Guardian = {
-    /** erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877) */
-    authority: string;
-    relationship_type: string;
-    last_name: string;
-    first_name: string;
-    email: string;
-    mobile_phone: string;
-};
-
-type Decision = {
-    division: string;
-    /** Anforderungsstufe je Niveaufach (#124), z. B. { mathematics: 'II' } */
-    levels: Record<string, string>;
-    decided_place: string;
-    decided_on: string;
-    conversation_held_on: string;
-    conversation_place: string;
-    conversation_remark: string;
-    /** Positionen der Personen am Gespräch (#831), leer = nicht festgehalten */
-    guardians_present: number[];
-    /** Aktennotiz zum Zweitgespräch (#325), nur ZE2 */
-    file_note?: string;
-    parent_consent: string;
-    parents_declared_place: string;
-    parents_declared_on: string;
-};
-
-type FormData = {
-    /** Stand der Eingaben für die Konfliktprüfung (#26, #604) */
-    lock_version: number;
-    personal: Personal;
-    /** «Schule und Unterricht» prüft die Klassenlehrperson (#874) */
-    schooling: SchoolDetailValues;
-    /** Vermerk «Mit den Eltern geprüft» im Schritt «Daten prüfen» (#193); gespeichert wird nur der Zeitpunkt */
-    data_checked: boolean;
-    /** Zusatzformular (Rückseite) erforderlich (Z7, #202); nur mit Rückseite in der Einschulung */
-    special_needs_required: boolean;
-    guardians: Record<'1' | '2', Guardian>;
-    /** Gespräch voraussichtliche Zuteilung (#66, U34) */
-    preliminary_talk_on: string;
-    /** Standortgespräch (#744): geplantes Datum und Freigabe für den Elternzugang */
-    preliminary_talk_planned_on: string;
-    preliminary_talk_shared: boolean;
-    ze1: Decision & {
-        /** in_person oder correspondence (#66, U35) */
-        conversation_mode: string;
-        /** Abteilungswunsch der Eltern bei «nicht einverstanden» (#214); sonst leer */
-        parent_division: string;
-        /** nur mit dem Formular der Sekundarschule (#124, M6) */
-        is_registered_gymnasium?: boolean;
-        is_registered_private_school?: boolean;
-        is_registered_sport_school?: boolean;
-        /** «Weitere Beilagen vorhanden», nur Formulare V8 (#825) */
-        has_attachments?: boolean;
-    };
-    ze2: Decision & {
-        secondary_teacher_name: string;
-        school_head_name: string;
-        secondary_teacher_email: string;
-        school_head_email: string;
-    };
-    remarks: {
-        remarks: string;
-        remarks_signed_place: string;
-        remarks_signed_on: string;
-    };
-};
-
-type Option = { value: string; label: string };
-
-type Props = Omit<FormData, 'remarks'> & {
-    relationships: { value: string; label: string }[];
-    authorities: { value: string; label: string }[];
-    municipality: string;
-    /** Datum per E-Mail mitteilen (#744); null, solange der Schalter aus ist */
-    talk_mail: TalkMail | null;
-    /** Herkunft nur bis zum Abschluss der Klasse (RS10) */
-    origin_visible: boolean;
-    /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
-    /** null: mit einem Zugang über EduKSX-Ident nie sichtbar (#510, Auflage 1540) */
-    social_security_number: { recorded: boolean; editable: boolean } | null;
-    /** Zugang über EduKSX-Ident: Rückseite und AHV-Nummer erfasst die Sekundarschule */
-    protected_elsewhere: boolean;
-    /** ohne Formular der Sekundarschule null (#124, M6) */
-    remarks: FormData['remarks'] | null;
-    /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */
-    data_checked_on: string | null;
-    /** Lehrperson im ZE2 aus der Planung vorausgefüllt und noch nicht gespeichert (#598) */
-    ze2_prefilled: boolean;
-    /** Zum Schulhaus ist keine Schulleitung erfasst (#735) */
-    school_head_missing: boolean;
-    /** Provisorische Zuteilung der Klasse (#288, Auflage 1104): nur Angebot zum Übernehmen; null ohne Vorschlag */
-    ze1_proposal: { division: string; levels: Record<string, string> } | null;
-    /** Sek-Modell der Einschulung (#124): Abteilungen, Niveaufächer, Stufen */
-    school_model: { divisions: Option[]; subjects: Option[]; levels: Option[] };
-    /**
-     * Formular der Sekundarschule (#124, M6); ohne: nur ZE1/ZE2, kein Gymnasium/Privatschule, keine Bemerkungen und
-     * kein PDF des Formulars; digital unterschrieben werden dann die Zuteilungsentscheide
-     */
-    school_form: boolean;
-    /** Formulare V8 (#825): je Dokument ein Blatt, dazu die Personaldaten */
-    forms_v8: boolean;
-    signature_placeholders: boolean;
-    /** Erziehungsberechtigte mit eigenem Blatt der Personaldaten (Auflage 2192) */
-    personal_sheets: { position: number; name: string }[];
-    /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B), unabhängig vom Formular */
-    special_needs_page: boolean;
-    /** Für die Rückseite sind Angaben gespeichert (Rückfrage vor dem Ausschalten, Z7) */
-    special_needs_has_data: boolean;
-    student: {
-        id: string;
-        class: string;
-        school: string;
-        submitted: boolean;
-        special_needs_completed: boolean;
-        due_on: string;
-        locked: boolean;
-        locked_message: string | null;
-        /** Terminplan: Gespräch voraussichtliche Zuteilung bis (#66) */
-        preliminary_talk_due_on: string | null;
-        /** Terminplan: Meldung Gespräche ohne Einigung bis (#213) */
-        second_talk_report_due_on: string | null;
-        /** Rückfrage der Verwaltung (#113): Grund aus fester Auswahl, sonst null */
-        query_reason: string | null;
-        /** Kontakt der Sekundarschule für Fragen zur Rückfrage (sie nennt bewusst nur einen festen Grund) */
-        query_contact: string | null;
-    };
-    /** Termin des Zuteilungsgesprächs (#198), geplant auf «Gespräche planen»; Datum und Zeit in Europe/Zurich */
-    conversation_appointment: {
-        date: string | null;
-        time: string | null;
-        place: string | null;
-    } | null;
-    /** Planung des zweiten Gesprächs (#114); Termin und Ort legt die KLP fest (#215) */
-    second_talk: SecondTalkProps | null;
-    /** Anfrage Zweitgespräch (#229) */
-    second_talk_request: SecondTalkRequestProps | null;
-    /** Zuteilungswünsche der Eltern (#204): nur selbst erfasste und der Hinweis auf ein direktes Gesuch, Auswahl nur aus der eigenen Klasse */
-    wishes: ParentWishes;
-    /** Stand beim Laden; Speichern und Abschliessen melden einen Konflikt, wenn er nicht mehr aktuell ist (#26). */
-    lock_version: number;
-    /** Stand des eigenen Speicherns, nur gleich danach (#604) */
-    saved_version: number | null;
-    missing: Record<string, string>;
-    signature: {
-        available: boolean;
-        test_mode: boolean;
-        documents: SignatureDocument[];
-    };
-    /** Unterschrift vor Ort (#201, U44): nach dem Abschluss, vor Ablauf der Frist */
-    onsite: OnsiteProps;
-    /** PDF ZE1/ZE2 per E-Mail an die Eltern (#205, Z6); null, solange die Funktion aus ist */
-    parent_mail: ParentMailProps | null;
-    /** Angaben der Eltern im Elternzugang (#225 E2, O8): nur Stand; null, solange der Elternzugang aus ist */
-    parent_reports: {
-        open: boolean;
-        confirmed_on: string | null;
-        partial: boolean;
-    } | null;
-    /** Bildverwendung (#878): geltendes Ergebnis; null = Elternzugang aus */
-    image_consent: ImageConsent | null;
-    /** Eltern dürfen auf das Gespräch verzichten (#879) */
-    talk_waiver_allowed: boolean;
-    /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */
-    parent_preinfo: 'none' | 'agreed' | 'discuss' | null;
-};
-
-type SignatureDocument = {
-    kind: string;
-    label: string;
-    recipients: { role_label: string; name: string; email: string }[];
-    problems: string[];
-    includes_second_stage: boolean;
-    /** alle Unterschriften liegen vor Ort vor (#858) */
-    onsite_signed_on: string | null;
-    status: string | null;
-    status_label: string;
-    failure: string | null;
-    active: boolean;
-    signees: SignatureSignee[];
-};
-
-/** Vor Ort fertig und kein digitaler Auftrag: nichts mehr zu versenden */
-const signedOnsite = (doc: SignatureDocument): boolean =>
-    doc.onsite_signed_on !== null && !doc.active;
-
-const EMPTY_REMARKS: FormData['remarks'] = {
+const EMPTY_REMARKS: TransitionFormData['remarks'] = {
     remarks: '',
     remarks_signed_place: '',
     remarks_signed_on: '',
 };
 
-/**
- * Schritte des Formulars (#193); «ze2» nur bei «nicht einverstanden» im ZE1, «sonderpaedagogik» nur mit Rückseite in
- * der Einschulung und «Sonderpädagogische Massnahmen: Ja» im Schritt «Daten prüfen» (#293 L7, Entscheid F3). Im
- * URL-Fragment als `#schritt=…`.
- */
-const STEPS = [
-    { id: 'daten', label: 'Daten prüfen' },
-    { id: 'gespraech', label: 'Gespräch' },
-    { id: 'ze1', label: 'Zuteilungsentscheid 1' },
-    { id: 'ze2', label: 'Zuteilungsentscheid 2' },
-    { id: 'sonderpaedagogik', label: 'Sonderpädagogik' },
-    { id: 'abschluss', label: 'Abschluss' },
-] as const;
-
-type StepId = (typeof STEPS)[number]['id'];
-
-const STEP_PREFIX = '#schritt=';
-/** Fragment eines Schritts; es steht im Verlauf und nennt den Zuteilungsentscheid 2 darum nicht (#716) */
-const stepHash = (id: string): string =>
-    STEP_PREFIX + (id === 'ze1' || id === 'ze2' ? DOCUMENT_PATH[id] : id);
-
-function isStep(value: string): value is StepId {
-    return STEPS.some((s) => s.id === value);
-}
-
-/** Schritt aus dem URL-Fragment, sonst der erste. */
-function stepFromHash(): StepId {
-    if (typeof window === 'undefined') {
-        return 'daten';
-    }
-    const hash = window.location.hash;
-
-    return STEPS.find((s) => stepHash(s.id) === hash)?.id ?? 'daten';
-}
-
-/** Schritt eines Feldes (Fehler, «Noch offen»); null für Meldungen ohne Feld (z. B. Konflikt). */
-function stepOfField(key: string): StepId | null {
-    if (
-        key === 'personal' ||
-        key.startsWith('personal.') ||
-        key.startsWith('guardians') ||
-        key.startsWith('schooling') ||
-        key === 'data_checked'
-    ) {
-        return 'daten';
-    }
-    if (key.startsWith('preliminary_talk')) {
-        return 'gespraech';
-    }
-    if (key === 'ze1' || key.startsWith('ze1.')) {
-        return 'ze1';
-    }
-    if (key === 'ze2' || key.startsWith('ze2.')) {
-        return 'ze2';
-    }
-    // Frage «Sonderpädagogische Massnahmen» steht in «Daten prüfen» (#293 L7)
-    if (key === 'special_needs' || key === 'special_needs_required') {
-        return 'daten';
-    }
-    if (key.startsWith('remarks.')) {
-        return 'abschluss';
-    }
-
-    return null;
-}
-
-/** Aufzählung «A», «A und B», «A, B und C». */
-function joinLabels(labels: string[]): string {
-    if (labels.length < 2) {
-        return labels.join('');
-    }
-    return `${labels.slice(0, -1).join(', ')} und ${labels[labels.length - 1]}`;
-}
-
-/**
- * Einleitung zur digitalen Unterschrift je Variante (#124, M6): Formular der Sekundarschule oder Zuteilungsentscheide
- * (ohne Formular bei Nichteinigung ZE1 und ZE2 als zwei Dokumente), mit oder ohne Rückseite.
- */
-function signatureIntro(
-    schoolForm: boolean,
-    specialNeedsPage: boolean,
-    secondDecision: boolean,
-): string {
-    const documents = schoolForm
-        ? ['das Formular']
-        : secondDecision
-          ? ['der Zuteilungsentscheid 1', 'der Zuteilungsentscheid 2']
-          : ['der Zuteilungsentscheid 1'];
-    if (specialNeedsPage) {
-        documents.push('die Beilage «Fördermassnahmen»');
-    }
-    const verb = documents.length > 1 ? 'werden' : 'wird';
-    const separate = documents.length > 1 ? ', je als eigenes Dokument' : '';
-    const notes = [
-        `Über Deepsign unterschrieben ${verb} ${joinLabels(documents)}${separate}.`,
-    ];
-    if (!schoolForm && secondDecision) {
-        notes.push(
-            'Den Zuteilungsentscheid 2 unterschreiben zusätzlich die Lehrperson der Sekundarschule und die Schulleitung.',
-        );
-    }
-    if (specialNeedsPage) {
-        notes.push(
-            'Die Beilage «Fördermassnahmen» unterschreiben nur Sie und die Eltern.',
-        );
-    }
-    notes.push('Alle erhalten die Einladung per E-Mail von Deepsign.');
-    return notes.join(' ');
-}
-
-/**
- * L4 Formular je Kind nach Formular der Sekundarschule (Stories D1–D3, E1–E2): Personalien prüfen, Eltern, ZE1 mit
- * Gymnasium/Privatschule, Elterngespräch, ZE2 bei Nichteinigung, Bemerkungen; Rückseite als eigene Seite.
- * Seitentitel ohne Namen (UI-Plan §5).
- */
 /** Termin des Zuteilungsgesprächs (#198) in den Schritten «Gespräch» und «Zuteilungsentscheid 1». */
 function AppointmentHint({
     appointment,
 }: {
-    appointment: Props['conversation_appointment'];
+    appointment: TransitionFormProps['conversation_appointment'];
 }) {
     return (
-        <Alert variant="info" title="Geplantes Zuteilungsgespräch">
-            {appointment?.date ? (
-                <>
-                    <p>
-                        {`Termin: ${formatDate(appointment.date)}${appointment.time ? `, ${appointment.time} Uhr` : ''}`}
-                    </p>
-                    <p>{`Ort: ${appointment.place ?? 'noch offen'}`}</p>
-                </>
-            ) : (
-                <p>Noch kein Termin geplant.</p>
-            )}
-            <p className="mt-1">
+        <Alert variant="info">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <p className="mr-auto">
+                    <strong>Zuteilungsgespräch</strong>
+                    {appointment?.date
+                        ? ` · ${formatDate(appointment.date)}${appointment.time ? `, ${appointment.time} Uhr` : ''} · Ort: ${appointment.place ?? 'noch offen'}`
+                        : ' · Kein Termin geplant'}
+                </p>
                 <Link
                     href="/uebertritt/gespraeche"
                     className="underline underline-offset-4"
                 >
                     Gespräche planen
                 </Link>
-            </p>
+            </div>
         </Alert>
-    );
-}
-
-/**
- * Teil eines Schritts im Seitenstil D (wie `PageSection`, aber mit h3 unter der Schrittüberschrift h2): Titel über
- * dem Inhalt im Rahmen, volle Breite (linke Titelspalte aufgelöst, #299).
- */
-function StepPart({
-    title,
-    headingId,
-    help,
-    children,
-}: {
-    title: string;
-    headingId?: string;
-    /** Hilfesymbol neben dem Titel */
-    help?: ReactNode;
-    children: ReactNode;
-}) {
-    const generatedId = useId();
-    const id = headingId ?? generatedId;
-
-    return (
-        <section
-            aria-labelledby={id}
-            className="flex flex-col gap-3 border-b border-border pb-6"
-        >
-            <div className="flex items-center gap-1">
-                <h3 id={id} className="font-semibold">
-                    {title}
-                </h3>
-                {help}
-            </div>
-            <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
-                {children}
-            </div>
-        </section>
     );
 }
 
@@ -474,19 +151,20 @@ function MissingSocialSecurityNumber({
     form: InertiaFormProps<{ social_security_number: string }>;
 }) {
     if (!editable) {
-        return (
-            <StepPart title="AHV-Nummer">
-                <p className="text-sm">
-                    {recorded
-                        ? 'Die AHV-Nummer ist erfasst. Sie wird hier aus Datenschutzgründen nicht angezeigt. Korrekturen macht die Schulverwaltung.'
-                        : 'Die AHV-Nummer fehlt. Die Schulverwaltung ergänzt sie.'}
-                </p>
-            </StepPart>
+        return recorded ? (
+            <p className="text-sm">
+                Die AHV-Nummer ist erfasst. Sie wird hier aus Datenschutzgründen
+                nicht angezeigt. Korrekturen macht die Schulverwaltung.
+            </p>
+        ) : (
+            <Alert variant="warning">
+                Die AHV-Nummer fehlt. Die Schulverwaltung ergänzt sie.
+            </Alert>
         );
     }
 
     return (
-        <StepPart title="AHV-Nummer">
+        <>
             <Field
                 label="Fehlende AHV-Nummer"
                 hint="Beispiel: 756.1234.5678.97. Nach dem Speichern wird die Nummer hier nicht mehr angezeigt. Ohne Nummer können Sie das Formular trotzdem abschliessen."
@@ -511,7 +189,7 @@ function MissingSocialSecurityNumber({
                     loading={form.processing}
                     onClick={() =>
                         form.put(
-                            `/uebertritt/kinder/${studentId}/ahv-nummer${STEP_PREFIX}daten`,
+                            `/uebertritt/kinder/${studentId}/ahv-nummer${stepHash('daten')}`,
                             {
                                 preserveScroll: true,
                                 preserveState: true,
@@ -529,15 +207,52 @@ function MissingSocialSecurityNumber({
                     AHV-Nummer speichern
                 </SaveButton>
             </div>
-        </StepPart>
+        </>
     );
 }
 
-export default function TransitionStudentForm(props: Props) {
+const currentStep = (): StepId =>
+    stepFromHash(typeof window === 'undefined' ? '' : window.location.hash);
+
+function firstOpenPart(props: TransitionFormProps, readOnly: boolean): string {
+    if (readOnly || !props.personal.reviewed) {
+        return 'personal';
+    }
+    if (!props.schooling.reviewed) {
+        return 'schooling';
+    }
+
+    return props.data_checked ? 'special_needs' : 'guardians';
+}
+
+/** Schritte auf der Seite selbst: in «Klassisch» wie bisher, in «Campus» nur, wenn die Seitenleiste zu ist (Handy). */
+function PageStepNav(props: ComponentProps<typeof StepNav>) {
+    const sidebar = useSidebar();
+    const classic = useStil() === 'klassisch';
+
+    return classic || !sidebar || sidebar.sheet || sidebar.collapsed ? (
+        <StepNav {...props} />
+    ) : null;
+}
+
+/**
+ * L4 Formular je Kind nach Formular der Sekundarschule (Stories D1–D3, E1–E2, #919): ein Schritt aufs Mal, gewählt im Menü
+ * «Zuteilung»; nach dem Abschluss als Datenansicht. Beilage «Fördermassnahmen» als eigene Seite. Seitentitel ohne Namen
+ * (UI-Plan §5).
+ */
+export default function TransitionStudentForm(props: TransitionFormProps) {
     const { student, missing } = props;
     // nach dem Abschluss oder nach Ablauf der Frist (H1) nur noch lesen
     const readOnly = student.submitted || student.locked;
+    const classic = useStil() === 'klassisch';
     const ssnForm = useForm({ social_security_number: '' });
+    // beim Öffnen: der erste Teil, der noch etwas braucht; zum Lesen die Personalien
+    const [openPart] = useState(() => firstOpenPart(props, readOnly));
+    const [signatureWay, setSignatureWay] = useState<'onsite' | 'digital'>(() =>
+        props.onsite.documents.some((d) => d.signers.some((x) => x.signed))
+            ? 'onsite'
+            : 'digital',
+    );
     // Stand beim Laden: Wird die Klasse inzwischen wieder geöffnet, darf ein nicht angezeigtes Feld nichts überschreiben
     const [originVisible] = useState(props.origin_visible);
     const [confirming, setConfirming] = useState(false);
@@ -548,7 +263,7 @@ export default function TransitionStudentForm(props: Props) {
     const sendable = ready.filter((d) => !signedOnsite(d));
     // vor Ort fertig: nur auf ausdrücklichen Wunsch auch digital (#858, Auflage 610)
     const again = ready.filter(signedOnsite);
-    const form = useForm<FormData>({
+    const form = useForm<TransitionFormData>({
         // Stand zu diesen Eingaben, folgt nur dem eigenen Speichern (#604)
         lock_version: props.lock_version,
         personal: props.personal,
@@ -600,18 +315,9 @@ export default function TransitionStudentForm(props: Props) {
     // Schritt «Sonderpädagogik» nur mit «Ja» (gespeichert oder gerade gewählt, #293 L7)
     const specialNeedsVisible =
         specialNeedsPage && form.data.special_needs_required;
-    const steps = STEPS.filter(
-        (s) =>
-            (s.id !== 'ze2' || ze2Visible) &&
-            (s.id !== 'sonderpaedagogik' || specialNeedsVisible),
-    );
-    const [requestedStep, setRequestedStep] = useState<StepId>(stepFromHash);
-    // ZE2 entfällt (Eltern einverstanden): weiter mit dem Abschluss
-    const step: StepId =
-        (requestedStep === 'ze2' && !ze2Visible) ||
-        (requestedStep === 'sonderpaedagogik' && !specialNeedsVisible)
-            ? 'abschluss'
-            : requestedStep;
+    const steps = visibleSteps(ze2Visible, specialNeedsVisible);
+    const [requestedStep, setRequestedStep] = useState<StepId>(currentStep);
+    const step = availableStep(requestedStep, steps);
     const stepIndex = steps.findIndex((s) => s.id === step);
     const errorSteps = new Set(
         Object.entries(errors)
@@ -621,10 +327,24 @@ export default function TransitionStudentForm(props: Props) {
     );
     const headingRef = useRef<HTMLHeadingElement>(null);
     const focusHeading = useRef(false);
-    const goTo = (id: StepId) => {
-        focusHeading.current = true;
-        setRequestedStep(id);
+    /** Teil des Schritts, zu dem ein Link «Noch offen» führt */
+    const [wantedPart, setWantedPart] = useState<string | null>(null);
+    const goTo = (id: StepId, part: string | null = null) => {
+        setWantedPart(part);
+        if (id === step) {
+            headingRef.current?.focus();
+        } else {
+            focusHeading.current = true;
+            setRequestedStep(id);
+        }
     };
+    const errorParts = new Set(
+        Object.entries(errors)
+            .filter(([, message]) => message)
+            .map(([key]) => partOfField(key)),
+    );
+    const reveal = (part: string) =>
+        wantedPart === part || errorParts.has(part);
     // Fragment nachführen, auch nach dem Speichern (Inertia setzt die Adresse neu)
     useEffect(() => {
         const hash = stepHash(step);
@@ -634,7 +354,7 @@ export default function TransitionStudentForm(props: Props) {
     }, [step, page.url]);
     // Zurück/Vorwärts im Browser oder ein geänderter Link mit Fragment
     useEffect(() => {
-        const onHashChange = () => setRequestedStep(stepFromHash());
+        const onHashChange = () => setRequestedStep(currentStep());
         window.addEventListener('hashchange', onHashChange);
 
         return () => window.removeEventListener('hashchange', onHashChange);
@@ -646,8 +366,8 @@ export default function TransitionStudentForm(props: Props) {
             headingRef.current?.focus();
         }
     }, [step]);
-    const next = steps[stepIndex + 1]?.id ?? null;
-    const previous = stepIndex > 0 ? steps[stepIndex - 1].id : null;
+    const next = steps[stepIndex + 1] ?? null;
+    const previous = stepIndex > 0 ? steps[stepIndex - 1] : null;
     // ohne Gespräch: Verzicht (#879), früher Korrespondenzweg (U35); kein Gesprächsdatum und kein Ort
     const talkMode = form.data.ze1.conversation_mode;
     const withoutTalk = talkMode === 'waived' || talkMode === 'correspondence';
@@ -704,23 +424,32 @@ export default function TransitionStudentForm(props: Props) {
             };
         });
 
+    /** eigener Knopf neben dem Formular: eine getippte Nummer nicht stillschweigend liegen lassen */
+    const socialSecurityNumberTyped = (): boolean => {
+        if (ssnForm.data.social_security_number.trim() === '') {
+            return false;
+        }
+        ssnForm.setError(
+            'social_security_number',
+            'Die AHV-Nummer ist noch nicht gespeichert. Bitte zuerst «AHV-Nummer speichern» wählen oder das Feld leeren.',
+        );
+        goTo('daten', 'personal');
+        // erst nach dem Aufklappen ist das Feld ansteuerbar
+        window.setTimeout(() =>
+            document
+                .querySelector<HTMLInputElement>('input[name="ahv-nummer"]')
+                ?.focus(),
+        );
+
+        return true;
+    };
+
     /** Entwurf speichern; mit `then` danach zu diesem Schritt («Weiter»), mit `after` danach abschliessen. */
     const save = (
         then?: StepId,
         after?: { saved: (lockVersion: number) => void; failed: () => void },
     ) => {
-        // eigener Knopf neben dem Formular: eine getippte Nummer nicht stillschweigend liegen lassen
-        if (
-            step === 'daten' &&
-            ssnForm.data.social_security_number.trim() !== ''
-        ) {
-            ssnForm.setError(
-                'social_security_number',
-                'Die AHV-Nummer ist noch nicht gespeichert. Bitte zuerst «AHV-Nummer speichern» wählen oder das Feld leeren.',
-            );
-            document
-                .querySelector<HTMLInputElement>('input[name="ahv-nummer"]')
-                ?.focus();
+        if (step === 'daten' && socialSecurityNumberTyped()) {
             after?.failed();
 
             return;
@@ -787,7 +516,7 @@ export default function TransitionStudentForm(props: Props) {
             onSuccess: (page) => {
                 saved(page);
                 // Standortgespräch (#744): Die Registry leert Datum und Freigabe, sobald das Gespräch stattgefunden hat
-                const stored = page.props as unknown as Props;
+                const stored = page.props as unknown as TransitionFormProps;
                 const talk = {
                     preliminary_talk_planned_on:
                         stored.preliminary_talk_planned_on,
@@ -812,7 +541,7 @@ export default function TransitionStudentForm(props: Props) {
             // weil die Anfrage den Folgeschritt in der Adresse trug
             onError: (fieldErrors) => {
                 const target =
-                    STEPS.map((s) => s.id).find((id) =>
+                    FORM_STEPS.map((s) => s.id).find((id) =>
                         Object.keys(fieldErrors).some(
                             (key) => stepOfField(key) === id,
                         ),
@@ -832,16 +561,44 @@ export default function TransitionStudentForm(props: Props) {
     };
     /** Offene Eingaben oder eine vorausgefüllte Planung, die erst mit dem Speichern gilt */
     const unsaved =
-        form.isDirty ||
-        (ze2Visible && props.ze2_prefilled && !form.wasSuccessful);
+        !readOnly &&
+        (form.isDirty ||
+            (ze2Visible && props.ze2_prefilled && !form.wasSuccessful));
+    // Verlassen über das Menü: nachfragen; beim Personenwechsel ist vorher gespeichert
+    const leaving = useRef(false);
+    const leaveGuard = useLeaveGuard(
+        !readOnly &&
+            (form.isDirty || ssnForm.data.social_security_number.trim() !== ''),
+        'Ihre Eingaben in diesem Formular sind noch nicht gespeichert.',
+        leaving,
+    );
+    /** Andere Person, gleicher Schritt (#919): offene Eingaben zuerst als Entwurf speichern. */
+    const switchTo = (id: string) => {
+        if (!readOnly && socialSecurityNumberTyped()) {
+            return;
+        }
+        const visit = () => {
+            leaving.current = true;
+            router.visit(`/uebertritt/kinder/${id}${stepHash(step)}`, {
+                onFinish: () => {
+                    leaving.current = false;
+                },
+            });
+        };
+        if (unsaved) {
+            save(undefined, { saved: visit, failed: () => undefined });
+        } else {
+            visit();
+        }
+    };
     const forward = () => {
         if (next === null) {
             return;
         }
         if (readOnly) {
-            goTo(next);
+            goTo(next.id);
         } else {
-            save(next);
+            save(next.id);
         }
     };
     const submit = () =>
@@ -955,15 +712,91 @@ export default function TransitionStudentForm(props: Props) {
     const ze1 = decision('ze1');
     const ze2 = decision('ze2');
 
+    const menu = menuSteps(
+        ze2Visible,
+        specialNeedsVisible,
+        props.progress,
+        errorSteps,
+    );
+    const imageConsent = props.image_consent ? (
+        <p className="text-sm" role="note">
+            <ImageConsentResult consent={props.image_consent} />
+        </p>
+    ) : null;
+    const checkedState = (done: boolean) => (
+        <PartState icon={done ? CircleCheck : CircleAlert} done={done}>
+            {done ? 'Geprüft' : 'Noch zu bestätigen'}
+        </PartState>
+    );
+    const remarksGiven = Object.values(form.data.remarks).some(
+        (value) => value !== '',
+    );
+
+    // Stand des Formulars und der Unterschriften getrennt (#919)
+    const formBadge = student.submitted ? (
+        <Badge variant="success">Formular: abgeschlossen</Badge>
+    ) : student.locked ? (
+        <Badge variant="warning">Formular: Frist abgelaufen</Badge>
+    ) : student.query_reason ? (
+        <Badge variant="warning">Formular: Rückfrage</Badge>
+    ) : (
+        <Badge variant="secondary">Formular: in Arbeit</Badge>
+    );
+    const signatureState = signatureStateOf(
+        props.signed,
+        props.signature,
+        props.onsite,
+    );
+    const signatureBadge = (
+        <Badge variant={signatureState.variant}>
+            Unterschriften: {signatureState.label}
+        </Badge>
+    );
+    const onsitePanel = props.onsite.available ? (
+        <OnsiteSignatures
+            studentId={student.id}
+            onsite={props.onsite}
+            errors={errors}
+        />
+    ) : null;
+    const canSend = sendable.length > 0 && !student.locked;
+    // «Campus»: Hauptknopf unten in der Leiste, solange der digitale Weg gewählt ist
+    const sendInBar =
+        !classic &&
+        step === 'abschluss' &&
+        props.signature.available &&
+        canSend &&
+        (onsitePanel === null || signatureWay === 'digital');
+    const digitalPanel = props.signature.available ? (
+        <DigitalSignatures
+            signature={props.signature}
+            combinedForm={combinedForm}
+            specialNeedsRequired={specialNeedsRequired}
+            locked={student.locked}
+            errors={errors}
+            onSend={canSend && classic ? () => setSending('offen') : null}
+            onSendAgain={again.length > 0 ? () => setSending('vor-ort') : null}
+        />
+    ) : null;
+
     return (
-        <TransitionLayout>
+        <TransitionLayout
+            form={{
+                studentId: student.id,
+                name: `${props.personal.given_name} ${props.personal.family_name}`,
+                className: student.class,
+                steps: menu,
+                current: step,
+                onSelect: goTo,
+            }}
+        >
             <Head title="Formular – Übertritt" />
             <PictureBand
                 picture="talk"
                 title={`${form.data.personal.given_name} ${form.data.personal.family_name}`}
                 back={{
                     href: '/uebertritt/uebersicht',
-                    label: 'Zurück zur Übersicht',
+                    label: 'Zur Klassenübersicht',
                 }}
                 badges={
                     <>
@@ -971,11 +804,21 @@ export default function TransitionStudentForm(props: Props) {
                             Klasse {student.class}, {student.school}
                         </Badge>
                         {!student.submitted && !student.locked ? (
-                            <Badge variant="secondary">
+                            <Badge variant="outline">
                                 Frist: {formatDate(student.due_on)}
                             </Badge>
                         ) : null}
+                        {formBadge}
+                        {signatureBadge}
                     </>
+                }
+                tools={
+                    <PersonSwitch
+                        persons={props.classmates}
+                        current={student.id}
+                        busy={form.processing}
+                        onSelect={switchTo}
+                    />
                 }
             />
             <DemoHint />
@@ -992,7 +835,7 @@ export default function TransitionStudentForm(props: Props) {
             ) : null}
             {student.submitted ? (
                 <Alert variant="info">
-                    Das Formular ist abgeschlossen und nur noch lesbar.
+                    Formular abgeschlossen · Nur Leserechte
                 </Alert>
             ) : student.locked ? (
                 <Alert variant="warning" title="Frist abgelaufen">
@@ -1014,7 +857,7 @@ export default function TransitionStudentForm(props: Props) {
                                             className="underline underline-offset-4"
                                             onClick={(e) => {
                                                 e.preventDefault();
-                                                goTo(target);
+                                                goTo(target, partOfField(key));
                                             }}
                                         >
                                             {message}
@@ -1029,12 +872,8 @@ export default function TransitionStudentForm(props: Props) {
                 </Alert>
             ) : null}
 
-            <StepNav
-                steps={steps.map((s) => ({
-                    id: s.id,
-                    label: s.label,
-                    error: errorSteps.has(s.id),
-                }))}
+            <PageStepNav
+                steps={menu}
                 current={step}
                 href={stepHash}
                 onSelect={(id) => {
@@ -1045,86 +884,151 @@ export default function TransitionStudentForm(props: Props) {
             />
 
             <div className="flex flex-col gap-6">
-                <h2
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-xl font-semibold"
-                >
-                    Schritt {stepIndex + 1} von {steps.length}:{' '}
-                    {steps[stepIndex]?.label}
-                </h2>
+                {classic ? (
+                    <h2
+                        ref={headingRef}
+                        tabIndex={-1}
+                        className="text-xl font-semibold"
+                    >
+                        Schritt {stepIndex + 1} von {steps.length}:{' '}
+                        {steps[stepIndex]?.label}
+                    </h2>
+                ) : (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <h2
+                            ref={headingRef}
+                            tabIndex={-1}
+                            className="font-title text-2xl font-bold tracking-tight sm:text-3xl"
+                        >
+                            {steps[stepIndex]?.label}
+                        </h2>
+                        <Badge variant="secondary">
+                            Schritt {stepIndex + 1} von {steps.length}
+                        </Badge>
+                    </div>
+                )}
 
                 {step === 'daten' ? (
                     <>
-                        <StepPart title="Personalien">
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {text('personal', 'family_name', 'Name', {
-                                    max: 100,
-                                    required: true,
-                                })}
-                                {text('personal', 'given_name', 'Vorname', {
-                                    max: 100,
-                                    required: true,
-                                })}
-                                {text('personal', 'born_on', 'Geburtsdatum', {
-                                    type: 'date',
-                                    required: true,
-                                })}
-                                {originVisible
-                                    ? text(
-                                          'personal',
-                                          'nationality_code',
-                                          'Nationalität (z. B. CH)',
-                                          {
-                                              max: 2,
-                                          },
-                                      )
-                                    : null}
-                                {text(
-                                    'personal',
-                                    'first_language_code',
-                                    'Erstsprache (z. B. de)',
-                                    {
-                                        max: 3,
-                                    },
-                                )}
-                                {text('personal', 'street_address', 'Adresse', {
-                                    max: 200,
-                                })}
-                                {text('personal', 'postal_code', 'PLZ', {
-                                    max: 10,
-                                })}
-                                {text('personal', 'locality', 'Ort', {
-                                    max: 100,
-                                })}
-                                {text('personal', 'phone', 'Telefon', {
-                                    max: 40,
-                                })}
-                            </div>
-                            <Checkbox
-                                label="Personalien geprüft und bestätigt"
-                                checked={form.data.personal.reviewed}
-                                disabled={readOnly}
-                                onChange={(e) =>
-                                    set(
-                                        'personal',
-                                        'reviewed',
-                                        e.target.checked,
-                                    )
-                                }
-                                error={errors['personal.reviewed']}
-                            />
-                        </StepPart>
-                        {props.social_security_number ? (
-                            <MissingSocialSecurityNumber
-                                studentId={student.id}
-                                recorded={props.social_security_number.recorded}
-                                editable={props.social_security_number.editable}
-                                form={ssnForm}
-                            />
-                        ) : null}
+                        <FormPart
+                            title="Personalien"
+                            icon={IdCard}
+                            tone="sky"
+                            open={openPart === 'personal'}
+                            reveal={reveal('personal')}
+                            summary={
+                                readOnly
+                                    ? `${props.personal.given_name} ${props.personal.family_name}`
+                                    : checkedState(form.data.personal.reviewed)
+                            }
+                        >
+                            {readOnly ? (
+                                <PersonalView form={props} />
+                            ) : (
+                                <>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {text(
+                                            'personal',
+                                            'family_name',
+                                            'Name',
+                                            {
+                                                max: 100,
+                                                required: true,
+                                            },
+                                        )}
+                                        {text(
+                                            'personal',
+                                            'given_name',
+                                            'Vorname',
+                                            {
+                                                max: 100,
+                                                required: true,
+                                            },
+                                        )}
+                                        {text(
+                                            'personal',
+                                            'born_on',
+                                            'Geburtsdatum',
+                                            {
+                                                type: 'date',
+                                                required: true,
+                                            },
+                                        )}
+                                        {originVisible
+                                            ? text(
+                                                  'personal',
+                                                  'nationality_code',
+                                                  'Nationalität (z. B. CH)',
+                                                  {
+                                                      max: 2,
+                                                  },
+                                              )
+                                            : null}
+                                        {text(
+                                            'personal',
+                                            'first_language_code',
+                                            'Erstsprache (z. B. de)',
+                                            {
+                                                max: 3,
+                                            },
+                                        )}
+                                        {text(
+                                            'personal',
+                                            'street_address',
+                                            'Adresse',
+                                            {
+                                                max: 200,
+                                            },
+                                        )}
+                                        {text(
+                                            'personal',
+                                            'postal_code',
+                                            'PLZ',
+                                            {
+                                                max: 10,
+                                            },
+                                        )}
+                                        {text('personal', 'locality', 'Ort', {
+                                            max: 100,
+                                        })}
+                                        {text('personal', 'phone', 'Telefon', {
+                                            max: 40,
+                                        })}
+                                    </div>
+                                    <Checkbox
+                                        label="Personalien geprüft und bestätigt"
+                                        checked={form.data.personal.reviewed}
+                                        disabled={readOnly}
+                                        onChange={(e) =>
+                                            set(
+                                                'personal',
+                                                'reviewed',
+                                                e.target.checked,
+                                            )
+                                        }
+                                        error={errors['personal.reviewed']}
+                                    />
+                                </>
+                            )}{' '}
+                            {props.social_security_number ? (
+                                <MissingSocialSecurityNumber
+                                    studentId={student.id}
+                                    recorded={
+                                        props.social_security_number.recorded
+                                    }
+                                    editable={
+                                        props.social_security_number.editable
+                                    }
+                                    form={ssnForm}
+                                />
+                            ) : null}
+                        </FormPart>
                         {props.protected_elsewhere ? (
-                            <StepPart title="Weitere Angaben">
+                            <FormPart
+                                title="Weitere Angaben"
+                                icon={Info}
+                                tone="amber"
+                            >
                                 <p className="text-sm">
                                     AHV-Nummer und sonderpädagogische Massnahmen
                                     erfassen Sie hier nicht. Hat ein Kind
@@ -1134,26 +1038,53 @@ export default function TransitionStudentForm(props: Props) {
                                     Sie nichts davon in die Bemerkungen oder in
                                     eine E-Mail.
                                 </p>
-                            </StepPart>
+                            </FormPart>
                         ) : null}
 
-                        <StepPart title="Schule und Unterricht">
-                            <SchoolDetails
-                                fixed={{
-                                    municipality: props.municipality,
-                                    school: student.school,
-                                    class: student.class,
-                                }}
-                                values={form.data.schooling}
-                                disabled={readOnly}
-                                errors={errors}
-                                onChange={(values) =>
-                                    form.setData('schooling', values)
-                                }
-                            />
-                        </StepPart>
+                        <FormPart
+                            title="Schule und Unterricht"
+                            icon={GraduationCap}
+                            tone="violet"
+                            open={openPart === 'schooling'}
+                            reveal={reveal('schooling')}
+                            summary={
+                                readOnly
+                                    ? `${student.school} · ${student.class}`
+                                    : checkedState(form.data.schooling.reviewed)
+                            }
+                        >
+                            {readOnly ? (
+                                <SchoolingView form={props} />
+                            ) : (
+                                <>
+                                    <SchoolDetails
+                                        fixed={{
+                                            municipality: props.municipality,
+                                            school: student.school,
+                                            class: student.class,
+                                        }}
+                                        values={form.data.schooling}
+                                        disabled={readOnly}
+                                        errors={errors}
+                                        onChange={(values) =>
+                                            form.setData('schooling', values)
+                                        }
+                                    />
+                                </>
+                            )}
+                        </FormPart>
 
-                        <StepPart title="Erziehungsberechtigte">
+                        <FormPart
+                            title="Erziehungsberechtigte"
+                            icon={Users}
+                            tone="teal"
+                            open={openPart === 'guardians'}
+                            reveal={reveal('guardians')}
+                            summary={
+                                guardianNames(form.data.guardians) ||
+                                'Keine Personen erfasst'
+                            }
+                        >
                             {props.parent_reports &&
                             (props.parent_reports.open ||
                                 props.parent_reports.confirmed_on) ? (
@@ -1166,336 +1097,453 @@ export default function TransitionStudentForm(props: Props) {
                                         : ''}
                                 </p>
                             ) : null}
-                            {props.image_consent ? (
-                                <p className="text-sm" role="note">
-                                    <ImageConsentResult
-                                        consent={props.image_consent}
-                                    />
-                                </p>
-                            ) : null}
-                            {(['1', '2'] as const).map((position) => (
-                                <fieldset
-                                    key={position}
-                                    className="grid gap-4 rounded-md border border-border p-4 sm:grid-cols-2"
-                                >
-                                    <legend className="px-1 font-medium">
-                                        Person {position}
-                                    </legend>
-                                    <Field
-                                        label="Erziehungsberechtigt"
-                                        className="sm:col-span-2"
-                                        hint={`${AUTHORITY_HINT} Eine gespeicherte Einschränkung hebt nur das Sekretariat auf.`}
-                                        error={
-                                            errors[
-                                                `guardians.${position}.authority`
-                                            ]
-                                        }
+                            {classic ? imageConsent : null}
+                            {readOnly ? (
+                                <GuardiansView form={props} />
+                            ) : (
+                                (['1', '2'] as const).map((position) => (
+                                    <fieldset
+                                        key={position}
+                                        className="grid gap-4 rounded-md border border-border p-4 sm:grid-cols-2"
                                     >
-                                        <NativeSelect
-                                            value={
-                                                form.data.guardians[position]
-                                                    .authority
-                                            }
-                                            disabled={readOnly}
-                                            onChange={(e) =>
-                                                setGuardian(
-                                                    position,
-                                                    'authority',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            {props.authorities
-                                                .slice(
-                                                    props.authorities.findIndex(
-                                                        (a) =>
-                                                            a.value ===
-                                                            props.guardians[
-                                                                position
-                                                            ].authority,
-                                                    ),
-                                                )
-                                                .map((a) => (
-                                                    <option
-                                                        key={a.value}
-                                                        value={a.value}
-                                                    >
-                                                        {a.label}
-                                                    </option>
-                                                ))}
-                                        </NativeSelect>
-                                    </Field>
-                                    <Field label="Beziehung zum Kind">
-                                        <NativeSelect
-                                            value={
-                                                form.data.guardians[position]
-                                                    .relationship_type
-                                            }
-                                            placeholder="Bitte wählen"
-                                            disabled={readOnly}
-                                            onChange={(e) =>
-                                                setGuardian(
-                                                    position,
-                                                    'relationship_type',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            {props.relationships.map((r) => (
-                                                <option
-                                                    key={r.value}
-                                                    value={r.value}
-                                                >
-                                                    {r.label}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
-                                    </Field>
-                                    {(
-                                        [
-                                            ['last_name', 'Name', 'text'],
-                                            ['first_name', 'Vorname', 'text'],
-                                            ['email', 'E-Mail', 'email'],
-                                            ['mobile_phone', 'Mobile', 'tel'],
-                                        ] as const
-                                    ).map(([key, label, type]) => (
+                                        <legend className="px-1 font-medium">
+                                            Person {position}
+                                        </legend>
                                         <Field
-                                            key={key}
-                                            label={label}
+                                            label="Erziehungsberechtigt"
+                                            className="sm:col-span-2"
+                                            hint={`${AUTHORITY_HINT} Eine gespeicherte Einschränkung hebt nur das Sekretariat auf.`}
                                             error={
                                                 errors[
-                                                    `guardians.${position}.${key}`
+                                                    `guardians.${position}.authority`
                                                 ]
                                             }
                                         >
-                                            <Input
-                                                type={type}
-                                                disabled={readOnly}
+                                            <NativeSelect
                                                 value={
                                                     form.data.guardians[
                                                         position
-                                                    ][key]
+                                                    ].authority
                                                 }
+                                                disabled={readOnly}
                                                 onChange={(e) =>
                                                     setGuardian(
                                                         position,
-                                                        key,
+                                                        'authority',
                                                         e.target.value,
                                                     )
                                                 }
-                                            />
+                                            >
+                                                {props.authorities
+                                                    .slice(
+                                                        props.authorities.findIndex(
+                                                            (a) =>
+                                                                a.value ===
+                                                                props.guardians[
+                                                                    position
+                                                                ].authority,
+                                                        ),
+                                                    )
+                                                    .map((a) => (
+                                                        <option
+                                                            key={a.value}
+                                                            value={a.value}
+                                                        >
+                                                            {a.label}
+                                                        </option>
+                                                    ))}
+                                            </NativeSelect>
                                         </Field>
-                                    ))}
-                                </fieldset>
-                            ))}
-                        </StepPart>
-
-                        <StepPart title="Mit den Eltern geprüft">
-                            <Checkbox
-                                label="Personalien und Erziehungsberechtigte mit den Eltern geprüft"
-                                checked={form.data.data_checked}
-                                disabled={readOnly}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'data_checked',
-                                        e.target.checked,
-                                    )
-                                }
-                                error={errors.data_checked}
-                            />
-                            <p className="text-sm">
-                                {props.data_checked && props.data_checked_on
-                                    ? `Vermerkt am ${formatDate(props.data_checked_on)}. `
-                                    : ''}
-                                Gespeichert wird nur der Zeitpunkt des Vermerks,
-                                keine Kopie der Angaben.
-                            </p>
-                        </StepPart>
-                        {specialNeedsPage ? (
-                            <StepPart title="Sonderpädagogische Massnahmen">
-                                <ChoiceGroup
-                                    legend="Hat das Kind sonderpädagogische Massnahmen, einen Nachteilsausgleich oder braucht es ein besonderes Augenmerk?"
-                                    name="special-needs-required"
-                                    value={
-                                        form.data.special_needs_required
-                                            ? 'yes'
-                                            : 'no'
-                                    }
-                                    disabled={readOnly}
-                                    error={errors.special_needs_required}
-                                    options={[
-                                        { value: 'no', label: 'Nein' },
-                                        {
-                                            value: 'yes',
-                                            label: 'Ja – Zusatzformular «Sonderpädagogische Massnahmen» ausfüllen',
-                                        },
-                                    ]}
-                                    onChange={(v) => {
-                                        if (
-                                            v === 'no' &&
-                                            props.special_needs_has_data
-                                        ) {
-                                            setDiscardAsk(true);
-                                            return;
+                                        <Field label="Beziehung zum Kind">
+                                            <NativeSelect
+                                                value={
+                                                    form.data.guardians[
+                                                        position
+                                                    ].relationship_type
+                                                }
+                                                placeholder="Bitte wählen"
+                                                disabled={readOnly}
+                                                onChange={(e) =>
+                                                    setGuardian(
+                                                        position,
+                                                        'relationship_type',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            >
+                                                {props.relationships.map(
+                                                    (r) => (
+                                                        <option
+                                                            key={r.value}
+                                                            value={r.value}
+                                                        >
+                                                            {r.label}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </NativeSelect>
+                                        </Field>
+                                        {(
+                                            [
+                                                ['last_name', 'Name', 'text'],
+                                                [
+                                                    'first_name',
+                                                    'Vorname',
+                                                    'text',
+                                                ],
+                                                ['email', 'E-Mail', 'email'],
+                                                [
+                                                    'mobile_phone',
+                                                    'Mobile',
+                                                    'tel',
+                                                ],
+                                            ] as const
+                                        ).map(([key, label, type]) => (
+                                            <Field
+                                                key={key}
+                                                label={label}
+                                                error={
+                                                    errors[
+                                                        `guardians.${position}.${key}`
+                                                    ]
+                                                }
+                                            >
+                                                <Input
+                                                    type={type}
+                                                    disabled={readOnly}
+                                                    value={
+                                                        form.data.guardians[
+                                                            position
+                                                        ][key]
+                                                    }
+                                                    onChange={(e) =>
+                                                        setGuardian(
+                                                            position,
+                                                            key,
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </Field>
+                                        ))}
+                                    </fieldset>
+                                ))
+                            )}
+                        </FormPart>
+                        {props.image_consent && !classic ? (
+                            <FormPart
+                                title="Aufnahmen und Weitergabe"
+                                icon={Camera}
+                                tone="rose"
+                                open={false}
+                                summary={
+                                    <PartState
+                                        icon={
+                                            props.image_consent.answered <
+                                            props.image_consent.persons
+                                                ? CircleAlert
+                                                : CircleCheck
                                         }
-                                        setDiscard(false);
-                                        form.setData(
-                                            'special_needs_required',
-                                            v === 'yes',
-                                        );
-                                    }}
-                                />
+                                        done={
+                                            props.image_consent.answered >=
+                                            props.image_consent.persons
+                                        }
+                                    >
+                                        {`${props.image_consent.answered} von ${props.image_consent.persons} Antworten`}
+                                    </PartState>
+                                }
+                            >
+                                {imageConsent}
+                            </FormPart>
+                        ) : null}
+
+                        <FormPart
+                            title="Mit den Eltern geprüft"
+                            icon={ClipboardCheck}
+                            tone="emerald"
+                            open={openPart === 'data_checked'}
+                            reveal={reveal('data_checked')}
+                            summary={
+                                <PartState
+                                    icon={
+                                        form.data.data_checked
+                                            ? CircleCheck
+                                            : CircleAlert
+                                    }
+                                    done={form.data.data_checked}
+                                >
+                                    {form.data.data_checked
+                                        ? props.data_checked_on
+                                            ? formatDate(props.data_checked_on)
+                                            : 'Wird mit dem Speichern vermerkt'
+                                        : 'Noch offen'}
+                                </PartState>
+                            }
+                        >
+                            {readOnly ? (
                                 <p className="text-sm">
-                                    Bei «Ja» folgt der Schritt «Sonderpädagogik»
-                                    mit dem Zusatzformular (Beilage
-                                    «Fördermassnahmen»). Aus Datenschutzgründen
-                                    wird es getrennt vom übrigen Formular
-                                    gedruckt und abgelegt; die Registry
-                                    versendet es nie per E-Mail.
+                                    {props.data_checked && props.data_checked_on
+                                        ? `Personalien und Erziehungsberechtigte mit den Eltern geprüft, vermerkt am ${formatDate(props.data_checked_on)}.`
+                                        : 'Nicht vermerkt.'}
                                 </p>
-                                {discard ? (
-                                    <Alert variant="warning">
-                                        Beim Speichern werden die Angaben der
-                                        Beilage «Fördermassnahmen» gelöscht.
-                                    </Alert>
-                                ) : null}
-                            </StepPart>
+                            ) : (
+                                <>
+                                    <Checkbox
+                                        label="Personalien und Erziehungsberechtigte mit den Eltern geprüft"
+                                        checked={form.data.data_checked}
+                                        disabled={readOnly}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'data_checked',
+                                                e.target.checked,
+                                            )
+                                        }
+                                        error={errors.data_checked}
+                                    />
+                                    <p className="text-sm">
+                                        {props.data_checked &&
+                                        props.data_checked_on
+                                            ? `Vermerkt am ${formatDate(props.data_checked_on)}. `
+                                            : ''}
+                                        Gespeichert wird nur der Zeitpunkt des
+                                        Vermerks, keine Kopie der Angaben.
+                                    </p>
+                                </>
+                            )}
+                        </FormPart>
+                        {specialNeedsPage ? (
+                            <FormPart
+                                title="Sonderpädagogische Massnahmen"
+                                icon={HandHeart}
+                                tone="amber"
+                                open={openPart === 'special_needs'}
+                                reveal={reveal('special_needs')}
+                                summary={
+                                    form.data.special_needs_required
+                                        ? 'Ja'
+                                        : 'Nein'
+                                }
+                            >
+                                {readOnly ? (
+                                    <p className="text-sm">
+                                        {form.data.special_needs_required
+                                            ? 'Ja, mit der Beilage «Fördermassnahmen».'
+                                            : 'Nein, keine Beilage erforderlich.'}
+                                    </p>
+                                ) : (
+                                    <>
+                                        <ChoiceGroup
+                                            legend="Hat das Kind sonderpädagogische Massnahmen, einen Nachteilsausgleich oder braucht es ein besonderes Augenmerk?"
+                                            name="special-needs-required"
+                                            value={
+                                                form.data.special_needs_required
+                                                    ? 'yes'
+                                                    : 'no'
+                                            }
+                                            disabled={readOnly}
+                                            error={
+                                                errors.special_needs_required
+                                            }
+                                            options={[
+                                                { value: 'no', label: 'Nein' },
+                                                {
+                                                    value: 'yes',
+                                                    label: 'Ja – Zusatzformular «Sonderpädagogische Massnahmen» ausfüllen',
+                                                },
+                                            ]}
+                                            onChange={(v) => {
+                                                if (
+                                                    v === 'no' &&
+                                                    props.special_needs_has_data
+                                                ) {
+                                                    setDiscardAsk(true);
+                                                    return;
+                                                }
+                                                setDiscard(false);
+                                                form.setData(
+                                                    'special_needs_required',
+                                                    v === 'yes',
+                                                );
+                                            }}
+                                        />
+                                        <p className="text-sm">
+                                            Bei «Ja» folgt der Schritt
+                                            «Sonderpädagogische Massnahmen» mit
+                                            dem Zusatzformular (Beilage
+                                            «Fördermassnahmen»). Aus
+                                            Datenschutzgründen wird es getrennt
+                                            vom übrigen Formular gedruckt und
+                                            abgelegt; die Registry versendet es
+                                            nie per E-Mail.
+                                        </p>
+                                        {discard ? (
+                                            <Alert variant="warning">
+                                                Beim Speichern werden die
+                                                Angaben der Beilage
+                                                «Fördermassnahmen» gelöscht.
+                                            </Alert>
+                                        ) : null}
+                                    </>
+                                )}
+                            </FormPart>
                         ) : null}
                     </>
                 ) : null}
 
                 {step === 'gespraech' ? (
                     <>
-                        <StepPart
-                            title="Standortgespräch (voraussichtliche Zuteilung)"
+                        <FormPart
+                            title="Standortgespräch"
+                            icon={UsersRound}
+                            tone="teal"
                             help={
                                 <GuideHelp
                                     chapter="gespraeche"
                                     label="Gesprächsvorbereitung anzeigen"
                                 />
                             }
+                            aside={
+                                <Badge variant="outline">
+                                    <CalendarDays aria-hidden />
+                                    {student.preliminary_talk_due_on
+                                        ? `Frist ${formatDate(student.preliminary_talk_due_on)}`
+                                        : 'Frist Mitte Februar'}
+                                </Badge>
+                            }
                         >
                             <p className="text-sm">
-                                Gespräch mit den Eltern über die
-                                voraussichtliche Zuteilung
-                                {student.preliminary_talk_due_on
-                                    ? ` (bis ${formatDate(student.preliminary_talk_due_on)}).`
-                                    : ' (bis Mitte Februar).'}
+                                Besprechen Sie mit den Eltern die
+                                voraussichtliche Zuteilung.
                             </p>
                             {props.conversation_appointment?.date ? (
                                 <AppointmentHint
                                     appointment={props.conversation_appointment}
                                 />
                             ) : null}
-                            {form.data.preliminary_talk_on === '' ? (
+                            {readOnly ? (
+                                <PreliminaryTalkView form={props} />
+                            ) : (
                                 <>
-                                    <p className="text-sm">
-                                        Sprechen Sie das Datum mit der
-                                        Lehrperson der Sekundarschule ab, bei
-                                        Bedarf auch mit Ihrer Schulleitung.
-                                        {props.talk_mail === null
-                                            ? ' Die Registry sendet dazu keine E-Mails.'
-                                            : ' Eine E-Mail geht nur hinaus, wenn Sie sie selbst auslösen.'}
-                                    </p>
+                                    {form.data.preliminary_talk_on === '' ? (
+                                        <>
+                                            <p className="text-sm">
+                                                Sprechen Sie das Datum mit der
+                                                Lehrperson der Sekundarschule
+                                                ab, bei Bedarf auch mit Ihrer
+                                                Schulleitung.
+                                                {props.talk_mail === null
+                                                    ? ' Die Registry sendet dazu keine E-Mails.'
+                                                    : ' Eine E-Mail geht nur hinaus, wenn Sie sie selbst auslösen.'}
+                                            </p>
+                                            <div className="grid gap-4 sm:grid-cols-2">
+                                                <Field
+                                                    label="Gespräch geplant am"
+                                                    hint="Nur das Datum. Es wird gelöscht, sobald Sie eintragen, wann das Gespräch stattgefunden hat."
+                                                    error={
+                                                        errors.preliminary_talk_planned_on
+                                                    }
+                                                >
+                                                    <Input
+                                                        type="date"
+                                                        disabled={readOnly}
+                                                        value={
+                                                            form.data
+                                                                .preliminary_talk_planned_on
+                                                        }
+                                                        onChange={(e) =>
+                                                            form.setData(
+                                                                'preliminary_talk_planned_on',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        // ohne Datum keine Freigabe; erst beim Verlassen, weil das Feld
+                                                        // auch während des Tippens leer ist
+                                                        onBlur={(e) => {
+                                                            if (
+                                                                e.target
+                                                                    .value ===
+                                                                ''
+                                                            ) {
+                                                                form.setData(
+                                                                    'preliminary_talk_shared',
+                                                                    false,
+                                                                );
+                                                            }
+                                                        }}
+                                                    />
+                                                </Field>
+                                            </div>
+                                            {props.parent_preinfo !== null ? (
+                                                <Checkbox
+                                                    label="Datum den Eltern im Elternzugang zeigen"
+                                                    checked={
+                                                        form.data
+                                                            .preliminary_talk_shared &&
+                                                        form.data
+                                                            .preliminary_talk_planned_on !==
+                                                            ''
+                                                    }
+                                                    disabled={
+                                                        readOnly ||
+                                                        form.data
+                                                            .preliminary_talk_planned_on ===
+                                                            ''
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'preliminary_talk_shared',
+                                                            e.target.checked,
+                                                        )
+                                                    }
+                                                    hint="Eltern ohne Elternzugang informieren Sie selbst, ebenso über Zeit und Ort."
+                                                />
+                                            ) : (
+                                                <p className="text-sm text-muted-foreground">
+                                                    Die Eltern informieren Sie
+                                                    selbst über Datum, Zeit und
+                                                    Ort.
+                                                </p>
+                                            )}
+                                            {props.talk_mail !== null ? (
+                                                <TalkDateMail
+                                                    studentId={student.id}
+                                                    mail={props.talk_mail}
+                                                    planned={
+                                                        form.data
+                                                            .preliminary_talk_planned_on
+                                                    }
+                                                    stored={
+                                                        props.preliminary_talk_planned_on
+                                                    }
+                                                    readOnly={readOnly}
+                                                />
+                                            ) : null}
+                                        </>
+                                    ) : null}
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <Field
-                                            label="Gespräch geplant am"
-                                            hint="Nur das Datum. Es wird gelöscht, sobald Sie eintragen, wann das Gespräch stattgefunden hat."
-                                            error={
-                                                errors.preliminary_talk_planned_on
-                                            }
+                                            label="Gespräch stattgefunden am"
+                                            error={errors.preliminary_talk_on}
                                         >
                                             <Input
                                                 type="date"
                                                 disabled={readOnly}
                                                 value={
                                                     form.data
-                                                        .preliminary_talk_planned_on
+                                                        .preliminary_talk_on
                                                 }
                                                 onChange={(e) =>
                                                     form.setData(
-                                                        'preliminary_talk_planned_on',
+                                                        'preliminary_talk_on',
                                                         e.target.value,
                                                     )
                                                 }
-                                                // ohne Datum keine Freigabe; erst beim Verlassen, weil das Feld
-                                                // auch während des Tippens leer ist
-                                                onBlur={(e) => {
-                                                    if (e.target.value === '') {
-                                                        form.setData(
-                                                            'preliminary_talk_shared',
-                                                            false,
-                                                        );
-                                                    }
-                                                }}
                                             />
                                         </Field>
                                     </div>
-                                    {props.parent_preinfo !== null ? (
-                                        <Checkbox
-                                            label="Datum den Eltern im Elternzugang zeigen"
-                                            checked={
-                                                form.data
-                                                    .preliminary_talk_shared &&
-                                                form.data
-                                                    .preliminary_talk_planned_on !==
-                                                    ''
-                                            }
-                                            disabled={
-                                                readOnly ||
-                                                form.data
-                                                    .preliminary_talk_planned_on ===
-                                                    ''
-                                            }
-                                            onChange={(e) =>
-                                                form.setData(
-                                                    'preliminary_talk_shared',
-                                                    e.target.checked,
-                                                )
-                                            }
-                                            hint="Eltern ohne Elternzugang informieren Sie selbst, ebenso über Zeit und Ort."
-                                        />
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            Die Eltern informieren Sie selbst
-                                            über Datum, Zeit und Ort.
-                                        </p>
-                                    )}
-                                    {props.talk_mail !== null ? (
-                                        <TalkDateMail
-                                            studentId={student.id}
-                                            mail={props.talk_mail}
-                                            planned={
-                                                form.data
-                                                    .preliminary_talk_planned_on
-                                            }
-                                            stored={
-                                                props.preliminary_talk_planned_on
-                                            }
-                                            readOnly={readOnly}
-                                        />
-                                    ) : null}
                                 </>
-                            ) : null}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field
-                                    label="Gespräch stattgefunden am"
-                                    error={errors.preliminary_talk_on}
-                                >
-                                    <Input
-                                        type="date"
-                                        disabled={readOnly}
-                                        value={form.data.preliminary_talk_on}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'preliminary_talk_on',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
-                            </div>
-                        </StepPart>
+                            )}
+                        </FormPart>
                         <ParentWishesSection
                             studentId={student.id}
                             wishes={props.wishes}
@@ -1506,8 +1554,13 @@ export default function TransitionStudentForm(props: Props) {
 
                 {step === 'ze1' ? (
                     <>
-                        <StepPart
-                            title="Zuteilungsentscheid 1"
+                        <AppointmentHint
+                            appointment={props.conversation_appointment}
+                        />
+                        <FormPart
+                            title="Empfehlung der Klassenlehrperson"
+                            icon={GraduationCap}
+                            tone="violet"
                             help={
                                 <GuideHelp
                                     chapter="gesamtbeurteilung"
@@ -1515,565 +1568,684 @@ export default function TransitionStudentForm(props: Props) {
                                 />
                             }
                         >
-                            <AppointmentHint
-                                appointment={props.conversation_appointment}
-                            />
-                            {props.ze1_proposal && !readOnly ? (
-                                <Alert
-                                    variant="info"
-                                    title="Provisorische Zuteilung"
-                                >
-                                    <p>
-                                        Ihre provisorische Zuteilung:{' '}
-                                        {[
-                                            props.ze1_proposal.division
-                                                ? `Abteilung ${props.ze1_proposal.division}`
-                                                : null,
-                                            ...props.school_model.subjects
-                                                .filter(
-                                                    (s) =>
-                                                        props.ze1_proposal
-                                                            ?.levels[s.value],
-                                                )
-                                                .map(
-                                                    (s) =>
-                                                        `${s.label} ${props.ze1_proposal?.levels[s.value]}`,
-                                                ),
-                                        ]
-                                            .filter(Boolean)
-                                            .join(', ')}
-                                        . Massgebend ist, was Sie hier im
-                                        Gespräch festhalten.
-                                    </p>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="mt-2"
-                                        onClick={() => {
-                                            const p = props.ze1_proposal;
-                                            if (!p) {
-                                                return;
-                                            }
-                                            if (p.division) {
-                                                set(
-                                                    'ze1',
-                                                    'division',
-                                                    p.division,
-                                                );
-                                            }
-                                            set('ze1', 'levels', {
-                                                ...ze1.d.levels,
-                                                ...p.levels,
-                                            });
-                                        }}
-                                    >
-                                        In den ZE1 übernehmen
-                                    </Button>
-                                </Alert>
-                            ) : null}
-                            <p className="text-sm">
-                                Gestützt auf die Gesamtbeurteilung, welche die
-                                schulischen Leistungen in allen Fächern, das
-                                Arbeits-, Lern- und Sozialverhalten sowie die
-                                Persönlichkeit des Kindes berücksichtigt,
-                                empfiehlt die Klassenlehrperson die Zuteilung in
-                                die Sekundarschule der Abteilung:
-                            </p>
-                            <ChoiceGroup
-                                legend="Abteilung"
-                                name="ze1-division"
-                                value={ze1.d.division}
-                                options={props.school_model.divisions}
-                                disabled={readOnly}
-                                error={errors['ze1.division']}
-                                onChange={(v) =>
-                                    form.setData((data) => ({
-                                        ...data,
-                                        ze1: {
-                                            ...data.ze1,
-                                            division: v,
-                                            // Wunsch gleich dem Antrag: keine Angabe (#214)
-                                            parent_division:
-                                                data.ze1.parent_division === v
-                                                    ? ''
-                                                    : data.ze1.parent_division,
-                                        },
-                                    }))
-                                }
-                            />
-                            {ze1.levels()}
-                            {schoolForm ? (
-                                <fieldset className="flex flex-col gap-2">
-                                    <legend className="mb-1 text-sm font-medium">
-                                        Das Kind ist angemeldet für
-                                    </legend>
-                                    <Checkbox
-                                        label="Gymnasium"
-                                        checked={
-                                            form.data.ze1
-                                                .is_registered_gymnasium ??
-                                            false
-                                        }
-                                        disabled={readOnly}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze1',
-                                                'is_registered_gymnasium',
-                                                e.target.checked,
-                                            )
-                                        }
-                                    />
-                                    <Checkbox
-                                        label="Privatschule"
-                                        checked={
-                                            form.data.ze1
-                                                .is_registered_private_school ??
-                                            false
-                                        }
-                                        disabled={readOnly}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze1',
-                                                'is_registered_private_school',
-                                                e.target.checked,
-                                            )
-                                        }
-                                    />
-                                    <Checkbox
-                                        label="Sportschule"
-                                        checked={
-                                            form.data.ze1
-                                                .is_registered_sport_school ??
-                                            false
-                                        }
-                                        disabled={readOnly}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze1',
-                                                'is_registered_sport_school',
-                                                e.target.checked,
-                                            )
-                                        }
-                                    />
-                                </fieldset>
-                            ) : null}
-                            {formsV8 ? (
-                                <fieldset className="flex flex-col gap-2">
-                                    <legend className="mb-1 text-sm font-medium">
-                                        Beilagen
-                                    </legend>
-                                    <Checkbox
-                                        label="Weitere Beilagen vorhanden"
-                                        checked={
-                                            form.data.ze1.has_attachments ??
-                                            false
-                                        }
-                                        disabled={readOnly}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze1',
-                                                'has_attachments',
-                                                e.target.checked,
-                                            )
-                                        }
-                                    />
-                                    <p className="text-sm text-muted-foreground">
-                                        Zum Beispiel Berichte, Anmeldungen oder
-                                        ergänzende Formulare. Das Kästchen steht
-                                        auf dem Zuteilungsentscheid 1, ohne die
-                                        Art der Beilage zu nennen.
-                                    </p>
-                                </fieldset>
-                            ) : null}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {ze1.field('decided_place', 'Ort')}
-                                {ze1.field('decided_on', 'Datum', 'date')}
-                            </div>
-                        </StepPart>
-
-                        <StepPart title="Elterngespräch">
-                            {props.talk_waiver_allowed || withoutTalk ? (
-                                <ChoiceGroup
-                                    legend="Art des Elterngesprächs"
-                                    name="ze1-conversation-mode"
-                                    value={withoutTalk ? talkMode : 'in_person'}
-                                    disabled={readOnly}
-                                    error={errors['ze1.conversation_mode']}
-                                    options={[
-                                        {
-                                            value: 'in_person',
-                                            label: 'Im Gespräch',
-                                        },
-                                        ...(props.talk_waiver_allowed ||
-                                        talkMode === 'waived'
-                                            ? [
-                                                  {
-                                                      value: 'waived',
-                                                      label: 'Kein Gespräch gewünscht',
-                                                  },
-                                              ]
-                                            : []),
-                                        ...(talkMode === 'correspondence'
-                                            ? [
-                                                  {
-                                                      value: 'correspondence',
-                                                      label: 'Auf dem Korrespondenzweg',
-                                                  },
-                                              ]
-                                            : []),
-                                    ]}
-                                    onChange={(v) =>
-                                        set('ze1', 'conversation_mode', v)
-                                    }
-                                />
-                            ) : null}
-                            {withoutTalk ? (
-                                <p className="text-sm">
-                                    {talkMode === 'waived'
-                                        ? 'Die Eltern verzichten auf das Gespräch. Alle erfassten Erziehungsberechtigten unterschreiben das Formular mit Deepsign, dafür braucht es ihre E-Mail-Adressen. Papier und Unterschrift vor Ort genügen nicht.'
-                                        : 'Auf dem Korrespondenzweg gab es kein Gesprächsdatum und keinen Ort.'}
-                                </p>
+                            {readOnly ? (
+                                <Decision1View form={props} />
                             ) : (
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    {ze1.field(
-                                        'conversation_held_on',
-                                        'Gespräch stattgefunden am',
-                                        'date',
-                                    )}
-                                    {ze1.field('conversation_place', 'Ort')}
-                                </div>
-                            )}
-                            {withoutTalk ? null : (
-                                <AttendanceChoice
-                                    persons={persons}
-                                    present={form.data.ze1.guardians_present}
-                                    disabled={readOnly}
-                                    error={errors['ze1.guardians_present']}
-                                    onChange={(v) =>
-                                        set('ze1', 'guardians_present', v)
-                                    }
-                                />
-                            )}
-                            {props.parent_preinfo &&
-                            props.parent_preinfo !== 'none' &&
-                            !ze1.d.parent_consent ? (
-                                <p className="text-sm" role="note">
-                                    {props.parent_preinfo === 'agreed'
-                                        ? 'Vorinformation aus dem Elternzugang: Die Eltern sind mit der voraussichtlichen Zuteilung einverstanden.'
-                                        : 'Vorinformation aus dem Elternzugang: Die Eltern möchten die Zuteilung im Gespräch besprechen.'}{' '}
-                                    Massgebend ist die Erklärung der Eltern
-                                    hier; die Vorinformation wird gelöscht,
-                                    sobald die Erklärung gespeichert ist.
-                                </p>
-                            ) : null}
-                            <ChoiceGroup
-                                legend="Erklärung der Eltern"
-                                name="ze1-consent"
-                                value={ze1.d.parent_consent}
-                                disabled={readOnly}
-                                error={errors['ze1.parent_consent']}
-                                options={[
-                                    {
-                                        value: 'agreed',
-                                        label: 'Die Eltern sind einverstanden.',
-                                    },
-                                    {
-                                        value: 'disagreed',
-                                        label: 'Die Eltern sind nicht einverstanden und verlangen eine Aussprache (Elterngespräch bei Uneinigkeit).',
-                                    },
-                                ]}
-                                onChange={(v) =>
-                                    set('ze1', 'parent_consent', v)
-                                }
-                            />
-                            {ze1.d.parent_consent === 'disagreed' ? (
                                 <>
-                                    {student.second_talk_report_due_on ? (
+                                    {props.ze1_proposal && !readOnly ? (
                                         <Alert
                                             variant="info"
-                                            title="Gespräch ohne Einigung"
+                                            title="Provisorische Zuteilung"
                                         >
-                                            {`Bitte erfassen Sie die Erklärung «nicht einverstanden» bis ${formatDate(student.second_talk_report_due_on)} und informieren Sie Ihre Schulleitung. Die Sekundarschule teilt danach eine Lehrperson für das zweite Gespräch zu.`}
+                                            <p>
+                                                Ihre provisorische Zuteilung:{' '}
+                                                {[
+                                                    props.ze1_proposal.division
+                                                        ? `Abteilung ${props.ze1_proposal.division}`
+                                                        : null,
+                                                    ...props.school_model.subjects
+                                                        .filter(
+                                                            (s) =>
+                                                                props
+                                                                    .ze1_proposal
+                                                                    ?.levels[
+                                                                    s.value
+                                                                ],
+                                                        )
+                                                        .map(
+                                                            (s) =>
+                                                                `${s.label} ${props.ze1_proposal?.levels[s.value]}`,
+                                                        ),
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(', ')}
+                                                . Massgebend ist, was Sie hier
+                                                im Gespräch festhalten.
+                                            </p>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="mt-2"
+                                                onClick={() => {
+                                                    const p =
+                                                        props.ze1_proposal;
+                                                    if (!p) {
+                                                        return;
+                                                    }
+                                                    if (p.division) {
+                                                        set(
+                                                            'ze1',
+                                                            'division',
+                                                            p.division,
+                                                        );
+                                                    }
+                                                    set('ze1', 'levels', {
+                                                        ...ze1.d.levels,
+                                                        ...p.levels,
+                                                    });
+                                                }}
+                                            >
+                                                In den ZE1 übernehmen
+                                            </Button>
                                         </Alert>
                                     ) : null}
-                                    {!readOnly &&
-                                    !props.second_talk &&
-                                    (props.second_talk_request?.status ??
-                                        'none') === 'none' ? (
+                                    <p className="text-sm">
+                                        Gestützt auf die Gesamtbeurteilung,
+                                        welche die schulischen Leistungen in
+                                        allen Fächern, das Arbeits-, Lern- und
+                                        Sozialverhalten sowie die Persönlichkeit
+                                        des Kindes berücksichtigt, empfiehlt die
+                                        Klassenlehrperson die Zuteilung in die
+                                        Sekundarschule der Abteilung:
+                                    </p>
+                                    <ChoiceGroup
+                                        legend="Abteilung"
+                                        name="ze1-division"
+                                        value={ze1.d.division}
+                                        options={props.school_model.divisions}
+                                        disabled={readOnly}
+                                        error={errors['ze1.division']}
+                                        onChange={(v) =>
+                                            form.setData((data) => ({
+                                                ...data,
+                                                ze1: {
+                                                    ...data.ze1,
+                                                    division: v,
+                                                    // Wunsch gleich dem Antrag: keine Angabe (#214)
+                                                    parent_division:
+                                                        data.ze1
+                                                            .parent_division ===
+                                                        v
+                                                            ? ''
+                                                            : data.ze1
+                                                                  .parent_division,
+                                                },
+                                            }))
+                                        }
+                                    />
+                                    {ze1.levels()}
+                                    {schoolForm ? (
+                                        <fieldset className="flex flex-col gap-2">
+                                            <legend className="mb-1 text-sm font-medium">
+                                                Das Kind ist angemeldet für
+                                            </legend>
+                                            <Checkbox
+                                                label="Gymnasium"
+                                                checked={
+                                                    form.data.ze1
+                                                        .is_registered_gymnasium ??
+                                                    false
+                                                }
+                                                disabled={readOnly}
+                                                onChange={(e) =>
+                                                    set(
+                                                        'ze1',
+                                                        'is_registered_gymnasium',
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                            />
+                                            <Checkbox
+                                                label="Privatschule"
+                                                checked={
+                                                    form.data.ze1
+                                                        .is_registered_private_school ??
+                                                    false
+                                                }
+                                                disabled={readOnly}
+                                                onChange={(e) =>
+                                                    set(
+                                                        'ze1',
+                                                        'is_registered_private_school',
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                            />
+                                            <Checkbox
+                                                label="Sportschule"
+                                                checked={
+                                                    form.data.ze1
+                                                        .is_registered_sport_school ??
+                                                    false
+                                                }
+                                                disabled={readOnly}
+                                                onChange={(e) =>
+                                                    set(
+                                                        'ze1',
+                                                        'is_registered_sport_school',
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                            />
+                                        </fieldset>
+                                    ) : null}
+                                    {formsV8 ? (
+                                        <fieldset className="flex flex-col gap-2">
+                                            <legend className="mb-1 text-sm font-medium">
+                                                Beilagen
+                                            </legend>
+                                            <Checkbox
+                                                label="Weitere Beilagen vorhanden"
+                                                checked={
+                                                    form.data.ze1
+                                                        .has_attachments ??
+                                                    false
+                                                }
+                                                disabled={readOnly}
+                                                onChange={(e) =>
+                                                    set(
+                                                        'ze1',
+                                                        'has_attachments',
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                            />
+                                            <p className="text-sm text-muted-foreground">
+                                                Zum Beispiel Berichte,
+                                                Anmeldungen oder ergänzende
+                                                Formulare. Das Kästchen steht
+                                                auf dem Zuteilungsentscheid 1,
+                                                ohne die Art der Beilage zu
+                                                nennen.
+                                            </p>
+                                        </fieldset>
+                                    ) : null}
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {ze1.field('decided_place', 'Ort')}
+                                        {ze1.field(
+                                            'decided_on',
+                                            'Datum',
+                                            'date',
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </FormPart>
+
+                        <FormPart
+                            title="Elterngespräch"
+                            icon={UsersRound}
+                            tone="teal"
+                        >
+                            {readOnly ? (
+                                <ParentTalkView
+                                    form={props}
+                                    persons={persons}
+                                />
+                            ) : (
+                                <>
+                                    {props.talk_waiver_allowed ||
+                                    withoutTalk ? (
+                                        <ChoiceGroup
+                                            legend="Art des Elterngesprächs"
+                                            name="ze1-conversation-mode"
+                                            value={
+                                                withoutTalk
+                                                    ? talkMode
+                                                    : 'in_person'
+                                            }
+                                            disabled={readOnly}
+                                            error={
+                                                errors['ze1.conversation_mode']
+                                            }
+                                            options={[
+                                                {
+                                                    value: 'in_person',
+                                                    label: 'Im Gespräch',
+                                                },
+                                                ...(props.talk_waiver_allowed ||
+                                                talkMode === 'waived'
+                                                    ? [
+                                                          {
+                                                              value: 'waived',
+                                                              label: 'Kein Gespräch gewünscht',
+                                                          },
+                                                      ]
+                                                    : []),
+                                                ...(talkMode ===
+                                                'correspondence'
+                                                    ? [
+                                                          {
+                                                              value: 'correspondence',
+                                                              label: 'Auf dem Korrespondenzweg',
+                                                          },
+                                                      ]
+                                                    : []),
+                                            ]}
+                                            onChange={(v) =>
+                                                set(
+                                                    'ze1',
+                                                    'conversation_mode',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                    ) : null}
+                                    {withoutTalk ? (
                                         <p className="text-sm">
-                                            Mit dem Speichern erhält die
-                                            Sekundarschule automatisch eine
-                                            Anfrage für das Zweitgespräch. Eine
-                                            Nachricht dazu können Sie im Schritt
-                                            «Zuteilungsentscheid 2» ergänzen.
+                                            {talkMode === 'waived'
+                                                ? 'Die Eltern verzichten auf das Gespräch. Alle erfassten Erziehungsberechtigten unterschreiben das Formular mit Deepsign, dafür braucht es ihre E-Mail-Adressen. Papier und Unterschrift vor Ort genügen nicht.'
+                                                : 'Auf dem Korrespondenzweg gab es kein Gesprächsdatum und keinen Ort.'}
+                                        </p>
+                                    ) : (
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            {ze1.field(
+                                                'conversation_held_on',
+                                                'Gespräch stattgefunden am',
+                                                'date',
+                                            )}
+                                            {ze1.field(
+                                                'conversation_place',
+                                                'Ort',
+                                            )}
+                                        </div>
+                                    )}
+                                    {withoutTalk ? null : (
+                                        <AttendanceChoice
+                                            persons={persons}
+                                            present={
+                                                form.data.ze1.guardians_present
+                                            }
+                                            disabled={readOnly}
+                                            error={
+                                                errors['ze1.guardians_present']
+                                            }
+                                            onChange={(v) =>
+                                                set(
+                                                    'ze1',
+                                                    'guardians_present',
+                                                    v,
+                                                )
+                                            }
+                                        />
+                                    )}
+                                    {props.parent_preinfo &&
+                                    props.parent_preinfo !== 'none' &&
+                                    !ze1.d.parent_consent ? (
+                                        <p className="text-sm" role="note">
+                                            {props.parent_preinfo === 'agreed'
+                                                ? 'Vorinformation aus dem Elternzugang: Die Eltern sind mit der voraussichtlichen Zuteilung einverstanden.'
+                                                : 'Vorinformation aus dem Elternzugang: Die Eltern möchten die Zuteilung im Gespräch besprechen.'}{' '}
+                                            Massgebend ist die Erklärung der
+                                            Eltern hier; die Vorinformation wird
+                                            gelöscht, sobald die Erklärung
+                                            gespeichert ist.
                                         </p>
                                     ) : null}
                                     <ChoiceGroup
-                                        legend="Abteilung gemäss Wunsch der Eltern (freiwillig)"
-                                        name="ze1-parent-division"
-                                        value={form.data.ze1.parent_division}
+                                        legend="Erklärung der Eltern"
+                                        name="ze1-consent"
+                                        value={ze1.d.parent_consent}
+                                        disabled={readOnly}
+                                        error={errors['ze1.parent_consent']}
                                         options={[
                                             {
-                                                value: '',
-                                                label: 'Keine Angabe',
+                                                value: 'agreed',
+                                                label: 'Die Eltern sind einverstanden.',
                                             },
-                                            ...props.school_model.divisions.filter(
-                                                (option) =>
-                                                    option.value !==
-                                                    ze1.d.division,
-                                            ),
+                                            {
+                                                value: 'disagreed',
+                                                label: 'Die Eltern sind nicht einverstanden und verlangen eine Aussprache (Elterngespräch bei Uneinigkeit).',
+                                            },
                                         ]}
-                                        disabled={readOnly}
-                                        error={errors['ze1.parent_division']}
                                         onChange={(v) =>
-                                            set('ze1', 'parent_division', v)
+                                            set('ze1', 'parent_consent', v)
                                         }
                                     />
-                                    <p className="text-sm">
-                                        Nur die Abteilung, keine Begründung. Die
-                                        Sekundarschule wählt damit die
-                                        Lehrperson für das zweite Gespräch.
-                                    </p>
+                                    {ze1.d.parent_consent === 'disagreed' ? (
+                                        <>
+                                            {student.second_talk_report_due_on ? (
+                                                <Alert
+                                                    variant="info"
+                                                    title="Gespräch ohne Einigung"
+                                                >
+                                                    {`Bitte erfassen Sie die Erklärung «nicht einverstanden» bis ${formatDate(student.second_talk_report_due_on)} und informieren Sie Ihre Schulleitung. Die Sekundarschule teilt danach eine Lehrperson für das zweite Gespräch zu.`}
+                                                </Alert>
+                                            ) : null}
+                                            {!readOnly &&
+                                            !props.second_talk &&
+                                            (props.second_talk_request
+                                                ?.status ?? 'none') ===
+                                                'none' ? (
+                                                <p className="text-sm">
+                                                    Mit dem Speichern erhält die
+                                                    Sekundarschule automatisch
+                                                    eine Anfrage für das
+                                                    Zweitgespräch. Eine
+                                                    Nachricht dazu können Sie im
+                                                    Schritt «Zweitgespräch»
+                                                    ergänzen.
+                                                </p>
+                                            ) : null}
+                                            <ChoiceGroup
+                                                legend="Abteilung gemäss Wunsch der Eltern (freiwillig)"
+                                                name="ze1-parent-division"
+                                                value={
+                                                    form.data.ze1
+                                                        .parent_division
+                                                }
+                                                options={[
+                                                    {
+                                                        value: '',
+                                                        label: 'Keine Angabe',
+                                                    },
+                                                    ...props.school_model.divisions.filter(
+                                                        (option) =>
+                                                            option.value !==
+                                                            ze1.d.division,
+                                                    ),
+                                                ]}
+                                                disabled={readOnly}
+                                                error={
+                                                    errors[
+                                                        'ze1.parent_division'
+                                                    ]
+                                                }
+                                                onChange={(v) =>
+                                                    set(
+                                                        'ze1',
+                                                        'parent_division',
+                                                        v,
+                                                    )
+                                                }
+                                            />
+                                            <p className="text-sm">
+                                                Nur die Abteilung, keine
+                                                Begründung. Die Sekundarschule
+                                                wählt damit die Lehrperson für
+                                                das zweite Gespräch.
+                                            </p>
+                                        </>
+                                    ) : null}
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {ze1.field(
+                                            'parents_declared_place',
+                                            'Ort der Erklärung',
+                                        )}
+                                        {ze1.field(
+                                            'parents_declared_on',
+                                            'Datum der Erklärung',
+                                            'date',
+                                        )}
+                                    </div>
+                                    <Field
+                                        label="Bemerkung zum Gespräch"
+                                        hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben oder Details zu Abklärungen."
+                                        error={
+                                            errors['ze1.conversation_remark']
+                                        }
+                                    >
+                                        <Textarea
+                                            maxLength={500}
+                                            disabled={readOnly}
+                                            value={ze1.d.conversation_remark}
+                                            onChange={(e) =>
+                                                set(
+                                                    'ze1',
+                                                    'conversation_remark',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
                                 </>
-                            ) : null}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {ze1.field(
-                                    'parents_declared_place',
-                                    'Ort der Erklärung',
-                                )}
-                                {ze1.field(
-                                    'parents_declared_on',
-                                    'Datum der Erklärung',
-                                    'date',
-                                )}
-                            </div>
-                            <Field
-                                label="Bemerkung zum Gespräch"
-                                hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben oder Details zu Abklärungen."
-                                error={errors['ze1.conversation_remark']}
-                            >
-                                <Textarea
-                                    maxLength={500}
-                                    disabled={readOnly}
-                                    value={ze1.d.conversation_remark}
-                                    onChange={(e) =>
-                                        set(
-                                            'ze1',
-                                            'conversation_remark',
-                                            e.target.value,
-                                        )
-                                    }
-                                />
-                            </Field>
-                        </StepPart>
+                            )}
+                        </FormPart>
                         <FormDocuments documents={[decisionPdf(1)]} />
                     </>
                 ) : null}
 
-                {step === 'ze2' && ze2Visible ? (
-                    <>
-                        <StepPart
-                            title="Elterngespräch bei Uneinigkeit und Zuteilungsentscheid 2"
-                            headingId="ze2-heading"
-                            help={
-                                <GuideHelp
-                                    chapter="uneinigkeit"
-                                    label="Vorgehen bei Uneinigkeit anzeigen"
-                                />
-                            }
-                        >
-                            {props.second_talk_request ? (
-                                <SecondTalkRequest
+                {step === 'zweitgespraech' ? (
+                    <FormPart
+                        title="Elterngespräch bei Uneinigkeit"
+                        icon={UsersRound}
+                        tone="teal"
+                        help={
+                            <GuideHelp
+                                chapter="uneinigkeit"
+                                label="Vorgehen bei Uneinigkeit anzeigen"
+                            />
+                        }
+                    >
+                        {props.second_talk_request ? (
+                            <SecondTalkRequest
+                                studentId={student.id}
+                                request={props.second_talk_request}
+                            />
+                        ) : null}
+                        {props.second_talk ? (
+                            <>
+                                <SecondTalkAppointment
                                     studentId={student.id}
-                                    request={props.second_talk_request}
+                                    talk={props.second_talk}
                                 />
-                            ) : null}
-                            {props.second_talk ? (
-                                <>
-                                    <SecondTalkAppointment
-                                        studentId={student.id}
-                                        talk={props.second_talk}
-                                    />
-                                    <p className="text-sm">
-                                        Name und E-Mail der Lehrperson
-                                        Sekundarschule und der erfassten
-                                        Schulleitung sind unten vorausgefüllt,
-                                        wo die Felder leer waren; Ihre Eingaben
-                                        bleiben unverändert.
-                                    </p>
-                                </>
-                            ) : null}
-                            {props.school_head_missing && !readOnly ? (
-                                <Alert variant="info">
-                                    Zu Ihrem Schulhaus ist keine Schulleitung
-                                    erfasst. Tragen Sie Name und E-Mail unten
-                                    ein. Für alle Klassen erfasst sie die
-                                    Schulverwaltung der Primarschule oder der
-                                    Sekundarschule.
-                                </Alert>
-                            ) : null}
-                            <AttendanceChoice
-                                persons={persons}
-                                present={form.data.ze2.guardians_present}
-                                disabled={readOnly}
-                                error={errors['ze2.guardians_present']}
-                                onChange={(v) =>
-                                    set('ze2', 'guardians_present', v)
-                                }
-                            />
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {ze2.field(
-                                    'conversation_held_on',
-                                    'Zweites Gespräch am',
-                                    'date',
-                                )}
-                                {ze2.field('conversation_place', 'Ort')}
-                                <Field
-                                    label="Lehrperson(en) Sekundarschule (Name)"
-                                    error={errors['ze2.secondary_teacher_name']}
-                                >
-                                    <Input
-                                        maxLength={200}
-                                        disabled={readOnly}
-                                        value={
-                                            form.data.ze2.secondary_teacher_name
-                                        }
-                                        onChange={(e) =>
-                                            set(
-                                                'ze2',
-                                                'secondary_teacher_name',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
-                                <Field
-                                    label="Schulleitung Primarschule (Name)"
-                                    error={errors['ze2.school_head_name']}
-                                >
-                                    <Input
-                                        maxLength={200}
-                                        disabled={readOnly}
-                                        value={form.data.ze2.school_head_name}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze2',
-                                                'school_head_name',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
-                                <Field
-                                    label="E-Mail Lehrperson Sekundarschule"
-                                    hint={
-                                        deepsign
-                                            ? 'Für die digitale Unterschrift des ZE2.'
-                                            : undefined
-                                    }
-                                    error={
-                                        errors['ze2.secondary_teacher_email']
-                                    }
-                                >
-                                    <Input
-                                        type="email"
-                                        maxLength={254}
-                                        autoComplete="off"
-                                        disabled={readOnly}
-                                        value={
-                                            form.data.ze2
-                                                .secondary_teacher_email
-                                        }
-                                        onChange={(e) =>
-                                            set(
-                                                'ze2',
-                                                'secondary_teacher_email',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
-                                <Field
-                                    label="E-Mail Schulleitung Primarschule"
-                                    hint={
-                                        deepsign
-                                            ? 'Für die digitale Unterschrift des ZE2.'
-                                            : undefined
-                                    }
-                                    error={errors['ze2.school_head_email']}
-                                >
-                                    <Input
-                                        type="email"
-                                        maxLength={254}
-                                        autoComplete="off"
-                                        disabled={readOnly}
-                                        value={form.data.ze2.school_head_email}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze2',
-                                                'school_head_email',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
-                            </div>
-                            <ChoiceGroup
-                                legend="Antrag auf Abteilung"
-                                name="ze2-division"
-                                value={ze2.d.division}
-                                options={props.school_model.divisions}
-                                disabled={readOnly}
-                                error={errors['ze2.division']}
-                                onChange={(v) => set('ze2', 'division', v)}
-                            />
-                            {ze2.levels(' (Antrag)')}
-                            <ChoiceGroup
-                                legend="Erklärung der Eltern zum Zuteilungsentscheid 2"
-                                name="ze2-consent"
-                                value={ze2.d.parent_consent}
-                                disabled={readOnly}
-                                error={errors['ze2.parent_consent']}
-                                options={[
-                                    {
-                                        value: 'agreed',
-                                        label: 'Die Eltern sind einverstanden.',
-                                    },
-                                    {
-                                        value: 'disagreed',
-                                        label: 'Die Eltern sind nicht einverstanden und verlangen einen Entscheid durch die Sekundarschulpflege.',
-                                    },
-                                ]}
-                                onChange={(v) =>
-                                    set('ze2', 'parent_consent', v)
-                                }
-                            />
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {ze2.field('decided_place', 'Ort')}
-                                {ze2.field('decided_on', 'Datum', 'date')}
-                            </div>
-                            <Field
-                                label="Aktennotiz zum Zweitgespräch"
-                                hint="Höchstens 1000 Zeichen. Nur den Sachverhalt festhalten: Teilnehmende, Standpunkte, Ergebnis. Keine Gesundheitsangaben, keine Diagnosen, keine Angaben zu Familienkonflikten. Die Notiz liegt der Sekundarschule bei einem Entscheid der Schulpflege vor; die Eltern sehen sie nicht."
-                                error={errors['ze2.file_note']}
-                            >
-                                <Textarea
-                                    maxLength={1000}
-                                    rows={6}
+                                <p className="text-sm">
+                                    Name und E-Mail der Lehrperson
+                                    Sekundarschule und der erfassten
+                                    Schulleitung sind unten vorausgefüllt, wo
+                                    die Felder leer waren; Ihre Eingaben bleiben
+                                    unverändert.
+                                </p>
+                            </>
+                        ) : null}
+                        {props.school_head_missing && !readOnly ? (
+                            <Alert variant="info">
+                                Zu Ihrem Schulhaus ist keine Schulleitung
+                                erfasst. Tragen Sie Name und E-Mail unten ein.
+                                Für alle Klassen erfasst sie die Schulverwaltung
+                                der Primarschule oder der Sekundarschule.
+                            </Alert>
+                        ) : null}
+                        {readOnly ? (
+                            <SecondTalkView form={props} persons={persons} />
+                        ) : (
+                            <>
+                                {' '}
+                                <AttendanceChoice
+                                    persons={persons}
+                                    present={form.data.ze2.guardians_present}
                                     disabled={readOnly}
-                                    value={ze2.d.file_note ?? ''}
-                                    onChange={(e) =>
-                                        set('ze2', 'file_note', e.target.value)
+                                    error={errors['ze2.guardians_present']}
+                                    onChange={(v) =>
+                                        set('ze2', 'guardians_present', v)
                                     }
                                 />
-                            </Field>
-                        </StepPart>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    {ze2.field(
+                                        'conversation_held_on',
+                                        'Zweites Gespräch am',
+                                        'date',
+                                    )}
+                                    {ze2.field('conversation_place', 'Ort')}
+                                    <Field
+                                        label="Lehrperson(en) Sekundarschule (Name)"
+                                        error={
+                                            errors['ze2.secondary_teacher_name']
+                                        }
+                                    >
+                                        <Input
+                                            maxLength={200}
+                                            disabled={readOnly}
+                                            value={
+                                                form.data.ze2
+                                                    .secondary_teacher_name
+                                            }
+                                            onChange={(e) =>
+                                                set(
+                                                    'ze2',
+                                                    'secondary_teacher_name',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Schulleitung Primarschule (Name)"
+                                        error={errors['ze2.school_head_name']}
+                                    >
+                                        <Input
+                                            maxLength={200}
+                                            disabled={readOnly}
+                                            value={
+                                                form.data.ze2.school_head_name
+                                            }
+                                            onChange={(e) =>
+                                                set(
+                                                    'ze2',
+                                                    'school_head_name',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="E-Mail Lehrperson Sekundarschule"
+                                        hint={
+                                            deepsign
+                                                ? 'Für die digitale Unterschrift des ZE2.'
+                                                : undefined
+                                        }
+                                        error={
+                                            errors[
+                                                'ze2.secondary_teacher_email'
+                                            ]
+                                        }
+                                    >
+                                        <Input
+                                            type="email"
+                                            maxLength={254}
+                                            autoComplete="off"
+                                            disabled={readOnly}
+                                            value={
+                                                form.data.ze2
+                                                    .secondary_teacher_email
+                                            }
+                                            onChange={(e) =>
+                                                set(
+                                                    'ze2',
+                                                    'secondary_teacher_email',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="E-Mail Schulleitung Primarschule"
+                                        hint={
+                                            deepsign
+                                                ? 'Für die digitale Unterschrift des ZE2.'
+                                                : undefined
+                                        }
+                                        error={errors['ze2.school_head_email']}
+                                    >
+                                        <Input
+                                            type="email"
+                                            maxLength={254}
+                                            autoComplete="off"
+                                            disabled={readOnly}
+                                            value={
+                                                form.data.ze2.school_head_email
+                                            }
+                                            onChange={(e) =>
+                                                set(
+                                                    'ze2',
+                                                    'school_head_email',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                </div>
+                                <Field
+                                    label="Aktennotiz zum Zweitgespräch"
+                                    hint="Höchstens 1000 Zeichen. Nur den Sachverhalt festhalten: Teilnehmende, Standpunkte, Ergebnis. Keine Gesundheitsangaben, keine Diagnosen, keine Angaben zu Familienkonflikten. Die Notiz liegt der Sekundarschule bei einem Entscheid der Schulpflege vor; die Eltern sehen sie nicht."
+                                    error={errors['ze2.file_note']}
+                                >
+                                    <Textarea
+                                        maxLength={1000}
+                                        rows={6}
+                                        disabled={readOnly}
+                                        value={ze2.d.file_note ?? ''}
+                                        onChange={(e) =>
+                                            set(
+                                                'ze2',
+                                                'file_note',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                            </>
+                        )}
+                    </FormPart>
+                ) : null}
+
+                {step === 'ze2' ? (
+                    <>
+                        <FormPart
+                            title="Zuteilungsentscheid 2"
+                            headingId="ze2-heading"
+                            icon={GraduationCap}
+                            tone="violet"
+                        >
+                            {readOnly ? (
+                                <Decision2View form={props} />
+                            ) : (
+                                <>
+                                    {' '}
+                                    <ChoiceGroup
+                                        legend="Antrag auf Abteilung"
+                                        name="ze2-division"
+                                        value={ze2.d.division}
+                                        options={props.school_model.divisions}
+                                        disabled={readOnly}
+                                        error={errors['ze2.division']}
+                                        onChange={(v) =>
+                                            set('ze2', 'division', v)
+                                        }
+                                    />
+                                    {ze2.levels(' (Antrag)')}
+                                    <ChoiceGroup
+                                        legend="Erklärung der Eltern zum Zuteilungsentscheid 2"
+                                        name="ze2-consent"
+                                        value={ze2.d.parent_consent}
+                                        disabled={readOnly}
+                                        error={errors['ze2.parent_consent']}
+                                        options={[
+                                            {
+                                                value: 'agreed',
+                                                label: 'Die Eltern sind einverstanden.',
+                                            },
+                                            {
+                                                value: 'disagreed',
+                                                label: 'Die Eltern sind nicht einverstanden und verlangen einen Entscheid durch die Sekundarschulpflege.',
+                                            },
+                                        ]}
+                                        onChange={(v) =>
+                                            set('ze2', 'parent_consent', v)
+                                        }
+                                    />
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {ze2.field('decided_place', 'Ort')}
+                                        {ze2.field(
+                                            'decided_on',
+                                            'Datum',
+                                            'date',
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </FormPart>
                         <FormDocuments documents={[decisionPdf(2)]} />
                     </>
                 ) : null}
 
                 {step === 'sonderpaedagogik' && specialNeedsVisible ? (
-                    <StepPart title="Zusatzformular «Sonderpädagogische Massnahmen»">
+                    <FormPart
+                        title="Beilage «Fördermassnahmen»"
+                        icon={HandHeart}
+                        tone="amber"
+                    >
                         <p className="text-sm">
                             Die Beilage «Fördermassnahmen» füllen Sie auf einer
                             eigenen Seite aus; sie wird von Ihnen und den Eltern
@@ -2108,56 +2280,75 @@ export default function TransitionStudentForm(props: Props) {
                                 «Fördermassnahmen» öffnen.
                             </p>
                         )}
-                    </StepPart>
+                    </FormPart>
                 ) : null}
                 {step === 'abschluss' ? (
                     <>
                         {schoolForm ? (
-                            <StepPart title="Bemerkungen">
-                                <Field
-                                    label="Bemerkungen"
-                                    hint={
-                                        specialNeedsPage
-                                            ? 'Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Beilage «Fördermassnahmen».'
-                                            : 'Höchstens 500 Zeichen. Keine Gesundheitsangaben und keine sonderpädagogischen Massnahmen.'
-                                    }
-                                    error={errors['remarks.remarks']}
-                                >
-                                    <Textarea
-                                        maxLength={500}
-                                        disabled={readOnly}
-                                        value={form.data.remarks.remarks}
-                                        onChange={(e) =>
-                                            set(
-                                                'remarks',
-                                                'remarks',
-                                                e.target.value,
-                                            )
-                                        }
+                            <FormPart
+                                title="Bemerkungen, Ort und Datum"
+                                icon={StickyNote}
+                                tone="sky"
+                                open={!readOnly}
+                                reveal={reveal('remarks')}
+                                summary={
+                                    remarksGiven ? 'Erfasst' : 'Keine Angaben'
+                                }
+                            >
+                                {readOnly ? (
+                                    <RemarksView
+                                        remarks={props.remarks ?? EMPTY_REMARKS}
                                     />
-                                </Field>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    {text(
-                                        'remarks',
-                                        'remarks_signed_place',
-                                        'Ort',
-                                        {
-                                            max: 100,
-                                        },
-                                    )}
-                                    {text(
-                                        'remarks',
-                                        'remarks_signed_on',
-                                        'Datum',
-                                        {
-                                            type: 'date',
-                                        },
-                                    )}
-                                </div>
-                            </StepPart>
+                                ) : (
+                                    <>
+                                        <Field
+                                            label="Bemerkungen"
+                                            hint={
+                                                specialNeedsPage
+                                                    ? 'Höchstens 500 Zeichen. Keine Gesundheitsangaben; sonderpädagogische Massnahmen gehören auf die Beilage «Fördermassnahmen».'
+                                                    : 'Höchstens 500 Zeichen. Keine Gesundheitsangaben und keine sonderpädagogischen Massnahmen.'
+                                            }
+                                            error={errors['remarks.remarks']}
+                                        >
+                                            <Textarea
+                                                maxLength={500}
+                                                disabled={readOnly}
+                                                value={
+                                                    form.data.remarks.remarks
+                                                }
+                                                onChange={(e) =>
+                                                    set(
+                                                        'remarks',
+                                                        'remarks',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </Field>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            {text(
+                                                'remarks',
+                                                'remarks_signed_place',
+                                                'Ort',
+                                                {
+                                                    max: 100,
+                                                },
+                                            )}
+                                            {text(
+                                                'remarks',
+                                                'remarks_signed_on',
+                                                'Datum',
+                                                {
+                                                    type: 'date',
+                                                },
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </FormPart>
                         ) : null}
 
-                        <StepPart title="Dokumente">
+                        <FormPart title="Dokumente" icon={FileText} tone="sky">
                             <FormDocuments
                                 documents={[
                                     ...(formsV8
@@ -2195,7 +2386,7 @@ export default function TransitionStudentForm(props: Props) {
                                     dem Formular ab.
                                 </p>
                             ) : null}
-                        </StepPart>
+                        </FormPart>
 
                         {props.parent_mail ? (
                             <ParentDecisionMail
@@ -2204,151 +2395,74 @@ export default function TransitionStudentForm(props: Props) {
                             />
                         ) : null}
 
-                        {props.onsite.available ? (
-                            <OnsiteSignatures
-                                studentId={student.id}
-                                onsite={props.onsite}
-                                errors={errors}
-                            />
-                        ) : null}
-
-                        {props.signature.available ? (
-                            <StepPart
-                                title="Digitale Unterschrift"
+                        {onsitePanel && digitalPanel && !classic ? (
+                            <FormPart
+                                title="Unterschriften"
                                 headingId="signature-heading"
+                                icon={PenLine}
+                                tone="violet"
+                                aside={signatureBadge}
                             >
-                                <p className="text-sm">
-                                    {signatureIntro(
-                                        combinedForm,
-                                        specialNeedsRequired,
-                                        props.signature.documents.some(
-                                            (d) => d.kind === 'ze2',
-                                        ),
-                                    )}
-                                </p>
-                                {props.signature.test_mode ? (
-                                    <Alert variant="info">
-                                        Testbetrieb: Alle Einladungen gehen an
-                                        die Test-Empfängerin der Schule, nicht
-                                        an die unten genannten Adressen.
-                                    </Alert>
-                                ) : null}
-                                {errors.signature ? (
-                                    <Alert variant="destructive" announce>
-                                        {errors.signature}
-                                    </Alert>
-                                ) : null}
-                                {props.signature.documents.map((doc) => (
-                                    <div
-                                        key={doc.kind}
-                                        className="flex flex-col gap-2 rounded-md border border-border p-4"
+                                <Tabs
+                                    label="Weg der Unterschrift"
+                                    value={signatureWay}
+                                    onValueChange={(id) =>
+                                        setSignatureWay(
+                                            id === 'onsite'
+                                                ? 'onsite'
+                                                : 'digital',
+                                        )
+                                    }
+                                    tabs={[
+                                        {
+                                            id: 'onsite',
+                                            title: 'Vor Ort',
+                                            content: (
+                                                <div className="flex flex-col gap-4 pt-2">
+                                                    {onsitePanel}
+                                                </div>
+                                            ),
+                                        },
+                                        {
+                                            id: 'digital',
+                                            title: 'Digital mit DeepSign',
+                                            content: (
+                                                <div className="flex flex-col gap-4 pt-2">
+                                                    {digitalPanel}
+                                                </div>
+                                            ),
+                                        },
+                                    ]}
+                                />
+                            </FormPart>
+                        ) : (
+                            <>
+                                {onsitePanel ? (
+                                    <FormPart
+                                        title="Unterschrift vor Ort"
+                                        headingId="onsite-heading"
+                                        icon={PenLine}
+                                        tone="violet"
+                                        aside={signatureBadge}
                                     >
-                                        <h4 className="font-medium">
-                                            {doc.label}
-                                            {doc.kind === 'form' &&
-                                            doc.includes_second_stage
-                                                ? ' (mit Zuteilungsentscheid 2)'
-                                                : ''}
-                                        </h4>
-                                        <p className="text-sm">
-                                            Stand:{' '}
-                                            {signedOnsite(doc)
-                                                ? `Bereits vor Ort unterschrieben am ${formatDate(doc.onsite_signed_on)}`
-                                                : doc.status_label}
-                                        </p>
-                                        {doc.failure ? (
-                                            <p className="text-sm">
-                                                {doc.failure}
-                                            </p>
-                                        ) : null}
-                                        {errors[`signature.${doc.kind}`] ? (
-                                            <Alert
-                                                variant="destructive"
-                                                announce
-                                            >
-                                                {
-                                                    errors[
-                                                        `signature.${doc.kind}`
-                                                    ]
-                                                }
-                                            </Alert>
-                                        ) : null}
-                                        {doc.active ? (
-                                            <SigneeList signees={doc.signees} />
-                                        ) : signedOnsite(doc) &&
-                                          doc.problems.length === 0 ? null : (
-                                            <>
-                                                <p className="text-sm font-medium">
-                                                    Empfänger:innen
-                                                </p>
-                                                <ul className="list-disc pl-5 text-sm">
-                                                    {doc.recipients.map(
-                                                        (r, i) => (
-                                                            <li key={i}>
-                                                                {r.role_label}:{' '}
-                                                                {r.name} (
-                                                                {r.email})
-                                                            </li>
-                                                        ),
-                                                    )}
-                                                </ul>
-                                                {doc.problems.length > 0 ? (
-                                                    <Alert
-                                                        variant="warning"
-                                                        title={
-                                                            signedOnsite(doc)
-                                                                ? 'Nicht zusätzlich digital versendbar'
-                                                                : 'Nicht versendbar'
-                                                        }
-                                                    >
-                                                        <ul className="list-disc pl-5">
-                                                            {doc.problems.map(
-                                                                (p) => (
-                                                                    <li key={p}>
-                                                                        {p}
-                                                                    </li>
-                                                                ),
-                                                            )}
-                                                        </ul>
-                                                    </Alert>
-                                                ) : null}
-                                            </>
-                                        )}
-                                    </div>
-                                ))}
-                                {ready.length > 0 && student.locked ? (
-                                    <p className="text-sm">
-                                        Die Frist ist abgelaufen. Den Versand
-                                        zur Unterschrift übernimmt die
-                                        Verwaltung.
-                                    </p>
+                                        {onsitePanel}
+                                    </FormPart>
                                 ) : null}
-                                {ready.length > 0 && !student.locked ? (
-                                    <div className="flex flex-wrap gap-2">
-                                        {sendable.length > 0 ? (
-                                            <Button
-                                                onClick={() =>
-                                                    setSending('offen')
-                                                }
-                                            >
-                                                Zur Unterschrift senden
-                                            </Button>
-                                        ) : null}
-                                        {again.length > 0 ? (
-                                            <Button
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setSending('vor-ort')
-                                                }
-                                            >
-                                                Zusätzlich digital
-                                                unterschreiben lassen
-                                            </Button>
-                                        ) : null}
-                                    </div>
+                                {digitalPanel ? (
+                                    <FormPart
+                                        title="Digitale Unterschrift"
+                                        headingId="signature-heading"
+                                        icon={PenLine}
+                                        tone="violet"
+                                        aside={
+                                            onsitePanel ? null : signatureBadge
+                                        }
+                                    >
+                                        {digitalPanel}
+                                    </FormPart>
                                 ) : null}
-                            </StepPart>
-                        ) : null}
+                            </>
+                        )}
                     </>
                 ) : null}
             </div>
@@ -2358,9 +2472,10 @@ export default function TransitionStudentForm(props: Props) {
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => goTo(previous)}
+                        onClick={() => goTo(previous.id)}
                     >
-                        Zurück
+                        <ArrowLeft aria-hidden />
+                        Zurück {previous.to}
                     </Button>
                 ) : null}
                 {!readOnly ? (
@@ -2379,13 +2494,29 @@ export default function TransitionStudentForm(props: Props) {
                         type="button"
                         onClick={forward}
                         loading={form.processing}
+                        className={classic ? undefined : 'ml-auto'}
                     >
-                        Weiter
+                        Weiter {next.to}
+                        <ArrowRight aria-hidden />
                     </Button>
                 ) : null}
                 {next === null && !readOnly ? (
-                    <Button type="button" onClick={() => setConfirming(true)}>
+                    <Button
+                        type="button"
+                        className={classic ? undefined : 'ml-auto'}
+                        onClick={() => setConfirming(true)}
+                    >
                         Abschliessen
+                    </Button>
+                ) : null}
+                {sendInBar ? (
+                    <Button
+                        type="button"
+                        className="ml-auto"
+                        onClick={() => setSending('offen')}
+                    >
+                        <Send aria-hidden />
+                        Zur Unterschrift senden
                     </Button>
                 ) : null}
             </StickyActions>
@@ -2429,6 +2560,7 @@ export default function TransitionStudentForm(props: Props) {
                 confirmLabel="Senden"
                 onConfirm={() => sendForSignature(sending === 'vor-ort')}
             />
+            {leaveGuard}
         </TransitionLayout>
     );
 }

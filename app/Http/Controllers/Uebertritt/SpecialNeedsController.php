@@ -10,9 +10,11 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormProgress;
 use App\Transition\Form\Output;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\MeasureType;
+use App\Transition\ParentConsent;
 use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
@@ -44,7 +46,10 @@ class SpecialNeedsController extends Controller
         ReadLog::specialNeeds('detail', [$student->id], $student->transition_round_id);
 
         return Inertia::render('uebertritt/rueckseite', [
-            'student' => ['id' => $student->id, 'name' => $student->given_name.' '.$student->family_name],
+            'student' => ['id' => $student->id, 'name' => $student->given_name.' '.$student->family_name, 'class' => $student->className()],
+            // Menü «Zuteilung» (#919): dieselben Schritte wie auf der Seite des Kindes
+            'progress' => FormProgress::of($student, $this->forms->missing($student), true),
+            'second_talk' => $student->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value,
             'measures' => $student->measures()->get()->map(fn (TransitionMeasure $m): array => [
                 'measure_type' => $m->measure_type,
                 'detail' => $m->detail ?? '',

@@ -9,6 +9,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Ansicht der Eltern (#913):** Unter «Übertritt › Ansicht der Eltern» sehen Administration und Schulverwaltung die Seiten des Elternzugangs so, wie sie
+  bei den Eltern erscheinen, auch in den anderen Sprachen. Gezeigt wird eine erfundene Beispielfamilie. Gespeichert oder verschickt wird nichts.
+  Der Menüpunkt erscheint nur bei eingeschaltetem Elternzugang.
+- **Rollen und Berechtigungen (#912):** Unter Administration sieht man neu, welche Benutzerrollen es gibt, was sie dürfen, wer sie vergibt und wie viele Konten sie
+  haben. «Zugriff je Seite» zeigt je Rolle, welche Seiten sie öffnet, ob sie dort liest, erstellt, ändert oder löscht, und ob sie auf Schulhaus, Schulgemeinde,
+  Klasse oder das eigene Kind beschränkt ist. Beide Seiten zeigen nur an. Sie stehen Konten offen, die Benutzer verwalten.
 - **Seite «Schulgemeinde» der Primarschule neu gestaltet (#907):** In «Campus» stehen Angaben, Schulhäuser und Personen im Register «Gemeinde und Personen»,
   Signatur, Logos und der Verzicht auf das Gespräch im Register «Einstellungen». Neu sind ein Musterbrief mit dem gespeicherten Logo, das Zurücksetzen von Signatur und
   Brief-Logo auf die Vorgaben der Sekundarschule und der Grund, wenn eine Einstellung zurzeit nicht wirkt. Logos lassen sich überall mit der Maus ablegen.
@@ -49,6 +55,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   «ohne Eintritt in die Sek» und «Rückfragen der Verwaltung». «Daten geprüft» zählt jetzt gleich wie in der Übersicht.
 - **Ablauf der Schulverwaltung Primar (#901):** Zuoberst steht der Stand der eigenen Datenlieferung. Die elf Schritte lassen sich auf- und zuklappen, mit
   «Meine Aufgaben» bleiben nur die zwei eigenen. Menü und Seiten der Schulverwaltung Primar sagen in der Mehrzahl «Lernende» statt «Kinder».
+- **Seiten der Schulverwaltung der Primarschule neu gestaltet (#903, #904, #906):** Die Übersicht zeigt je Einschulung eine Karte mit Lieferstatus, Frist,
+  Abschluss, Klassen und Lernenden und hebt hervor, was als Nächstes zu tun ist. «Kinder prüfen» heisst «Lernende prüfen» und hat Suche, Filter,
+  Sortierung und Seiten zu zehn Einträgen; eine erfasste, aber ungültige AHV-Nummer steht als «ungültig» da, nie die Nummer selbst. «Schulhäuser und Klassen» zeigt
+  Karten je Schulhaus; ein Klick auf die Klasse öffnet ihre Lernenden, E-Mail-Adressen und Telefonnummern sind anklickbar.
+- **Erneuter Import nach dem Abschluss der Lieferung (#903):** Die Schulverwaltung der Primarschule sieht zuerst, wer neu dazukommt und was abweicht, und
+  bestätigt, dass der Import die Lieferung wieder öffnet. Erfasste Angaben überschreibt der Import wie bisher nie.
 - **Geschützte Kontaktangaben (#884):** Ist der Schutz vermerkt, fehlen Schule, Klasse und Klassenlehrperson auf den Zuteilungsentscheiden, auf dem Blatt
   Fördermassnahmen und im Elternzugang. Auch der Ort des Gesprächs, die Klassenzuteilung sowie Logo und Signatur der Schulgemeinde fehlen dort.
   Diese Angaben teilt die Schule den Eltern direkt mit. Für alle anderen Kinder ändert nichts.

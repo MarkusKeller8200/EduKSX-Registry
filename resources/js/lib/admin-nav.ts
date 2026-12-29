@@ -99,6 +99,24 @@ export const ADMIN_NAV: AdminNavItem[] = [
             },
         ],
     },
+    {
+        href: '/admin/rollen',
+        label: 'Rollen und Berechtigungen',
+        recht: 'users.manage',
+        ready: true,
+        children: [
+            {
+                href: '/admin/rollen',
+                label: 'Rollen und Rechte',
+                recht: 'users.manage',
+            },
+            {
+                href: '/admin/rollen/seiten',
+                label: 'Zugriff je Seite',
+                recht: 'users.manage',
+            },
+        ],
+    },
     // Entscheid S4: auch die Schulleitung bestätigt Rollenanträge, ohne Benutzerverwaltung
     {
         href: '/admin/rollenantraege',

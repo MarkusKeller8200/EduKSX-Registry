@@ -30,17 +30,20 @@ const isPrimary = (can: Record<string, boolean> | undefined): boolean =>
  * ein Kennzeichen mit dem Weg dorthin. Keine Personendaten, keine Zahlen aus dem Betrieb.
  */
 export default function Sitemap() {
-    const { auth, features, secondaryHouses } = usePage<SharedProps>().props;
+    const { auth, features, secondaryHouses, parentWishes } =
+        usePage<SharedProps>().props;
     const can = auth?.can;
     const primary = isPrimary(can);
     const sections = useMemo(
         () => [
             ...buildSitemap(
-                primary ? primaryNav() : sekNav(can, features, secondaryHouses),
+                primary
+                    ? primaryNav()
+                    : sekNav(can, features, secondaryHouses, parentWishes),
             ),
             ...extraSections(can, auth?.ident),
         ],
-        [can, primary, features, secondaryHouses, auth?.ident],
+        [can, primary, features, secondaryHouses, parentWishes, auth?.ident],
     );
     const counts = countSitemap(sections);
     const [query, setQuery] = useState('');

@@ -7,13 +7,19 @@
 
 ## Umgesetzt
 
-> 2026-12-29: Übertrittsformular der Klassenlehrperson: Schritte im Menü «Zuteilung», Personenwechsel im Kopf, aufklappbare Bereiche, Datenansicht nach dem Abschluss, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319, `form-menu.tsx`, `form-part.tsx`, `form-read-view.tsx`, `FormProgress`). Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+> 2026-12-29: Übertrittsformular der Klassenlehrperson: Schritte im Menü «Zuteilung», Personenwechsel im Kopf, aufklappbare Bereiche, Datenansicht nach dem Abschluss, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319, `form-menu.tsx`, `form-part.tsx`, `form-read-view.tsx`, `FormProgress`). Keine Migration. Status: Im Test.
 >
 > 2026-12-29: Klassenlehrperson: Statistik mit Kennzahlen, Hinweis, Fortschrittsbalken und Links auf die gefilterte Übersicht, zwei Kennzahlen mehr im Cockpit (#915, `teacher-statistics.tsx`). Auflage 1566 präzisiert, keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
 >
 > 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder. Offen: dieselbe Zeitachse für Sekundarschule und Klassenlehrperson (#902).
 >
 > 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+>
+> 2026-12-29: «Ansicht der Eltern» im Menü für Administration und Verwaltung, Beispielfamilie ohne Speichern (#913, U141, Auflagen 2300–2302). Keine Migration. Status: Im Test.
+>
+> 2026-12-29: Administration › «Rollen und Berechtigungen» mit «Zugriff je Seite» (#912, AD90, Auflage 2293), nur ansehen, keine Migration. Status: Im Test.
+>
+> 2026-12-29: Seiten der Schulverwaltung der Primarschule neu (#903, #904, #906, U136, Auflagen 2261–2265): Übersicht mit Lieferstatus, «Lernende prüfen», «Schulhäuser und Klassen», Bestätigung und Vorschau beim erneuten Import nach dem Abschluss. Keine Migration. Status: Im Test.
 >
 > 2026-12-29: Seite «Schulgemeinde» der Primar mit zwei Registern, Musterbrief und Zurücksetzen (#907, U139, Auflage 2275). Keine Migration. Status: Im Test.
 >

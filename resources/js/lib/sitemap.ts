@@ -366,7 +366,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     'primar-kinder': [
         {
             path: '/primar/einschulungen/{round}/kinder',
-            label: 'Lernende',
+            label: 'Lernende prüfen',
             reach: 'menu',
         },
         {

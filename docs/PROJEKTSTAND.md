@@ -13,6 +13,8 @@
 >
 > 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
 >
+> 2026-12-29: Seite «Schulgemeinde» der Primar mit zwei Registern, Musterbrief und Zurücksetzen (#907, U139, Auflage 2275). Keine Migration. Status: Im Test.
+>
 > 2026-12-29: Klassenlisten aus der Escola der Primarschule laden, Teil Registry (#896, U138, Auflagen 2280–2292), Schalter `REGISTRY_ESCOLA_LISTS` ab Werk aus. Eine Migration. Der Abruf in EduKSX-Connectors fehlt noch, mit echter Escola ist nichts erprobt. Status: Im Test.
 >
 > 2026-12-29: Verzicht auf das Übertrittsgespräch mit Schalter je Schulgemeinde, ab Werk aus (#879, U135, Auflage 2259), Datenschutz in Kürze in den Sprachen des Elternzugangs (#891, Auflage 2260). Eine Migration. Status: Im Test.

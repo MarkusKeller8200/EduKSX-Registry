@@ -112,7 +112,6 @@
         "Die andere Person sieht dann beides, aber nicht Ihre Adresse und Telefonnummern. Sind Sie beide an der gleichen Adresse erfasst, kann sie Namen und E-Mail-Adresse auch ohne Freigabe sehen.": "L’altra persona vedrà entrambi, ma non il Suo indirizzo di casa e i Suoi numeri di telefono. Se siete registrati allo stesso indirizzo, può vedere il Suo nome e il Suo indirizzo e-mail anche senza condivisione.",
         "Freigabe aufheben": "Annulla condivisione",
         "Name und E-Mail-Adresse freigeben": "Condividi nome e indirizzo e-mail",
-        "Zweite erziehungsberechtigte Person melden": "Segnala secondo genitore o rappresentante legale",
         "Die Schule prüft die Angaben, bevor sie sie übernimmt.": "La scuola verifica i dati prima di accettarli.",
         "Beziehung zum Kind": "Rapporto con il bambino o la bambina",
         "Bitte wählen": "Scelga",
@@ -365,7 +364,12 @@
         "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Può revocare il consenso qui oppure, dopo la conclusione del passaggio, presso la segreteria. Se due genitori o rappresentanti legali rispondono in modo diverso, vale il No.",
         "(öffnet ein neues Fenster)": "(si apre in una nuova finestra)",
         "Antworten speichern": "Salva le risposte",
-        "Ihre Antworten vom {0}": "Le Sue risposte del {0}"
+        "Ihre Antworten vom {0}": "Le Sue risposte del {0}",
+        "Informationsberechtigte Personen erhalten Einblick, können aber nichts melden, keinen Termin wählen und nicht unterschreiben. Die Schule prüft die Angabe.": "Le persone con diritto all’informazione possono consultare i dati, ma non possono segnalare nulla, scegliere un appuntamento o firmare. La scuola verifica questa indicazione.",
+        "Sie sind informationsberechtigt. Darum sehen Sie die Angaben, können hier aber nichts ändern oder melden. Bei Fragen wenden Sie sich bitte an die Schule.": "Lei ha diritto all’informazione. Per questo può vedere i dati, ma qui non può modificare o segnalare nulla. In caso di domande si rivolga alla scuola.",
+        "Erziehungsberechtigt": "Detiene l’autorità parentale",
+        "Alle erfassten Angaben im Überblick.": "Panoramica di tutti i dati registrati.",
+        "Sie sind informationsberechtigt: Hier sehen Sie den Stand des Übertritts. Melden und Termine wählen können nur Erziehungsberechtigte.": "Lei ha diritto all’informazione: qui vede a che punto è il passaggio. Solo chi detiene l’autorità parentale può segnalare modifiche e scegliere appuntamenti."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Non ha funzionato. Il codice non è corretto oppure l’accesso non è più valido. Verifichi il codice e riprovi. Per aiuto si rivolga all’insegnante di classe o, dopo il passaggio, alla scuola secondaria.",
@@ -525,6 +529,13 @@
         "Serbien": "Serbia",
         "Eritrea": "Eritrea",
         "Bitte Ja oder Nein wählen.": "Scelga Sì o No.",
-        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Le Sue risposte sull’uso delle immagini sono salvate."
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Le Sue risposte sull’uso delle immagini sono salvate.",
+        "Nein, nur informationsberechtigt": "No, solo diritto all’informazione",
+        "Pflegemutter": "Madre affidataria",
+        "Pflegevater": "Padre affidatario",
+        "Partnerin des Vaters": "Compagna del padre",
+        "Partner der Mutter": "Compagno della madre",
+        "Partnerin der Mutter": "Compagna della madre",
+        "Partner des Vaters": "Compagno del padre"
     }
 }

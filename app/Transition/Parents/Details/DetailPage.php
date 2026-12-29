@@ -60,7 +60,7 @@ final class DetailPage
     /** @return list<string> Bereiche, welche die Person bestätigen kann */
     public static function confirmable(DetailRights $rights): array
     {
-        return array_values(array_filter(array_keys(DetailFields::AREAS), fn (string $area): bool => match (true) {
+        return $rights->readOnly ? [] : array_values(array_filter(array_keys(DetailFields::AREAS), fn (string $area): bool => match (true) {
             $rights->limited => in_array($area, [DetailFields::CHILD, DetailFields::GUARDIANS], true),
             $area === DetailFields::SCHOOL => false,
             in_array($area, [DetailFields::CONTACT, DetailFields::EMERGENCY], true) => $rights->home,
@@ -70,6 +70,9 @@ final class DetailPage
 
     private function status(string $area): string
     {
+        if ($this->rights->readOnly) {
+            return self::INFO;
+        }
         if ($area === DetailFields::SCHOOL || ($area === DetailFields::CONTACT && ! $this->rights->home)) {
             $open = $area === DetailFields::CONTACT && array_any(DetailRights::ADDRESS, fn (string $field): bool => $this->open(DetailFields::STUDENT, $field) !== null);
 
@@ -106,7 +109,7 @@ final class DetailPage
             }
             $open = $this->open($target, $field);
             // Bildverwendung hat eigene Fragen (#878); ein früher gemeldeter Hinweis bleibt sichtbar, bis er entschieden ist
-            if ($field === 'image_note' && $open === null) {
+            if (($field === 'image_note' && $open === null) || ($this->rights->readOnly && DetailFields::isNote($target, $field) && $field !== 'custody_note')) {
                 continue;
             }
             if ($field === 'custody_note') {

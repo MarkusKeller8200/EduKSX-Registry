@@ -42,6 +42,7 @@ final class StudentView
                 'image_consent' => ImageConsent::summary($student),
                 'guardians' => $student->guardians()->get()->map(fn (TransitionGuardian $g): array => [
                     'position' => $g->position,
+                    'authority' => $g->authority->value,
                     'relationship' => $g->relationship_type->label(),
                     'last_name' => $g->last_name,
                     'first_name' => $g->first_name,

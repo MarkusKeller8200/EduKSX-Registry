@@ -537,6 +537,8 @@ final class RegistryDataClasses
                 'import_run_id' => self::I,
                 'position' => self::I,
                 'relationship_type' => self::P,
+                // erziehungs- oder nur informationsberechtigt (#877): Historie ohne Wert
+                'authority' => self::S,
                 'last_name' => self::P,
                 'first_name' => self::P,
                 'email' => self::P,

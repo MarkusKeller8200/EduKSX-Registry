@@ -351,11 +351,7 @@ final class EscolaImportFile
         }
         $d = $guardian->details ?? [];
         $v = fn (string $key): string => (string) ($d[$key] ?? '');
-        $gender = $v('gender') !== '' ? $v('gender') : match ($guardian->relationship_type) {
-            RelationshipType::Mother => 'female',
-            RelationshipType::Father => 'male',
-            default => '',
-        };
+        $gender = $v('gender') !== '' ? $v('gender') : (string) $guardian->relationship_type->gender();
 
         return [
             'salutation' => $v('salutation'),

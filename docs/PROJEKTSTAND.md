@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Erziehungsberechtigt und informationsberechtigt je Person, acht Beziehungen (#877, U130, Auflagen 2237–2239). Eine Migration, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-29: Bildverwendung im Elternzugang mit zwei Fragen (#878, U125, Auflagen 2235–2236). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-29: Elternzugang folgt Stil und Theme (#876, U120 ergänzt). Keine Migration. Status: Im Test.

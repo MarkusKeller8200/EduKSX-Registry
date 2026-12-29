@@ -32,6 +32,7 @@ import ParentLayout from '@/layouts/parent-layout';
 import type { ParentSessionTime } from '@/layouts/parent-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import type { PortalHeader } from '@/lib/parent-portal';
+import { AUTHORITY_NOTE } from '@/lib/guardian-authority';
 import type { DetailArea, DetailChoices } from '@/types/parent-details';
 import { formatDate } from '@/types/shared';
 import { msg, useParentText } from '@/lib/parent-language';
@@ -60,6 +61,8 @@ type Props = Omit<DetailChoices, 'birthMonth'> & {
     session: ParentSessionTime;
     /** Anmeldung ohne Brief: nur ein Teil der Angaben (#745) */
     limited: boolean;
+    /** nur informationsberechtigt: lesen, nichts melden (#877) */
+    read_only: boolean;
 };
 
 const LOOK: Record<DetailArea['key'], { icon: LucideIcon; color: ValueColor }> =
@@ -94,11 +97,14 @@ export default function ParentDetails(props: Props) {
         session,
         limited,
         relationships,
+        authorities,
         suggestions,
+        read_only: readOnly,
     } = props;
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [open, setOpen] = useState<string[]>(() => [
-        areas.find((area) => area.status === 'check')?.key ?? 'finish',
+        areas.find((area) => area.status === 'check')?.key ??
+            (readOnly ? 'child' : 'finish'),
     ]);
     const [second, setSecond] = useState(false);
     // Fehler im Korrekturformular stehen dort beim Knopf
@@ -132,7 +138,7 @@ export default function ParentDetails(props: Props) {
             signedIn
             session={session}
             hero={{
-                title: t('Angaben prüfen'),
+                title: readOnly ? t('Angaben') : t('Angaben prüfen'),
                 subtitle: t(
                     'Übertritt von {0} · {1}',
                     portal.given_name,
@@ -142,9 +148,13 @@ export default function ParentDetails(props: Props) {
         >
             <Head title={t('Angaben – Zugang Übertritt')} />
             <p className="text-lg">
-                {t(
-                    'Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.',
-                )}
+                {readOnly
+                    ? t(
+                          'Sie sind informationsberechtigt. Darum sehen Sie die Angaben, können hier aber nichts ändern oder melden. Bei Fragen wenden Sie sich bitte an die Schule.',
+                      )
+                    : t(
+                          'Bitte prüfen Sie jeden Bereich. Stimmt etwas nicht oder fehlt etwas, ändern Sie es mit dem Stift daneben.',
+                      )}
                 {limited
                     ? t(
                           ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.',
@@ -170,6 +180,7 @@ export default function ParentDetails(props: Props) {
                             area={area}
                             choices={{
                                 relationships,
+                                authorities,
                                 suggestions,
                                 birthMonth: props.birth_month,
                             }}
@@ -215,71 +226,74 @@ export default function ParentDetails(props: Props) {
                         <OfficeContact office={office} />
                     </DetailCard>
                 ) : null}
-                <DetailCard
-                    title={t('Prüfung abschliessen')}
-                    icon={CircleCheckBig}
-                    color="emerald"
-                    open={open.includes('finish')}
-                    onToggle={() => toggle('finish')}
-                >
-                    <p>
-                        {t(
-                            '{0} von {1} Bereichen sind geprüft. Bitte bestätigen Sie zum Schluss alles.',
-                            done,
-                            checkable.length,
-                        )}
-                        {confirmedOn
-                            ? t(
-                                  ' Zuletzt haben Sie am {0} alles bestätigt.',
-                                  formatDate(confirmedOn),
-                              )
-                            : null}
-                    </p>
-                    <p>
-                        {limited
-                            ? t(
-                                  'Mit dem Knopf bestätigen Sie, dass die gezeigten Angaben stimmen.',
-                              )
-                            : t(
-                                  'Mit dem Knopf bestätigen Sie, dass alle gezeigten Angaben stimmen.',
-                              )}{' '}
-                        {t(
-                            'Was Sie als Korrektur gemeldet haben, prüft die Schule.',
-                        )}
-                    </p>
-                    <Button
-                        size="lg"
-                        className={`${PORTAL_BUTTON} self-start`}
-                        loading={confirm.processing}
-                        onClick={() =>
-                            confirm.post('/eltern/angaben/bestaetigen', {
-                                preserveScroll: true,
-                            })
-                        }
+                {readOnly ? null : (
+                    <DetailCard
+                        title={t('Prüfung abschliessen')}
+                        icon={CircleCheckBig}
+                        color="emerald"
+                        open={open.includes('finish')}
+                        onToggle={() => toggle('finish')}
                     >
-                        {t('Alle Angaben bestätigen')}
-                    </Button>
-                    {decided.length > 0 ? (
-                        <div className="flex flex-col gap-1">
-                            <h3 className="font-semibold">
-                                {t('Ihre geprüften Meldungen')}
-                            </h3>
-                            <ul className="flex list-disc flex-col gap-1 pl-5">
-                                {decided.map((report) => (
-                                    <li key={report.id}>
-                                        {ts(report.label)}:{' '}
-                                        {t(DECIDED[report.status])}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ) : null}
-                </DetailCard>
+                        <p>
+                            {t(
+                                '{0} von {1} Bereichen sind geprüft. Bitte bestätigen Sie zum Schluss alles.',
+                                done,
+                                checkable.length,
+                            )}
+                            {confirmedOn
+                                ? t(
+                                      ' Zuletzt haben Sie am {0} alles bestätigt.',
+                                      formatDate(confirmedOn),
+                                  )
+                                : null}
+                        </p>
+                        <p>
+                            {limited
+                                ? t(
+                                      'Mit dem Knopf bestätigen Sie, dass die gezeigten Angaben stimmen.',
+                                  )
+                                : t(
+                                      'Mit dem Knopf bestätigen Sie, dass alle gezeigten Angaben stimmen.',
+                                  )}{' '}
+                            {t(
+                                'Was Sie als Korrektur gemeldet haben, prüft die Schule.',
+                            )}
+                        </p>
+                        <Button
+                            size="lg"
+                            className={`${PORTAL_BUTTON} self-start`}
+                            loading={confirm.processing}
+                            onClick={() =>
+                                confirm.post('/eltern/angaben/bestaetigen', {
+                                    preserveScroll: true,
+                                })
+                            }
+                        >
+                            {t('Alle Angaben bestätigen')}
+                        </Button>
+                        {decided.length > 0 ? (
+                            <div className="flex flex-col gap-1">
+                                <h3 className="font-semibold">
+                                    {t('Ihre geprüften Meldungen')}
+                                </h3>
+                                <ul className="flex list-disc flex-col gap-1 pl-5">
+                                    {decided.map((report) => (
+                                        <li key={report.id}>
+                                            {ts(report.label)}:{' '}
+                                            {t(DECIDED[report.status])}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : null}
+                    </DetailCard>
+                )}
             </div>
             <SecondPersonDialog
                 open={second}
                 onOpenChange={setSecond}
                 relationships={relationships}
+                authorities={authorities}
             />
         </ParentLayout>
     );
@@ -421,15 +435,18 @@ function SecondPersonDialog({
     open,
     onOpenChange,
     relationships,
+    authorities,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     relationships: Props['relationships'];
+    authorities: Props['authorities'];
 }) {
     const { t, ts } = useParentText();
     const secondForm = useForm({
         last_name: '',
         first_name: '',
+        authority: '',
         relationship_type: '',
         email: '',
         mobile_phone: '',
@@ -451,7 +468,7 @@ function SecondPersonDialog({
         <Dialog
             open={open}
             onOpenChange={onOpenChange}
-            title={t('Zweite erziehungsberechtigte Person melden')}
+            title={t('Zweite Person melden')}
             description={t(
                 'Die Schule prüft die Angaben, bevor sie sie übernimmt.',
             )}
@@ -490,6 +507,28 @@ function SecondPersonDialog({
                             secondForm.setData('first_name', e.target.value)
                         }
                     />
+                </Field>
+                <Field
+                    label={t('Erziehungsberechtigt')}
+                    hint={t(AUTHORITY_NOTE)}
+                    error={ts(
+                        (secondForm.errors as Record<string, string>).authority,
+                    )}
+                    required
+                >
+                    <NativeSelect
+                        value={secondForm.data.authority}
+                        placeholder={t('Bitte wählen')}
+                        onChange={(e) =>
+                            secondForm.setData('authority', e.target.value)
+                        }
+                    >
+                        {authorities.map((a) => (
+                            <option key={a.value} value={a.value}>
+                                {ts(a.label)}
+                            </option>
+                        ))}
+                    </NativeSelect>
                 </Field>
                 <Field
                     label={t('Beziehung zum Kind')}

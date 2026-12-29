@@ -67,7 +67,7 @@ final class BoardDecisionLetter
             'name' => GuardianAddress::name($g),
             'address' => GuardianAddress::of($g) !== '',
             // ohne Grund: ob jemand den Entscheid erhalten darf, klärt die Schule vor dem Zustellen
-            'clarify' => $g->no_delivery_at !== null || $withoutAccess->contains($g->id),
+            'clarify' => ! $g->parental() || $g->no_delivery_at !== null || $withoutAccess->contains($g->id),
         ])->all());
     }
 

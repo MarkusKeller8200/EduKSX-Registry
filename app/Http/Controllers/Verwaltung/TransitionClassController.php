@@ -34,6 +34,7 @@ use App\Transition\Form\FormReviewService;
 use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\ReviewState;
+use App\Transition\GuardianAuthority;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
 use App\Transition\Parents\ChildAddress;
@@ -459,6 +460,7 @@ class TransitionClassController extends Controller
                 'decisions_visible' => $formSensitive,
             ],
             'review_queue' => self::reviewQueue($request, $user, $student),
+            'authorities' => GuardianAuthority::options(),
             'round_closed' => $student->round->isClosed(),
             // Frist je Kind verrät die Elternerklärung (ZE2 bei Uneinigkeit): nur mit read_sensitive nach Abschluss,
             // sonst die Frist der Klasse (Auflagen 14, 26)

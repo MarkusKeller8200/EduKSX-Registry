@@ -112,7 +112,6 @@
         "Die andere Person sieht dann beides, aber nicht Ihre Adresse und Telefonnummern. Sind Sie beide an der gleichen Adresse erfasst, kann sie Namen und E-Mail-Adresse auch ohne Freigabe sehen.": "O zaman diğer kişi ikisini de görür, ama ev adresinizi ve telefon numaralarınızı görmez. İkiniz de aynı adreste kayıtlıysanız, adınızı ve e-posta adresinizi izniniz olmadan da görebilir.",
         "Freigabe aufheben": "Paylaşımı kaldır",
         "Name und E-Mail-Adresse freigeben": "Adı ve e-posta adresini paylaş",
-        "Zweite erziehungsberechtigte Person melden": "İkinci veliyi bildir",
         "Die Schule prüft die Angaben, bevor sie sie übernimmt.": "Okul, bilgileri kabul etmeden önce kontrol eder.",
         "Beziehung zum Kind": "Çocukla yakınlığı",
         "Bitte wählen": "Lütfen seçin",
@@ -365,7 +364,12 @@
         "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Onayınızı burada, geçiş tamamlandıktan sonra ise okul sekreterliğinde geri alabilirsiniz. İki veli farklı yanıt verirse Hayır geçerlidir.",
         "(öffnet ein neues Fenster)": "(yeni pencerede açılır)",
         "Antworten speichern": "Yanıtları kaydet",
-        "Ihre Antworten vom {0}": "{0} tarihli yanıtlarınız"
+        "Ihre Antworten vom {0}": "{0} tarihli yanıtlarınız",
+        "Informationsberechtigte Personen erhalten Einblick, können aber nichts melden, keinen Termin wählen und nicht unterschreiben. Die Schule prüft die Angabe.": "Bilgi alma hakkı olan kişiler bilgileri görebilir, ancak bildirimde bulunamaz, randevu seçemez ve imza atamaz. Okul bu bilgiyi kontrol eder.",
+        "Sie sind informationsberechtigt. Darum sehen Sie die Angaben, können hier aber nichts ändern oder melden. Bei Fragen wenden Sie sich bitte an die Schule.": "Bilgi alma hakkınız var. Bu nedenle bilgileri görürsünüz, ancak burada hiçbir şeyi değiştiremez veya bildiremezsiniz. Sorularınız için lütfen okula başvurun.",
+        "Erziehungsberechtigt": "Velayet hakkı var",
+        "Alle erfassten Angaben im Überblick.": "Kayıtlı tüm bilgilere genel bakış.",
+        "Sie sind informationsberechtigt: Hier sehen Sie den Stand des Übertritts. Melden und Termine wählen können nur Erziehungsberechtigte.": "Bilgi alma hakkınız var: Geçişin durumunu burada görürsünüz. Yalnızca velayet hakkı olan kişiler değişiklik bildirebilir ve randevu seçebilir."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "İşlem başarısız oldu. Kod yanlış veya erişim artık geçerli değil. Lütfen kodu kontrol edip tekrar deneyin. Yardım için sınıf öğretmenine, geçişten sonra ortaokula başvurun.",
@@ -525,6 +529,13 @@
         "Serbien": "Sırbistan",
         "Eritrea": "Eritre",
         "Bitte Ja oder Nein wählen.": "Lütfen Evet veya Hayır seçin.",
-        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Görüntülerin kullanımıyla ilgili yanıtlarınız kaydedildi."
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Görüntülerin kullanımıyla ilgili yanıtlarınız kaydedildi.",
+        "Nein, nur informationsberechtigt": "Hayır, yalnızca bilgi alma hakkı var",
+        "Pflegemutter": "Koruyucu anne",
+        "Pflegevater": "Koruyucu baba",
+        "Partnerin des Vaters": "Babanın kadın partneri",
+        "Partner der Mutter": "Annenin erkek partneri",
+        "Partnerin der Mutter": "Annenin kadın partneri",
+        "Partner des Vaters": "Babanın erkek partneri"
     }
 }

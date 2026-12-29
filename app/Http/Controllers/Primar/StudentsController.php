@@ -19,6 +19,7 @@ use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Form\FormReviewService;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\GuardianAuthority;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
@@ -456,6 +457,7 @@ class StudentsController extends Controller
                 'hidden' => $hidden,
                 'hidden_guardians' => $guardians->filter(DeliveryFields::hiddenPerson(...))->count(),
                 'guardians' => $guardians->reject(DeliveryFields::hiddenPerson(...))->map(fn (TransitionGuardian $guardian): array => [
+                    'authority' => $guardian->authority->value,
                     'relationship' => $guardian->relationship_type->value,
                     'last_name' => $guardian->last_name,
                     'first_name' => $guardian->first_name,
@@ -465,9 +467,8 @@ class StudentsController extends Controller
                     'hidden' => array_values(array_intersect(DeliveryFields::hidden($guardian), ['email', 'mobile_phone'])),
                 ])->values()->all(),
             ],
-            'relationships' => collect(RelationshipType::cases())->map(fn (RelationshipType $type): array => [
-                'value' => $type->value, 'label' => $type->label(),
-            ])->all(),
+            'relationships' => RelationshipType::options(),
+            'authorities' => GuardianAuthority::options(),
             'labels' => collect(StudentInput::STUDENT_FIELDS)->mapWithKeys(fn (string $key): array => [$key => ImportFields::label($key)])->all(),
         ]);
     }
@@ -541,6 +542,7 @@ class StudentsController extends Controller
             // eine Adresse, die sie nicht sieht, gibt die Primarschule nicht frei; ein bestehender Haken bleibt
             $released = ($values['address_released'] ?? null) === '1' && ($current?->address_released_at !== null || ! $unseen);
             $attributes = [
+                'authority' => $values['authority'] ?? $current?->authority->value ?? GuardianAuthority::Parental->value,
                 'relationship_type' => $values['relationship'] ?? RelationshipType::Guardian->value,
                 'last_name' => $values['last_name'],
                 'first_name' => $values['first_name'],

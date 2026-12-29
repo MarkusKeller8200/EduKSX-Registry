@@ -19,7 +19,7 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | Vorschlag: Nur ein als «Berücksichtigt» vermerkter Schulhauswunsch geht der Schulhausregel vor (#861). Liste und Vorschlag rechnen gleich; wer eines ändert, ändert beide (`AssignmentSuggestion`, `ClassAssignmentController::board`) | Im Test |
 | Zusätzlicher digitaler Versand nach der Unterschrift vor Ort bleibt möglich (Auflage 610), aber nur mit eigenem Knopf und Bestätigung (#858) | Im Test |
 | Nicht geprüft: echtes Deepsign, echter Mailversand, Import in CMI und Escola | Offen |
-| Freie Nummern: Auflagen ab 2235, Konzept ab U125, Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2270, Konzept ab U131 (U126–U129 und Auflagen 2240–2269 sind für 0.8.0 reserviert), Architektur ab AD90 | – |
 
 ## Nachtrag 2026-12-28: Elternzugang neu gestaltet
 
@@ -30,6 +30,7 @@ Der Schlusstest von 0.7.0 ist abgeschlossen (ein Durchgang, alle Rollen). Seine 
 | «Angaben» nach der Vorlage V8 (#841, U121, Auflagen 2213–2216, eine Migration). Neues Feld: `DetailFields` und CHECK von `parent_report_items` | Im Test |
 | Elternzugang folgt Stil und Theme statt festem Grün (#876). Neue Elternseiten: `primary`/`accent` für die Hauptfarbe, `success` nur für Status | Im Test |
 | Bildverwendung mit zwei Fragen (#878, U125, Auflage 2235, eine Migration) | Im Test |
+| Erziehungsberechtigt, informationsberechtigt und acht Beziehungen (#877, U130, Auflagen 2237–2239, eine Migration) | Im Test |
 | Bildverwendung: Widerruf beim Sekretariat erfassen und weitere Punkte vor dem Echtbetrieb (Auflage 2236) | Offen |
 | «Angaben» je Feld ändern, Adresse des Kindes, Schule und Unterricht (#874, U124, Auflagen 2229–2234, eine Migration). Liste der Gemeinden für den Heimatort jährlich mit `scripts/gemeinden.py` erneuern | Im Test |
 | Escola: Wert für «divers» beim Geschlecht klären, bis dahin bleibt das Feld im Export leer (#874) | Offen |

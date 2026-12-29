@@ -112,7 +112,6 @@
         "Die andere Person sieht dann beides, aber nicht Ihre Adresse und Telefonnummern. Sind Sie beide an der gleichen Adresse erfasst, kann sie Namen und E-Mail-Adresse auch ohne Freigabe sehen.": "அப்போது மற்றவர் இவை இரண்டையும் பார்ப்பார். ஆனால் உங்கள் வீட்டு முகவரியையும் தொலைபேசி எண்களையும் பார்க்க மாட்டார். நீங்கள் இருவரும் ஒரே வீட்டு முகவரியில் பதிவு செய்யப்பட்டிருந்தால், அனுமதி இல்லாமலும் அவர் பெயரையும் மின்னஞ்சல் முகவரியையும் பார்க்க முடியும்.",
         "Freigabe aufheben": "அனுமதியை நீக்கவும்",
         "Name und E-Mail-Adresse freigeben": "பெயரையும் மின்னஞ்சல் முகவரியையும் காட்ட அனுமதிக்கவும்",
-        "Zweite erziehungsberechtigte Person melden": "இரண்டாவது பெற்றோரை அல்லது பாதுகாவலரை அறிவிக்கவும்",
         "Die Schule prüft die Angaben, bevor sie sie übernimmt.": "விவரங்களை ஏற்றுக்கொள்ளும் முன் பாடசாலை அவற்றைச் சரிபார்க்கும்.",
         "Beziehung zum Kind": "பிள்ளைக்கு என்ன உறவு",
         "Bitte wählen": "தேர்ந்தெடுக்கவும்",
@@ -365,7 +364,12 @@
         "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "சம்மதத்தை இங்கே திரும்பப் பெறலாம்; மாற்றம் நிறைவடைந்த பின் பாடசாலைச் செயலகத்தில் பெறலாம். இரண்டு பெற்றோர் அல்லது பாதுகாவலர்கள் வேறுபட்ட பதில் அளித்தால், இல்லை என்பதே செல்லுபடியாகும்.",
         "(öffnet ein neues Fenster)": "(புதிய சாளரத்தில் திறக்கும்)",
         "Antworten speichern": "பதில்களைச் சேமிக்கவும்",
-        "Ihre Antworten vom {0}": "{0} அன்று நீங்கள் அளித்த பதில்கள்"
+        "Ihre Antworten vom {0}": "{0} அன்று நீங்கள் அளித்த பதில்கள்",
+        "Informationsberechtigte Personen erhalten Einblick, können aber nichts melden, keinen Termin wählen und nicht unterschreiben. Die Schule prüft die Angabe.": "தகவல் பெறும் உரிமை உள்ளவர்கள் விவரங்களைப் பார்க்கலாம். ஆனால் எதையும் அறிவிக்கவோ, சந்திப்பு நேரத்தைத் தேர்வு செய்யவோ, கையொப்பமிடவோ முடியாது. இந்தத் தகவலைப் பள்ளி சரிபார்க்கும்.",
+        "Sie sind informationsberechtigt. Darum sehen Sie die Angaben, können hier aber nichts ändern oder melden. Bei Fragen wenden Sie sich bitte an die Schule.": "உங்களுக்குத் தகவல் பெறும் உரிமை உள்ளது. அதனால் விவரங்களைப் பார்க்கலாம். ஆனால் இங்கே எதையும் மாற்றவோ அறிவிக்கவோ முடியாது. கேள்விகள் இருந்தால் பள்ளியைத் தொடர்புகொள்ளவும்.",
+        "Erziehungsberechtigt": "பெற்றோர் பொறுப்பு உள்ளவர்",
+        "Alle erfassten Angaben im Überblick.": "பதிவு செய்யப்பட்ட அனைத்து விவரங்களின் சுருக்கம்.",
+        "Sie sind informationsberechtigt: Hier sehen Sie den Stand des Übertritts. Melden und Termine wählen können nur Erziehungsberechtigte.": "உங்களுக்குத் தகவல் பெறும் உரிமை உள்ளது: பள்ளி மாற்றம் எந்த நிலையில் உள்ளது என்பதை இங்கே பார்க்கலாம். பெற்றோர் பொறுப்பு உள்ளவர்கள் மட்டுமே மாற்றங்களை அறிவிக்கவும் சந்திப்பு நேரத்தைத் தேர்வு செய்யவும் முடியும்."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "இது சரிவரவில்லை. குறியீடு பொருந்தவில்லை, அல்லது அணுகல் இனிச் செல்லாது. குறியீட்டைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும். வகுப்பு ஆசிரியர் உங்களுக்கு உதவுவார். இடைநிலைக் கல்விக்கு மாறிய பிறகு இடைநிலைப் பாடசாலை உதவும்.",
@@ -525,6 +529,13 @@
         "Serbien": "செர்பியா",
         "Eritrea": "எரித்திரியா",
         "Bitte Ja oder Nein wählen.": "ஆம் அல்லது இல்லை என்பதைத் தேர்ந்தெடுக்கவும்.",
-        "Ihre Antworten zur Bildverwendung sind gespeichert.": "படப் பயன்பாடு பற்றிய உங்கள் பதில்கள் சேமிக்கப்பட்டன."
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "படப் பயன்பாடு பற்றிய உங்கள் பதில்கள் சேமிக்கப்பட்டன.",
+        "Nein, nur informationsberechtigt": "இல்லை, தகவல் பெறும் உரிமை மட்டும்",
+        "Pflegemutter": "வளர்ப்புத் தாய்",
+        "Pflegevater": "வளர்ப்புத் தந்தை",
+        "Partnerin des Vaters": "தந்தையின் துணைவி",
+        "Partner der Mutter": "தாயின் துணைவர்",
+        "Partnerin der Mutter": "தாயின் துணைவி",
+        "Partner des Vaters": "தந்தையின் துணைவர்"
     }
 }

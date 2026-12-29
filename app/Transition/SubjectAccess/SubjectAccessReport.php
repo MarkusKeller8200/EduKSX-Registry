@@ -1066,6 +1066,7 @@ final class SubjectAccessReport
         $categories = [];
         $categories[] = $this->category('guardian', 'Personalien und Beziehung zum Kind', 'transition_students.read_personal', fn (): array => [[
             ...$this->fields([
+                'Erziehungsberechtigt' => $guardian->authority->label(),
                 'Beziehung zum Kind' => $guardian->relationship_type->label(),
                 'Schuljahr des Übertritts' => self::schoolYear($s),
                 'Name' => $guardian->last_name,
@@ -1457,6 +1458,7 @@ final class SubjectAccessReport
         return [
             ...$this->fields([
                 'Person' => $label,
+                'Erziehungsberechtigt' => $g->authority->label(),
                 'Beziehung zum Kind' => $g->relationship_type->label(),
                 'Name' => $g->last_name,
                 'Vorname' => $g->first_name,

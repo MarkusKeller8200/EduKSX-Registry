@@ -174,7 +174,15 @@
         "Serbien",
         "Eritrea",
         "Bitte Ja oder Nein wählen.",
-        "Ihre Antworten zur Bildverwendung sind gespeichert."
+        "Ihre Antworten zur Bildverwendung sind gespeichert.",
+        "Nein, nur informationsberechtigt",
+        "Pflegemutter",
+        "Pflegevater",
+        "Partnerin des Vaters",
+        "Partner der Mutter",
+        "Partnerin der Mutter",
+        "Partner des Vaters",
+        "Erziehungsberechtigt"
     ],
     "components": [
         "{0} öffnen",

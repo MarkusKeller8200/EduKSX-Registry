@@ -112,7 +112,6 @@
         "Die andere Person sieht dann beides, aber nicht Ihre Adresse und Telefonnummern. Sind Sie beide an der gleichen Adresse erfasst, kann sie Namen und E-Mail-Adresse auch ohne Freigabe sehen.": "Druga osoba tada vidi oba podatka, ali ne i Vašu kućnu adresu i brojeve telefona. Ako ste oboje upisani na istoj adresi, ona može da vidi Vaše ime i e-mail adresu i bez dozvole.",
         "Freigabe aufheben": "Ukinite dozvolu",
         "Name und E-Mail-Adresse freigeben": "Dozvolite prikaz imena i e-mail adrese",
-        "Zweite erziehungsberechtigte Person melden": "Prijavite drugog roditelja ili staratelja",
         "Die Schule prüft die Angaben, bevor sie sie übernimmt.": "Škola proverava podatke pre nego što ih prihvati.",
         "Beziehung zum Kind": "Odnos prema detetu",
         "Bitte wählen": "Molimo izaberite",
@@ -365,7 +364,12 @@
         "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Saglasnost možete povući ovde, a posle završetka prelaska u sekretarijatu. Ako dva roditelja ili staratelja odgovore različito, važi Ne.",
         "(öffnet ein neues Fenster)": "(otvara se novi prozor)",
         "Antworten speichern": "Sačuvajte odgovore",
-        "Ihre Antworten vom {0}": "Vaši odgovori od {0}"
+        "Ihre Antworten vom {0}": "Vaši odgovori od {0}",
+        "Informationsberechtigte Personen erhalten Einblick, können aber nichts melden, keinen Termin wählen und nicht unterschreiben. Die Schule prüft die Angabe.": "Osobe sa pravom na informacije mogu da vide podatke, ali ne mogu ništa da prijave, izaberu termin ili potpišu. Škola proverava ovaj podatak.",
+        "Sie sind informationsberechtigt. Darum sehen Sie die Angaben, können hier aber nichts ändern oder melden. Bei Fragen wenden Sie sich bitte an die Schule.": "Imate pravo na informacije. Zato vidite podatke, ali ovde ne možete ništa da menjate ili prijavite. Za pitanja se obratite školi.",
+        "Erziehungsberechtigt": "Ima roditeljsko pravo",
+        "Alle erfassten Angaben im Überblick.": "Pregled svih upisanih podataka.",
+        "Sie sind informationsberechtigt: Hier sehen Sie den Stand des Übertritts. Melden und Termine wählen können nur Erziehungsberechtigte.": "Imate pravo na informacije: ovde vidite dokle je stigao prelazak. Samo osobe sa roditeljskim pravom mogu da prijave izmene i biraju termine."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nije uspelo. Kod nije tačan ili pristup više ne važi. Molimo proverite kod i pokušajte ponovo. Pomoć dobijate od razrednog starešine, a posle prelaska od sekundarne škole.",
@@ -525,6 +529,13 @@
         "Serbien": "Srbija",
         "Eritrea": "Eritreja",
         "Bitte Ja oder Nein wählen.": "Molimo izaberite Da ili Ne.",
-        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Vaši odgovori o korišćenju snimaka su sačuvani."
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Vaši odgovori o korišćenju snimaka su sačuvani.",
+        "Nein, nur informationsberechtigt": "Ne, samo pravo na informacije",
+        "Pflegemutter": "Hraniteljica",
+        "Pflegevater": "Hranitelj",
+        "Partnerin des Vaters": "Očeva partnerka",
+        "Partner der Mutter": "Majčin partner",
+        "Partnerin der Mutter": "Majčina partnerka",
+        "Partner des Vaters": "Očev partner"
     }
 }

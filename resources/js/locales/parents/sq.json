@@ -112,7 +112,6 @@
         "Die andere Person sieht dann beides, aber nicht Ihre Adresse und Telefonnummern. Sind Sie beide an der gleichen Adresse erfasst, kann sie Namen und E-Mail-Adresse auch ohne Freigabe sehen.": "Personi tjetër i sheh atëherë të dyja, por jo adresën e banimit dhe numrat tuaj të telefonit. Nëse të dy jeni të regjistruar në të njëjtën adresë, ky person mund ta shohë emrin dhe adresën tuaj të e-mailit edhe pa lejen tuaj.",
         "Freigabe aufheben": "Hiq lejen",
         "Name und E-Mail-Adresse freigeben": "Lejo shfaqjen e emrit dhe të e-mailit",
-        "Zweite erziehungsberechtigte Person melden": "Njoftoni prindin e dytë ose kujdestarin ligjor",
         "Die Schule prüft die Angaben, bevor sie sie übernimmt.": "Shkolla i kontrollon të dhënat para se t’i pranojë.",
         "Beziehung zum Kind": "Lidhja me fëmijën",
         "Bitte wählen": "Ju lutemi zgjidhni",
@@ -365,7 +364,12 @@
         "Widerrufen können Sie hier, nach dem Abschluss des Übertritts beim Sekretariat. Antworten zwei erziehungsberechtigte Personen verschieden, gilt Nein.": "Pëlqimin mund ta tërhiqni këtu, ndërsa pas përfundimit të kalimit te sekretaria. Nëse dy prindër ose kujdestarë ligjorë përgjigjen ndryshe, vlen Jo.",
         "(öffnet ein neues Fenster)": "(hapet në një dritare të re)",
         "Antworten speichern": "Ruaj përgjigjet",
-        "Ihre Antworten vom {0}": "Përgjigjet tuaja të datës {0}"
+        "Ihre Antworten vom {0}": "Përgjigjet tuaja të datës {0}",
+        "Informationsberechtigte Personen erhalten Einblick, können aber nichts melden, keinen Termin wählen und nicht unterschreiben. Die Schule prüft die Angabe.": "Personat me të drejtë informimi mund t’i shohin të dhënat, por nuk mund të njoftojnë asgjë, të zgjedhin termin ose të nënshkruajnë. Shkolla e kontrollon këtë të dhënë.",
+        "Sie sind informationsberechtigt. Darum sehen Sie die Angaben, können hier aber nichts ändern oder melden. Bei Fragen wenden Sie sich bitte an die Schule.": "Ju keni të drejtë informimi. Prandaj i shihni të dhënat, por këtu nuk mund të ndryshoni ose të njoftoni asgjë. Për pyetje drejtojuni shkollës.",
+        "Erziehungsberechtigt": "Ka përgjegjësi prindërore",
+        "Alle erfassten Angaben im Überblick.": "Përmbledhje e të gjitha të dhënave të regjistruara.",
+        "Sie sind informationsberechtigt: Hier sehen Sie den Stand des Übertritts. Melden und Termine wählen können nur Erziehungsberechtigte.": "Ju keni të drejtë informimi: këtu shihni si po ecën kalimi. Vetëm personat me përgjegjësi prindërore mund të njoftojnë ndryshime dhe të zgjedhin termine."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nuk funksionoi. Kodi nuk përputhet ose qasja nuk vlen më. Ju lutemi kontrolloni kodin dhe provoni përsëri. Ndihmë merrni nga mësuesi ose mësuesja e klasës, pas kalimit nga shkolla e mesme e ulët.",
@@ -525,6 +529,13 @@
         "Serbien": "Serbia",
         "Eritrea": "Eritrea",
         "Bitte Ja oder Nein wählen.": "Ju lutemi zgjidhni Po ose Jo.",
-        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Përgjigjet tuaja për përdorimin e pamjeve janë ruajtur."
+        "Ihre Antworten zur Bildverwendung sind gespeichert.": "Përgjigjet tuaja për përdorimin e pamjeve janë ruajtur.",
+        "Nein, nur informationsberechtigt": "Jo, vetëm e drejtë informimi",
+        "Pflegemutter": "Nënë kujdestare",
+        "Pflegevater": "Baba kujdestar",
+        "Partnerin des Vaters": "Partnerja e babait",
+        "Partner der Mutter": "Partneri i nënës",
+        "Partnerin der Mutter": "Partnerja e nënës",
+        "Partner des Vaters": "Partneri i babait"
     }
 }

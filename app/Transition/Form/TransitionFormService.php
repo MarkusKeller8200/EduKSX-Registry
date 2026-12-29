@@ -187,6 +187,9 @@ final class TransitionFormService
                     continue;
                 }
                 $values = array_intersect_key($guardian, array_flip(['relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone']));
+                if (is_string($guardian['authority'] ?? null)) {
+                    $values['authority'] = $guardian['authority'];
+                }
                 if ($existing !== null) {
                     // Vermerk «keine Zustellung» bleibt auch bei geändertem Namen (sicherer Fall: lieber keine Mail als
                     // eine Mail trotz Kontaktverbot); aufheben nur die Verwaltung (#327, Review)
@@ -270,6 +273,10 @@ final class TransitionFormService
         // Die AHV-Nummer sperrt den Abschluss nicht mehr (RS11): Die Klassenlehrperson sieht und korrigiert sie nicht. Eine
         // falsche Prüfziffer meldet die Seite des Kindes der Schulverwaltung.
         $model = SchoolModel::fromRound($student->round);
+        // ohne erziehungsberechtigte Person kann niemand unterschreiben (#877)
+        if ($student->guardians->isNotEmpty() && ! $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental())) {
+            $missing['guardians.1.authority'] = 'Bitte mindestens eine Person als erziehungsberechtigt erfassen.';
+        }
         if ($first?->division === null) {
             $missing['ze1.division'] = 'Bitte die Abteilung wählen ('.$model->divisionList().').';
         }

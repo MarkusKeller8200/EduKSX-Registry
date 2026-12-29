@@ -54,7 +54,8 @@ final class ImageConsent
      */
     public static function summary(TransitionStudent $student): array
     {
-        $guardians = $student->guardians;
+        // nur Erziehungsberechtigte willigen ein (#877); das Nein einer anderen Person zählt weiter
+        $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() || $g->image_recording === false || $g->image_sharing === false);
         $recording = self::result($guardians, 'image_recording');
         $sharing = self::result($guardians, 'image_sharing');
 
@@ -105,7 +106,7 @@ final class ImageConsent
      */
     private static function result(Collection $guardians, string $field): string
     {
-        $answers = $guardians->reject(fn (TransitionGuardian $g): bool => $g->{$field} === true && ($g->details['custody'] ?? null) === 'no')->pluck($field)->all();
+        $answers = $guardians->reject(fn (TransitionGuardian $g): bool => $g->{$field} === true && (! $g->parental() || ($g->details['custody'] ?? null) === 'no'))->pluck($field)->all();
 
         return in_array(false, $answers, true) ? self::NO : (in_array(true, $answers, true) ? self::YES : self::OPEN);
     }

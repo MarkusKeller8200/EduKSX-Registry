@@ -81,7 +81,7 @@ class AppointmentController extends Controller
                     'waived' => $waived->has($student->id),
                     // Terminbestätigung mit ICS (#292 L6): none, open, sent, changed; Personen mit bestätigter Adresse
                     'confirmation' => $parents ? AppointmentConfirmations::state($student, $accesses) : null,
-                    'mailable' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::mailable($accesses->get($g->id), $g))->count() : 0,
+                    'mailable' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($accesses->get($g->id), $g))->count() : 0,
                     // Personen, die nur ein Brief erreicht (#684), nur die Anzahl; nie bei «keine Zustellung» (#327)
                     'letters' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::needsLetter($accesses->get($g->id), $g))->count() : 0,
                 ] + self::appointmentProps($appointment);

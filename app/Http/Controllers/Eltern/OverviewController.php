@@ -32,7 +32,7 @@ use Inertia\Response;
 class OverviewController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'teachers', 'person', 'other_person', 'appointment', 'preliminary_talk', 'provisional', 'sections', 'dates', 'session'];
+    public const PROPS = ['portal', 'teachers', 'person', 'other_person', 'appointment', 'preliminary_talk', 'provisional', 'sections', 'read_only', 'dates', 'session'];
 
     public function show(Request $request): Response
     {
@@ -40,18 +40,20 @@ class OverviewController extends Controller
         $student = $access->student;
         // ohne Brief (#745): weder Zuteilung, Gesuch, Rückmeldung und Standortgespräch noch die andere Person
         $limited = LoginWithoutLetter::applies($access);
-        $wishes = ! $limited && RegistrySettings::parentWishes();
+        // nur informationsberechtigt (#877): keine eigenen Schritte, kein Termin
+        $readOnly = ! $access->guardian->parental();
+        $wishes = ! $limited && ! $readOnly && RegistrySettings::parentWishes();
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $access->transition_guardian_id)->exists();
         $rights = new DetailRights($access);
-        $appointment = $student->conversationAppointment;
+        $appointment = $readOnly ? null : $student->conversationAppointment;
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
 
         return Inertia::render('eltern/uebersicht', [
             'portal' => ParentPortal::header($access),
             'teachers' => ParentPortal::teachers($access),
             'person' => ['first_name' => $access->guardian->first_name],
-            'other_person' => $limited ? null : ['recorded' => $other],
+            'other_person' => $limited || $readOnly ? null : ['recorded' => $other],
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
@@ -59,7 +61,7 @@ class OverviewController extends Controller
                 'past' => $at->isPast(),
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
-            'preliminary_talk' => $limited ? null : self::preliminaryTalk($student),
+            'preliminary_talk' => $limited || $readOnly ? null : self::preliminaryTalk($student),
             // Provisorische Zuteilung (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Systemschalter UND Freigabe der
             // KLP, nur Abteilung und Stufen, nie nach erfasstem ZE1
             'provisional' => $limited ? null : ProvisionalPlacements::forParents($student),
@@ -71,13 +73,13 @@ class OverviewController extends Controller
                     'open_reports' => ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->get(['id', 'target', 'field'])
                         ->filter(fn (ParentReportItem $i): bool => $i->target === ParentReports::SECOND_GUARDIAN || $rights->shows($i->target, $i->field))->count(),
                 ],
-                'booking' => [
+                'booking' => $readOnly ? null : [
                     'online' => ConversationSlots::bookingOf($student) !== null,
                     'waived' => ConversationWaivers::waived($student),
                     'free_slots' => $appointment === null ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
                 // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
-                'response' => $limited ? null : [
+                'response' => $limited || $readOnly ? null : [
                     'given' => ParentPreinformation::responseOf($access) !== null,
                     'editable' => ParentPreinformation::editable($student),
                 ],
@@ -87,6 +89,7 @@ class OverviewController extends Controller
                     'open' => ParentWishes::open($student),
                 ] : null,
             ],
+            'read_only' => $readOnly,
             'dates' => self::dates($student->round, $wishes),
             'session' => ParentSession::remaining($request),
         ]);

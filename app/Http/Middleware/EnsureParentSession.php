@@ -26,6 +26,9 @@ final class EnsureParentSession
 
     public const ONLY_CLASS = 'Ihre Eingabe ist nicht gespeichert: Hier sehen Sie jetzt nur noch die Klassenzuteilung. Bitte wenden Sie sich an die Sekundarschule.';
 
+    /** Seiten für nur informationsberechtigte Personen; alles andere und alles Neue gibt 404 */
+    public const READ_ONLY = ['eltern.overview', 'eltern.class', 'eltern.details'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $data = ParentSession::data($request);
@@ -52,6 +55,11 @@ final class EnsureParentSession
         // ohne Brief (#745): nur die Seiten und Aktionen der Liste, das Menü richtet sich danach
         if (LoginWithoutLetter::applies($access)) {
             abort_unless($request->routeIs(...LoginWithoutLetter::ROUTES), 404);
+        }
+
+        // nur informationsberechtigt (#877): lesen, nichts melden, kein Termin
+        if (! $access->guardian->parental()) {
+            abort_unless($request->isMethodSafe() && $request->routeIs(...self::READ_ONLY), 404);
         }
 
         // Klassenzuteilung (#739, Auflage 2044): In diesen Tagen gibt es nur diese Seite, auch in laufenden Sitzungen; sonst gibt es sie nicht

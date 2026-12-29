@@ -40,7 +40,7 @@ final class ParentPersonInvitationTest extends TestCase
 
     private const PERSON = ['first_name' => 'Vera', 'last_name' => 'Zweitmuster', 'email' => 'vera@zweit.example', 'email_repeat' => 'vera@zweit.example'];
 
-    private const OWN = ['last_name' => 'Zweitmuster', 'first_name' => 'Vera', 'relationship_type' => 'mother', 'street_address' => 'Zweitweg 2', 'postal_code' => '8888',
+    private const OWN = ['last_name' => 'Zweitmuster', 'first_name' => 'Vera', 'authority' => 'parental', 'relationship_type' => 'mother', 'street_address' => 'Zweitweg 2', 'postal_code' => '8888',
         'locality' => 'Musterhausen', 'mobile_phone' => '079 000 00 02', 'phone' => ''];
 
     protected function setUp(): void
@@ -199,7 +199,7 @@ final class ParentPersonInvitationTest extends TestCase
         $this->get('/eltern/einladung/angaben')->assertRedirect('/eltern/einladung');
         $this->open($token, strtolower($code))->assertRedirect('/eltern/einladung/angaben');
         $response = $this->get('/eltern/einladung/angaben')->assertOk();
-        $props = $this->assertParentProps($response, ['person', 'relationships', 'minutes']);
+        $props = $this->assertParentProps($response, ['person', 'relationships', 'authorities', 'minutes']);
         $this->assertSame(['first_name' => 'Vera', 'last_name' => 'Zweitmuster', 'email' => 'vera@zweit.example'], $props['person']);
         foreach ([$this->student->given_name, $this->student->family_name, $this->mother->last_name, (string) $this->mother->email, $this->student->id] as $never) {
             $this->assertStringNotContainsString($never, (string) $response->getContent());
@@ -214,7 +214,7 @@ final class ParentPersonInvitationTest extends TestCase
         $items = ParentReportItem::query()->get();
         $this->assertSame('vera@zweit.example', $items->firstWhere('field', 'email')->new_value);
         $this->assertSame([null], $items->pluck('parent_access_id')->unique()->all());
-        $this->assertCount(8, $items);
+        $this->assertCount(9, $items);
         $this->assertEmptied($this->invitation(), 'submitted');
         $this->assertSame(1, TransitionGuardian::query()->where('transition_student_id', $this->student->id)->count());
         // nur einmal

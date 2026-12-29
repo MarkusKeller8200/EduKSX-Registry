@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Eltern;
 
 use App\Http\Controllers\Controller;
 use App\Support\RegistrySettings;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\Access\ParentOneTimeCode;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Reports\ParentReports;
@@ -99,7 +100,8 @@ class PersonInvitationController extends Controller
         return Inertia::render('eltern/einladung-angaben', [
             // nur, was zur eingeladenen Person selbst eingegeben wurde; nichts zum Kind oder zur einladenden Person
             'person' => $invitation->person,
-            'relationships' => array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
+            'relationships' => RelationshipType::parentOptions(),
+            'authorities' => GuardianAuthority::options(),
             'minutes' => PersonInvitations::SESSION_MINUTES,
         ]);
     }

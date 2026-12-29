@@ -6,6 +6,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Support\CodeNames;
+use App\Transition\GuardianAuthority;
 use App\Transition\Import\CodeLists;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -82,6 +83,7 @@ final class DetailFields
     private const GUARDIAN_FIELDS = [
         'last_name' => ['Name', self::GUARDIANS, 'text', 'column', 100],
         'first_name' => ['Vorname', self::GUARDIANS, 'text', 'column', 100],
+        'authority' => ['Erziehungsberechtigt', self::GUARDIANS, 'authority', 'column', 20],
         'relationship_type' => ['Beziehung zum Kind', self::GUARDIANS, 'relationship', 'column', 20],
         'email' => ['E-Mail', self::GUARDIANS, 'email', 'column', 254],
         'mobile_phone' => ['Telefon mobil', self::GUARDIANS, 'tel', 'column', 40],
@@ -140,7 +142,7 @@ final class DetailFields
         return self::of($target)[$field][1] ?? null;
     }
 
-    /** Eingabe: text, tel, email, birth, past, gender, relationship, country, language, ahv, note */
+    /** Eingabe: text, tel, email, birth, past, gender, relationship, authority, country, language, ahv, note */
     public static function type(string $target, string $field): string
     {
         return self::of($target)[$field][2] ?? 'text';
@@ -174,7 +176,9 @@ final class DetailFields
             'email' => ['required', 'email', 'max:'.$max],
             'tel' => ['required', 'string', 'max:'.$max, 'regex:/^(?:\+|00|0(?=(?:[ ().\/-]*\d){9})|(?=[1-9(]))(?:[ ().\/-]*\d){9,}[ ().\/-]*$/'],
             'gender' => ['required', Rule::in(['female', 'male', 'diverse'])],
-            'relationship' => ['required', Rule::enum(RelationshipType::class)],
+            // die andere Beziehung erfasst nur die Schule (#877)
+            'relationship' => ['required', Rule::in(array_column(RelationshipType::parentOptions(), 'value'))],
+            'authority' => ['required', Rule::enum(GuardianAuthority::class)],
             'ahv' => ['required', 'string', 'max:'.$max, function (string $attribute, mixed $value, callable $fail): void {
                 if (SocialSecurityNumber::problem((string) $value) !== null) {
                     $fail('Bitte die AHV-Nummer prüfen. Sie steht auf der Krankenkassenkarte und beginnt mit 756.');
@@ -199,7 +203,7 @@ final class DetailFields
             $field === 'first_language_code' && ($personal['first_language_text'] ?? '') !== '' => $personal['first_language_text'],
             default => $student->getAttribute($field),
         };
-        if ($value instanceof RelationshipType) {
+        if ($value instanceof RelationshipType || $value instanceof GuardianAuthority) {
             return $value->value;
         }
         if ($value instanceof Carbon) {
@@ -218,6 +222,7 @@ final class DetailFields
 
         return match (self::type($target, $field)) {
             'relationship' => RelationshipType::tryFrom($value)?->label() ?? $value,
+            'authority' => GuardianAuthority::tryFrom($value)?->label() ?? $value,
             'birth', 'past' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? Carbon::createFromFormat('Y-m-d', $value)?->format('d.m.Y') ?? $value : $value,
             'gender' => match ($value) {
                 'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', default => $value

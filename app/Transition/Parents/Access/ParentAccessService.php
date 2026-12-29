@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Support\HashKey;
 use App\Support\Organization;
 use App\Testing\TestMode;
+use App\Transition\GuardianAuthority;
 use App\Transition\RoundLock;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
@@ -91,6 +92,8 @@ final class ParentAccessService
             && $access->revoked_at === null
             && $access->locked_at === null
             && $access->no_access_at === null
+            // weder erziehungs- noch informationsberechtigt (#877): gilt auch in laufenden Sitzungen
+            && $access->guardian->authority !== GuardianAuthority::None
             && $access->link_token_hash !== null
             && $access->link_expires_at !== null && $access->link_expires_at->isFuture()
             && ($access->code_hash !== null || LoginWithoutLetter::holds($access, $access->guardian))
@@ -108,7 +111,7 @@ final class ParentAccessService
             && $access?->revoked_at === null
             && $access?->locked_at === null
             && $access?->no_access_at === null
-            && $guardian->no_delivery_at === null
+            && ! $guardian->blocked()
             && self::validEmail($guardian->email)
             && self::studentOpen($guardian->student);
     }
@@ -122,7 +125,7 @@ final class ParentAccessService
     public static function status(?ParentAccess $access, TransitionGuardian $guardian): array
     {
         // Vermerk «keine Zustellung» (#327, Auflage 1236) wie ohne Adresse: kein Versand angeboten
-        $hasEmail = self::validEmail($guardian->email) && $guardian->no_delivery_at === null;
+        $hasEmail = self::validEmail($guardian->email) && ! $guardian->blocked();
         $confirmed = $access !== null && self::confirmed($access, $guardian);
         $pending = $access !== null && ! $confirmed && $access->confirm_token_hash !== null
             && $access->confirm_expires_at !== null && $access->confirm_expires_at->isFuture();
@@ -133,6 +136,7 @@ final class ParentAccessService
 
         [$state, $label] = match (true) {
             $access?->no_access_at !== null => ['no_access', 'kein Elternzugang'],
+            $guardian->authority === GuardianAuthority::None => ['no_access', 'nicht berechtigt'],
             $access?->locked_at !== null => ['locked', 'gesperrt'],
             $access?->revoked_at !== null && ! $linkActive => ['revoked', 'widerrufen'],
             ! $hasEmail => ['no_email', 'keine E-Mail-Adresse'],
@@ -229,8 +233,8 @@ final class ParentAccessService
         $student = $guardian->student;
         $this->assertWritable($student);
         // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1244): weder Link noch Brief mit Code
-        if ($guardian->no_delivery_at !== null) {
-            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        if ($guardian->blocked()) {
+            throw ValidationException::withMessages(['parent_access' => $guardian->blockedReason()]);
         }
         $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
@@ -279,8 +283,8 @@ final class ParentAccessService
         $student = $guardian->student;
         $this->assertWritable($student);
         // Vermerk «keine Zustellung» (#327, Auflagen 1236, 1244): weder Link noch Brief mit Code
-        if ($guardian->no_delivery_at !== null) {
-            throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «keine Zustellung» vermerkt.']);
+        if ($guardian->blocked()) {
+            throw ValidationException::withMessages(['parent_access' => $guardian->blockedReason()]);
         }
         $access = $this->accessFor($guardian, $known);
         if ($access->no_access_at !== null) {
@@ -328,7 +332,7 @@ final class ParentAccessService
         /** @var ParentAccess|null $access */
         $access = ParentAccess::query()->where('link_token_hash', $linkHash ?? self::NO_HASH)->with(['guardian', 'student.round'])->first();
         // «keine Zustellung» (#327) wie eine unbestätigte Adresse: kein Einmalcode, also kein Online-Zugang (Auflage 1283)
-        $confirmed = $access !== null && self::confirmed($access, $access->guardian) && $access->guardian->no_delivery_at === null;
+        $confirmed = $access !== null && self::confirmed($access, $access->guardian) && ! $access->guardian->blocked();
         $given = ParentCode::hash($access->id ?? 'unbekannt', $normalizedCode);
         $expected = $confirmed ? ($access->code_hash ?? self::NO_HASH) : self::NO_HASH;
         $matches = hash_equals($expected, $given);

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use App\Transition\Form\FormReviewService;
+use App\Transition\GuardianAuthority;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Details\DetailFields;
@@ -63,6 +64,7 @@ final class ParentReports
     public const SECOND_FIELDS = [
         'last_name' => 'Name',
         'first_name' => 'Vorname',
+        'authority' => 'Erziehungsberechtigt',
         'relationship_type' => 'Beziehung zum Kind',
         'email' => 'E-Mail',
         'mobile_phone' => 'Telefon mobil',
@@ -72,6 +74,7 @@ final class ParentReports
     public const INVITED_FIELDS = [
         'last_name' => 'Name',
         'first_name' => 'Vorname',
+        'authority' => 'Erziehungsberechtigt',
         'relationship_type' => 'Beziehung zum Kind',
         'street_address' => 'Strasse und Nummer',
         'postal_code' => 'PLZ',
@@ -227,7 +230,7 @@ final class ParentReports
     public function reportSecondGuardian(ParentAccess $access, array $values): int
     {
         self::assertOpen($access);
-        $clean = $this->storeSecond($access->student, $access, $values, array_keys(self::SECOND_FIELDS), ['last_name']);
+        $clean = $this->storeSecond($access->student, $access, $values, array_keys(self::SECOND_FIELDS), ['last_name', 'authority']);
         self::log('parent_report.reported', $access, ['target' => self::SECOND_GUARDIAN, 'fields' => $clean]);
 
         return count($clean);
@@ -242,7 +245,7 @@ final class ParentReports
      */
     public function reportInvited(TransitionStudent $student, array $values): void
     {
-        $this->storeSecond($student, null, $values, ['email', ...array_keys(self::INVITED_FIELDS)], ['last_name', 'first_name', 'relationship_type', 'email']);
+        $this->storeSecond($student, null, $values, ['email', ...array_keys(self::INVITED_FIELDS)], ['last_name', 'first_name', 'authority', 'relationship_type', 'email']);
     }
 
     /**
@@ -667,6 +670,8 @@ final class ParentReports
             'position' => in_array(1, $used, true) ? 2 : 1,
             // Beziehung erst mit ihrer eigenen Meldung; bis dahin «Erziehungsberechtigte Person»
             'relationship_type' => RelationshipType::Guardian->value,
+            // bis zur Übernahme der eigenen Angabe ohne Rechte (#877)
+            'authority' => $this->reportedAuthority($item),
             'last_name' => $value,
         ]);
         // die übrigen offenen Felder der Meldung gehören zu dieser Person
@@ -674,6 +679,15 @@ final class ParentReports
             ->where('target', self::SECOND_GUARDIAN)->where('status', ParentReportItem::OPEN)
             ->update(['transition_guardian_id' => $guardian->id]);
         $item->transition_guardian_id = $guardian->id;
+    }
+
+    /** Offene Meldung zu «Erziehungsberechtigt» der gleichen Person: bis sie übernommen ist, keine Rechte; ältere Meldungen ohne diese Angabe wie bisher. */
+    private function reportedAuthority(ParentReportItem $item): string
+    {
+        $open = ParentReportItem::query()->where('transition_student_id', $item->transition_student_id)->where('target', self::SECOND_GUARDIAN)
+            ->where('field', 'authority')->where('status', ParentReportItem::OPEN)->exists();
+
+        return ($open ? GuardianAuthority::None : GuardianAuthority::Parental)->value;
     }
 
     private function decide(ParentReportItem $item, string $status, ?User $user, Carbon $at): void
@@ -691,7 +705,7 @@ final class ParentReports
     {
         $value = trim($value);
         Validator::make(['value' => $value], ['value' => DetailFields::rules($target, $field)], [
-            'value.required' => $field === 'relationship_type' ? 'Bitte einen Eintrag wählen.' : 'Bitte einen Wert eintragen.',
+            'value.required' => in_array($field, ['relationship_type', 'authority'], true) ? 'Bitte einen Eintrag wählen.' : 'Bitte einen Wert eintragen.',
             'value.max' => 'Der Wert ist zu lang.',
             'value.regex' => 'Bitte eine vollständige Telefonnummer eintragen, zum Beispiel 079 000 00 00.',
             'value.email' => 'Bitte eine gültige E-Mail-Adresse eintragen.',

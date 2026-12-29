@@ -40,6 +40,12 @@ export type StepStatus = Task['state'] | 'due_soon' | 'overdue';
 export const statusOf = (step: TaskStatus): StepStatus =>
     step.overdue ? 'overdue' : step.due_soon ? 'due_soon' : step.state;
 
+/** Text, wenn die Frist dem Stand vorgeht; sonst gilt die Bezeichnung vom Server */
+export const STATUS_LABELS: Partial<Record<StepStatus, string>> = {
+    due_soon: 'Frist nähert sich',
+    overdue: 'Überfällig',
+};
+
 /** Offene Schritte mit Frist nach Datum, unabhängig von der Reihenfolge im Ablauf. */
 export const upcoming = <T extends Task>(
     steps: T[],

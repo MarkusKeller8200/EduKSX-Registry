@@ -1,11 +1,47 @@
 import type { ScheduleEntry } from '@/lib/schedule-format';
 import { formatRange } from '@/lib/schedule-format';
+import { STATUS_LABELS, statusOf } from '@/lib/workflow';
+import type { StepStatus, TaskStatus } from '@/lib/workflow';
 import { formatDate } from '@/types/shared';
 
 /** Farbe und Symbol eines Schritts; `null` = bevorstehend oder nur zur Information. */
 export type TimelineTone = 'done' | 'action' | 'overdue';
 
-/** Schritt der gemeinsamen Zeitachse (#901). Was die Person sehen darf, bestimmt allein der Server. */
+/** Jeder Stand, den die gemeinsame Zeitachse zeigen kann. */
+export type TimelineStatus = TimelineTone | StepStatus;
+
+/** Stand eines Schritts für die Zeitachse; eine nahe oder verpasste Frist geht dem Stand vor. */
+export function timelineState(step: TaskStatus): {
+    tone: StepStatus;
+    label: string;
+} {
+    const tone = statusOf(step);
+
+    return { tone, label: STATUS_LABELS[tone] ?? step.state_label };
+}
+
+/** Von mehreren Aufgaben eines Schritts die dringendste; erledigt erst, wenn alle erledigt sind. */
+export function mostUrgent(tasks: TaskStatus[]): TaskStatus | null {
+    const order: StepStatus[] = [
+        'overdue',
+        'due_soon',
+        'running',
+        'open',
+        'planned',
+        'done',
+    ];
+    const rank = (task: TaskStatus) => order.indexOf(statusOf(task));
+    const first = [...tasks].sort((a, b) => rank(a) - rank(b))[0] ?? null;
+
+    // eine Aufgabe erledigt, eine noch nicht begonnen: der Schritt ist in Bearbeitung
+    return first !== null &&
+        statusOf(first) === 'open' &&
+        tasks.some((task) => task.state === 'done')
+        ? { ...first, state: 'running', state_label: 'In Bearbeitung' }
+        : first;
+}
+
+/** Schritt im Ablauf der Schulverwaltung Primar (#901). Was die Person sehen darf, bestimmt allein der Server. */
 export type TimelineStep = {
     key: string;
     number: number;

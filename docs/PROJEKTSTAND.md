@@ -9,6 +9,8 @@
 
 > 2026-12-29: Übertrittsformulare unter «Übertritt › Übertrittsformulare» als PDF hochladen, Felder platzieren, Beispiel ansehen, freigeben, frühere Fassungen (#933, U146, Auflagen 2331–2340, `App\Transition\Form\Templates`). Eine Migration (`2026_12_29_070000`), Manifest unverändert. Status: Im Test.
 >
+> 2026-12-29: Ablauf von Sekundarschule und Klassenlehrperson in der gemeinsamen Zeitachse (#902, `workflow-timeline.tsx`, `workflow-board.tsx`, `teacher-steps.tsx`, `teacher-tasks.tsx`). Nur Oberfläche, keine Migration. Status: Im Test.
+>
 > 2026-12-29: Titelbilder je Seite austauschbar, mit eigenen Bildern und Ausschnitt (#932, AD93, Auflage 2330, `title-picture-editor.tsx`, `TitlePictures`). Migration 2026_12_29_060000. Status: Im Test.
 >
 > 2026-12-29: «Vorbereitung und Planung» (Liste der Schuljahre) mit einer Karte je Schuljahr, abgeschlossene zugeklappt unter «Frühere Schuljahre», neues Titelbild mit Kalender. Der Menüpunkt führt auf diese Liste statt direkt auf die laufende Einschulung (#925). Keine Migration, gleiche Angaben wie bisher. Status: Im Test.
@@ -19,7 +21,7 @@
 >
 > 2026-12-29: Klassenlehrperson: Statistik mit Kennzahlen, Hinweis, Fortschrittsbalken und Links auf die gefilterte Übersicht, zwei Kennzahlen mehr im Cockpit (#915, `teacher-statistics.tsx`). Auflage 1566 präzisiert, keine Migration. Status: Im Test.
 >
-> 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: Im Test. Offen: dieselbe Zeitachse für Sekundarschule und Klassenlehrperson (#902).
+> 2026-12-29: Primar: Statistik mit Karten, Ring «Stand der Angaben» und Links auf gefilterte Listen (#900), Ablauf als aufklappbare Zeitachse mit «Meine Aufgaben» (#901, Baustein `workflow-timeline.tsx`), «Lernende» statt «Kinder». Auflagen 1565 und 1568 präzisiert, keine Migration. Status: Im Test.
 >
 > 2026-12-29: Titelbilder auf den 13 übrigen Seiten von Primar, Klassenlehrperson und Eltern (#895), Baustein `picture-band.tsx`. Keine Migration. Status: Im Test.
 >

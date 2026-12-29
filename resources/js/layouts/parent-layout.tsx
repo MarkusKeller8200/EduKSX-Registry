@@ -40,6 +40,7 @@ import {
 import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
 import { useParentPreview } from '@/lib/parent-preview';
+import type { TitlePictureKey } from '@/lib/title-pictures';
 import type { SharedProps } from '@/types/shared';
 import {
     GermanIsBinding,
@@ -109,7 +110,12 @@ export default function ParentLayout({
     session?: ParentSessionTime;
     /** einzige erreichbare Seite (Klassenzuteilung, #739): kein Menü, die Startseite ist sie selbst */
     only?: string;
-    hero?: { eyebrow?: string; title: string; subtitle?: string };
+    hero?: {
+        eyebrow?: string;
+        title: string;
+        subtitle?: string;
+        picture?: TitlePictureKey;
+    };
 }) {
     const { t, ts, language } = useParentText();
     useParentPageLanguage();

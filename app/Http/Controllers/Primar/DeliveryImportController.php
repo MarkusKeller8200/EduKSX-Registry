@@ -148,6 +148,17 @@ class DeliveryImportController extends ImportController
             abort(404);
         }
         $this->denyExpired($delivery);
+        // abgeschlossen, auch erst seit dem Öffnen der Vorschau: nur mit ausdrücklicher Bestätigung (#903, Auflage 2261)
+        if ($delivery->completed_at !== null && ! request()->boolean('confirm_reopen')) {
+            throw ValidationException::withMessages(['confirm_reopen' => 'Noch nichts importiert. Die Lieferung ist abgeschlossen. Bitte bestätigen, dass der Import sie wieder öffnet.'])
+                ->redirectTo(route('primar.import.preview', $run));
+        }
+    }
+
+    /** Der Import öffnet eine abgeschlossene Lieferung wieder: Die Seite zeigt die Änderungen und verlangt eine Bestätigung (#903). */
+    protected function reopens(Request $request, ImportRun $run): bool
+    {
+        return $this->ownRun($request, $run)->completed_at !== null;
     }
 
     protected function authorizeDiscard(Request $request, ImportRun $run): void

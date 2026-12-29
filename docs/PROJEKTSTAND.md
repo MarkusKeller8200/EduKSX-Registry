@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Seite «Schulgemeinde» der Primar mit zwei Registern, Musterbrief und Zurücksetzen (#907, U139, Auflage 2275). Keine Migration. Status: In Arbeit, wartet auf Freigabe der Bilder.
+>
 > 2026-12-29: Verzicht auf das Übertrittsgespräch mit Schalter je Schulgemeinde, ab Werk aus (#879, U135, Auflage 2259), Datenschutz in Kürze in den Sprachen des Elternzugangs (#891, Auflage 2260). Eine Migration. Status: Im Test.
 >
 > 2026-12-29: Geschützte Kontaktangaben ohne Schule und Klasse (#884, U134), Unterschrift gilt nur für die unterzeichnende Person (#887, U133), Haken «Adresse zeigen» entfernen (#881, U132), Widerruf der Bildverwendung (#886), Escola-Wert für «divers» (#880). Auflagen 2254–2258. Keine Migration, Manifest unverändert. Status: Im Test.

@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Seite «Schulgemeinde» der Primarschule neu gestaltet (#907):** In «Campus» stehen Angaben, Schulhäuser und Personen im Register «Gemeinde und Personen»,
+  Signatur, Logos und der Verzicht auf das Gespräch im Register «Einstellungen». Neu sind ein Musterbrief mit dem gespeicherten Logo, das Zurücksetzen von Signatur und
+  Brief-Logo auf die Vorgaben der Sekundarschule und der Grund, wenn eine Einstellung zurzeit nicht wirkt. Logos lassen sich überall mit der Maus ablegen.
+  In «Klassisch» bleiben die Abschnitte untereinander, mit denselben Funktionen.
 - **Verzicht auf das Übertrittsgespräch (#879):** Die Schulverwaltung der Primarschule kann unter «Gemeinde» erlauben, dass Eltern auf das Gespräch mit
   der Klassenlehrperson verzichten. Ab Werk ist das aus. Bei einem Verzicht unterschreiben alle erfassten erziehungsberechtigten Personen das
   Übertrittsformular digital mit Deepsign, vor Ort und auf Papier geht es dann nicht. Der bisherige Korrespondenzweg ist nicht mehr wählbar, bereits

@@ -5,6 +5,7 @@ namespace App\Transition\Parents\Details;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\LoginWithoutLetter;
+use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\ContactProtection;
 
@@ -14,16 +15,27 @@ use App\Transition\Parents\ContactProtection;
  * - Personalien des Kindes: jede erziehungsberechtigte Person mit Brief; die AHV-Nummer nie, nur nachtragen, wenn sie fehlt.
  * - Adresse, Kontakt, Notfallkontakte und Schulort des Kindes: nur bei gleicher Adresse laut Gemeindeliste oder nach Prüfung durch
  *   das Sekretariat, nie bei Schutz. «Sorgeberechtigt» öffnet nichts.
+ * - Strasse, PLZ und Ort allein: nur zum Lesen mit dem Haken der Schulverwaltung Primar ({@see AddressRelease}). Fehlt die Adresse des
+ *   Kindes, darf die Person ihre eigene vorschlagen.
+ * - Schule und Unterricht: nur Anzeige, das prüft die Klassenlehrperson (#874).
  * - Eigene Angaben: nur die Person selbst.
  * - Andere Person: Vorname, Name und E-Mail-Adresse, wenn sie es freigibt oder am gleichen Ort wohnt, nie bei Schutz.
  * - Ohne Brief (#745): nur die Felder aus {@see LoginWithoutLetter::FIELDS}.
  */
 final class DetailRights
 {
+    public const ADDRESS = ['street_address', 'postal_code', 'locality'];
+
     public readonly bool $limited;
 
     /** Adresse, Kontakt, Notfallkontakte und Schulort des Kindes sichtbar */
     public readonly bool $home;
+
+    /** Haken der Schulverwaltung Primar (#874, Auflage 2229): nur Strasse, PLZ und Ort des Kindes, nur lesen */
+    public readonly bool $released;
+
+    /** Adresse des Kindes fehlt, die eigene ist erfasst: Die Person darf sie vorschlagen */
+    public readonly bool $address;
 
     private readonly bool $protected;
 
@@ -32,6 +44,8 @@ final class DetailRights
         $this->limited = LoginWithoutLetter::applies($access);
         $this->protected = $this->limited || ContactProtection::applies($access->student);
         $this->home = ! $this->protected && ChildAddress::visibleTo($access->guardian, $access->student);
+        $this->address = ! $this->protected && ! $this->home && ChildAddress::missing($access->guardian, $access->student);
+        $this->released = ! $this->protected && ! $this->home && ! $this->address && $access->guardian->address_released_at !== null;
     }
 
     /** Darf die Person zu diesem Feld etwas melden (und sieht sie es darum)? */
@@ -43,9 +57,18 @@ final class DetailRights
 
         return match (DetailFields::area($target, $field)) {
             null => false,
+            // Schule und Unterricht prüft die Klassenlehrperson
+            DetailFields::SCHOOL => false,
             DetailFields::CONTACT, DetailFields::EMERGENCY => $this->home,
             default => $field !== DetailFields::SOCIAL_SECURITY_NUMBER || $this->access->student->social_security_number === null,
         };
+    }
+
+    /** Zeigt die Seite dieses Feld, auch wenn die Person nichts dazu melden darf? */
+    public function shows(string $target, string $field): bool
+    {
+        return $this->allows($target, $field)
+            || ($target === DetailFields::STUDENT && ($this->released || $this->address) && in_array($field, self::ADDRESS, true));
     }
 
     public function otherVisible(TransitionGuardian $other): bool

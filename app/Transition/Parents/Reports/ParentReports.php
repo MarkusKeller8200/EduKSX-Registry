@@ -155,6 +155,34 @@ final class ParentReports
         if ($clean === []) {
             throw ValidationException::withMessages(['report' => 'Bitte mindestens eine Angabe eintragen.']);
         }
+        $this->store($access, $target, $clean);
+
+        return count($clean);
+    }
+
+    /**
+     * «Meine Adresse übernehmen» (#874, Auflage 2230): Fehlt die Adresse des Kindes, schlägt die Person ihre eigene vor. Der Server
+     * nimmt die erfasste Adresse, nie einen Wert aus der Anfrage. Das Sekretariat prüft auch diese Meldung.
+     *
+     * @throws ValidationException
+     */
+    public function adoptAddress(ParentAccess $access): void
+    {
+        self::assertOpen($access);
+        abort_unless((new DetailRights($access))->address, 404);
+        $clean = [];
+        foreach (DetailRights::ADDRESS as $field) {
+            $value = DetailFields::current(self::GUARDIAN, $field, $access->student, $access->guardian);
+            if ($value !== null) {
+                $clean[$field] = self::validated(self::STUDENT, $field, $value);
+            }
+        }
+        $this->store($access, self::STUDENT, $clean);
+    }
+
+    /** @param array<string, string> $clean geprüfte Werte */
+    private function store(ParentAccess $access, string $target, array $clean): void
+    {
         $student = $access->student;
         $guardianId = $target === self::GUARDIAN ? $access->transition_guardian_id : null;
 
@@ -177,8 +205,6 @@ final class ParentReports
             $write();
         }
         self::log('parent_report.reported', $access, ['target' => $target, 'fields' => array_keys($clean)]);
-
-        return count($clean);
     }
 
     /**
@@ -496,7 +522,7 @@ final class ParentReports
     public static function forParent(ParentAccess $access, DetailRights $rights): array
     {
         return array_values(ParentReportItem::query()->where('parent_access_id', $access->id)->orderBy('created_at')->get()
-            ->filter(fn (ParentReportItem $item): bool => $rights->allows($item->target, $item->field)
+            ->filter(fn (ParentReportItem $item): bool => $rights->shows($item->target, $item->field)
                 || ! $rights->limited && ($item->target === self::SECOND_GUARDIAN || $item->field === DetailFields::SOCIAL_SECURITY_NUMBER))
             ->map(fn (ParentReportItem $item): array => [
                 'id' => $item->id,

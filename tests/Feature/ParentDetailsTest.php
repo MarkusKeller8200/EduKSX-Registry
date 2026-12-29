@@ -36,10 +36,10 @@ final class ParentDetailsTest extends TestCase
     private const HOME = ['street_address' => 'Musterweg 1', 'postal_code' => '8888', 'locality' => 'Musterhausen'];
 
     /** nur bei gleicher Adresse */
-    private const HOME_VALUES = ['Musterweg 1', '099 111 22 33', '079 111 22 33', 'kind@eltern.example', 'Nora Notfall', '079 222 33 44', 'Vorjahresschule', '"6a"'];
+    private const HOME_VALUES = ['Musterweg 1', '099 111 22 33', '079 111 22 33', 'kind@eltern.example', 'Nora Notfall', '079 222 33 44', '"6a"'];
 
     /** nie im Elternzugang */
-    private const NEVER = ['Glutenmuster', 'Konfessionsmuster', 'Niveaumuster', 'Titelmuster', 'BISTAMUSTER', 'EXTERN-77'];
+    private const NEVER = ['Glutenmuster', 'Konfessionsmuster', 'Niveaumuster', 'Regelklasse', 'Vorjahresschule', 'Titelmuster', 'BISTAMUSTER', 'EXTERN-77'];
 
     /** AHV-Nummer der Tests, mit und ohne Punkte; vier Ziffern allein kommen auch in zufälligen Kennungen vor */
     private const NUMBER = '/756\.?9217|0769\.?85/';
@@ -119,7 +119,7 @@ final class ParentDetailsTest extends TestCase
         $this->assertSame(['Ja', 'erlaubt'], [self::row($props, 'Sorgeberechtigt')['value'], self::row($props, 'Bildverwendung')['value']]);
         $this->assertSame('Erfasst (hier nicht angezeigt)', self::row($props, 'AHV-Nummer')['value']);
         $this->assertFalse(self::row($props, 'AHV-Nummer')['correctable']);
-        $this->assertSame(array_fill_keys(['child', 'contact', 'school', 'guardians', 'emergency'], 'check'), self::states($props));
+        $this->assertSame(['child' => 'check', 'contact' => 'check', 'school' => 'info', 'guardians' => 'check', 'emergency' => 'check'], self::states($props));
     }
 
     public function test_andere_adresse_sorgeberechtigt_oeffnet_nichts(): void
@@ -132,11 +132,13 @@ final class ParentDetailsTest extends TestCase
         }
         $this->assertSame(['hidden', 'hidden'], [self::states($props)['contact'], self::states($props)['emergency']]);
         $this->assertSame('Zoeli', self::row($props, 'Rufname')['value']);
-        $this->assertSame('Regelklasse', self::row($props, 'Klassenlehrplan')['value']);
+        $this->assertNull(self::row($props, 'Klassenlehrplan'));
         foreach (['street_address', 'email', 'mobile_phone', 'emergency1_phone', 'moved_in_on'] as $field) {
             $this->report('student', [$field => 'x'])->assertNotFound();
         }
         $this->post('/eltern/angaben/bestaetigen', ['area' => 'contact'])->assertNotFound();
+        $this->post('/eltern/angaben/bestaetigen', ['area' => 'school'])->assertNotFound();
+        $this->post('/eltern/angaben/adresse')->assertNotFound();
 
         // die eigene Adresse nur gemeldet: öffnet nichts, bis das Sekretariat sie übernimmt
         $this->report('guardian', ['street_address' => 'Musterweg 1', 'postal_code' => '8888'])->assertSessionHasNoErrors();
@@ -228,7 +230,7 @@ final class ParentDetailsTest extends TestCase
         $this->assertSame('check', self::states($this->details())['child']);
         $this->travel(1)->minutes();
         $this->post('/eltern/angaben/bestaetigen')->assertSessionHasNoErrors();
-        $this->assertSame(array_fill_keys(['child', 'contact', 'school', 'guardians', 'emergency'], 'confirmed'), self::states($this->details()));
+        $this->assertSame(['child' => 'confirmed', 'contact' => 'confirmed', 'school' => 'info', 'guardians' => 'confirmed', 'emergency' => 'confirmed'], self::states($this->details()));
         $this->assertNotNull($this->access($this->mother)->personal_data_confirmed_at);
     }
 

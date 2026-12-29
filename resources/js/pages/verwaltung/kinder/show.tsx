@@ -194,6 +194,8 @@ type Props = {
     student: StudentView;
     /** null ohne Personalien */
     contact_protected: boolean | null;
+    /** Personen, deren Adresse nur wenig von jener des Kindes abweicht (#874) */
+    similar_addresses: string[];
     social_security_number: SocialSecurityNumberProps;
     round_id: string;
     status_label: string;
@@ -957,6 +959,17 @@ function StudentPage(props: Props) {
                                             props.contact_protected === true
                                         }
                                     />
+                                ) : null}
+                                {props.similar_addresses.length > 0 ? (
+                                    <Alert variant="info" className="mt-2">
+                                        Die Adresse von{' '}
+                                        {props.similar_addresses.join(' und ')}{' '}
+                                        weicht nur wenig ab. Bitte prüfen, ob es
+                                        ein Schreibfehler ist. Solange die
+                                        Adressen verschieden sind, zeigt der
+                                        Elternzugang dieser Person die Adresse
+                                        des Kindes nicht.
+                                    </Alert>
                                 ) : null}
                             </dd>
                             <dt className="font-medium">Telefon</dt>

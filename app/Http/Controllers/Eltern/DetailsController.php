@@ -28,7 +28,7 @@ use Inertia\Response;
 class DetailsController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'suggestions', 'office', 'session', 'limited'];
+    public const PROPS = ['portal', 'areas', 'decided', 'other_person', 'sharing', 'confirmed_on', 'can_report_second', 'invitation', 'relationships', 'suggestions', 'birth_month', 'office', 'session', 'limited'];
 
     public function show(Request $request): Response
     {
@@ -53,6 +53,8 @@ class DetailsController extends Controller
             'can_report_second' => ! PersonInvitations::enabled() && ! $limited && $other === null && ParentReports::canReportSecond($access->student),
             'relationships' => $limited ? [] : array_map(fn (RelationshipType $type): array => ['value' => $type->value, 'label' => $type->label()], RelationshipType::cases()),
             'suggestions' => $limited ? null : ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
+            // Kalender: Mitte des Jahrgangs, der auf dieses Schuljahr in die Sekundarschule kommt (August bis Juli, zwölfjährig)
+            'birth_month' => ($access->student->round->school_year_start - 12).'-01',
             'office' => $limited ? null : DetailPage::office(),
             'session' => ParentSession::remaining($request),
             'limited' => $limited,
@@ -103,6 +105,14 @@ class DetailsController extends Controller
         $count = $reports->report(ParentSession::access($request), $data['target'], $values);
 
         return back()->with('status', $count === 1 ? 'Ihre Meldung ist eingegangen. Die Schule prüft sie.' : 'Ihre Meldungen sind eingegangen. Die Schule prüft sie.');
+    }
+
+    /** Eigene Adresse für das Kind vorschlagen, wenn dort keine erfasst ist (#874). */
+    public function adoptAddress(Request $request, ParentReports $reports): RedirectResponse
+    {
+        $reports->adoptAddress(ParentSession::access($request));
+
+        return back()->with('status', 'Ihre Meldungen sind eingegangen. Die Schule prüft sie.');
     }
 
     /** Eigenen Namen und eigene E-Mail-Adresse der anderen Person zeigen (Auflage 2216). */

@@ -40,7 +40,8 @@ type OtherPerson = {
     email: string | null;
 };
 
-type Props = DetailChoices & {
+type Props = Omit<DetailChoices, 'birthMonth'> & {
+    birth_month: string;
     portal: PortalHeader;
     areas: DetailArea[];
     decided: { id: string; label: string; status: 'accepted' | 'rejected' }[];
@@ -106,7 +107,9 @@ export default function ParentDetails(props: Props) {
         setOpen((keys) =>
             keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key],
         );
-    const checkable = areas.filter((area) => area.status !== 'hidden');
+    const checkable = areas.filter(
+        (area) => !['hidden', 'info'].includes(area.status),
+    );
     const done = checkable.filter((area) => area.status !== 'check').length;
 
     // geprüft: zuklappen und den nächsten offenen Bereich zeigen
@@ -161,7 +164,12 @@ export default function ParentDetails(props: Props) {
                     >
                         <DetailAreaContent
                             area={area}
-                            choices={{ relationships, suggestions }}
+                            choices={{
+                                relationships,
+                                suggestions,
+                                birthMonth: props.birth_month,
+                            }}
+                            own={areas.find(({ key }) => key === 'guardians')}
                             onConfirmed={() => next(area.key)}
                             onEditing={(on) => setEditing(on ? area.key : null)}
                         >

@@ -23,7 +23,7 @@ final class ImportErrors
         'nationality_code.unmapped' => 'Hinweis: Nationalität ohne bekannten Ländercode; der Wortlaut wird übernommen (BISTA prüfen).',
         'first_language_code.unmapped' => 'Hinweis: Erstsprache ohne bekannten Sprachcode; der Wortlaut wird übernommen (BISTA prüfen).',
         'isr.interpreted' => 'Hinweis: ISR-Angabe als «ja» gelesen; bitte prüfen.',
-        'gender.invalid' => 'Hinweis: Geschlecht nicht erkannt (männlich/weiblich) und nicht übernommen (BISTA).',
+        'gender.invalid' => 'Hinweis: Geschlecht nicht erkannt (männlich/weiblich/divers) und nicht übernommen (BISTA).',
         'guardian1_relationship.invalid' => 'Hinweis: Beziehung der erziehungsberechtigten Person 1 nicht erkannt, als «erziehungsberechtigt» übernommen.',
         'guardian2_relationship.invalid' => 'Hinweis: Beziehung der erziehungsberechtigten Person 2 nicht erkannt, als «erziehungsberechtigt» übernommen.',
         'external_ref.too_long' => 'Externe ID ist länger als 64 Zeichen.',

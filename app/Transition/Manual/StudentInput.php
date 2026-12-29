@@ -58,6 +58,8 @@ final class StudentInput
             'class_id' => ['nullable', 'string', 'uuid'],
             'guardians' => ['array', 'max:2'],
             'guardians.*' => ['array'],
+            // Haken «Darf die Adresse des Kindes sehen» (#874)
+            'guardians.*.address_released' => ['nullable', 'boolean'],
             'guardians.*.relationship' => ['nullable', Rule::enum(RelationshipType::class)],
             'guardians.*.last_name' => ['nullable', 'string', $max('guardian1_last_name')],
             'guardians.*.first_name' => ['nullable', 'string', $max('guardian1_first_name')],
@@ -120,6 +122,7 @@ final class StudentInput
             if ($values['email'] !== null) {
                 $values['email'] = mb_strtolower($values['email']);
             }
+            $values['address_released'] = filter_var($row['address_released'] ?? false, FILTER_VALIDATE_BOOL) ? '1' : null;
             $guardians[$index + 1] = $values;
         }
         if ($errors !== []) {

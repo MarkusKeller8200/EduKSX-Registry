@@ -11,6 +11,7 @@ use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Models\TransitionStudentDetail;
 use App\Signature\OnsiteSignatures;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
@@ -116,6 +117,36 @@ final class TransitionFormService
         return PlacementDecision::query()->firstOrCreate(['transition_student_id' => $student->id, 'stage' => $stage]);
     }
 
+    /** «Schule und Unterricht» prüft die Klassenlehrperson (#874, Auflage 2231): nur diese Felder, nie Lehrplan oder Abteilung. */
+    public const SCHOOLING = ['external_school', 'previous_school_location', 'entry_on', 'kindergarten_entry_on'];
+
+    /** @param array<string, mixed> $data */
+    private static function applySchooling(TransitionStudent $student, array $data): void
+    {
+        if (! is_array($data['schooling'] ?? null)) {
+            return;
+        }
+        $student->schooling_reviewed_at = (bool) ($data['schooling']['reviewed'] ?? false) ? ($student->schooling_reviewed_at ?? now()) : null;
+        $details = TransitionStudentDetail::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
+        $schooling = $before = $details->schooling ?? [];
+        foreach (self::SCHOOLING as $key) {
+            if (! array_key_exists($key, $data['schooling'])) {
+                continue;
+            }
+            $value = trim((string) $data['schooling'][$key]);
+            unset($schooling[$key]);
+            if ($value !== '') {
+                $schooling[$key] = $value;
+            }
+        }
+        // die Reihenfolge der Schlüssel zählt nicht
+        if ($schooling == $before) {
+            return;
+        }
+        $details ??= (new TransitionStudentDetail)->forceFill(['transition_student_id' => $student->id]);
+        $details->forceFill(['schooling' => $schooling === [] ? null : $schooling])->save();
+    }
+
     /**
      * Entwurf speichern (validierte Angaben des Controllers).
      *
@@ -136,6 +167,7 @@ final class TransitionFormService
                 'street_address', 'postal_code', 'locality', 'phone',
             ])));
             $student->personal_data_reviewed_at = ($personal['reviewed'] ?? false) ? ($student->personal_data_reviewed_at ?? now()) : null;
+            self::applySchooling($student, $data);
             $student->save();
 
             foreach ([1, 2] as $position) {

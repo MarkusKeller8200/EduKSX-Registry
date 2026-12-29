@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, string>|null $details weitere Angaben der Gemeindeliste (#159 Teil B)
  * @property string|null $platform_id
  * @property Carbon|null $no_delivery_at Vermerk «keine Zustellung» (#327, U70, Auflage 1235), ohne Grund
+ * @property Carbon|null $address_released_at Haken der Schulverwaltung Primar: darf die Adresse des Kindes sehen (#874)
  * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
  * @property int $lock_version
  * @property-read TransitionStudent $student
@@ -54,6 +55,12 @@ class TransitionGuardian extends Model
     protected static function booted(): void
     {
         static::saving(DeliveryFields::track(...));
+        // der Haken gilt nur für diese Person (#874, Auflage 2229)
+        static::updating(function (self $guardian): void {
+            if ($guardian->isDirty(['last_name', 'first_name', 'email']) && ! $guardian->isDirty('address_released_at')) {
+                $guardian->address_released_at = null;
+            }
+        });
         // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
         static::updated(function (self $guardian): void {
             if ($guardian->wasChanged(['last_name', 'first_name', 'email'])) {
@@ -75,6 +82,7 @@ class TransitionGuardian extends Model
             'delivery_fields' => 'array',
             'lock_version' => 'integer',
             'no_delivery_at' => 'datetime',
+            'address_released_at' => 'datetime',
         ];
     }
 

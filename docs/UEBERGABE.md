@@ -8,6 +8,13 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-29: Seite «Schulgemeinde» der Primar
+
+| Punkt | Status |
+| --- | --- |
+| Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Im Test |
+| Sichtbarer Verlauf der Änderungen auf der Seite: nicht gebaut, das Protokoll hält sie bereits fest | Offen |
+
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
 
 0.8.0 enthält nur noch, was geklärt sein muss; Anbindungen an andere Module stehen in 0.9.0 (Meilenstein Nr. 15). Entscheide Projektverantwortliche:r vom 29.12.2026.
@@ -37,7 +44,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Klassenlisten aus Escola laden, Teil Registry (#896, 0.9.0, U138, Auflagen 2280–2292, Migration 2026_12_29_040000), Schalter ab Werk aus. Ob der Weg offen ist, entscheidet nur `EscolaLists` | Im Test |
 | Abruf der Klassenlisten in EduKSX-Connectors ([#386](https://github.com/MarkusKeller8200/EduKSX-Connectors/issues/386)) und Klärung durch die Schule (Auflage 2292, #45), erst dann einschalten | Offen |
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Im Test |
-| Freie Nummern: Auflagen 2261–2279, 2293–2299 und ab 2304, Konzept U136, U137 und ab U139, Architektur AD90, AD91 und ab AD93 | – |
+| Freie Nummern: Auflagen ab 2320, Konzept ab U142, Architektur ab AD93 (2261–2309 und U136–U141, AD90 und AD91 gehören laufenden Arbeiten) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

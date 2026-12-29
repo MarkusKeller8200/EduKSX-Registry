@@ -5,6 +5,7 @@ namespace App\Transition\Parents\Letter;
 use App\Documents\DocumentLogo;
 use App\Documents\LogoHead;
 use App\Models\ParentAccess;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
@@ -108,6 +109,20 @@ class ParentLetterPdf
         }
 
         return $pdf->Output('', 'S');
+    }
+
+    /**
+     * Musterbrief einer Schulgemeinde (#907): dieselbe Seite wie in der Vorschau, mit erfundenen Angaben. Übernimmt keine Angaben von Kindern oder Eltern und
+     * speichert nichts (Auflage 2275).
+     */
+    public function exampleBytes(SendingMunicipality $municipality): string
+    {
+        $student = new TransitionStudent;
+        $student->forceFill(['given_name' => 'Vorname', 'sending_municipality_id' => $municipality->id]);
+        $student->setRelation('conversationAppointment', null);
+        $guardian = new TransitionGuardian(['first_name' => 'Vorname', 'last_name' => 'Muster']);
+
+        return $this->previewBytes([['student' => $student, 'guardian' => $guardian, 'access' => null, 'with_code' => true]]);
     }
 
     private function document(): TCPDF

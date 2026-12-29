@@ -7,7 +7,10 @@ import {
     useViewWidth,
     viewAlignClass,
 } from '@eduksx/ui';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { formMenu, openFormMenu } from '@/components/form-menu';
+import type { OpenForm } from '@/components/form-menu';
 import { usePageAlign } from '@/hooks/use-page-align';
 import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import RegistryFooter from '@/components/registry-footer';
@@ -17,6 +20,8 @@ import SidebarShell from '@/layouts/sidebar-shell';
 import { teacherNav } from '@/lib/registry-nav';
 import type { SharedProps } from '@/types/shared';
 
+const STORAGE_KEY = 'registry-klp';
+
 /**
  * Rahmen der Primar-Klassenlehrperson: nach der Anmeldung die Seitenleiste mit ihren Aufgaben (#673), Person und «Abmelden»
  * unten; davor und bei der Eingabe des Codes nur ein schlanker Kopf ohne Menü. Ansicht und Farbschema sind auch dort
@@ -25,12 +30,17 @@ import type { SharedProps } from '@/types/shared';
 export default function TransitionLayout({
     children,
     signedIn = false,
+    form,
 }: {
     children: ReactNode;
     /** Code-Eingabe in laufender Sitzung (Rückseite): «Abmelden» im Kopf */
     signedIn?: boolean;
+    /** geöffnetes Übertrittsformular: seine Schritte stehen im Menü «Zuteilung» (#919) */
+    form?: OpenForm;
 }) {
     const page = usePage<SharedProps>();
+    // vor dem ersten Zeichnen der Seitenleiste: Sie liest «offen/zu» nur einmal
+    useState(() => (form ? openFormMenu(STORAGE_KEY) : undefined));
     const { teacher, parentAccess } = page.props;
 
     // der Server nennt die Person erst nach dem Code und nicht auf den Seiten der Anmeldung
@@ -38,11 +48,14 @@ export default function TransitionLayout({
         return <EntryLayout signedIn={signedIn}>{children}</EntryLayout>;
     }
 
+    const groups = teacherNav(parentAccess === true);
+
     return (
         <SidebarShell
-            groups={teacherNav(parentAccess === true)}
+            groups={groups}
+            open={form ? formMenu(groups, form) : undefined}
             homeHref="/uebertritt/uebersicht"
-            storageKey="registry-klp"
+            storageKey={STORAGE_KEY}
             flashVariant="info"
             guest={{
                 name: teacher.name,

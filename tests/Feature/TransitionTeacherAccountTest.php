@@ -368,7 +368,10 @@ final class TransitionTeacherAccountTest extends TestCase
         $this->round->forceFill(['special_needs_page' => true])->save();
         $this->firstLogin($this->binding());
         $student = $this->student;
-        app(TransitionFormService::class)->form($student)->forceFill(['special_needs_required' => true])->save();
+        app(TransitionFormService::class)->form($student)->forceFill(['special_needs_required' => true, 'special_needs_completed_at' => now()])->save();
+        // auch im Menü kein Stand der Beilage (Auflage 2315)
+        $this->get('/uebertritt/kinder/'.$student->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('progress.sonderpaedagogik', false)->where('special_needs_page', false));
+        DB::table('transition_forms')->where('transition_student_id', $student->id)->update(['special_needs_completed_at' => null]);
         $this->get(self::HOME)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('students', fn ($rows): bool => collect($rows)->every(fn ($row): bool => ! $row['ssn_missing'] && ! $row['ssn_editable'])));
         // Blätter der Klasse (#723): kein Hinweis auf die Rückseite
         $this->get('/uebertritt/unterschriften')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('special_needs_page', false));

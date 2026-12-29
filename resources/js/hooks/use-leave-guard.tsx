@@ -1,15 +1,28 @@
 import { router } from '@inertiajs/react';
+import type { PendingVisit } from '@inertiajs/core';
 import { AlertDialog } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
+
+/** Diese Knöpfe senden etwas und verlassen dabei die Seite; Speichern und Versenden bleiben ohne Rückfrage. */
+const LEAVING_POSTS = [
+    '/abmelden',
+    '/uebertritt/abmelden',
+    '/uebertritt/klasse/wechseln',
+];
 
 /**
  * Fragt nach, bevor ungespeicherte Änderungen verloren gehen, auch beim Wechsel auf dieselbe Seite mit anderen Angaben in der
  * Adresse. Gibt den Dialog zurück, der auf der Seite stehen muss.
  */
-export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
+export function useLeaveGuard(
+    dirty: boolean,
+    description: string,
+    /** auf true, während die Seite selbst nach dem Speichern weitergeht */
+    pass?: RefObject<boolean>,
+): ReactNode {
     const guard = useRef(dirty);
-    const [next, setNext] = useState<URL | null>(null);
+    const [next, setNext] = useState<PendingVisit | null>(null);
 
     useEffect(() => {
         guard.current = dirty;
@@ -26,7 +39,9 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
             const { visit } = event.detail;
             if (
                 guard.current &&
-                visit.method === 'get' &&
+                !pass?.current &&
+                (visit.method === 'get' ||
+                    LEAVING_POSTS.includes(visit.url.pathname)) &&
                 !visit.prefetch &&
                 // gleiche Adresse mit erhaltenem Zustand verwirft nichts
                 !(
@@ -36,7 +51,7 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
                 )
             ) {
                 event.preventDefault();
-                setNext(visit.url);
+                setNext(visit);
             }
         });
 
@@ -44,7 +59,7 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
             window.removeEventListener('beforeunload', warn);
             off();
         };
-    }, []);
+    }, [pass]);
 
     return (
         <AlertDialog
@@ -59,7 +74,10 @@ export function useLeaveGuard(dirty: boolean, description: string): ReactNode {
                 guard.current = false;
                 setNext(null);
                 if (next) {
-                    router.visit(next);
+                    router.visit(next.url, {
+                        method: next.method,
+                        data: next.data,
+                    });
                 }
             }}
         />

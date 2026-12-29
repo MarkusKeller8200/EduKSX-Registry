@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-29: Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2249), Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126), höchstens drei Niveaufächer (#826, U127), Blatt «Personaldaten» ohne besondere Angaben (#847, U128, Auflagen 2240–2242). Zwei Migrationen, Manifest unverändert. Status: Im Test.
+>
 > 2026-12-29: «Angaben» im Elternzugang je Feld ändern, Adresse des Kindes mit Haken der Schulverwaltung Primar, «Schule und Unterricht» bei der Klassenlehrperson (#874, U124, Auflagen 2229–2234). Eine Migration, Manifest unverändert. Status: Im Test.
 >
 > 2026-12-28: Korrekturen aus dem Schlusstest von 0.7.0 (#851–#870, Auflagen 2226–2228), unter anderem Klassenbriefe ohne Adresse der Eltern (#865) und Schulhauswunsch vor der Regel (#861). Keine Migration, Manifest unverändert. Status: Im Test.

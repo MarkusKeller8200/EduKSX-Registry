@@ -38,7 +38,15 @@ export function PrimaryOverviewHero({
                         onChange={(e) =>
                             router.get(
                                 url,
-                                { einschulung: e.target.value },
+                                {
+                                    // die gewählte Ansicht bleibt
+                                    ...Object.fromEntries(
+                                        new URLSearchParams(
+                                            window.location.search,
+                                        ),
+                                    ),
+                                    einschulung: e.target.value,
+                                },
                                 { preserveScroll: true },
                             )
                         }

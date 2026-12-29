@@ -22,12 +22,13 @@ class OverviewController extends Controller
     public function statistics(Request $request): Response
     {
         [$delivery, $props] = $this->context($request);
+        $summary = $delivery !== null ? PrimaryStatistics::summary($delivery) : null;
 
         return Inertia::render('ueberblick/statistik', [
             ...$props,
             'note' => 'Zahlen Ihrer Schulgemeinde, gleiche Lernende wie in der Liste «Lernende».',
-            'tables' => $delivery !== null ? [['caption' => 'Klassen und Lernende', 'rows' => PrimaryStatistics::rows($delivery)]] : [],
-            'summary' => $delivery !== null ? PrimaryStatistics::summary($delivery) : null,
+            'tables' => $summary !== null ? [['caption' => 'Klassen und Lernende', 'rows' => PrimaryStatistics::rows($summary)]] : [],
+            'summary' => $summary,
         ]);
     }
 

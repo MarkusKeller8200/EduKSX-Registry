@@ -137,12 +137,12 @@ final class OverviewTest extends TestCase
             ->component('ueberblick/statistik')
             ->where('area', 'primary')
             ->has('tables', 1)
-            ->has('tables.0.rows', 5)
+            ->has('tables.0.rows', 6)
             ->where('tables.0.rows.0.value', 1)
             ->where('tables.0.rows.2.value', $expected)
             // «nicht eintretend» bleibt verborgen (Auflage 1435): kein weiterer Schlüssel
             ->where('summary', fn ($summary) => collect($summary)->keys()->sort()->values()->all()
-                === ['bista_incomplete', 'classes', 'classes_with_teacher', 'students', 'unassigned', 'urls'])
+                === ['bista_incomplete', 'classes', 'classes_with_teacher', 'editable', 'students', 'unassigned', 'urls'])
             ->where('summary.students', $expected)
             ->has('rounds', 1));
 
@@ -200,6 +200,9 @@ final class OverviewTest extends TestCase
         $check($open + ['due_on' => now()->subDays(5)->toDateString()], 'overdue', 'overdue', null);
         $check(['delivered_at' => now(), 'completed_at' => null], 'action', 'done', 'action');
         $check(['delivered_at' => now(), 'completed_at' => now()], 'done', 'done', 'done');
+        // von selbst geschlossen bzw. Frist vorbei: nie als erledigt
+        $check(['delivered_at' => now(), 'completed_at' => now(), 'completed_automatically' => true], 'overdue', 'done', 'overdue');
+        $check($open + ['completed_automatically' => false, 'due_on' => now()->subDays(60)->toDateString()], 'overdue', 'overdue', 'overdue');
     }
 
     public function test_klassenlehrperson_nur_summen_der_eigenen_klasse(): void
@@ -268,7 +271,8 @@ final class OverviewTest extends TestCase
         $office = $this->primaryOffice($this->class->sending_municipality_id);
         MunicipalityDelivery::query()->where('transition_round_id', $this->round->id)
             ->update(['delivered_at' => now(), 'delivered_by_id' => $office->id]);
-        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now()]);
+        // Lücke beim nicht eintretenden Kind: zählt nirgends als «nachzutragen» (Auflage 1435)
+        TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'not_entering_at' => now(), 'bista_missing_mask' => 1]);
         $this->actAs($office);
 
         $list = $this->get('/primar/einschulungen/'.$this->round->id.'/kinder')->assertOk()->viewData('page')['props'];
@@ -276,6 +280,7 @@ final class OverviewTest extends TestCase
         $gaps = $list['delivery']['bista_incomplete'];
         // zwei eintretende und das nicht eintretende Kind der eigenen Gemeinde
         $this->assertSame(3, $children);
+        $this->assertSame(collect($list['students'])->filter(fn (array $s): bool => $s['missing'] !== [])->count(), $gaps);
         $this->get('/primar')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deliveries.0.students', $children)
             ->where('deliveries.0.unassigned', 0)
@@ -283,7 +288,8 @@ final class OverviewTest extends TestCase
         $this->get('/primar/statistik')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tables.0.rows.2.value', $children)
             ->where('tables.0.rows.3.value', 0)
-            ->where('tables.0.rows.4.value', $gaps)
+            ->where('tables.0.rows.4.value', $children - $gaps)
+            ->where('tables.0.rows.5.value', $gaps)
             ->where('summary.students', $children)
             ->where('summary.unassigned', 0)
             ->where('summary.bista_incomplete', $gaps));

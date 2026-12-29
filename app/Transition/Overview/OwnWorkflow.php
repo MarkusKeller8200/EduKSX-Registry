@@ -77,6 +77,8 @@ final class OwnWorkflow
     public static function summary(MunicipalityDelivery $delivery): array
     {
         return match (true) {
+            // von selbst geschlossen, allenfalls mit Lücken: nicht als erledigt zeigen
+            $delivery->completed_at !== null && $delivery->completed_automatically => ['tone' => 'overdue', 'text' => 'Ihre Datenlieferung wurde nach Ablauf der Frist geschlossen.', 'date' => $delivery->completed_at->toDateString()],
             $delivery->completed_at !== null => ['tone' => 'done', 'text' => 'Ihre Datenlieferung ist abgeschlossen.', 'date' => $delivery->completed_at->toDateString()],
             $delivery->isExpired() => ['tone' => 'overdue', 'text' => 'Die Frist für Ihre Datenlieferung ist abgelaufen.', 'date' => null],
             $delivery->delivered_at !== null => ['tone' => 'action', 'text' => 'Ihre Liste ist geliefert. Bitte die Angaben prüfen und die Lieferung abschliessen.', 'date' => null],
@@ -92,10 +94,14 @@ final class OwnWorkflow
             return ['tone' => 'done', 'label' => 'Geliefert am '.$delivery->delivered_at->format('d.m.Y'), 'link' => null];
         }
 
+        if ($delivery->isExpired()) {
+            return ['tone' => 'overdue', 'label' => 'Frist abgelaufen', 'link' => null];
+        }
+
         return [
-            'tone' => $delivery->isOverdue() || $delivery->isExpired() ? 'overdue' : 'action',
+            'tone' => $delivery->isOverdue() ? 'overdue' : 'action',
             'label' => ($delivery->isOverdue() ? 'Überfällig seit ' : 'Ihre Frist: ').$delivery->due_on->format('d.m.Y'),
-            'link' => $delivery->isExpired() ? null : ['href' => route('primar.import.create', $delivery->transition_round_id, false), 'label' => 'Klassenliste importieren'],
+            'link' => ['href' => route('primar.import.create', $delivery->transition_round_id, false), 'label' => 'Klassenliste importieren'],
         ];
     }
 
@@ -103,6 +109,7 @@ final class OwnWorkflow
     private static function completionState(MunicipalityDelivery $delivery): ?array
     {
         return match (true) {
+            $delivery->completed_at !== null && $delivery->completed_automatically => ['tone' => 'overdue', 'label' => 'Geschlossen nach Ablauf der Frist', 'link' => null],
             $delivery->completed_at !== null => ['tone' => 'done', 'label' => 'Abgeschlossen am '.$delivery->completed_at->format('d.m.Y'), 'link' => null],
             $delivery->isExpired() => ['tone' => 'overdue', 'label' => 'Frist abgelaufen', 'link' => null],
             // erst nach der Lieferung an der Reihe

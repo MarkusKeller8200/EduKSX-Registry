@@ -25,6 +25,7 @@ export type PrimarySummary = {
     students: number;
     unassigned: number;
     bista_incomplete: number;
+    editable: boolean;
     urls: Record<
         | 'students'
         | 'unassigned'
@@ -93,12 +94,16 @@ export function PrimaryStatistics({
                         ? 'Ein Kind ist'
                         : `${summary.unassigned} Lernende sind`}{' '}
                     noch keiner Klasse zugeteilt.{' '}
-                    <Link
-                        href={urls.unassigned}
-                        className={cn('underline', FOCUS_RING)}
-                    >
-                        Klasse zuteilen
-                    </Link>
+                    {summary.editable ? (
+                        <Link
+                            href={urls.unassigned}
+                            className={cn('underline', FOCUS_RING)}
+                        >
+                            Klasse zuteilen
+                        </Link>
+                    ) : (
+                        'Die Lieferung ist geschlossen, die Klasse teilt die Sekundarschule zu.'
+                    )}
                 </Alert>
             ) : null}
 

@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\LetterheadController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\RoleOverviewController;
 use App\Http\Controllers\Admin\SchoolApprovalController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StatisticsController;
@@ -1033,6 +1034,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Frische Bestätigung mit dem zweiten Faktor vor heiklen Aktionen (Auflage 85)
         Route::get('/bestaetigen', [StepUpController::class, 'show'])->name('step-up');
         Route::post('/bestaetigen', [StepUpController::class, 'verify'])->middleware('throttle:10,1,step-up')->name('step-up.verify');
+
+        // Rollen und Berechtigungen (#912): nur ansehen, ohne Namen
+        Route::middleware('can:users.manage')->controller(RoleOverviewController::class)->group(function (): void {
+            Route::get('/rollen', 'index')->name('rollen');
+            Route::get('/rollen/seiten', 'pages')->name('rollen.seiten');
+        });
 
         // Benutzer (#43, KONZEPT-ADMIN AD6–AD9): Regeln in App\Access\AccountAdministration und RoleRequests
         Route::middleware('can:users.manage')->prefix('benutzer')->name('benutzer.')->group(function (): void {

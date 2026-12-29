@@ -13,6 +13,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   was fehlt noch? Der Verlauf zeigt, was mit dem Zugang geschah. Sekretariat und Administration fordern dort auch die Bestätigung an, senden den Link
   neu und drucken den Brief mit Code, zum Beispiel wenn die Klassenlehrperson abwesend ist. Diese sieht, wenn ein früherer Brief nicht mehr gilt.
   Die Liste zeigt zehn Zugänge je Seite und immer das Schulhaus. **Vor dem Update:** eine Migration.
+- **Rollen und Berechtigungen (#912):** Unter Administration sieht man neu, welche Benutzerrollen es gibt, was sie dürfen, wer sie vergibt und wie viele Konten sie
+  haben. «Zugriff je Seite» zeigt je Rolle, welche Seiten sie öffnet, ob sie dort liest, erstellt, ändert oder löscht, und ob sie auf Schulhaus, Schulgemeinde,
+  Klasse oder das eigene Kind beschränkt ist. Beide Seiten zeigen nur an. Sie stehen Konten offen, die Benutzer verwalten.
 - **Seite «Schulgemeinde» der Primarschule neu gestaltet (#907):** In «Campus» stehen Angaben, Schulhäuser und Personen im Register «Gemeinde und Personen»,
   Signatur, Logos und der Verzicht auf das Gespräch im Register «Einstellungen». Neu sind ein Musterbrief mit dem gespeicherten Logo, das Zurücksetzen von Signatur und
   Brief-Logo auf die Vorgaben der Sekundarschule und der Grund, wenn eine Einstellung zurzeit nicht wirkt. Logos lassen sich überall mit der Maus ablegen.

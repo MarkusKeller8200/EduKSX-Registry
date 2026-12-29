@@ -16,6 +16,7 @@ import { useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Check,
+    Clock,
     GraduationCap,
     School,
     Users,
@@ -111,8 +112,8 @@ function DeliveryCard({ delivery: d }: { delivery: PrimaryDelivery }) {
                     value={formatDate(d.due_on)}
                 />
                 <Fact
-                    icon={Check}
-                    tone="emerald"
+                    icon={d.completed_on === null ? Clock : Check}
+                    tone={d.completed_on === null ? 'amber' : 'emerald'}
                     label="Abgeschlossen am"
                     value={
                         d.completed_on === null

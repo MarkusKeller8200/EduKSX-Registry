@@ -4,11 +4,12 @@ namespace App\Signature;
 
 use App\Support\Features;
 use App\Support\RegistrySettings;
+use App\Transition\Process\TalkWaiver;
 
 /**
  * Ersetzt die digitale Unterschrift das Papier (#731, ergänzt Auflage 610)? Die Schule hält unter «Administration ›
  * Einstellungen» fest, für welchen Weg sie das rechtlich bestätigt hat; Vorgabe ist «nein», dann gilt wie bisher das
- * Papier. Betrifft Übertrittsformular, Zuteilungsentscheid 1 und 2, nie die Rückseite. Papier bleibt immer möglich.
+ * Papier. Betrifft Übertrittsformular, Zuteilungsentscheid 1 und 2, nie die Rückseite. Papier bleibt immer möglich, ausser die Eltern verzichten auf das Gespräch ({@see TalkWaiver}).
  *
  * Alle Hinweise auf den Papierausdruck stehen hier, damit Seiten, Elterninfo und Mails dasselbe sagen.
  */

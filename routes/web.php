@@ -419,6 +419,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Mail-Signatur der Gemeinde (#315): Primar-Admin mit frischem zweitem Faktor (60 Minuten, #590)
         Route::put('/gemeinde/signatur', [PrimaryMunicipalityController::class, 'updateSignature'])
             ->middleware(['can:primary_staff.manage', 'two-factor.fresh:extended', 'throttle:20,1'])->name('gemeinde.signature');
+        // Verzicht auf das Übertrittsgespräch (#879): Primar-Admin mit frischem zweitem Faktor
+        Route::put('/gemeinde/gespraech', [PrimaryMunicipalityController::class, 'updateTalkWaiver'])
+            ->middleware(['can:primary_staff.manage', 'two-factor.fresh:extended', 'throttle:20,1'])->name('gemeinde.talk_waiver');
         // Logos der Gemeinde (#812): Primar-Admin mit frischem zweitem Faktor
         Route::get('/gemeinde/logo/{purpose}', [PrimaryLogoController::class, 'show'])->name('gemeinde.logo.show');
         Route::middleware(['can:primary_staff.manage', 'two-factor.fresh', 'throttle:20,1'])->group(function (): void {
@@ -1306,6 +1309,8 @@ Route::middleware([EnsureParentAccessEnabled::class, TransitionHeaders::class, P
     Route::post('/einmalcode', [ParentLoginController::class, 'redeem'])->middleware('throttle:parent-access')->name('eltern.one-time-code.redeem');
     Route::post('/abmelden', [ParentLoginController::class, 'logout'])->name('eltern.logout');
     Route::get('/abgemeldet', [ParentLoginController::class, 'signedOut'])->name('eltern.signed-out');
+    // Datenschutz in Kürze in den Sprachen des Elternzugangs (#891): ohne Anmeldung, ohne Personendaten; verbindlich ist /datenschutz
+    Route::get('/datenschutz', fn () => Inertia::render('eltern/datenschutz', ['school' => $school = RegistrySettings::schoolContact(), 'contact' => RegistrySettings::privacyContact() ?: $school['email'], 'schoolUrl' => RegistrySettings::privacyUrl()]))->name('eltern.privacy');
     // Eingeladene zweite Person (#846): Link und Code, ohne Sitzung des Elternzugangs; 404, solange der Systemschalter aus ist
     Route::controller(ParentPersonInvitationController::class)->group(function (): void {
         Route::get('/einladung', 'show')->name('eltern.invitation');

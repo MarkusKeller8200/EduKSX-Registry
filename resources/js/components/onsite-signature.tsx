@@ -27,6 +27,8 @@ export type OnsiteDocument = {
     signers: OnsiteSigner[];
     /** warum es beide Unterschriften braucht (#831), sonst null */
     attendance_note: string | null;
+    /** Verzicht auf das Gespräch: nur digital (#879), sonst null */
+    digital_only: string | null;
 };
 
 export type OnsiteProps = {
@@ -130,6 +132,8 @@ function DocumentBlock({
                 Bereits auf einem anderen Weg unterschrieben.
             </p>
         );
+    } else if (doc.digital_only) {
+        body = <p className="text-sm">{doc.digital_only}</p>;
     } else if (doc.needs_completion) {
         body = (
             <p className="text-sm">

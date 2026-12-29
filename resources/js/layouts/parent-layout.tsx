@@ -275,6 +275,20 @@ export default function ParentLayout({
                     </FocusMessage>
                     {children}
                     <GermanIsBinding />
+                    {/* in der Sprache der Seite; die Fusszeile führt zur deutschen Fassung (#891) */}
+                    {url !== '/eltern/datenschutz' ? (
+                        <p className="text-sm">
+                            <Link
+                                href="/eltern/datenschutz"
+                                className={cn(
+                                    'underline underline-offset-4',
+                                    FOCUS_RING,
+                                )}
+                            >
+                                {t('Datenschutz in Kürze')}
+                            </Link>
+                        </p>
+                    ) : null}
                 </div>
             </main>
             {signedIn && session ? <SessionWarning session={session} /> : null}
@@ -299,7 +313,7 @@ export default function ParentLayout({
 
 const MENU_LINKS = [
     { href: '/hilfe', label: msg('Hilfe') },
-    { href: '/datenschutz', label: msg('Datenschutz') },
+    { href: '/eltern/datenschutz', label: msg('Datenschutz') },
 ];
 
 /** Farbschema, Kontrast und Erscheinungsbild im Menü auf dem Handy */

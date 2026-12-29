@@ -23,6 +23,7 @@ use App\Support\RegistrySettings;
 use App\Transition\Form\FormPdf;
 use App\Transition\ParentConsent;
 use App\Transition\Process\PrimarySchoolHeads;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -211,7 +212,7 @@ final class SignatureWorkflow
             }
             [$guardians, $unreachable] = $this->invitedGuardians($student, $kind);
             if ($unreachable) {
-                $problems[] = self::GUARDIAN_UNREACHABLE;
+                $problems[] = $kind === SignatureRequest::KIND_FORM && TalkWaiver::chosen($student->placementDecisions->firstWhere('stage', 1)) ? TalkWaiver::REOPEN : self::GUARDIAN_UNREACHABLE;
             } elseif ($guardians->isEmpty()) {
                 $problems[] = 'Für keine erziehungsberechtigte Person ist eine E-Mail-Adresse erfasst (oder «keine Zustellung» vermerkt).';
             }
@@ -1089,7 +1090,7 @@ final class SignatureWorkflow
     }
 
     /** Dieselbe Meldung für Personen ohne `read_sensitive`: verrät nicht, wer am Gespräch war (#831, Auflage 2244). */
-    public const GUARDIAN_UNREACHABLE_NEUTRAL = 'Digital im Moment nicht möglich. Bitte bei der Klassenlehrperson nachfragen oder auf Papier unterschreiben lassen.';
+    public const GUARDIAN_UNREACHABLE_NEUTRAL = 'Digital im Moment nicht möglich. Bitte bei der Klassenlehrperson nachfragen.';
 
     /**
      * Eltern mit Einladung (#831, Auflage 2246), gemeinsam für Vorschau und Versand: nur, wer am Gespräch war. Ist eine dieser

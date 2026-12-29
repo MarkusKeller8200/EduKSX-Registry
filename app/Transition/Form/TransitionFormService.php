@@ -20,6 +20,7 @@ use App\Transition\GuardianAuthority;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\TalkDateMails;
+use App\Transition\Process\TalkWaiver;
 use App\Transition\Process\TransitionDataEraser;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
@@ -252,6 +253,10 @@ final class TransitionFormService
             $first = $this->decision($student, 1);
             // Abteilungswunsch der Eltern nur im ZE1 (#214); bei «einverstanden» leert ihn das Modell (Auflage 673)
             $first->fill(array_intersect_key($ze1, array_flip([...$fields, 'parent_division'])));
+            $problem = ProcessFields::modeProblem($student, $first, $ze1);
+            if ($problem !== null) {
+                throw ValidationException::withMessages(['ze1.conversation_mode' => $problem]);
+            }
             ProcessFields::applyFirst($first, $ze1);
             $this->recordAttendance($student, $first, $ze1);
             $first->save();
@@ -313,11 +318,18 @@ final class TransitionFormService
                 $missing['ze1.levels.'.$subject->value] = 'Bitte die Anforderungsstufe in '.$subject->label().' wählen.';
             }
         }
-        if ($first?->conversation_held_on === null && ! ProcessFields::byCorrespondence($first)) {
+        if (TalkWaiver::chosen($first)) {
+            $problem = TalkWaiver::problem($student);
+            if ($problem !== null) {
+                $missing['ze1.conversation_mode'] = $problem;
+            }
+        } elseif (ProcessFields::withoutTalk($first)) {
+            $missing['ze1.conversation_mode'] = TalkWaiver::CORRESPONDENCE_ENDED;
+        } elseif ($first?->conversation_held_on === null) {
             $missing['ze1.conversation_held_on'] = 'Bitte das Datum des Elterngesprächs eintragen.';
         }
         $twoPersons = count(Attendance::recorded($student)) === 2;
-        if ($twoPersons && ! ProcessFields::byCorrespondence($first) && Attendance::present($first) === null) {
+        if ($twoPersons && ! ProcessFields::withoutTalk($first) && Attendance::present($first) === null) {
             $missing['ze1.guardians_present'] = self::ATTENDANCE_MISSING;
         }
         if ($first?->parent_consent === null) {

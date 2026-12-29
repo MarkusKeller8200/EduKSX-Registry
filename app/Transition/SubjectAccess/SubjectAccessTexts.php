@@ -97,7 +97,7 @@ final class SubjectAccessTexts
             'special_needs' => ['Bisherige sonderpädagogische Massnahmen der Primarschule für die Planung in der Sekundarschule', self::SPECIAL_NEEDS_LAW, false,
                 'Spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule.'.$notEntering, true],
             'placement' => ['Entscheid über die Zuteilung in die Sekundarschule und seine Vorbereitung', $law, false,
-                $decision.' Tritt das Kind nicht in die Sekundarschule ein, werden Bemerkungen zum Gespräch, die Anwesenheit am Gespräch und der Wunsch der Eltern sofort gelöscht.', false],
+                $decision.' Tritt das Kind nicht in die Sekundarschule ein, werden Bemerkungen zum Gespräch, die Art des Gesprächs, die Anwesenheit und der Wunsch der Eltern sofort gelöscht.', false],
             'attendance' => ['Bestimmen, wer den Zuteilungsentscheid unterschreibt', $law, false,
                 $decision.' Sofort, wenn das Kind nicht in die Sekundarschule eintritt oder eine erfasste Person wechselt.', false],
             'board' => ['Entscheid der Schulpflege und Rekurs, wenn die Eltern mit der Zuteilung nicht einverstanden sind', $law, false,

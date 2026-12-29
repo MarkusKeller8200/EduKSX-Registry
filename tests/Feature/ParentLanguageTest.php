@@ -77,6 +77,17 @@ class ParentLanguageTest extends TestCase
         $this->assertSame([], $released);
     }
 
+    public function test_datenschutz_in_kuerze_ohne_anmeldung_und_ohne_personendaten(): void
+    {
+        app(Settings::class)->set([RegistrySettings::PRIVACY_CONTACT => 'datenschutz@schule.example'], null);
+        $this->get('/eltern/datenschutz')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('eltern/datenschutz')
+            ->where('contact', 'datenschutz@schule.example')->has('school.name')->missing('school.requests_address')
+            ->where('parentLanguages', array_keys(ParentLanguages::NAMES)));
+
+        config(['registry.parents.enabled' => false]);
+        $this->get('/eltern/datenschutz')->assertNotFound();
+    }
+
     public function test_nur_freigegebene_sprachen_und_nur_im_elternzugang(): void
     {
         $this->release(['uk', 'sq']);

@@ -386,6 +386,7 @@ class TransitionClassController extends Controller
                 'conversation_held_on' => $d->conversation_held_on?->toDateString(),
                 // wer am Gespräch war (#831, Auflage 2244): nur read_sensitive, im Leseprotokoll oben
                 'present' => $sensitive ? self::presentLabels($student, $d) : [],
+                'talk_waived' => $d->conversation_mode === ConversationMode::Waived->value,
                 'by_correspondence' => $d->conversation_mode === ConversationMode::Correspondence->value,
                 // «Papier liegt vor» über Papier zuordnen (Entscheid 11.12.2026)
                 'paper_received_on' => $d->signed_form_received_on?->toDateString(),

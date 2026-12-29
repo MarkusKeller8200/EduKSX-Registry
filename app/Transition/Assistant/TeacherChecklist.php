@@ -39,7 +39,7 @@ final class TeacherChecklist
         $submitted = $form?->submitted_at !== null;
 
         return [
-            'conversation' => $first !== null && ($first->conversation_held_on !== null || $first->conversation_mode === ConversationMode::Correspondence->value),
+            'conversation' => $first !== null && ($first->conversation_held_on !== null || in_array($first->conversation_mode, ConversationMode::WITHOUT_TALK, true)),
             'form' => $submitted || ($form !== null && array_diff_key($forms->missing($student), $protected ? [] : ['special_needs' => true]) === []),
             // nur die Dokumente ohne Rückseite: «Rückseite auf Papier» zählt nicht als Unterschrift (Auflage 248, Z7, #202)
             'signature' => self::signed($student),

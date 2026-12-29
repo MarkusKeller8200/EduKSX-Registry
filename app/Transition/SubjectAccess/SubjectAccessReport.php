@@ -668,7 +668,7 @@ final class SubjectAccessReport
                     'Abteilungswunsch der Eltern' => $d->parent_division,
                     'Gespräch am' => self::date($d->conversation_held_on),
                     'Gespräch in' => $d->conversation_place,
-                    'Korrespondenzweg' => $d->conversation_mode !== null ? ConversationMode::tryFrom($d->conversation_mode)?->label() : null,
+                    'Art des Gesprächs' => $d->conversation_mode !== null ? ConversationMode::tryFrom($d->conversation_mode)?->label() : null,
                     ...$this->attendance($d),
                     'Bemerkung zum Gespräch' => $this->free($d->conversation_remark),
                     // Aktennotiz zum Zweitgespräch (#325, Auflage 1234): nur als «Freitext vorhanden» (Auflage 951)

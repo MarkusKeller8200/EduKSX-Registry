@@ -872,6 +872,11 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 via: 'nach dem Code der Einladung',
             },
             {
+                path: '/eltern/datenschutz',
+                label: 'Datenschutz in Kürze',
+                reach: 'link',
+            },
+            {
                 path: '/eltern/abgemeldet',
                 label: 'Abgemeldet',
                 reach: 'flow',

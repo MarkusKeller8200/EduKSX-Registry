@@ -46,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $secondary_teacher_email ZE2 über Deepsign (E3), verschlüsselt
  * @property Carbon|null $submitted_at
  * @property Carbon|null $signed_form_received_on
- * @property string|null $conversation_mode ZE1: in_person oder correspondence (U35)
+ * @property string|null $conversation_mode ZE1: in_person, waived (#879) oder früher correspondence (U35)
  * @property Carbon|null $referred_on Stufe 3: an die Schulpflege überwiesen
  * @property Carbon|null $hearing_held_on Stufe 3: Anhörung durchgeführt (#706), nur das Datum
  * @property string|null $hearing_absence Stufe 3: Entscheid ohne Anhörung, waived oder not_attended (#830)
@@ -129,8 +129,8 @@ class PlacementDecision extends Model
             if ($decision->stage !== 1 || $decision->parent_consent !== ParentConsent::Disagreed->value) {
                 $decision->parent_division = null;
             }
-            // Anwesenheit nur zu den Gesprächen ZE1 und ZE2, nie auf dem Korrespondenzweg (#831, Auflage 2243)
-            if (! in_array($decision->stage, [1, 2], true) || $decision->conversation_mode === ConversationMode::Correspondence->value) {
+            // Anwesenheit nur zu den Gesprächen ZE1 und ZE2, nie ohne Gespräch (#831, Auflage 2243)
+            if (! in_array($decision->stage, [1, 2], true) || in_array($decision->conversation_mode, ConversationMode::WITHOUT_TALK, true)) {
                 $decision->guardians_present = null;
             }
         });

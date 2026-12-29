@@ -7,6 +7,20 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+## [0.7.1] – 2026-12-29
+
+**In Kürze**
+
+- Der Elternzugang ist neu gestaltet: Eltern sehen zuerst den nächsten Schritt. Er ist für Handy und Computer gebaut.
+- Eltern prüfen ihre Angaben und ändern einzelne Felder mit dem Stift. Das Sekretariat prüft jede Änderung, bevor sie gilt.
+- Der Elternzugang ist in acht weiteren Sprachen vorbereitet, und Eltern können eine zweite Person einladen. Beides ist ausgeschaltet.
+- Klassenlehrpersonen prüfen «Schule und Unterricht» neu im ersten Schritt ihres Formulars.
+- Briefe zur Klassenzuteilung gibt es auch, wenn die Adresse der Eltern fehlt. Sie gehen dann an die Adresse des Kindes.
+- Ein berücksichtigter Schulhauswunsch zählt beim automatischen Vorschlag mehr als die Schulhausregel.
+- 20 Fehler und Verbesserungen aus dem Schlusstest sind erledigt.
+- **Vor dem Update:** Datenbank sichern. Das Update bringt vier Migrationen mit.
+- **Nach dem Update:** Vor dem Druck der Klassenbriefe prüfen, ob getrennt lebende Eltern einen eigenen Brief brauchen. Sprachen erst nach Prüfung der Übersetzung einschalten, die Einladung einer zweiten Person erst nach der Datenschutz-Folgenabschätzung.
+
 ### Neu
 
 - **Zweite erziehungsberechtigte Person einladen (#846):** Ist im Elternzugang nur eine Person erfasst, lädt sie die zweite mit Vorname, Name und

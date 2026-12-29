@@ -44,6 +44,8 @@ class SpecialNeedsController extends Controller
         }
         $form = $this->forms->form($student);
         ReadLog::specialNeeds('detail', [$student->id], $student->transition_round_id);
+        // das Menü zeigt den Stand der Zuteilungsentscheide (Auflage 2315)
+        ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
 
         return Inertia::render('uebertritt/rueckseite', [
             'student' => ['id' => $student->id, 'name' => $student->given_name.' '.$student->family_name, 'class' => $student->className()],

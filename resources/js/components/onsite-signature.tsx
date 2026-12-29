@@ -10,6 +10,7 @@ import {
 } from '@eduksx/ui';
 import { CircleCheck, UserRound } from '@eduksx/ui/lucide';
 import { useRef, useState, type PointerEvent } from 'react';
+import { stepHash } from '@/lib/form-steps';
 import { sameName } from '@/lib/same-name';
 import { formatDate } from '@/types/shared';
 
@@ -197,7 +198,7 @@ function DocumentBlock({
             role="group"
             aria-labelledby={headingId}
         >
-            <h4 id={headingId} className="font-medium">
+            <h4 id={headingId} tabIndex={-1} className="font-medium">
                 {doc.label}
             </h4>
             {body}
@@ -248,8 +249,14 @@ function SignerRow({
     const close = () => {
         setOpen(false);
         // das Fenster verschwindet samt Fokus: zurück zum Knopf
-        requestAnimationFrame(() =>
-            window.document.getElementById(buttonId)?.focus(),
+        window.setTimeout(
+            () =>
+                (
+                    window.document.getElementById(buttonId) ??
+                    // Dokument fertig: den Knopf gibt es nicht mehr
+                    window.document.getElementById(`onsite-${document}`)
+                )?.focus(),
+            50,
         );
     };
 
@@ -413,7 +420,7 @@ function SignatureDialog({
         setSending(true);
         setSent(true);
         router.post(
-            `/uebertritt/kinder/${studentId}/unterschrift-vor-ort`,
+            `/uebertritt/kinder/${studentId}/unterschrift-vor-ort${stepHash('abschluss')}`,
             {
                 document,
                 role: signer.role,
@@ -433,103 +440,107 @@ function SignatureDialog({
     const error = shown.onsite ?? shown.image;
 
     return (
-        <Dialog
-            open
-            onOpenChange={(next) => (next ? undefined : requestClose())}
-            size="lg"
-            className="sm:max-w-3xl"
-            title={`Unterschrift ${label}`}
-            description={`Dokument: ${documentLabel}.${signer.signed ? ' Die bisherige Unterschrift wird ersetzt, sobald die neue übernommen ist.' : ''}`}
-            footer={
-                <>
+        <>
+            <Dialog
+                open
+                onOpenChange={(next) => (next ? undefined : requestClose())}
+                size="lg"
+                className="sm:max-w-3xl"
+                title={`Unterschrift ${label}`}
+                description={`Dokument: ${documentLabel}.${signer.signed ? ' Die bisherige Unterschrift wird ersetzt, sobald die neue übernommen ist.' : ''}`}
+                footer={
+                    <>
+                        <Button
+                            variant="outline"
+                            onClick={onClose}
+                            disabled={sending}
+                        >
+                            Abbrechen
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={clear}
+                            disabled={empty || sending}
+                        >
+                            Löschen
+                        </Button>
+                        <Button
+                            onClick={() =>
+                                send({
+                                    method: 'image',
+                                    image:
+                                        canvas.current?.toDataURL(
+                                            'image/png',
+                                        ) ?? null,
+                                })
+                            }
+                            disabled={empty}
+                            loading={sending}
+                        >
+                            Übernehmen
+                        </Button>
+                    </>
+                }
+            >
+                {error ? (
+                    <Alert variant="destructive" announce>
+                        {error}
+                    </Alert>
+                ) : null}
+                {discardAsk ? (
+                    <Alert variant="warning" announce>
+                        Die Unterschrift ist noch nicht übernommen. Beim
+                        nächsten Schliessen geht sie verloren.
+                    </Alert>
+                ) : null}
+                <div className="flex min-w-0 flex-col gap-2">
+                    <canvas
+                        ref={canvas}
+                        width={WIDTH}
+                        height={HEIGHT}
+                        role="img"
+                        aria-label={`Unterschriftsfeld ${label}`}
+                        aria-describedby={`${fieldId}-hint`}
+                        className="aspect-[16/7] w-full min-w-0 cursor-crosshair rounded-md border-2 border-neutral-700 bg-white"
+                        style={{ touchAction: 'none' }}
+                        onPointerDown={down}
+                        onPointerMove={move}
+                        onPointerUp={up}
+                        onPointerCancel={up}
+                    />
+                    <p id={`${fieldId}-hint`} className="text-sm">
+                        Mit Maus, Stift oder Finger im Feld unterschreiben. Ohne
+                        Zeichnen: den Namen eintippen und bestätigen.
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-end gap-2 border-t border-border pt-4">
+                    <Field
+                        label="Stattdessen den Namen eintippen"
+                        error={shown.typed_name}
+                        className="min-w-0 flex-1 basis-56"
+                    >
+                        <Input
+                            value={typed}
+                            maxLength={100}
+                            autoComplete="off"
+                            onChange={(e) => setTyped(e.target.value)}
+                        />
+                    </Field>
                     <Button
                         variant="outline"
-                        onClick={onClose}
-                        disabled={sending}
-                    >
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="outline"
-                        onClick={clear}
-                        disabled={empty || sending}
-                    >
-                        Löschen
-                    </Button>
-                    <Button
                         onClick={() =>
-                            send({
-                                method: 'image',
-                                image:
-                                    canvas.current?.toDataURL('image/png') ??
-                                    null,
-                            })
+                            sameName(typed, signer.name)
+                                ? sendTyped()
+                                : setDiffers(true)
                         }
-                        disabled={empty}
+                        disabled={typed.trim().length < 2}
                         loading={sending}
                     >
-                        Übernehmen
+                        Name bestätigen
                     </Button>
-                </>
-            }
-        >
-            {error ? (
-                <Alert variant="destructive" announce>
-                    {error}
-                </Alert>
-            ) : null}
-            {discardAsk ? (
-                <Alert variant="warning" announce>
-                    Die Unterschrift ist noch nicht übernommen. Beim nächsten
-                    Schliessen geht sie verloren.
-                </Alert>
-            ) : null}
-            <div className="flex min-w-0 flex-col gap-2">
-                <canvas
-                    ref={canvas}
-                    width={WIDTH}
-                    height={HEIGHT}
-                    role="img"
-                    aria-label={`Unterschriftsfeld ${label}`}
-                    aria-describedby={`${fieldId}-hint`}
-                    className="aspect-[16/7] w-full min-w-0 cursor-crosshair rounded-md border-2 border-neutral-700 bg-white"
-                    style={{ touchAction: 'none' }}
-                    onPointerDown={down}
-                    onPointerMove={move}
-                    onPointerUp={up}
-                    onPointerCancel={up}
-                />
-                <p id={`${fieldId}-hint`} className="text-sm">
-                    Mit Maus, Stift oder Finger im Feld unterschreiben. Ohne
-                    Zeichnen: den Namen eintippen und bestätigen.
-                </p>
-            </div>
-            <div className="flex flex-wrap items-end gap-2 border-t border-border pt-4">
-                <Field
-                    label="Stattdessen den Namen eintippen"
-                    error={shown.typed_name}
-                    className="min-w-0 flex-1 basis-56"
-                >
-                    <Input
-                        value={typed}
-                        maxLength={100}
-                        autoComplete="off"
-                        onChange={(e) => setTyped(e.target.value)}
-                    />
-                </Field>
-                <Button
-                    variant="outline"
-                    onClick={() =>
-                        sameName(typed, signer.name)
-                            ? sendTyped()
-                            : setDiffers(true)
-                    }
-                    disabled={typed.trim().length < 2}
-                    loading={sending}
-                >
-                    Name bestätigen
-                </Button>
-            </div>
+                </div>
+            </Dialog>
+            {/* daneben statt darin: Sein Schliessen soll das Unterschriftsfenster nicht mitschliessen */}
             <AlertDialog
                 open={differs}
                 onOpenChange={setDiffers}
@@ -541,6 +552,6 @@ function SignatureDialog({
                     sendTyped();
                 }}
             />
-        </Dialog>
+        </>
     );
 }

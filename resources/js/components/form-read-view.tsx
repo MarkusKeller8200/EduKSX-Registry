@@ -91,11 +91,20 @@ export function guardianNames(
 }
 
 export function GuardiansView({ form }: { form: TransitionFormProps }) {
-    const persons = (['1', '2'] as const).filter(
-        (p) =>
-            join(form.guardians[p].first_name, form.guardians[p].last_name) !==
-            '',
-    );
+    const persons = (['1', '2'] as const).filter((p) => {
+        const g = form.guardians[p];
+
+        // auch eine Person ohne Namen, sobald sonst etwas erfasst ist
+        return (
+            join(
+                g.first_name,
+                g.last_name,
+                g.email,
+                g.mobile_phone,
+                g.relationship_type,
+            ) !== ''
+        );
+    });
     if (persons.length === 0) {
         return <p className="text-sm">Keine Personen erfasst.</p>;
     }
@@ -106,7 +115,7 @@ export function GuardiansView({ form }: { form: TransitionFormProps }) {
         return (
             <section
                 key={p}
-                aria-label={join(g.first_name, g.last_name)}
+                aria-label={join(g.first_name, g.last_name) || `Person ${p}`}
                 className="rounded-md border border-border p-4"
             >
                 <Facts

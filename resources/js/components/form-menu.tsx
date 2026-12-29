@@ -1,6 +1,9 @@
-import { cn, NAV_STORAGE_PREFIX } from '@eduksx/ui';
+import { cn, NAV_STORAGE_PREFIX, useSidebar } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import type { NavGroup } from '@eduksx/ui';
 import { Check, TriangleAlert } from '@eduksx/ui/lucide';
+import type { ComponentProps } from 'react';
+import { StepNav } from '@/components/step-nav';
 import { stepHash, visibleSteps } from '@/lib/form-steps';
 import type { FormProgress, StepId } from '@/lib/form-steps';
 import { TEACHER_PLACEMENT, TEACHER_STUDENT } from '@/lib/registry-nav';
@@ -131,7 +134,7 @@ function StepLabel({ number, step }: { number: number; step: MenuStep }) {
 
 /**
  * Beim Öffnen einer Person klappt ihr Untermenü auf, auch wenn es zuletzt zugeklappt war. Gespeichert werden wie bisher nur die festen
- * Schlüssel der Menüs, nie eine Person (Auflage 2313).
+ * Schlüssel der Menüs, nie eine Person (Auflage 2318).
  */
 export function openFormMenu(storageKey: string): void {
     try {
@@ -161,4 +164,14 @@ export function openFormMenu(storageKey: string): void {
     } catch {
         // ohne Speicher gilt die Vorgabe: Das Menü der aktuellen Seite ist offen
     }
+}
+
+/** Schritte auf der Seite selbst: in «Klassisch» wie bisher, in «Campus» nur, wenn die Seitenleiste zu ist (Handy). */
+export function PageStepNav(props: ComponentProps<typeof StepNav>) {
+    const sidebar = useSidebar();
+    const classic = useStil() === 'klassisch';
+
+    return classic || !sidebar || sidebar.sheet || sidebar.collapsed ? (
+        <StepNav {...props} />
+    ) : null;
 }

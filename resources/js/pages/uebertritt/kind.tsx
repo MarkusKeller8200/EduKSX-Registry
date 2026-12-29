@@ -11,7 +11,6 @@ import {
     NativeSelect,
     Tabs,
     Textarea,
-    useSidebar,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
@@ -34,7 +33,6 @@ import {
     UsersRound,
 } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentProps } from 'react';
 import { AttendanceChoice } from '@/components/attendance-choice';
 import { ChoiceGroup } from '@/components/choice-group';
 import DemoHint from '@/components/demo-hint';
@@ -49,7 +47,7 @@ import {
     decisionDocument,
     personalDocuments,
 } from '@/components/form-documents';
-import { menuSteps } from '@/components/form-menu';
+import { menuSteps, PageStepNav } from '@/components/form-menu';
 import { FormPart, PartState } from '@/components/form-part';
 import {
     Decision1View,
@@ -76,7 +74,6 @@ import { SchoolDetails } from '@/components/school-details';
 import type { SchoolDetailValues } from '@/components/school-details';
 import { SecondTalkAppointment } from '@/components/second-talk-appointment';
 import { SecondTalkRequest } from '@/components/second-talk-request';
-import { StepNav } from '@/components/step-nav';
 import { StickyActions } from '@/components/sticky-actions';
 import { TalkDateMail } from '@/components/talk-date-mail';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -211,6 +208,9 @@ function MissingSocialSecurityNumber({
     );
 }
 
+/** nach dem Personenwechsel den Fokus auf die Überschrift des Schritts setzen: Die Seite wird neu aufgebaut */
+let focusAfterSwitch = false;
+
 const currentStep = (): StepId =>
     stepFromHash(typeof window === 'undefined' ? '' : window.location.hash);
 
@@ -223,16 +223,6 @@ function firstOpenPart(props: TransitionFormProps, readOnly: boolean): string {
     }
 
     return props.data_checked ? 'special_needs' : 'guardians';
-}
-
-/** Schritte auf der Seite selbst: in «Klassisch» wie bisher, in «Campus» nur, wenn die Seitenleiste zu ist (Handy). */
-function PageStepNav(props: ComponentProps<typeof StepNav>) {
-    const sidebar = useSidebar();
-    const classic = useStil() === 'klassisch';
-
-    return classic || !sidebar || sidebar.sheet || sidebar.collapsed ? (
-        <StepNav {...props} />
-    ) : null;
 }
 
 /**
@@ -328,9 +318,14 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
     const headingRef = useRef<HTMLHeadingElement>(null);
     const focusHeading = useRef(false);
     /** Teil des Schritts, zu dem ein Link «Noch offen» führt */
-    const [wantedPart, setWantedPart] = useState<string | null>(null);
+    const [wantedPart, setWantedPart] = useState<{
+        id: string | null;
+        count: number;
+    }>({ id: null, count: 0 });
     const goTo = (id: StepId, part: string | null = null) => {
-        setWantedPart(part);
+        if (part !== null) {
+            setWantedPart(({ count }) => ({ id: part, count: count + 1 }));
+        }
         if (id === step) {
             headingRef.current?.focus();
         } else {
@@ -343,15 +338,20 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
             .filter(([, message]) => message)
             .map(([key]) => partOfField(key)),
     );
-    const reveal = (part: string) =>
-        wantedPart === part || errorParts.has(part);
+    const partState = (part: string) => ({
+        error:
+            errorParts.has(part) ||
+            (part === 'personal' &&
+                ssnForm.errors.social_security_number !== undefined),
+        reveal: wantedPart.id === part ? wantedPart.count : 0,
+    });
     // Fragment nachführen, auch nach dem Speichern (Inertia setzt die Adresse neu)
     useEffect(() => {
         const hash = stepHash(step);
         if (window.location.hash !== hash) {
             window.history.replaceState(window.history.state, '', hash);
         }
-    }, [step, page.url]);
+    });
     // Zurück/Vorwärts im Browser oder ein geänderter Link mit Fragment
     useEffect(() => {
         const onHashChange = () => setRequestedStep(currentStep());
@@ -366,6 +366,12 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
             headingRef.current?.focus();
         }
     }, [step]);
+    useEffect(() => {
+        if (focusAfterSwitch) {
+            focusAfterSwitch = false;
+            headingRef.current?.focus();
+        }
+    }, []);
     const next = steps[stepIndex + 1] ?? null;
     const previous = stepIndex > 0 ? steps[stepIndex - 1] : null;
     // ohne Gespräch: Verzicht (#879), früher Korrespondenzweg (U35); kein Gesprächsdatum und kein Ort
@@ -567,28 +573,61 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
     // Verlassen über das Menü: nachfragen; beim Personenwechsel ist vorher gespeichert
     const leaving = useRef(false);
     const leaveGuard = useLeaveGuard(
-        !readOnly &&
-            (form.isDirty || ssnForm.data.social_security_number.trim() !== ''),
+        (!readOnly && form.isDirty) ||
+            ssnForm.data.social_security_number.trim() !== '',
         'Ihre Eingaben in diesem Formular sind noch nicht gespeichert.',
         leaving,
     );
-    /** Andere Person, gleicher Schritt (#919): offene Eingaben zuerst als Entwurf speichern. */
+    const visitPerson = (id: string) => {
+        leaving.current = true;
+        focusAfterSwitch = true;
+        router.visit(`/uebertritt/kinder/${id}${stepHash(step)}`, {
+            onFinish: () => {
+                leaving.current = false;
+            },
+        });
+    };
+    /** Person, zu der nach dem Speichern gewechselt wird (Auflage 2319) */
+    const [switching, setSwitching] = useState<string | null>(null);
+    const saveAndSwitch = () =>
+        new Promise<void>((resolve) => {
+            const id = switching;
+            // Fehler stehen im Formular: das Fenster schliesst in jedem Fall
+            save(undefined, {
+                saved: () => {
+                    resolve();
+                    if (id) {
+                        visitPerson(id);
+                    }
+                },
+                failed: resolve,
+            });
+        });
+    // was am Speichern hängt, steht in der Rückfrage
+    const saveEffects = [
+        ze2Visible && props.ze1.parent_consent !== 'disagreed'
+            ? 'Die Sekundarschule erhält eine Anfrage für das Zweitgespräch.'
+            : '',
+        form.data.preliminary_talk_shared &&
+        form.data.preliminary_talk_planned_on !== '' &&
+        (!props.preliminary_talk_shared ||
+            form.data.preliminary_talk_planned_on !==
+                props.preliminary_talk_planned_on)
+            ? 'Die Eltern sehen das Datum des Standortgesprächs im Elternzugang.'
+            : '',
+        discard
+            ? 'Die Angaben der Beilage «Fördermassnahmen» werden gelöscht.'
+            : '',
+    ].filter((text) => text !== '');
+    /** Andere Person, gleicher Schritt (#919): offene Eingaben zuerst speichern, nach Rückfrage. */
     const switchTo = (id: string) => {
-        if (!readOnly && socialSecurityNumberTyped()) {
+        if (socialSecurityNumberTyped()) {
             return;
         }
-        const visit = () => {
-            leaving.current = true;
-            router.visit(`/uebertritt/kinder/${id}${stepHash(step)}`, {
-                onFinish: () => {
-                    leaving.current = false;
-                },
-            });
-        };
         if (unsaved) {
-            save(undefined, { saved: visit, failed: () => undefined });
+            setSwitching(id);
         } else {
-            visit();
+            visitPerson(id);
         }
     };
     const forward = () => {
@@ -626,7 +665,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
     const sendForSignature = (onsite: boolean) =>
         new Promise<void>((resolve, reject) => {
             router.post(
-                `/uebertritt/kinder/${student.id}/unterschrift`,
+                `/uebertritt/kinder/${student.id}/unterschrift${stepHash('abschluss')}`,
                 { vor_ort: onsite },
                 {
                     preserveScroll: true,
@@ -915,11 +954,19 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                             icon={IdCard}
                             tone="sky"
                             open={openPart === 'personal'}
-                            reveal={reveal('personal')}
+                            {...partState('personal')}
                             summary={
-                                readOnly
-                                    ? `${props.personal.given_name} ${props.personal.family_name}`
-                                    : checkedState(form.data.personal.reviewed)
+                                props.social_security_number?.recorded ===
+                                    false &&
+                                (readOnly || form.data.personal.reviewed) ? (
+                                    <PartState icon={CircleAlert} done={false}>
+                                        AHV-Nummer fehlt
+                                    </PartState>
+                                ) : readOnly ? (
+                                    `${props.personal.given_name} ${props.personal.family_name}`
+                                ) : (
+                                    checkedState(form.data.personal.reviewed)
+                                )
                             }
                         >
                             {readOnly ? (
@@ -1046,7 +1093,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                             icon={GraduationCap}
                             tone="violet"
                             open={openPart === 'schooling'}
-                            reveal={reveal('schooling')}
+                            {...partState('schooling')}
                             summary={
                                 readOnly
                                     ? `${student.school} · ${student.class}`
@@ -1079,10 +1126,16 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                             icon={Users}
                             tone="teal"
                             open={openPart === 'guardians'}
-                            reveal={reveal('guardians')}
+                            {...partState('guardians')}
                             summary={
-                                guardianNames(form.data.guardians) ||
-                                'Keine Personen erfasst'
+                                props.parent_reports?.open ? (
+                                    <PartState icon={CircleAlert} done={false}>
+                                        Korrektur der Eltern offen
+                                    </PartState>
+                                ) : (
+                                    guardianNames(form.data.guardians) ||
+                                    'Keine Personen erfasst'
+                                )
                             }
                         >
                             {props.parent_reports &&
@@ -1262,7 +1315,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                             icon={ClipboardCheck}
                             tone="emerald"
                             open={openPart === 'data_checked'}
-                            reveal={reveal('data_checked')}
+                            {...partState('data_checked')}
                             summary={
                                 <PartState
                                     icon={
@@ -1317,7 +1370,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 icon={HandHeart}
                                 tone="amber"
                                 open={openPart === 'special_needs'}
-                                reveal={reveal('special_needs')}
+                                {...partState('special_needs')}
                                 summary={
                                     form.data.special_needs_required
                                         ? 'Ja'
@@ -1421,7 +1474,23 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 />
                             ) : null}
                             {readOnly ? (
-                                <PreliminaryTalkView form={props} />
+                                <>
+                                    <PreliminaryTalkView form={props} />
+                                    {props.talk_mail !== null &&
+                                    props.preliminary_talk_on === '' ? (
+                                        <TalkDateMail
+                                            studentId={student.id}
+                                            mail={props.talk_mail}
+                                            planned={
+                                                props.preliminary_talk_planned_on
+                                            }
+                                            stored={
+                                                props.preliminary_talk_planned_on
+                                            }
+                                            readOnly
+                                        />
+                                    ) : null}
+                                </>
                             ) : (
                                 <>
                                     {form.data.preliminary_talk_on === '' ? (
@@ -2290,7 +2359,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 icon={StickyNote}
                                 tone="sky"
                                 open={!readOnly}
-                                reveal={reveal('remarks')}
+                                {...partState('remarks')}
                                 summary={
                                     remarksGiven ? 'Erfasst' : 'Keine Angaben'
                                 }
@@ -2504,7 +2573,11 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                     <Button
                         type="button"
                         className={classic ? undefined : 'ml-auto'}
-                        onClick={() => setConfirming(true)}
+                        onClick={() => {
+                            if (!socialSecurityNumberTyped()) {
+                                setConfirming(true);
+                            }
+                        }}
                     >
                         Abschliessen
                     </Button>
@@ -2559,6 +2632,17 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                 description={`${sending === 'vor-ort' ? 'Alle haben schon vor Ort unterschrieben. ' : ''}Deepsign schickt die Einladungen für: ${joinLabels((sending === 'vor-ort' ? again : sendable).map((d) => d.label))}. Ein laufender Versand lässt sich nur über die Verwaltung zurückziehen.`}
                 confirmLabel="Senden"
                 onConfirm={() => sendForSignature(sending === 'vor-ort')}
+            />
+            <AlertDialog
+                open={switching !== null}
+                onOpenChange={(open) => (open ? undefined : setSwitching(null))}
+                title="Speichern und wechseln?"
+                description={[
+                    'Ihre Eingaben werden als Entwurf gespeichert, danach öffnet sich die gewählte Person.',
+                    ...saveEffects,
+                ].join(' ')}
+                confirmLabel="Speichern und wechseln"
+                onConfirm={saveAndSwitch}
             />
             {leaveGuard}
         </TransitionLayout>

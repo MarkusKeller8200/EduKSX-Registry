@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test';
-import { formMenu, menuSteps } from '@/components/form-menu';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { formMenu, menuSteps, openFormMenu } from '@/components/form-menu';
 import { neighbours } from '@/components/person-switch';
 import { matchNav, TEACHER_PLACEMENT, teacherNav } from '@/lib/registry-nav';
 
@@ -41,6 +41,33 @@ describe('Menü «Zuteilung» der Klassenlehrperson', () => {
         expect(
             JSON.stringify(groups.map((g) => g.items?.map((i) => i.label))),
         ).not.toContain('Zoë');
+    });
+
+    it('klappt das Menü auf und speichert dabei keine Person', () => {
+        const store = new Map([
+            [
+                'eduksx:nav:t',
+                JSON.stringify({
+                    offen: {
+                        [TEACHER_PLACEMENT]: false,
+                        'sub:klp-kind': false,
+                    },
+                    einzeln: true,
+                }),
+            ],
+        ]);
+        vi.stubGlobal('window', {
+            localStorage: {
+                getItem: (key: string) => store.get(key) ?? null,
+                setItem: (key: string, value: string) => store.set(key, value),
+            },
+        });
+        openFormMenu('t');
+        vi.unstubAllGlobals();
+        expect(JSON.parse(store.get('eduksx:nav:t') ?? '')).toEqual({
+            offen: { [TEACHER_PLACEMENT]: true },
+            einzeln: true,
+        });
     });
 
     it('ordnet das Formular dem Bereich «Zuteilung» zu', () => {

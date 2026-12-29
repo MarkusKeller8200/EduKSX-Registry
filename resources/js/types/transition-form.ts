@@ -171,7 +171,7 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     progress: FormProgress;
     /** alle nötigen Unterschriften liegen vor, unabhängig vom Stand des Formulars */
     signed: boolean;
-    /** eigene Klasse für «Lernende wechseln»: nur Namen, kein Stand (Auflage 2311) */
+    /** eigene Klasse für «Lernende wechseln»: nur Namen, kein Stand (Auflage 2316) */
     classmates: { id: string; name: string }[];
     signature: {
         available: boolean;

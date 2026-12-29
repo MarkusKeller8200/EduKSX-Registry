@@ -20,7 +20,8 @@ export function FormPart({
     tone = 'sky',
     summary,
     open: initial = true,
-    reveal = false,
+    error = false,
+    reveal = 0,
     aside,
     children,
 }: {
@@ -34,8 +35,10 @@ export function FormPart({
     summary?: ReactNode;
     /** beim ersten Anzeigen offen */
     open?: boolean;
-    /** aufklappen, weil darin ein Fehler steht oder ein Link hierher führt */
-    reveal?: boolean;
+    /** darin steht ein Fehler: bleibt offen, bis er behoben ist */
+    error?: boolean;
+    /** Zähler: Jede Erhöhung klappt den Teil auf (Link «Noch offen») */
+    reveal?: number;
     /** Angabe rechts im Kopf, z. B. die Frist */
     aside?: ReactNode;
     children: ReactNode;
@@ -44,14 +47,13 @@ export function FormPart({
     const generatedId = useId();
     const id = headingId ?? generatedId;
     const bodyId = useId();
-    const [open, setOpen] = useState(initial || reveal);
+    const [chosen, setOpen] = useState(initial);
     const [revealed, setRevealed] = useState(reveal);
     if (revealed !== reveal) {
         setRevealed(reveal);
-        if (reveal) {
-            setOpen(true);
-        }
+        setOpen(true);
     }
+    const open = chosen || error;
 
     if (classic) {
         return (

@@ -24,7 +24,7 @@ export type FormProgress = Record<StepId, boolean>;
 
 export const STEP_PREFIX = '#schritt=';
 
-/** Kurzzeichen im Fragment: Es steht im Verlauf und nennt Zweitgespräch und Zuteilungsentscheid 2 darum nicht (#716, 2312) */
+/** Kurzzeichen im Fragment: Es steht im Verlauf und nennt Zweitgespräch und Zuteilungsentscheid 2 darum nicht (#716, 2317) */
 const NEUTRAL: Partial<Record<StepId, string>> = {
     ze1: DOCUMENT_PATH.ze1,
     ze2: DOCUMENT_PATH.ze2,

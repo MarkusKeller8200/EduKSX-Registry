@@ -6,14 +6,15 @@ use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Transition\Form\TransitionFormService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Menü «Zuteilung» der Klassenlehrperson (#919): Fortschritt je Schritt nur für das geöffnete Kind (Auflage 2310), Auswahl der
- * Lernenden nur mit Namen der eigenen Klasse (Auflage 2311). Erfundene Daten.
+ * Menü «Zuteilung» der Klassenlehrperson (#919): Fortschritt je Schritt nur für das geöffnete Kind (Auflage 2315), Auswahl der
+ * Lernenden nur mit Namen der eigenen Klasse (Auflage 2316). Erfundene Daten.
  */
 final class TransitionFormProgressTest extends TestCase
 {
@@ -58,8 +59,8 @@ final class TransitionFormProgressTest extends TestCase
         // Personalien bestätigt genügt nicht: der Vermerk «Mit den Eltern geprüft» gehört zum Schritt
         $this->save();
         $this->assertProgress(['daten' => false, 'ze1' => true]);
-        $this->save(['data_checked' => true, 'preliminary_talk_on' => now()->toDateString()]);
-        $this->assertProgress(['daten' => true, 'gespraech' => true, 'ze1' => true, 'zweitgespraech' => true, 'ze2' => true, 'abschluss' => false]);
+        $this->save(['data_checked' => true, 'schooling' => ['reviewed' => true], 'preliminary_talk_on' => now()->toDateString()]);
+        $this->assertProgress(['daten' => true, 'gespraech' => true, 'ze1' => true, 'zweitgespraech' => false, 'ze2' => false, 'abschluss' => false]);
     }
 
     public function test_uneinigkeit_trennt_zweitgespraech_und_entscheid(): void
@@ -101,5 +102,7 @@ final class TransitionFormProgressTest extends TestCase
             ->where('second_talk', false)
             ->where('progress.sonderpaedagogik', false)
             ->missing('classmates'));
+        // der Stand der Entscheide im Menü ist ein Zugriff auf sie (Auflage 2315)
+        $this->assertTrue(DB::table('security_events')->where('action', 'placement_decisions.read')->exists());
     }
 }

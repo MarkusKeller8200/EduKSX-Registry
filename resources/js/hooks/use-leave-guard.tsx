@@ -1,7 +1,15 @@
 import { router } from '@inertiajs/react';
+import type { PendingVisit } from '@inertiajs/core';
 import { AlertDialog } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+
+/** Diese Knöpfe senden etwas und verlassen dabei die Seite; Speichern und Versenden bleiben ohne Rückfrage. */
+const LEAVING_POSTS = [
+    '/abmelden',
+    '/uebertritt/abmelden',
+    '/uebertritt/klasse/wechseln',
+];
 
 /**
  * Fragt nach, bevor ungespeicherte Änderungen verloren gehen, auch beim Wechsel auf dieselbe Seite mit anderen Angaben in der
@@ -14,7 +22,7 @@ export function useLeaveGuard(
     pass?: RefObject<boolean>,
 ): ReactNode {
     const guard = useRef(dirty);
-    const [next, setNext] = useState<URL | null>(null);
+    const [next, setNext] = useState<PendingVisit | null>(null);
 
     useEffect(() => {
         guard.current = dirty;
@@ -32,7 +40,8 @@ export function useLeaveGuard(
             if (
                 guard.current &&
                 !pass?.current &&
-                visit.method === 'get' &&
+                (visit.method === 'get' ||
+                    LEAVING_POSTS.includes(visit.url.pathname)) &&
                 !visit.prefetch &&
                 // gleiche Adresse mit erhaltenem Zustand verwirft nichts
                 !(
@@ -42,7 +51,7 @@ export function useLeaveGuard(
                 )
             ) {
                 event.preventDefault();
-                setNext(visit.url);
+                setNext(visit);
             }
         });
 
@@ -65,7 +74,10 @@ export function useLeaveGuard(
                 guard.current = false;
                 setNext(null);
                 if (next) {
-                    router.visit(next);
+                    router.visit(next.url, {
+                        method: next.method,
+                        data: next.data,
+                    });
                 }
             }}
         />

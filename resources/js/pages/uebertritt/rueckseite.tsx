@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     Alert,
     Badge,
@@ -12,7 +12,7 @@ import {
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import DemoHint from '@/components/demo-hint';
-import { menuSteps } from '@/components/form-menu';
+import { menuSteps, PageStepNav } from '@/components/form-menu';
 import { PageSection, SectionNote } from '@/components/page-layout';
 import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
@@ -117,16 +117,19 @@ export default function TransitionSpecialNeeds(props: Props) {
         });
     };
 
+    const menu = menuSteps(props.second_talk, true, {
+        ...props.progress,
+        sonderpaedagogik: props.completed,
+    });
+    const base = `/uebertritt/kinder/${props.student.id}`;
+
     return (
         <TransitionLayout
             form={{
                 studentId: props.student.id,
                 name: props.student.name,
                 className: props.student.class,
-                steps: menuSteps(props.second_talk, true, {
-                    ...props.progress,
-                    sonderpaedagogik: props.completed,
-                }),
+                steps: menu,
                 current: 'sonderpaedagogik',
             }}
         >
@@ -151,6 +154,16 @@ export default function TransitionSpecialNeeds(props: Props) {
             />
             <DemoHint />
             <SaveConflict message={errors.lock_version} />
+            <PageStepNav
+                steps={menu}
+                current="sonderpaedagogik"
+                href={(id) => base + stepHash(id)}
+                onSelect={(id) => {
+                    if (id !== 'sonderpaedagogik') {
+                        router.visit(base + stepHash(id));
+                    }
+                }}
+            />
             {props.completed ? (
                 <Alert variant="success">
                     Die Beilage «Fördermassnahmen» ist ausgefüllt.

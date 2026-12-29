@@ -4,10 +4,11 @@ namespace App\Transition\Form;
 
 use App\Models\TransitionStudent;
 use App\Transition\Assistant\TeacherChecklist;
+use App\Transition\ParentConsent;
 
 /**
  * Fortschritt der Formularschritte im Menü der Klassenlehrperson (#919): nur Ja/Nein, nur beim geöffneten Kind der eigenen
- * Klasse, nie in einer Liste (Auflagen 197, 601, 2310). Nach dem Abschluss gelten die Schritte mit Pflichtangaben als
+ * Klasse, nie in einer Liste (Auflagen 197, 601, 2315). Nach dem Abschluss gelten die Schritte mit Pflichtangaben als
  * erledigt; ein nicht erfasstes Standortgespräch bleibt offen. «Abschluss» braucht auch die Unterschriften.
  */
 final class FormProgress
@@ -21,17 +22,19 @@ final class FormProgress
     {
         $form = $student->form;
         $submitted = $form?->submitted_at !== null;
+        // vor dem Speichern der Uneinigkeit gibt es noch keine Pflichtangaben: die beiden Schritte sind dann offen, nicht erledigt
+        $disagreed = $student->placementDecisions->firstWhere('stage', 1)?->parent_consent === ParentConsent::Disagreed->value;
         $complete = fn (string $prefix): bool => array_filter(array_keys($missing), fn (string $key): bool => str_starts_with($key, $prefix)) === [];
         $talk = array_filter(array_keys($missing), fn (string $key): bool => in_array($key, ['ze2.conversation_held_on', 'ze2.guardians_present'], true)) === [];
         $decision = array_filter(array_keys($missing), fn (string $key): bool => str_starts_with($key, 'ze2.')
             && ! in_array($key, ['ze2.conversation_held_on', 'ze2.guardians_present'], true)) === [];
 
         return [
-            'daten' => $submitted || ($form?->data_checked_at !== null && $complete('personal.') && $complete('guardians.')),
+            'daten' => $submitted || ($form?->data_checked_at !== null && $student->schooling_reviewed_at !== null && $complete('personal.') && $complete('guardians.')),
             'gespraech' => $form?->preliminary_talk_on !== null,
             'ze1' => $submitted || $complete('ze1.'),
-            'zweitgespraech' => $submitted || $talk,
-            'ze2' => $submitted || $decision,
+            'zweitgespraech' => $disagreed && ($submitted || $talk),
+            'ze2' => $disagreed && ($submitted || $decision),
             'sonderpaedagogik' => $protected && $form?->special_needs_completed_at !== null,
             'abschluss' => $submitted && TeacherChecklist::signed($student),
         ];

@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Seite «Schulgemeinde» der Primarschule neu gestaltet (#907):** In «Campus» stehen Angaben, Schulhäuser und Personen im Register «Gemeinde und Personen»,
+  Signatur, Logos und der Verzicht auf das Gespräch im Register «Einstellungen». Neu sind ein Musterbrief mit dem gespeicherten Logo, das Zurücksetzen von Signatur und
+  Brief-Logo auf die Vorgaben der Sekundarschule und der Grund, wenn eine Einstellung zurzeit nicht wirkt. Logos lassen sich überall mit der Maus ablegen.
+  In «Klassisch» bleiben die Abschnitte untereinander, mit denselben Funktionen.
 - **Klassenlisten aus Escola laden (#896):** Unter «Klassenlisten importieren» wählt die Schulverwaltung der Primarschule neu «Aus Escola laden»: mit dem eigenen
   Escola-Konto anmelden, 6. Klassen wählen, weiter zur Spaltenzuordnung oder als Excel im Format der Vorlage herunterladen. AHV-Nummer und
   besondere Angaben lassen sich abwählen. **Ab Werk aus** und noch nicht mit Escola nutzbar: Der Abruf in EduKSX-Connectors fehlt noch, bis dahin

@@ -717,7 +717,6 @@ class ImportController extends Controller
             'municipality' => $run->municipality->name,
             'row_count' => $run->row_count,
             'file_encoding' => $run->file_encoding,
-            'from_escola' => $run->fromEscola(),
             // abgewiesene Feldgruppen mit Namen (RS8)
             'denied_groups' => ImportGroups::labels($run->denied_groups ?? []),
         ];

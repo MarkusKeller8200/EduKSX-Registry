@@ -357,17 +357,18 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Excel-Vorlage der Liste (#327, U71)
         Route::get('/vorlage-liste.xlsx', ListTemplateController::class)->name('list-template');
         Route::post('/einschulungen/{round}/liste', [DeliveryImportController::class, 'storeDelivery'])->whereUuid('round')->middleware('throttle:20,1')->name('import.store');
-        // Aus der Escola der Primarschule laden (#896): frischer zweiter Faktor, Grenzen je Konto wie bei Escola (#17)
+        // Aus der Escola der Primarschule laden (#896): frischer zweiter Faktor, Grenzen je Konto wie bei Escola (#17).
+        // block: eine Anfrage je Sitzung, sonst entstünden zwei Importe oder die beendete Anmeldung käme zurück
         Route::prefix('/einschulungen/{round}/liste/escola')->whereUuid('round')->name('escola.')->middleware([EnsureFeatureEnabled::class.':'.Features::ESCOLA_LISTS, 'throttle:escola'])->group(function (): void {
             Route::middleware('two-factor.fresh')->group(function (): void {
-                Route::post('/anmelden', [EscolaListController::class, 'login'])->middleware('throttle:escola-login')->name('login');
-                Route::post('/laden', [EscolaListController::class, 'load'])->middleware('throttle:10,1,escola-list')->name('load');
-                Route::post('/excel', [EscolaListController::class, 'excel'])->middleware('throttle:10,1,escola-list')->name('excel');
+                Route::post('/anmelden', [EscolaListController::class, 'login'])->middleware('throttle:escola-login')->name('login')->block(150, 10);
+                Route::post('/laden', [EscolaListController::class, 'load'])->middleware('throttle:10,1,escola-list')->name('load')->block(150, 10);
+                Route::post('/excel', [EscolaListController::class, 'excel'])->middleware('throttle:10,1,escola-list')->name('excel')->block(150, 10);
             });
-            Route::post('/methode', [EscolaListController::class, 'method'])->middleware('throttle:escola-login')->name('method');
-            Route::post('/code', [EscolaListController::class, 'code'])->middleware('throttle:escola-login')->name('code');
-            Route::post('/code/erneut', [EscolaListController::class, 'resend'])->middleware('throttle:escola-login')->name('resend');
-            Route::post('/abmelden', [EscolaListController::class, 'logout'])->name('logout');
+            Route::post('/methode', [EscolaListController::class, 'method'])->middleware('throttle:escola-login')->name('method')->block(150, 10);
+            Route::post('/code', [EscolaListController::class, 'code'])->middleware('throttle:escola-login')->name('code')->block(150, 10);
+            Route::post('/code/erneut', [EscolaListController::class, 'resend'])->middleware('throttle:escola-login')->name('resend')->block(150, 10);
+            Route::post('/abmelden', [EscolaListController::class, 'logout'])->name('logout')->block(150, 10);
         });
         Route::get('/importe/{run}/zuordnung', [DeliveryImportController::class, 'mapping'])->whereUuid('run')->name('import.mapping');
         Route::post('/importe/{run}/zuordnung', [DeliveryImportController::class, 'saveMapping'])->whereUuid('run')->name('import.mapping.save');

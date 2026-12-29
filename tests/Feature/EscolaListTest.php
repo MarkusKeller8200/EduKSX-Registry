@@ -116,7 +116,7 @@ final class EscolaListTest extends TestCase
             ->has('escola.classes', 3)->where('escola.classes.2.mixed', true)->missing('escola.token')->missing('escola.owner'));
         $this->assertStringNotContainsString($token, (string) $response->getContent());
 
-        $this->load()->assertSessionHasNoErrors();
+        $this->load()->assertSessionHasNoErrors()->assertSessionHas('status', fn (string $text): bool => str_contains($text, '2 Personen ohne bestätigtes Sorgerecht'));
         $run = ImportRun::query()->sole();
         $this->assertSame(['escola', 3, $this->municipality->id, $this->office->id], [$run->source, $run->row_count, $run->sending_municipality_id, $run->started_by_id]);
         // nach dem Laden abgemeldet
@@ -165,7 +165,7 @@ final class EscolaListTest extends TestCase
 
     public function test_filter_verwirft_unbekannte_spalten_und_meldet_nur_namen(): void
     {
-        $table = EscolaListFilter::apply(new EscolaListTable(['S_Name', 'Blutgruppe', '756.1234.5678.90', 'A_Vorname'], [['Muster', 'A+', 'x', 'Anna']]), ['S_Name', 'A_Vorname']);
+        $table = EscolaListFilter::apply(new EscolaListTable(['S_Name', 'Blutgruppe', '756.1234.5678.90', 'A_Vorname', EscolaListColumns::GRADE], [['Muster', 'A+', 'x', 'Anna', '6']]), ['S_Name', 'A_Vorname']);
         $this->assertSame(['S_Name', 'A_Vorname'], $table->columns);
         // ohne Angabe zum Sorgerecht gilt niemand als berechtigt
         $this->assertSame([['Muster', '']], $table->rows);
@@ -203,16 +203,33 @@ final class EscolaListTest extends TestCase
         $this->assertSame(0, ImportRun::query()->count());
     }
 
-    public function test_excel_entschaerft_formeln(): void
+    public function test_excel_nur_mit_textzellen(): void
     {
-        $row = array_fill(0, 2, '');
-        $response = EscolaListExcel::response(new EscolaListTable(['S_Name', 'S_Ort'], [['=1+1', ' @x'] + $row]));
+        $response = EscolaListExcel::response(new EscolaListTable(['S_Name', 'A_Mobile'], [['=1+1', '+41 00 000 00 00']]));
         $path = (string) tempnam(sys_get_temp_dir(), 'test-');
         file_put_contents($path, $response->getContent());
-        $cells = array_values((new XlsxReader(100))->read($path)->rows)[0];
+        $cells = array_combine(array_keys(ListTemplate::COLUMNS), array_values((new XlsxReader(100))->read($path)->rows)[0]);
+        $zip = new \ZipArchive;
+        $zip->open($path);
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
         unlink($path);
-        $this->assertStringStartsWith("'=", ltrim($cells[0]));
-        $this->assertStringStartsWith("'", ltrim($cells[array_search('S_Ort', array_keys(ListTemplate::COLUMNS), true)]));
+        // Text statt Formel, und Telefonnummern bleiben beim Wiedereinlesen, wie sie sind
+        $this->assertStringContainsString('t="inlineStr"><is><t xml:space="preserve">=1+1</t>', $sheet);
+        $this->assertSame('+41 00 000 00 00', $cells['A_Mobile']);
+        $this->assertStringNotContainsString('<f>', $sheet);
+    }
+
+    public function test_ohne_stufe_nur_in_reinen_klassen_und_ahv_auch_aus_freitext(): void
+    {
+        $columns = ['S_Name', 'Bemerkungen'];
+        $table = new EscolaListTable([...$columns, EscolaListColumns::GRADE], [['Muster', 'Nr. 756.0000.0000.00', ''], ['Beispiel', '', '6']]);
+        $this->assertCount(2, EscolaListFilter::apply($table, $columns)->rows);
+        $mixed = EscolaListFilter::apply($table, $columns, mixed: true);
+        $this->assertSame([[['Beispiel', '']], 1], [$mixed->rows, $mixed->studentsWithoutGrade]);
+        $this->assertSame(['Muster', ''], EscolaListFilter::apply($table, $columns, withoutAhv: true)->rows[0]);
+        $this->expectException(EscolaException::class);
+        EscolaListFilter::apply(new EscolaListTable($columns, []), $columns);
     }
 
     public function test_ohne_schalter_kuerzel_oder_in_produktion_mit_testdaten_gibt_es_die_option_nicht(): void

@@ -8,8 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Geladene Liste als Excel im Format der Vorlage (#896): nur deren Spalten, also mit AHV-Nummer und ISR, ohne Gesundheit
- * und Konfession. Entsteht nur für diese Antwort und wird nicht gespeichert. Alle Zellen sind Text, Formeln werden
- * entschärft (Auflage 2286).
+ * und Konfession. Entsteht nur für diese Antwort und wird nicht gespeichert. Alle Zellen sind Text, darum
+ * rechnet Excel nichts aus (Auflage 2286).
  */
 final class EscolaListExcel
 {
@@ -30,13 +30,8 @@ final class EscolaListExcel
         $header = array_keys(ListTemplate::COLUMNS);
         $positions = array_flip($table->columns);
         $rows = array_map(fn (array $cells): array => array_map(
-            fn (string $column): string => self::safe($cells[$positions[$column] ?? -1] ?? ''), $header), $table->rows);
+            fn (string $column): string => $cells[$positions[$column] ?? -1] ?? '', $header), $table->rows);
 
         return Download::table('xlsx', $header, $rows, self::NAME, 'Liste');
-    }
-
-    private static function safe(string $value): string
-    {
-        return preg_match('/^\s*[=+\-@\t]/u', $value) === 1 ? "'".$value : $value;
     }
 }

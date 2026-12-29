@@ -114,7 +114,7 @@ final class EscolaListController extends Controller
     {
         $delivery = $this->delivery($request, $round);
         [$classes, $without] = $this->selection($request, $round);
-        $table = $this->table($request, $round, $classes, EscolaListColumns::requested($without));
+        $table = $this->table($request, $round, $classes, EscolaListColumns::requested($without), $without);
         $user = $this->user($request);
         try {
             $run = $starter->startFromEscola($round, $delivery->municipality, $table, $user->id);
@@ -128,7 +128,17 @@ final class EscolaListController extends Controller
             'classes' => count($classes), 'rows' => $run->row_count, 'without' => $without,
         ], actor: new Actor('user', $user->id));
 
-        return redirect()->route('primar.import.mapping', $run);
+        $skipped = array_filter([
+            match ($table->guardiansWithoutCustody) {
+                0 => null, 1 => '1 Person ohne bestätigtes Sorgerecht', default => $table->guardiansWithoutCustody.' Personen ohne bestätigtes Sorgerecht'
+            },
+            match ($table->studentsWithoutGrade) {
+                0 => null, 1 => '1 Kind ohne Stufe', default => $table->studentsWithoutGrade.' Kinder ohne Stufe'
+            },
+        ]);
+        $redirect = redirect()->route('primar.import.mapping', $run);
+
+        return $skipped === [] ? $redirect : $redirect->with('status', 'Nicht geladen: '.implode(' und ', $skipped).'. Fehlt jemand, die Angabe in Escola ergänzen und neu laden.');
     }
 
     /** Dieselbe Liste als Excel im Format der Vorlage. */
@@ -136,7 +146,7 @@ final class EscolaListController extends Controller
     {
         $delivery = $this->delivery($request, $round);
         [$classes, $without] = $this->selection($request, $round);
-        $table = $this->table($request, $round, $classes, EscolaListExcel::columns(EscolaListColumns::requested($without)));
+        $table = $this->table($request, $round, $classes, EscolaListExcel::columns(EscolaListColumns::requested($without)), $without);
         // vor dem Ausliefern festhalten: Die Datei enthält AHV-Nummern und verlässt die Registry
         SecurityLog::record('delivery.escola_list_downloaded', $round->organization_id, [
             'delivery_id' => $delivery->id, 'classes' => count($classes), 'rows' => count($table->rows), 'without' => $without,
@@ -176,11 +186,15 @@ final class EscolaListController extends Controller
     /**
      * @param  list<int>  $classes
      * @param  list<string>  $columns
+     * @param  list<string>  $without
      */
-    private function table(Request $request, TransitionRound $round, array $classes, array $columns): EscolaListTable
+    private function table(Request $request, TransitionRound $round, array $classes, array $columns, array $without): EscolaListTable
     {
+        $token = $this->token($request, $round);
+        $shown = $this->session->summary($request, $this->user($request), $this->delivery($request, $round)->municipality)['classes'] ?? [];
+        $mixed = array_filter($shown, fn (array $class): bool => $class['mixed'] && in_array($class['id'], $classes, true)) !== [];
         try {
-            $table = EscolaListFilter::apply($this->client->table($this->token($request, $round), $classes, $columns), $columns);
+            $table = EscolaListFilter::apply($this->client->table($token, $classes, $columns), $columns, $mixed, in_array('social_security_number', $without, true));
         } catch (EscolaException $e) {
             throw $this->abandon($request, 'classes', $e, true);
         }

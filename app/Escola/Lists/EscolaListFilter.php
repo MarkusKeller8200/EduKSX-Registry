@@ -2,6 +2,8 @@
 
 namespace App\Escola\Lists;
 
+use App\Escola\EscolaException;
+use App\Transition\Import\ImportStarter;
 use Illuminate\Support\Str;
 
 /**
@@ -13,23 +15,40 @@ final class EscolaListFilter
 {
     private const GRADE = '6';
 
-    /** @param  list<string>  $requested */
-    public static function apply(EscolaListTable $table, array $requested): EscolaListTable
+    /**
+     * @param  list<string>  $requested
+     * @param  bool  $mixed  gemischte Klasse gewählt: Kinder ohne Stufe weglassen, sonst kämen auch jüngere mit
+     * @param  bool  $withoutAhv  AHV-Nummern auch aus Freitexten entfernen
+     *
+     * @throws EscolaException
+     */
+    public static function apply(EscolaListTable $table, array $requested, bool $mixed = false, bool $withoutAhv = false): EscolaListTable
     {
         $positions = array_flip($table->columns);
+        $gradeAt = $positions[EscolaListColumns::GRADE] ?? throw new EscolaException('invalid_response');
+        $withoutGrade = $withoutCustody = 0;
         $columns = array_values(array_filter($requested, fn (string $column): bool => isset($positions[$column])));
         $custody = ['A' => $positions['A_Sorgeberechtigt'] ?? null, 'B' => $positions['B_Sorgeberechtigt'] ?? null];
         $rows = [];
         foreach ($table->rows as $cells) {
-            $grade = trim($cells[$positions[EscolaListColumns::GRADE] ?? -1] ?? '');
+            $grade = trim($cells[$gradeAt] ?? '');
+            if ($grade === '' && $mixed) {
+                $withoutGrade++;
+
+                continue;
+            }
             if ($grade !== '' && $grade !== self::GRADE) {
                 continue;
             }
             $values = [];
             foreach ($columns as $column) {
-                $values[$column] = trim($cells[$positions[$column]] ?? '');
+                $value = trim($cells[$positions[$column]] ?? '');
+                $values[$column] = $withoutAhv && ImportStarter::hasAhv($value) ? '' : $value;
             }
             $allowed = array_values(array_filter(['A', 'B'], fn (string $prefix): bool => $custody[$prefix] !== null && Str::lower(trim($cells[$custody[$prefix]] ?? '')) === 'ja'));
+            foreach (array_diff(['A', 'B'], $allowed) as $prefix) {
+                $withoutCustody += ($values[$prefix.'_Name'] ?? '').($values[$prefix.'_Vorname'] ?? '') === '' ? 0 : 1;
+            }
             // sorgeberechtigte Personen aufrücken lassen, übrige Plätze leeren
             $kept = array_map(fn (string $prefix): array => array_map(fn (string $column): string => $values[$column] ?? '', EscolaListColumns::guardian($prefix)), $allowed);
             foreach (['A', 'B'] as $place => $prefix) {
@@ -43,7 +62,7 @@ final class EscolaListFilter
         }
         $unknown = array_diff($table->columns, $requested, [EscolaListColumns::GRADE]);
 
-        return new EscolaListTable($columns, $rows, array_values(array_unique(array_map(self::name(...), [...$table->omitted, ...$unknown]))));
+        return new EscolaListTable($columns, $rows, array_values(array_unique(array_map(self::name(...), [...$table->omitted, ...$unknown]))), $withoutGrade, $withoutCustody);
     }
 
     /** Spaltenname für die Meldung: kurz und ohne Ziffernfolgen, falls Escola einen Wert statt eines Namens schickt. */

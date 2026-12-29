@@ -127,7 +127,7 @@ const LOADED = [
 
 const NOT_LOADED = [
     'Kinder anderer Stufen',
-    'Personen ohne Sorgerecht',
+    'Personen ohne bestätigtes Sorgerecht',
     'Zeugnisse, Absenzen und Dokumente',
 ];
 
@@ -159,8 +159,9 @@ export function EscolaListScope() {
                 </ul>
             </div>
             <p className="border-t border-border pt-5 text-sm text-muted-foreground">
-                In Escola wird nichts geändert. Nach dem Laden meldet die
-                Registry dich dort wieder ab, spätestens nach 15 Minuten.
+                In Escola wird nichts geändert. Gehst du weiter zur
+                Spaltenzuordnung, meldet die Registry dich dort ab, sonst nach
+                15 Minuten.
             </p>
         </WizardCard>
     );
@@ -189,14 +190,23 @@ export function EscolaList({
     /** Schulgemeinde und Auswahl der Quelle, gleich in allen Zuständen */
     intro: ReactNode;
 }) {
+    // hier, weil die Klassenauswahl verschwindet, wenn die Anmeldung bei Escola mit dem Fehler endet
+    const [failure, setFailure] = useState<string | null>(null);
     if (escola.authenticated) {
-        return <Classes escola={escola} intro={intro} />;
+        return (
+            <Classes
+                escola={escola}
+                intro={intro}
+                failure={failure}
+                onFailure={setFailure}
+            />
+        );
     }
 
     return escola.active ? (
         <Code escola={escola} intro={intro} />
     ) : (
-        <Login escola={escola} intro={intro} />
+        <Login escola={escola} intro={intro} failure={failure} />
     );
 }
 
@@ -211,8 +221,14 @@ function TestHint({ show }: { show: boolean }) {
     ) : null;
 }
 
-function Login({ escola, intro }: Props) {
+function Login({ escola, intro, failure }: Props & { failure: string | null }) {
     const form = useForm({ username: '', password: '' });
+    // Endet die Anmeldung mit einem Fehler, kommt er aus einem anderen Schritt (Code, Laden, Excel)
+    const errors = usePage<{ errors: Record<string, string | undefined> }>()
+        .props.errors;
+    const ended = form.errors.username
+        ? null
+        : (errors.username ?? errors.code ?? errors.classes ?? failure);
 
     return (
         <form
@@ -252,6 +268,11 @@ function Login({ escola, intro }: Props) {
             >
                 {intro}
                 <TestHint show={escola.test} />
+                {ended ? (
+                    <div role="alert">
+                        <Alert variant="warning">{ended}</Alert>
+                    </div>
+                ) : null}
                 <div className="flex flex-col gap-4 rounded-lg border border-border p-5">
                     <h3 className="text-lg font-semibold">
                         Anmeldung bei Escola
@@ -424,14 +445,21 @@ const GROUPS = [
     },
 ];
 
-function Classes({ escola, intro }: Props) {
+function Classes({
+    escola,
+    intro,
+    failure,
+    onFailure,
+}: Props & {
+    failure: string | null;
+    onFailure: (message: string | null) => void;
+}) {
     const classes = escola.classes ?? [];
     const form = useForm<{ classes: number[]; without: string[] }>({
         classes: classes.filter((c) => !c.mixed).map((c) => c.id),
         without: [],
     });
     const [downloading, setDownloading] = useState(false);
-    const [failure, setFailure] = useState<string | null>(null);
     const chosen = classes.filter((c) => form.data.classes.includes(c.id));
     const children = chosen.reduce((sum, c) => sum + c.students, 0);
     const errors = form.errors as Record<string, string | undefined>;
@@ -453,7 +481,7 @@ function Classes({ escola, intro }: Props) {
 
     const download = async () => {
         setDownloading(true);
-        setFailure(null);
+        onFailure(null);
         // die Datei kommt ausserhalb von Inertia: Bestätigung mit dem zweiten Faktor vorher einholen
         if (['fresh', 'confirmed'].includes(await ensureStepUp())) {
             const result = await postFile(
@@ -463,7 +491,7 @@ function Classes({ escola, intro }: Props) {
                 'klassenliste-escola.xlsx',
             );
             if (!result.ok) {
-                setFailure(
+                onFailure(
                     result.message ?? 'Die Datei konnte nicht erstellt werden.',
                 );
                 // die Anmeldung bei Escola kann beendet sein
@@ -518,6 +546,7 @@ function Classes({ escola, intro }: Props) {
                             ? ` bis ${new Date(
                                   escola.expires_at,
                               ).toLocaleTimeString('de-CH', {
+                                  timeZone: 'Europe/Zurich',
                                   hour: '2-digit',
                                   minute: '2-digit',
                               })} Uhr`
@@ -598,9 +627,8 @@ function Classes({ escola, intro }: Props) {
                 {classes.some((c) => c.mixed) ? (
                     <Alert variant="info">
                         Gemischte Klassen sind nicht vorgewählt. Wählst du eine,
-                        lädt die Registry nur die Kinder der 6. Klasse. Fehlt
-                        die Stufe in Escola, prüfe diese Kinder im Schritt
-                        «Daten prüfen».
+                        lädt die Registry nur die Kinder der 6. Klasse. Kinder
+                        ohne Stufe lässt sie weg und nennt dir die Anzahl.
                     </Alert>
                 ) : null}
                 <fieldset className="flex flex-col gap-3">
@@ -621,8 +649,9 @@ function Classes({ escola, intro }: Props) {
                 </fieldset>
                 <Alert variant="warning">
                     Die Excel-Datei liegt danach unverschlüsselt auf deinem
-                    Gerät und kann AHV-Nummern enthalten. Lösche sie nach dem
-                    Gebrauch und verschicke sie nicht per E-Mail.
+                    Gerät und kann AHV-Nummern und Angaben zur Sonderschulung
+                    (ISR) enthalten. Lösche sie nach dem Gebrauch und verschicke
+                    sie nicht per E-Mail.
                 </Alert>
                 {error || failure ? (
                     <div role="alert">

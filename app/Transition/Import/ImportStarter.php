@@ -119,7 +119,7 @@ final class ImportStarter
     }
 
     /** Nicht prüfbarer Text gilt vorsichtshalber als Treffer. */
-    private static function hasAhv(string $text): bool
+    public static function hasAhv(string $text): bool
     {
         return preg_match(self::AHV, $text) !== 0;
     }

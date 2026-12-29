@@ -14,5 +14,9 @@ final readonly class EscolaListTable
         public array $columns,
         public array $rows,
         public array $omitted = [],
+        /** weggelassene Kinder ohne Stufe in gemischten Klassen */
+        public int $studentsWithoutGrade = 0,
+        /** weggelassene Personen ohne bestätigtes Sorgerecht */
+        public int $guardiansWithoutCustody = 0,
     ) {}
 }

@@ -45,7 +45,7 @@ final class ConnectorsEscolaClient implements EscolaClient
     }
 
     /** @param  array<string, string>  $extra  weitere Angaben zur Anmeldung, z. B. Schule und Zweck (#896) */
-    public function login(string $username, string $password, array $extra = []): EscolaLogin
+    public function login(string $username, #[\SensitiveParameter] string $password, array $extra = []): EscolaLogin
     {
         $response = $this->call(null, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/login', [
             'benutzername' => $username,
@@ -80,7 +80,7 @@ final class ConnectorsEscolaClient implements EscolaClient
         }
     }
 
-    public function verifyCode(string $token, string $code): bool
+    public function verifyCode(string $token, #[\SensitiveParameter] string $code): bool
     {
         $response = $this->call($token, fn (PendingRequest $http): Response => $http->post('/api/v1/auth/2fa', ['code' => $code]));
         if ($response->status() === 401) {

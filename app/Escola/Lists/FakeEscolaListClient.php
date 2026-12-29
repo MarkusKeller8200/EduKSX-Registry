@@ -25,7 +25,7 @@ final class FakeEscolaListClient implements EscolaListClient
     /** @var array<string, string> */
     private array $failNext = [];
 
-    public function login(string $school, string $username, string $password): EscolaLogin
+    public function login(string $school, string $username, #[\SensitiveParameter] string $password): EscolaLogin
     {
         $this->call('login:'.$school);
         if ($username === '' || $password === 'falsch') {
@@ -43,7 +43,7 @@ final class FakeEscolaListClient implements EscolaListClient
         $this->session($token, false);
     }
 
-    public function verifyCode(string $token, string $code): bool
+    public function verifyCode(string $token, #[\SensitiveParameter] string $code): bool
     {
         $this->call('verifyCode');
         $this->session($token, false);

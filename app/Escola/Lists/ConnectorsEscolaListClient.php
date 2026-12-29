@@ -34,7 +34,7 @@ final class ConnectorsEscolaListClient implements EscolaListClient
         $this->http = new ConnectorsEscolaClient($baseUrl, $apiKey, new EscolaAllowlist([], true), $timeout, followRedirects: false);
     }
 
-    public function login(string $school, string $username, string $password): EscolaLogin
+    public function login(string $school, string $username, #[\SensitiveParameter] string $password): EscolaLogin
     {
         return $this->http->login($username, $password, ['schule' => $school, 'zweck' => 'klassenliste']);
     }
@@ -44,7 +44,7 @@ final class ConnectorsEscolaListClient implements EscolaListClient
         $this->http->chooseMethod($token, $method);
     }
 
-    public function verifyCode(string $token, string $code): bool
+    public function verifyCode(string $token, #[\SensitiveParameter] string $code): bool
     {
         return $this->http->verifyCode($token, $code);
     }

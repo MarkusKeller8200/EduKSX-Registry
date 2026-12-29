@@ -90,7 +90,8 @@ class OverviewController extends Controller
                 ] : null,
             ],
             'read_only' => $readOnly,
-            'dates' => self::dates($student->round, $wishes),
+            // die Hinweise zu den Terminen fordern zum Melden auf: nicht für nur Informationsberechtigte
+            'dates' => array_map(fn (array $date): array => $readOnly ? ['note' => null] + $date : $date, self::dates($student->round, $wishes)),
             'session' => ParentSession::remaining($request),
         ]);
     }

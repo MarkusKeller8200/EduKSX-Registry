@@ -64,6 +64,7 @@ final class GuardianAuthorityTest extends TestCase
         $overview = $this->assertParentProps($this->get('/eltern/uebersicht')->assertOk(), OverviewController::PROPS);
         $this->assertTrue($overview['read_only']);
         $this->assertTrue($overview['parentReadOnly']);
+        $this->assertSame([null], array_values(array_unique(array_column($overview['dates'], 'note'))) ?: [null]);
         $this->assertNull($overview['appointment']);
         $this->assertNull($overview['other_person']);
         $this->assertNull($overview['sections']['booking']);

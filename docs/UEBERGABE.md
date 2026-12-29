@@ -16,7 +16,7 @@ Freigabe Projektverantwortliche:r vom 29.12.2026. Alle Issues des Meilensteins 0
 | Punkt | Status |
 | --- | --- |
 | Vor dem Update: Datenbank sichern, vier Migrationen (2026_12_28_101000 bis 101300) | Offen |
-| Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878), nach 0.8.0 verschoben | Offen |
+| Elternzugang: Stil und Theme (#876), Erziehungsberechtigt Ja oder Nein (#877), Bildverwendung (#878): gebaut für 0.8.0 | Im Test |
 | Escola-Export bei «divers» (#880) und Haken «Adresse zeigen» in der Sekundarschule entfernen (#881), `triage`, 0.8.0 | Offen |
 | Bilder der Anleitung zum Elternzugang zeigen noch 0.7.0 | Offen |
 

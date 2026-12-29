@@ -16,14 +16,18 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Entscheid der Schulpflege ohne Anhörung nur mit Grund (#830, U126, Auflage 2240, Migration 2026_12_29_020000) | Im Test |
 | Höchstens drei Niveaufächer (#826, U127). «Nur I und II» bleibt wählbar, die Sekundarschule entscheidet selbst (#827, geschlossen) | Im Test |
-| Blatt «Personaldaten» ohne besondere Angaben, bei anderer Adresse ohne Schule und Klasse (#847, U128, Auflage 2241). In #847 offen: Vertrag, Ablage und Löschung bei Deepsign (2196) | Im Test |
+| Blatt «Personaldaten» ohne besondere Angaben, bei anderer Adresse ohne Schule und Klasse (#847, U128, Auflage 2241). | Im Test |
+| Datei für DeepSign von Hand erst nach Bestätigung der Schulpflege (#847, U131, Auflagen 2196, 2251–2253, Migration 2026_12_29_020200) | Im Test |
+| Beim Anbieter und mit der Schulpflege zu klären: Vertrag nach § 25 IDV, Dauer der Nachweise, DSFA (#847, #45) | Offen |
+| Einlesen mit nachgestellten Scans geprüft: 132 von 132 Seiten erkannt, gemischter Stapel und fehlende Seite richtig behandelt (#844) | Im Test |
+| Probedruck am Gerät der Schule: Schritte stehen in #844 | Offen |
 | Es unterschreiben die Eltern, die am Gespräch waren (#831, U129, Auflagen 2243–2247, Migration 2026_12_29_020100). Wer unterschreibt, bestimmt nur `Attendance`; neue Wege der Unterschrift dort anschliessen | Im Test |
 | Genügt bei gemeinsamem Sorgerecht eine Unterschrift, und genügt die Information der anderen Person? (Auflagen 2248, 2249, #45) | Offen |
 | Unterschriften gelten nur für die unterzeichnende Person: vier Fragen aus der Prüfung (Auflage 2250, #887, `triage`, 0.8.0) | Offen |
 | Echtbetrieb startet mit lokaler Anmeldung und zweitem Faktor, EduKSX-Ident später (#28, 0.9.0) | Offen |
 | Verzicht auf das Übertrittsgespräch mit digitaler Unterschrift (#879), Schule und Klasse auf den Entscheiden bei getrennten Adressen (#884), Testkonto Deepsign und Escola (#145), `triage`, 0.8.0 | Offen |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
-| Freie Nummern: Auflagen ab 2251, Konzept ab U131, Architektur ab AD90 | – |
+| Freie Nummern: Auflagen ab 2254, Konzept ab U132, Architektur ab AD90 | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 
@@ -85,7 +89,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | --- | --- |
 | Vier Formulare V8 (#825, U114, Auflagen 2190–2201, eine Migration). Neue Einschulungen: `form_version` 8, Werte in `FormsV8`, Layouts `resources/forms/v8-*`. Weiche für ältere Einschulungen: `SchoolModel::v8For` | Im Test |
 | Vorschau vor jedem Versand und Druck (#837). Neue Mail, neuer Brief oder neues Formular: immer `MailPreview` bzw. `PdfPreviewLink` einbauen; löst sie eine Klassenlehrperson oder die Schulverwaltung Primar aus, den Schlüssel in `MailPreviewController` ergänzen | Im Test |
-| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt), #844, `triage`, 0.8.0 | Offen |
+| Probedruck und Einlesen eines Formulars V8 am Gerät der Schule (QR 20 mm, Code 8 pt), #844, 0.8.0 | Offen |
 | Platzhalter der digitalen Unterschrift erst nach Klärung von Vertrag, Ablage und Löschung einschalten (2196); DSFA um das Blatt «Personaldaten» ergänzen (#45) | Offen |
 | Zweck der besonderen Angaben (K5) auf dem Blatt «Personaldaten» (2193) und Umfang bei abweichender Adresse (2192): entschieden am 29.12.2026, umgesetzt mit #847 | Im Test |
 

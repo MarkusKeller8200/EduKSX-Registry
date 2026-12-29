@@ -17,6 +17,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   «nicht erschienen». Ein geplanter Termin zählt nicht als Anhörung. Früher erfasste Entscheide bleiben gültig. **Vor dem Update:** eine Migration.
 - **Höchstens drei Niveaufächer (#826):** Die Einstellungen und die Planung einer Einschulung lehnen ein viertes Fach ab. Auf den Formularen V8
   fehlen Kästchen und Beschriftung für Abteilungen, Fächer und Stufen, welche die Schule nicht führt. Bestehende Einschulungen bleiben unverändert.
+- **Scan einlesen (#844):** Blasse, unscharfe und rein schwarz-weisse Scans werden zuverlässiger erkannt.
+- **Dateien für DeepSign von Hand (#847):** Platzhalter und die Datei «Für DeepSign» gibt es erst, wenn unter «Einstellungen» › «Bestätigungen»
+  festgehalten ist, dass Vertrag, Ablage und Löschung geklärt sind. Eine früher eingeschaltete Einstellung wirkt bis dahin nicht. **Vor dem Update:** eine Migration.
 - **Blatt «Personaldaten» (#847):** Der Abschnitt «Besondere Angaben» (Gesundheit, Ernährung, Konfession) entfällt. Wohnt eine
   erziehungsberechtigte Person an einer anderen Adresse als das Kind oder fehlt eine Adresse, fehlen auf ihrem Blatt auch Schule, Klasse, Gemeinde und Klassenlehrperson.
 - **Erziehungsberechtigt und informationsberechtigt (#877):** Je Person steht vor der Beziehung zum Kind, ob sie erziehungsberechtigt ist: Ja, Nein,

@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  * hat, und knüpft daran die Wirkung:
  *
  * - digitale Unterschrift: Die Einstellung «ersetzt das Papier» lässt sich nur im bestätigten Umfang einschalten.
+ * - DeepSign von Hand (#847, Auflage 2196): Platzhalter und Datei zum Hochladen gibt es nur mit Bestätigung und eingeschaltet.
  * - Briefe «Entscheid der Schulpflege» und «Klassenzuteilung»: Ohne Bestätigung ihres heutigen Wortlauts tragen sie «ENTWURF».
  *   Eine Änderung an der Vorlage verlangt eine neue Bestätigung.
  * - Information der Schulleitungen der Primarschulen: nur Nachweis.
@@ -28,6 +29,8 @@ use Illuminate\Validation\ValidationException;
 final class SchoolApprovals
 {
     public const DIGITAL_SIGNATURE = 'digital_signature';
+
+    public const SIGNATURE_UPLOAD = 'signature_upload';
 
     public const BOARD_LETTER = 'board_letter';
 
@@ -54,6 +57,8 @@ final class SchoolApprovals
 
     public const NOT_COVERED = 'Dafür fehlt die Bestätigung der Schule. Bitte zuerst unter «Bestätigungen» festhalten, für welche Wege die digitale Unterschrift genügt.';
 
+    public const UPLOAD_NOT_CONFIRMED = 'Dafür fehlt die Bestätigung. Bitte zuerst unter «Bestätigungen» festhalten, dass Vertrag, Ablage und Löschung bei DeepSign geklärt sind.';
+
     /** @var array<string, array{label: string, statement: string, effect: string, approvers: list<string>, template: string|null}> */
     private const SUBJECTS = [
         self::DIGITAL_SIGNATURE => [
@@ -61,6 +66,13 @@ final class SchoolApprovals
             'statement' => 'Die digitale Unterschrift genügt nach rechtlicher Prüfung für das Übertrittsformular und die Zuteilungsentscheide 1 und 2. Für die Beilage «Fördermassnahmen» gilt immer das Papier.',
             'effect' => 'Danach lässt sich unter «Einstellungen» wählen, dass die digitale Unterschrift das Papier ersetzt.',
             'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
+            'template' => null,
+        ],
+        self::SIGNATURE_UPLOAD => [
+            'label' => 'Dokumente von Hand bei DeepSign hochladen',
+            'statement' => 'Die Schule hat mit DeepCloud, dem Anbieter von DeepSign, einen Vertrag über das Bearbeiten im Auftrag nach § 25 IDV, der auch regelt, welche Bedingungen vorgehen. Die Schulpflege hat ihn genehmigt. Hochgeladen wird nur mit dem Konto der Schule. Der Speicher «DeepSign Storage» ist für die Organisation gesperrt, die Übersetzung mit DeepL nicht eingeschaltet. Wer hochlädt, speichert das unterschriebene Dokument in der Schule und löscht es danach bei DeepSign. Nicht unterschriebene Dokumente zieht sie oder er spätestens nach 14 Tagen zurück und löscht sie ebenfalls. Es ist geklärt, wie lange DeepCloud Nachweise und Sicherungen aufbewahrt. Die Datenschutz-Folgenabschätzung ist ergänzt, eine nötige Vorabkontrolle abgeschlossen, und die Eltern sind informiert.',
+            'effect' => 'Ohne Bestätigung gibt es keine Platzhalter und keine Datei «Für DeepSign», auch wenn die Einstellung eingeschaltet ist.',
+            'approvers' => [self::SCHOOL_BOARD],
             'template' => null,
         ],
         self::BOARD_LETTER => [
@@ -142,8 +154,11 @@ final class SchoolApprovals
                     default => 'open',
                 },
                 // vor diesem Nachweis eingeschaltet: weiter gültig, aber nachzutragen
-                'warning' => $subject === self::DIGITAL_SIGNATURE && ! self::coversSignature(RegistrySettings::digitalSignature())
-                    ? 'Die digitale Unterschrift ersetzt schon das Papier, ohne dass eine passende Bestätigung festgehalten ist.' : null,
+                'warning' => match (true) {
+                    $subject === self::DIGITAL_SIGNATURE && ! self::coversSignature(RegistrySettings::digitalSignature()) => 'Die digitale Unterschrift ersetzt schon das Papier, ohne dass eine passende Bestätigung festgehalten ist.',
+                    $subject === self::SIGNATURE_UPLOAD && ! $valid && RegistrySettings::signaturePlaceholdersChosen() => 'Die Platzhalter sind eingeschaltet, wirken aber erst mit dieser Bestätigung.',
+                    default => null,
+                },
                 'earlier' => array_values($earlier->map(fn (SchoolApproval $a): array => [
                     'id' => $a->id,
                     'approved_by' => self::APPROVERS[$a->approved_by] ?? $a->approved_by,

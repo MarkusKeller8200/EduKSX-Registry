@@ -23,6 +23,9 @@ const BLANK_MARGIN = 0.03;
 const STORE_LONG_SIDE = 1754;
 const STORE_QUALITY = 0.8;
 
+/** Letzter Leseversuch gröber (A4 bei 100 dpi): glättet blasse, verrauschte und rein schwarz-weisse Scans (#844) */
+const COARSE_LONG_SIDE = 1170;
+
 export type ScanPage = {
     /** fortlaufend über alle Dateien, ab 1 */
     page: number;
@@ -111,6 +114,22 @@ export function findCode(data: ImageData): string | null {
 
 const decode = (canvas: HTMLCanvasElement) => findCode(imageData(canvas));
 
+/** Letzter Leseversuch: die feine Seite verkleinert */
+function decodeCoarse(canvas: HTMLCanvasElement): string | null {
+    const scale = Math.min(
+        1,
+        COARSE_LONG_SIDE / Math.max(canvas.width, canvas.height),
+    );
+    const coarse = canvasOf(canvas.width * scale, canvas.height * scale);
+    const ctx = context(coarse);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, 0, 0, coarse.width, coarse.height);
+    const code = decode(coarse);
+    coarse.width = 0;
+
+    return code;
+}
+
 function isBlank(canvas: HTMLCanvasElement): boolean {
     const { data, width, height } = imageData(canvas);
     const [left, top] = [width * BLANK_MARGIN, height * BLANK_MARGIN].map(
@@ -164,7 +183,9 @@ function storeCanvas(
 ): HTMLCanvasElement {
     const scale = Math.min(1, STORE_LONG_SIDE / Math.max(width, height));
     const canvas = canvasOf(width * scale, height * scale);
-    context(canvas).drawImage(source, 0, 0, canvas.width, canvas.height);
+    const ctx = context(canvas);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
 
     return canvas;
 }
@@ -192,7 +213,9 @@ async function readImage(file: File): Promise<Found[]> {
         ) {
             const full = canvasOf(bitmap.width, bitmap.height);
             context(full).drawImage(bitmap, 0, 0);
-            code = decode(full);
+            code = decode(full) ?? decodeCoarse(full);
+        } else if (code === null) {
+            code = decodeCoarse(stored);
         }
 
         return [await found(stored, code)];
@@ -224,12 +247,18 @@ async function readPdfPage(
         const scale = STORE_LONG_SIDE / Math.max(base.width, base.height);
         const canvas = await render(scale);
         const result = await found(canvas, decode(canvas));
-        if (result.code !== null || result.blank) {
+        if (result.code !== null) {
             return result;
+        }
+        // sehr blasse Seite: sieht leer aus, trägt aber vielleicht einen Code (#844)
+        if (result.blank) {
+            const code = decodeCoarse(canvas);
+
+            return { ...result, code, blank: code === null };
         }
         // zweiter Versuch doppelt so fein (kleiner oder unscharfer QR-Code)
         const large = await render(scale * 2);
-        const code = decode(large);
+        const code = decode(large) ?? decodeCoarse(large);
         large.width = 0;
 
         return { ...result, code };

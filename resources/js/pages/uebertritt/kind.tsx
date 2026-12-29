@@ -2170,7 +2170,7 @@ export default function TransitionStudentForm(props: Props) {
                                 Vorschau dient der Kontrolle; zum Unterschreiben
                                 das PDF verwenden.
                                 {props.signature_placeholders
-                                    ? ' «Für DeepSign» ist die Datei zum Hochladen von Hand.'
+                                    ? ' «Für DeepSign» ist die Datei zum Hochladen von Hand. Nur mit dem Konto der Schule hochladen. Unterschriebenes in der Schule speichern und danach bei DeepSign löschen. Nicht Unterschriebenes nach spätestens 14 Tagen zurückziehen und löschen.'
                                     : ''}
                             </p>
                             {specialNeedsRequired ? (

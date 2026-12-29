@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { TimelineStep } from '@/lib/workflow-timeline';
-import { currentStep, shortDate } from '@/lib/workflow-timeline';
+import type { TaskStatus } from '@/lib/workflow';
+import {
+    currentStep,
+    mostUrgent,
+    shortDate,
+    timelineState,
+} from '@/lib/workflow-timeline';
 
 const date = (key: string, day: string, until: string | null = null) => ({
     key,
@@ -61,5 +67,39 @@ describe('currentStep', () => {
         });
         expect(currentStep([past, done, next], '2027-01-01')).toBe('b');
         expect(currentStep([past, done], '2027-01-01')).toBeNull();
+    });
+});
+
+describe('mostUrgent', () => {
+    const task = (
+        state: TaskStatus['state'],
+        part: Partial<TaskStatus> = {},
+    ): TaskStatus => ({
+        state,
+        state_label: state,
+        overdue: false,
+        due_soon: false,
+        ...part,
+    });
+    const label = (...tasks: TaskStatus[]) => {
+        const first = mostUrgent(tasks);
+
+        return first === null ? null : timelineState(first).label;
+    };
+
+    it('stellt die Frist vor den Stand', () => {
+        expect(label()).toBeNull();
+        expect(label(task('open'), task('running', { overdue: true }))).toBe(
+            'Überfällig',
+        );
+        expect(label(task('done'), task('open', { due_soon: true }))).toBe(
+            'Frist nähert sich',
+        );
+    });
+
+    it('gilt erst als erledigt, wenn alle erledigt sind', () => {
+        expect(label(task('done'), task('done'))).toBe('done');
+        expect(label(task('done'), task('open'))).toBe('In Bearbeitung');
+        expect(label(task('open'), task('open'))).toBe('open');
     });
 });

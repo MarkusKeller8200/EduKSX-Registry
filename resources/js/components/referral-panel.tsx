@@ -1,5 +1,6 @@
 import { cn } from '@eduksx/ui';
 import { CalendarClock } from '@eduksx/ui/lucide';
+import { Fragment } from 'react';
 import { TextLink } from '@/components/text-link';
 import { plural } from '@/lib/class-review';
 import type { ReferralOverview } from '@/types/board-case';
@@ -18,7 +19,7 @@ export function ReferralPanel({
     referrals: ReferralOverview;
     classic: boolean;
 }) {
-    const urgent = r.open > 0 && (r.passed || r.soon);
+    const urgent = r.open + r.undecided > 0 && (r.passed || r.soon);
 
     return (
         <section
@@ -51,7 +52,7 @@ export function ReferralPanel({
                 </li>
                 {r.undecided > 0 ? (
                     <li>
-                        {`${plural(r.undecided, 'Kind', 'Kinder')} ohne abgeschlossenen Entscheid. `}
+                        {`${plural(r.undecided, 'Kind', 'Kinder')} ohne abgeschlossenen Entscheid${r.talked > 0 ? `, davon ${r.talked} mit geführtem Zweitgespräch` : ''}. `}
                         <TextLink
                             href={`/verwaltung/einschulungen/${roundId}/klassen`}
                         >
@@ -62,6 +63,17 @@ export function ReferralPanel({
                 {r.late > 0 ? (
                     <li>
                         {`${plural(r.late, 'Fall', 'Fälle')} erst nach der Frist erledigt`}
+                        {r.agreed_late.length > 0 ? ', geeinigt: ' : ''}
+                        {r.agreed_late.map((child, i) => (
+                            <Fragment key={child.id}>
+                                {i > 0 ? ', ' : ''}
+                                <TextLink
+                                    href={`/verwaltung/kinder/${child.id}`}
+                                >
+                                    {child.name}
+                                </TextLink>
+                            </Fragment>
+                        ))}
                     </li>
                 ) : null}
             </ul>

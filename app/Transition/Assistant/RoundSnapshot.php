@@ -189,7 +189,7 @@ final class RoundSnapshot
     /**
      * Frist 30. April für Einigung oder Überweisung (#828), nur Zahlen und nur mit read_sensitive (Auflage 242), sonst null.
      *
-     * @return array{deadline: Carbon, passed: bool, undecided: int, open: int, clarify: int}|null
+     * @return array{deadline: Carbon, passed: bool, soon: bool, undecided: int, open: int, clarify: int}|null
      */
     public function referrals(): ?array
     {
@@ -203,6 +203,7 @@ final class RoundSnapshot
             return [
                 'deadline' => $overview['deadline'],
                 'passed' => $overview['passed'],
+                'soon' => $overview['soon'],
                 'undecided' => $overview['undecided'],
                 'open' => $overview['open'],
                 'clarify' => count($overview['clarify']),

@@ -1052,11 +1052,11 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
   Faktor wie der Termin. Datum zwischen Überweisung und Entscheid, nicht in der Zukunft, leer nimmt es zurück. Danach lässt sich
   nicht mehr einladen. Der Termin (`board_hearings`) wird weiterhin mit dem Entscheid gelöscht, das Datum bleibt bei der Stufe 3.
 - **Ohne Anhörung (#830, U126):** `placement_decisions.hearing_absence` (`waived`, `not_attended`), CHECK: nur Stufe 3 und nie neben einem Datum.
+  `BoardDecisionService` verlangt den Grund beim Entscheid und beim Zurücknehmen des Datums, ein Datum oder die Rücknahme des Entscheids löscht ihn.
 - **Frist und Nachweis der Überweisung (#828, #829, U155):** `App\Transition\Process\Referrals` berechnet Frist, Stand je Fall und «Zu klären»; gespeichert
   sind nur `placement_decisions.referral_responsible` (`primary_head`, `on_behalf`) und `referral_recorded_at` (CHECK: nur Stufe 3). Überweisungen von
   früher bleiben ohne diese Angaben bearbeitbar. Aufgabe und Frist stehen im Schritt «Rekurse und Wünsche prüfen» (`AppealsAndRequests`), die
   Terminprüfung meldet Termine nach dem 30. April, die sich nicht als gewollt bestätigen lassen (`RoundSchedule::checks`, `statutory`).
-  `BoardDecisionService` verlangt den Grund beim Entscheid und beim Zurücknehmen des Datums, ein Datum oder die Rücknahme des Entscheids löscht ihn.
 
 ## Umsetzungsnotizen Zusatzformular nur wenn erforderlich (#202, Paket Z7 aus #189)
 

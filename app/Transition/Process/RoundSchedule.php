@@ -77,7 +77,7 @@ final class RoundSchedule
 
     /** Termine, die vor der gesetzlichen Frist für Einigung oder Überweisung liegen müssen (#828). */
     private const BEFORE_REFERRAL = ['assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on', 'second_talk_report_due_on',
-        'second_talks_from_on', 'submission_due_on', 'second_submission_due_on'];
+        'second_talks_from_on', 'signatures_due_on', 'submission_due_on', 'second_submission_due_on'];
 
     /** Höchstlänge eines Hinweises je Termin (#573). */
     public const NOTE_MAX = 200;

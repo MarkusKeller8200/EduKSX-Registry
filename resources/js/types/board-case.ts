@@ -63,10 +63,14 @@ export type ReferralOverview = {
     soon: boolean;
     /** Kinder ohne abgeschlossenen Entscheid */
     undecided: number;
+    /** davon mit geführtem Zweitgespräch */
+    talked: number;
     /** Überweisungen, die noch fehlen */
     open: number;
     /** nach der Frist geeinigt oder überwiesen */
     late: number;
+    /** davon Einigungen, sie stehen in keiner Fallliste */
+    agreed_late: { id: string; name: string; class: string }[];
     clarify: { id: string; name: string; class: string; reasons: string[] }[];
 };
 

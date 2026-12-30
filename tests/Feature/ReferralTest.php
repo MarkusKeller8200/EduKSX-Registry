@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Transition\Assistant\Assistant;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
+use App\Transition\Process\NotEnteringService;
 use App\Transition\Process\Referrals;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Process\StudentStage;
@@ -24,7 +25,7 @@ use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
 /**
- * Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2434. Nur
+ * Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2433. Nur
  * erfundene Daten.
  */
 final class ReferralTest extends TestCase
@@ -75,7 +76,7 @@ final class ReferralTest extends TestCase
         return Referrals::state($this->student->fresh(['form', 'placementDecisions']) ?? $this->student, Referrals::deadline($this->round));
     }
 
-    /** @return array{deadline: Carbon, passed: bool, soon: bool, undecided: int, open: int, late: int, clarify: list<array{student: TransitionStudent, reasons: list<string>}>} */
+    /** @return array{deadline: Carbon, passed: bool, soon: bool, undecided: int, talked: int, open: int, late: int, agreed_late: list<TransitionStudent>, clarify: list<array{student: TransitionStudent, reasons: list<string>}>} */
     private function overview(): array
     {
         return Referrals::overview($this->round->refresh(), HouseSight::everyone());
@@ -189,18 +190,18 @@ final class ReferralTest extends TestCase
         $this->case($this->student, null, ['conversation_held_on' => $this->year.'-04-20']);
         $fresh = fn (): TransitionStudent => TransitionStudent::query()->with(['form', 'placementDecisions', 'guardians', 'round'])->findOrFail($this->student->id);
         $this->assertSame(StudentStage::BoardRequested, StudentStage::of($fresh(), true));
-        $this->assertContains('Erklärung der Eltern zum Zuteilungsentscheid 2 fehlt', Referrals::clarify($fresh()));
+        $this->assertContains('Erklärung der Eltern zum Zuteilungsentscheid 2 fehlt', Referrals::clarify($fresh(), Referrals::deadline($this->round)));
 
         $this->refer('04-15');
-        $this->assertContains('Überweisung liegt vor dem Zweitgespräch', Referrals::clarify($fresh()));
+        $this->assertContains('Überweisung liegt vor dem Zweitgespräch', Referrals::clarify($fresh(), Referrals::deadline($this->round)));
 
         PlacementDecision::query()->where('stage', 2)->firstOrFail()->forceFill(['parent_consent' => ParentConsent::Agreed->value])->save();
-        $this->assertContains('Eltern einverstanden, trotzdem an die Schulpflege überwiesen', Referrals::clarify($fresh()));
+        $this->assertContains('Eltern einverstanden, trotzdem an die Schulpflege überwiesen', Referrals::clarify($fresh(), Referrals::deadline($this->round)));
 
         // nach dem Entscheid der Schulpflege gibt es nichts mehr zu klären
         PlacementDecision::query()->where('stage', 2)->firstOrFail()->forceFill(['parent_consent' => ParentConsent::Disagreed->value])->save();
         PlacementDecision::query()->where('stage', 3)->firstOrFail()->forceFill(['decided_on' => $this->year.'-05-20'])->save();
-        $this->assertSame([], Referrals::clarify($fresh()));
+        $this->assertSame([], Referrals::clarify($fresh(), Referrals::deadline($this->round)));
     }
 
     public function test_ueberweisung_verlangt_zustaendigkeit_und_haelt_die_erfassung_fest(): void
@@ -224,8 +225,10 @@ final class ReferralTest extends TestCase
 
         // andere Schritte ändern den Nachweis nicht
         $this->at('05-20');
+        $this->flushSession();
+        $this->signIn('school_head');
         $this->put($this->url(), ['lock_version' => $board->lock_version, 'referred_on' => $this->year.'-04-28', 'referral_responsible' => 'primary_head',
-            'decided_on' => $this->year.'-05-19', 'division' => 'A', 'hearing_absence' => 'waived'])->assertSessionHasNoErrors();
+            'decided_on' => $this->year.'-05-19', 'division' => 'A', 'hearing_absence' => 'waived'])->assertSessionHas('status');
         $this->assertSame($this->year.'-05-04', $board->refresh()->referral_recorded_at?->toDateString());
     }
 
@@ -280,5 +283,59 @@ final class ReferralTest extends TestCase
         $this->patch('/verwaltung/einschulungen/'.$this->round->id.'/terminplan/pruefung', ['key' => 'second_submission_due_on', 'fingerprint' => $late['fingerprint'],
             'confirmed' => true, 'lock_version' => $this->round->lock_version])->assertSessionHasErrors('check');
         $this->assertFalse($check('second_submission_due_on')['confirmed'] ?? true);
+    }
+
+    public function test_offene_entscheide_melden_sich_schon_vor_der_frist(): void
+    {
+        $this->round->forceFill(['placement_requests_due_on' => $this->year.'-03-01'])->save();
+        $head = User::factory()->create(['role' => 'school_head']);
+        $this->at('03-15');
+        $this->assertNotSame($this->year.'-04-30', $this->task($head)['deadline']);
+        foreach (['04-29' => 'vor dem', '04-30' => 'vor dem', '05-01' => 'nach dem'] as $day => $text) {
+            $this->at($day);
+            $task = $this->task($head);
+            $this->assertSame($this->year.'-04-30', $task['deadline'], $day);
+            $this->assertStringContainsString('3 Kinder ohne abgeschlossenen Entscheid '.$text.' 30.04.'.$this->year, (string) $task['reason']);
+        }
+    }
+
+    public function test_entwurf_mit_gefuehrtem_zweitgespraech_zaehlt_ohne_namen(): void
+    {
+        $this->case($this->student, null, ['conversation_held_on' => $this->year.'-04-20', 'status' => 'draft']);
+        TransitionForm::query()->update(['submitted_at' => null]);
+        $this->at('04-25');
+        $overview = $this->overview();
+        $this->assertSame([3, 1, 0, []], [$overview['undecided'], $overview['talked'], $overview['open'], $overview['clarify']]);
+    }
+
+    public function test_einigung_ohne_datum_ist_nach_der_frist_zu_klaeren(): void
+    {
+        $this->case($this->student, ParentConsent::Agreed, ['parents_declared_on' => null]);
+        $reason = 'Datum der Einigung fehlt, rechtzeitig oder verspätet ist offen';
+        $this->at('04-30');
+        $this->assertNotContains($reason, $this->overview()['clarify'][0]['reasons'] ?? []);
+        $this->at('05-01');
+        $this->assertContains($reason, $this->overview()['clarify'][0]['reasons'] ?? []);
+    }
+
+    public function test_tag_der_erfassung_gilt_fuer_das_datum_und_faellt_bei_nicht_eintretend_weg(): void
+    {
+        $this->case($this->student);
+        $this->at('05-02');
+        $this->signIn('school_head');
+        $board = fn (): PlacementDecision => PlacementDecision::query()->where('stage', 3)->sole();
+        $save = fn (string $day, string $who) => $this->put($this->url(), ['lock_version' => PlacementDecision::query()->where('stage', 3)->value('lock_version') ?? 0,
+            'referred_on' => $this->year.'-'.$day, 'referral_responsible' => $who])->assertSessionHas('status', 'Angaben der Schulpflege gespeichert.');
+        $save('05-02', 'primary_head');
+        $this->at('05-10');
+        $this->flushSession();
+        $this->signIn('school_head');
+        $save('05-02', 'on_behalf');
+        $this->assertSame($this->year.'-05-02', $board()->referral_recorded_at?->toDateString());
+        $save('04-30', 'on_behalf');
+        $this->assertSame($this->year.'-05-10', $board()->referral_recorded_at?->toDateString());
+
+        app(NotEnteringService::class)->mark($this->student->fresh() ?? $this->student);
+        $this->assertSame([null, null], [$board()->referral_responsible, $board()->referral_recorded_at]);
     }
 }

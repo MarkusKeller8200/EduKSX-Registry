@@ -77,7 +77,7 @@ final class Referrals
      *
      * @return list<string>
      */
-    public static function clarify(TransitionStudent $student): array
+    public static function clarify(TransitionStudent $student, Carbon $deadline): array
     {
         /** @var array<int, PlacementDecision> $decisions */
         $decisions = $student->placementDecisions->keyBy('stage')->all();
@@ -93,6 +93,7 @@ final class Referrals
             $second === null ? 'Überwiesen, aber kein Zuteilungsentscheid 2 erfasst' : null,
             $second !== null && $second->parent_consent === null ? 'Erklärung der Eltern zum Zuteilungsentscheid 2 fehlt' : null,
             $stage === StudentStage::AgreedFirst && $second !== null ? 'Eltern schon mit dem Zuteilungsentscheid 1 einverstanden, trotzdem ein Zuteilungsentscheid 2 erfasst' : null,
+            $stage === StudentStage::AgreedSecond && $second?->parents_declared_on === null && Deadline::passed($deadline) ? 'Datum der Einigung fehlt, rechtzeitig oder verspätet ist offen' : null,
             $agreed && $referred !== null ? 'Eltern einverstanden, trotzdem an die Schulpflege überwiesen' : null,
             $referred !== null && $second?->conversation_held_on !== null && $referred->lt($second->conversation_held_on) ? 'Überweisung liegt vor dem Zweitgespräch' : null,
             TeacherChecklist::signed($student) ? null : 'Unterschrift auf einem Entscheid fehlt',
@@ -101,15 +102,17 @@ final class Referrals
 
     /**
      * Überblick einer Einschulung: Anzahl je Stand und Kinder, bei denen etwas zu klären ist. `undecided` zählt auch Kinder ohne
-     * abgeschlossenes Formular, ohne zu sagen, was darin steht.
+     * abgeschlossenes Formular, ohne zu sagen, was darin steht; `talked` davon jene mit geführtem Zweitgespräch. `agreed_late` nennt
+     * Einigungen nach der Frist, sie sind keine Fälle der Schulpflege und sonst nirgends sichtbar.
      *
-     * @return array{deadline: Carbon, passed: bool, soon: bool, undecided: int, open: int, late: int, clarify: list<array{student: TransitionStudent, reasons: list<string>}>}
+     * @return array{deadline: Carbon, passed: bool, soon: bool, undecided: int, talked: int, open: int, late: int, agreed_late: list<TransitionStudent>, clarify: list<array{student: TransitionStudent, reasons: list<string>}>}
      */
     public static function overview(TransitionRound $round, HouseSight $sight): array
     {
         $deadline = self::deadline($round);
-        $counts = ['undecided' => 0, 'open' => 0, 'late' => 0];
+        $counts = ['undecided' => 0, 'talked' => 0, 'open' => 0, 'late' => 0];
         $clarify = [];
+        $agreedLate = [];
         $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->with(['transitionClass', 'form', 'placementDecisions'])->orderBy('family_name')->orderBy('given_name')->get();
         // Unterschriften braucht nur, wer ein Zweitgespräch oder eine Überweisung hat
@@ -120,18 +123,23 @@ final class Referrals
             $state = self::state($student, $deadline);
             if (in_array(StudentStage::of($student, true), [StudentStage::Open, StudentStage::Draft], true)) {
                 $counts['undecided']++;
+                $counts['talked'] += (int) $student->placementDecisions->contains(fn (PlacementDecision $d): bool => $d->stage === 2 && $d->conversation_held_on !== null);
             } elseif (in_array($state, [self::OPEN, self::SOON, self::OVERDUE], true)) {
                 $counts['open']++;
-            } elseif ($state === self::LATE || self::agreedLate($student, $deadline)) {
+            } elseif ($state === self::LATE) {
                 $counts['late']++;
+            } elseif (self::agreedLate($student, $deadline)) {
+                $counts['late']++;
+                $agreedLate[] = $student;
             }
-            $reasons = self::clarify($student);
+            $reasons = self::clarify($student, $deadline);
             if ($reasons !== []) {
                 $clarify[] = ['student' => $student, 'reasons' => $reasons];
             }
         }
 
-        return ['deadline' => $deadline, 'passed' => Deadline::passed($deadline), 'soon' => Deadline::soon($deadline), ...$counts, 'clarify' => $clarify];
+        return ['deadline' => $deadline, 'passed' => Deadline::passed($deadline), 'soon' => Deadline::soon($deadline), ...$counts,
+            'agreed_late' => $agreedLate, 'clarify' => $clarify];
     }
 
     /** Einigung erst nach der Frist: Datum der Erklärung der Eltern im Entscheid, dem sie zugestimmt haben */

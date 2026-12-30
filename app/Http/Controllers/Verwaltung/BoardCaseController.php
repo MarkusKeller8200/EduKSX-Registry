@@ -7,6 +7,7 @@ use App\Access\HouseScope;
 use App\Access\HouseSight;
 use App\Http\Controllers\Controller;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\Process\BoardCases;
 use App\Transition\Process\Referrals;
@@ -52,24 +53,25 @@ class BoardCaseController extends Controller
      * Leseprotokoll (Auflage 2430).
      *
      * @param  array<int, mixed>  $logged  IDs, die mit den Fällen schon protokolliert sind
-     * @return array{deadline: string, passed: bool, soon: bool, undecided: int, open: int, late: int, clarify: list<array{id: string, name: string, class: string, reasons: list<string>}>}
+     * @return array{deadline: string, passed: bool, soon: bool, undecided: int, talked: int, open: int, late: int, agreed_late: list<array{id: string, name: string, class: string}>, clarify: list<array{id: string, name: string, class: string, reasons: list<string>}>}
      */
     private static function referrals(TransitionRound $round, HouseSight $sight, array $logged): array
     {
         $overview = Referrals::overview($round, $sight);
-        $ids = array_values(array_diff(array_map(fn (array $c): string => $c['student']->id, $overview['clarify']), $logged));
+        $ids = array_values(array_diff(
+            [...array_map(fn (array $c): string => $c['student']->id, $overview['clarify']), ...array_map(fn (TransitionStudent $s): string => $s->id, $overview['agreed_late'])],
+            $logged,
+        ));
         if ($ids !== []) {
             ReadLog::placementDecisions('list', $ids, $round->id);
         }
 
+        $child = fn (TransitionStudent $s): array => ['id' => $s->id, 'name' => $s->given_name.' '.$s->family_name, 'class' => $s->className()];
+
         return [
             'deadline' => $overview['deadline']->toDateString(),
-            'clarify' => array_map(fn (array $c): array => [
-                'id' => $c['student']->id,
-                'name' => $c['student']->given_name.' '.$c['student']->family_name,
-                'class' => $c['student']->className(),
-                'reasons' => $c['reasons'],
-            ], $overview['clarify']),
+            'agreed_late' => array_map($child, $overview['agreed_late']),
+            'clarify' => array_map(fn (array $c): array => $child($c['student']) + ['reasons' => $c['reasons']], $overview['clarify']),
         ] + $overview;
     }
 }

@@ -76,6 +76,8 @@ final class NotEnteringService
         'file_note',
         // Datum der durchgeführten Anhörung (#706, Auflage 1930), wie der geplante Termin (637), und Grund ohne Anhörung (#830)
         'hearing_held_on', 'hearing_absence',
+        // Nachweis der Überweisung (#829, Auflage 2431): Die Frist gilt nicht mehr
+        'referral_responsible', 'referral_recorded_at',
         // Anwesenheit am Gespräch (#831, Auflage 2247)
         'guardians_present',
         // Art des Gesprächs: hält auch einen Verzicht der Eltern fest (#879, Auflage 2259)

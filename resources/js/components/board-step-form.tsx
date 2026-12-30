@@ -269,7 +269,8 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
             />
             {key === 'referral' ? (
                 <>
-                    {row.referral.state === 'done' ? null : (
+                    {row.referral.state === 'done' ||
+                    row.referral.state === 'late' ? null : (
                         <Notice>
                             {`${row.referral.label}. ${
                                 row.referral.state === 'overdue'

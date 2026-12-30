@@ -1490,7 +1490,7 @@ function StudentPage(props: Props) {
                         </Alert>
                     ) : null}
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                        <dt className="font-medium">Überwiesen am</dt>
+                        <dt className="font-medium">Akten überwiesen am</dt>
                         <dd>
                             {formatDate(board.referred_on)}
                             {board.referral_responsible_label
@@ -2121,7 +2121,7 @@ function StudentPage(props: Props) {
                         </Alert>
                     ) : null}
                     <Field
-                        label="Überwiesen am"
+                        label="Akten überwiesen am"
                         error={boardForm.errors.referred_on}
                         required
                     >

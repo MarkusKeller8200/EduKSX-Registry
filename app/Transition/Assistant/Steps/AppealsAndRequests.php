@@ -42,8 +42,8 @@ final class AppealsAndRequests extends BaseStep
     public function state(RoundSnapshot $snapshot): StepState
     {
         // Fall bei der Schulpflege oder Rekurs ohne Entscheid: noch nicht fertig (#862). Ohne das Recht dafür sagt der Hinweis, dass er fehlt.
-        // Ebenso, solange eine Überweisung fehlt oder nach dem 30. April Entscheide offen sind (#828)
-        if (self::pending($snapshot) > 0 || self::referralsOpen($snapshot)) {
+        // Ebenso, solange eine Überweisung fehlt oder um den 30. April Entscheide offen sind (#828) oder etwas zu klären ist (#829)
+        if (self::pending($snapshot) > 0 || self::referralsOpen($snapshot) || ($snapshot->referrals()['clarify'] ?? 0) > 0) {
             return StepState::Running;
         }
         $wishes = self::wishes($snapshot);
@@ -142,8 +142,8 @@ final class AppealsAndRequests extends BaseStep
         if ($referrals['open'] > 0) {
             $parts[] = Quantity::of($referrals['open'], 'Überweisung', 'Überweisungen').' an die Schulpflege offen (Frist '.$date.')';
         }
-        if ($referrals['passed'] && $referrals['undecided'] > 0) {
-            $parts[] = Quantity::of($referrals['undecided'], 'Kind', 'Kinder').' ohne abgeschlossenen Entscheid nach dem '.$date;
+        if (self::undecided($referrals)) {
+            $parts[] = Quantity::of($referrals['undecided'], 'Kind', 'Kinder').' ohne abgeschlossenen Entscheid '.($referrals['passed'] ? 'nach dem ' : 'vor dem ').$date;
         }
         if ($referrals['clarify'] > 0) {
             $parts[] = Quantity::of($referrals['clarify'], 'Fall', 'Fälle').' zu klären';
@@ -152,12 +152,22 @@ final class AppealsAndRequests extends BaseStep
         return $parts === [] ? null : implode(', ', $parts);
     }
 
-    /** Fehlt eine Überweisung, oder ist nach der Frist noch ein Entscheid offen? */
+    /**
+     * Offene Entscheide zählen, sobald sich die Frist nähert
+     *
+     * @param  array{passed: bool, soon: bool, undecided: int, ...}  $referrals
+     */
+    private static function undecided(array $referrals): bool
+    {
+        return $referrals['undecided'] > 0 && ($referrals['passed'] || $referrals['soon']);
+    }
+
+    /** Fehlt eine Überweisung, oder ist kurz vor oder nach der Frist ein Entscheid offen? */
     private static function referralsOpen(RoundSnapshot $snapshot): bool
     {
         $referrals = $snapshot->referrals();
 
-        return $referrals !== null && ($referrals['open'] > 0 || ($referrals['passed'] && $referrals['undecided'] > 0));
+        return $referrals !== null && ($referrals['open'] > 0 || self::undecided($referrals));
     }
 
     public function deadline(RoundSnapshot $snapshot): ?Carbon

@@ -84,8 +84,8 @@ final class BoardDecisionService
                 'notified_on' => $data['notified_on'],
                 'hearing_absence' => $data['decided_on'] !== null && $held === null ? $absence : null,
             ]);
-            if ($decision->isDirty(['referred_on', 'referral_responsible'])) {
-                // Nachweis (#829): Datum der Überweisung und Tag der Erfassung bleiben unterscheidbar
+            if ($decision->isDirty('referred_on')) {
+                // Nachweis (#829): wann das geltende Datum erfasst wurde; eine nachgetragene Zuständigkeit ändert daran nichts
                 $decision->forceFill(['referral_recorded_at' => now()]);
             }
             if ($data['decided_on'] !== null) {

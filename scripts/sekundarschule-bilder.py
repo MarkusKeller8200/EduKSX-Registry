@@ -6,7 +6,7 @@ Wegweiser für «Ablauf» (#664), mit Kalender, Buch und Stift für die Schuljah
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (briefkasten, dossier, eltern, flieger, kalender, kinder, schild, wegweiser bzw. gespraech), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (archiv, briefkasten, dossier, eltern, flieger, kalender, kinder, laufbahn, schild, uebernahme, wegweiser bzw. gespraech), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
@@ -190,6 +190,56 @@ def schild(winter):
     s.append('<path d="M496 146V136C496 120 520 120 520 136V146" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/><rect x="487" y="144" width="42" height="33" rx="6" fill="#fff"/><path d="M508 154a5 5 0 0 1 2.600 9.300l1.200 7h-7.600l1.200-7A5 5 0 0 1 508 154z" fill="#1d5fa8"/>')
     if winter:
         s.append('<path d="M452 107c2-8 20-3 34-11c10-6 14-15 22-15s12 9 22 15c14 8 32 3 34 11c-8 5-18-1-28-3s-16-9-28-9s-18 7-28 9s-20 8-28 3z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def buch_und_hut(x, y, buch=True):
+    """Doktorhut mit Quaste, auf Wunsch auf einem liegenden Buch; `x`/`y` ist die Mitte der Standfläche."""
+    s = [f'<g transform="translate({x} {y})">']
+    if buch:
+        s.append('<path d="M-46-12L6-20L46-10V2L-6 10L-46-1z" fill="#1d5fa8"/><path d="M-6-2L44-11V0L-6 7z" fill="#f4efe4"/><path d="M-4 1L43-8M-4 4L43-4.500" stroke="#cfc6b6" stroke-width=".9"/><path d="M-46-12L6-20L46-10L-6-2z" fill="#4a9be0"/><path d="M-46-12v11l40 11v-3l-37-10v-8z" fill="#174f8d"/>')
+    k = -14 if buch else 0
+    s.append(f'<g transform="translate(0 {k})"><path d="M-25-24V-8C-16 1 16 1 25-8V-24z" fill="#2c4fae"/><path d="M4-20V-1.300C13-2 21-4 25-8V-24z" fill="#21408f"/>')
+    s.append('<path d="M0-46L46-30L0-13L-46-30z" fill="#4169cf"/><path d="M-46-30L0-13L46-30V-27L0-9.500L-46-27z" fill="#21408f"/>')
+    s.append('<path d="M0-30C14-29 26-26 34-22V-8" fill="none" stroke="#f2a62b" stroke-width="2.400" stroke-linecap="round"/><circle cx="0" cy="-30" r="3" fill="#f7c52b"/><path d="M30.500-9h7l2 13h-11z" fill="#f2a62b"/><path d="M30.500-9h7v3.500h-7z" fill="#d9861a"/></g></g>')
+    return ''.join(s)
+
+
+def laufbahn(winter):
+    """Drei Stufen mit Buch und Doktorhut (#1004), für die Schullaufbahn."""
+    s = ['<ellipse cx="548" cy="218" rx="112" ry="6" fill="#2b4a35" opacity=".22"/>']
+    for x, y, b in ((446, 192, 66), (512, 166, 66), (578, 138, 72)):
+        s.append(f'<path d="M{x} {y}h{b}V218H{x}z" fill="#c9c4ee"/><path d="M{x + b * .62:.0f} {y}H{x + b}V218H{x + b * .62:.0f}z" fill="#b1aae2"/><path d="M{x + 9} {y - 11}H{x + b}V{y}H{x}z" fill="#e8e5fb"/>')
+    # Buch auf der mittleren Stufe
+    s.append('<g transform="translate(546 158)"><path d="M-24-6L6-11L26-4V4L-4 9L-24 2z" fill="#1d5fa8"/><path d="M-4 1L25-4V3L-4 7z" fill="#f4efe4"/><path d="M-24-6L6-11L26-4L-4 1z" fill="#4a9be0"/><path d="M4 5v9l3-2.500l3 1.500V4z" fill="#f2a62b"/></g>')
+    s.append(buch_und_hut(616, 132, False))
+    if winter:
+        s.append('<path d="M446 191c4-9 16-9 30-10s26-1 36 0v8c-12 4-22 0-34 2s-22 3-32 0zM572 101c12-6 28-11 44-17c16 6 32 11 45 17c-14 4-28-2-44 0s-32 5-45 0z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def uebernahme(winter):
+    """Mappe mit Blatt, Pfeil und Doktorhut auf einem Buch (#1005), für die Übernahme aus der Einschulung."""
+    s = ['<ellipse cx="482" cy="217" rx="52" ry="5" fill="#2b4a35" opacity=".22"/><ellipse cx="622" cy="217" rx="54" ry="5" fill="#2b4a35" opacity=".22"/>']
+    s.append('<path d="M438 142a6 6 0 0 1 6-6h24l9 10h42a6 6 0 0 1 6 6v58h-87z" fill="#1d5fa8"/>')
+    s.append('<path d="M463 116L506 122L498 188L455 182z" fill="#fff"/><path d="M471 130l24 3.300M470 140l24 3.300M468.500 150l16 2.200" stroke="#6fa3dd" stroke-width="3" stroke-linecap="round"/>')
+    s.append('<path d="M430 162a6 6 0 0 1 6-7h30l9 8h52a6 6 0 0 1 6 7l-7 40a7 7 0 0 1-7 6h-76a7 7 0 0 1-7-6z" fill="#4a9be0"/><path d="M432 174h100l-6 36a7 7 0 0 1-7 6h-76a7 7 0 0 1-7-6z" fill="#3b86db"/>')
+    s.append('<path d="M541 182C550 168 560 164 570 164V154L590 171L570 188V178C560 178 552 180 541 182z" fill="#1d5fa8"/>')
+    s.append(buch_und_hut(630, 206))
+    if winter:
+        s.append('<path d="M429 160c2-8 18-8 30-6s14 8 26 8s34-3 48 6c-14 4-30-1-46 0s-22-5-34-5s-18 1-24-3zM586 162c12-6 28-11 44-17c16 6 32 11 45 17c-14 4-28-2-44 0s-32 5-45 0z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def archiv(winter):
+    """Archivschachtel, Schild mit Haken und Uhr (#1006), für den Löschvorschlag."""
+    s = ['<ellipse cx="546" cy="218" rx="112" ry="6" fill="#2b4a35" opacity=".22"/>']
+    s.append('<path d="M452 104L500 96L508 150H460z" fill="#fff"/><path d="M462 112L510 106L516 150H466z" fill="#e8eef7"/><path d="M472 121L520 117L524 150H474z" fill="#fff"/>')
+    s.append('<path d="M446 156H536V210a7 7 0 0 1-7 7H453a7 7 0 0 1-7-7z" fill="#3b86db"/><path d="M506 156H536V210a7 7 0 0 1-7 7H506z" fill="#2a6fc2"/><rect x="440" y="138" width="102" height="21" rx="4" fill="#4a9be0"/><path d="M440 153h102v2a4 4 0 0 1-4 4H444a4 4 0 0 1-4-4z" fill="#1d5fa8"/><rect x="466" y="174" width="36" height="17" rx="3" fill="#fff"/>')
+    s.append('<path d="M578 136C588 144 600 148 612 148.500V176C612 197 598 210 578 218C558 210 544 197 544 176V148.500C556 148 568 144 578 136z" fill="#1d5fa8"/><path d="M578 143C587 149.500 597 153 606 154V176C606 193 595 204 578 211C561 204 550 193 550 176V154C559 153 569 149.500 578 143z" fill="#4a9be0"/><path d="M563 178l10 11l20-23" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
+    s.append('<circle cx="640" cy="192" r="25" fill="#1d5fa8"/><circle cx="640" cy="192" r="19" fill="#f4f8fd"/><path d="M640 180v12h9" fill="none" stroke="#1d5fa8" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>')
+    if winter:
+        s.append('<path d="M438 139c4-8 20-6 34-7s22-3 38-1s28-1 34 7c-12 4-26-1-40 0s-20 3-34 1s-22 4-32 0zM620 174c6-6 13-9 20-9s14 3 20 9c-7 2-13-2-20-2s-13 4-20 2z" fill="#fff"/>')
     return ''.join(s)
 
 
@@ -414,6 +464,9 @@ if __name__ == '__main__':
     schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])
     schreibe('sekundarschule-schild', W, H, [schild(False)])
     schreibe('sekundarschule-schild-winter', W, H, [schild(True)])
+    for zusatz, zeichne in (('laufbahn', laufbahn), ('uebernahme', uebernahme), ('archiv', archiv)):
+        schreibe(f'sekundarschule-{zusatz}', W, H, [zeichne(False)])
+        schreibe(f'sekundarschule-{zusatz}-winter', W, H, [zeichne(True)])
     schreibe('sekundarschule-tabelle', W, H, [tabelle(False)])
     schreibe('sekundarschule-tabelle-winter', W, H, [tabelle(True)])
     schreibe('sekundarschule-dossier', W, H, [dossier(False)])

@@ -7,8 +7,19 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Schullaufbahn: Zeitleiste je Person (#1004):** Die Seite einer Person zeigt Ereignisse und Klassen als Zeitleiste, das Neueste zuerst. Oben stehen Schulhaus,
+  Klasse, Stufe und Abteilung von heute. Eintritt, Promotion, Repetition, Umstufung, Schulhauswechsel und Austritt haben eigene Symbole und Farben.
+- **Schullaufbahn: Vorschau vor der Übernahme (#1005):** Vor der Übernahme aus einer Einschulung zeigt eine Vorschau, wer neu erfasst, verknüpft oder wieder
+  aufgenommen wird und wo es Konflikte gibt. Eine Karte je Einschulung zeigt den Fortschritt.
+- **Löschvorschlag der Schullaufbahn: mehrere Personen auf einmal (#1006):** Personen lassen sich einzeln oder als Auswahl löschen. Archivierung und
+  endgültige Löschung werden getrennt bestätigt, das Protokoll hält die bestätigte Archivierung fest.
+
 ### Geändert
 
+- **Schullaufbahn: Übersicht (#1003):** Filter nach Schulhaus, Schnellfilter «Ohne Schulhaus», sortierbare Spalten und farbiger Stand. Die vier Seiten der
+  Schullaufbahn haben in «Campus» eigene Titelbilder; «Klassisch» behält die bisherige Darstellung mit denselben Funktionen.
 - **Importprofil der Schulgemeinde neu gestaltet (#998):** Sieben Bereiche statt einer langen Seite, mit aufklappbaren Untergruppen und einer Suche über alle
   Felder. Gekennzeichnet ist, welche Spaltennamen die Registry von selbst erkennt. Steht ein Spaltenname bei mehreren Feldern, erscheint eine Warnung.
   «Verwerfen» und «Importprofil speichern» bleiben immer sichtbar. Bestätigte Zuordnungen merkt sich der Import wie bisher.

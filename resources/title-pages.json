@@ -12,6 +12,9 @@
         "columns": "Tabelle mit Pfeilen und Stift",
         "bridge": "Brücke zwischen den Schulhäusern",
         "municipality": "Schulgemeinde",
+        "career": "Stufen mit Buch und Doktorhut",
+        "takeover": "Mappe, Pfeil und Doktorhut",
+        "archive": "Archivschachtel, Schild und Uhr",
         "dossier": "Dossier mit Häkchen"
     },
     "pages": {
@@ -199,6 +202,26 @@
             "area": "Klasseneinteilung",
             "label": "Abschluss und Datenübernahme",
             "motif": "bridge"
+        },
+        "career": {
+            "area": "Schullaufbahn",
+            "label": "Übersicht",
+            "motif": "career"
+        },
+        "career_person": {
+            "area": "Schullaufbahn",
+            "label": "Schullaufbahn einer Person",
+            "motif": "career"
+        },
+        "career_takeover": {
+            "area": "Schullaufbahn",
+            "label": "Übernahme aus der Einschulung",
+            "motif": "takeover"
+        },
+        "career_deletion": {
+            "area": "Schullaufbahn",
+            "label": "Löschvorschlag",
+            "motif": "archive"
         },
         "primary_statistics": {
             "area": "Primarschulgemeinde",

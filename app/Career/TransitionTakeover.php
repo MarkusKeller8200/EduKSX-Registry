@@ -80,11 +80,14 @@ final class TransitionTakeover
                     return;
                 }
                 [$learner, $how] = $this->match($student);
-                if ($how === 'conflict') {
-                    // Name und Geburtsdatum passen, aber die Person ist in connect eine andere: nicht verknüpfen
+                if ($learner !== null) {
+                    Learner::query()->whereKey($learner->id)->lockForUpdate()->first();
+                }
+                ['conflict' => $conflict, 'enters' => $enters] = self::outcome($learner, $how, $entryDate);
+                if ($conflict !== null) {
                     $counts['conflicts']++;
                     SecurityLog::record('career.takeover_conflict', Organization::id(), [
-                        'transition_student_id' => $student->id, 'learner_id' => $learner?->id, 'reason' => 'platform_id',
+                        'transition_student_id' => $student->id, 'learner_id' => $learner?->id, 'reason' => $conflict,
                     ]);
 
                     return;
@@ -113,19 +116,8 @@ final class TransitionTakeover
                     Outbox::careerEvent('registry.learner.enrolled', $learner, $event);
                     $counts['created']++;
                 } else {
-                    Learner::query()->whereKey($learner->id)->lockForUpdate()->first();
-                    $last = $learner->events()->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->first();
-                    if (Learner::isActive($last)) {
-                        // schon eingetreten: nur verknüpfen, kein zweiter Eintritt
-                    } elseif ($last !== null && $last->occurred_on->toDateString() > $entryDate) {
-                        // Austritt nach dem Eintrittsdatum: Reihenfolge stimmt nicht, von Hand klären
-                        $counts['conflicts']++;
-                        SecurityLog::record('career.takeover_conflict', Organization::id(), [
-                            'transition_student_id' => $student->id, 'learner_id' => $learner->id, 'reason' => 'timeline',
-                        ]);
-
-                        return;
-                    } else {
+                    // schon eingetreten: nur verknüpfen, kein zweiter Eintritt
+                    if ($enters) {
                         $event = $learner->events()->create($entry);
                         Outbox::careerEvent('registry.learner.enrolled', $learner, $event);
                         $counts['reentered']++;
@@ -159,6 +151,95 @@ final class TransitionTakeover
         SecurityLog::record('career.takeover', Organization::id(), ['transition_round_id' => $round->id] + $counts);
 
         return $counts;
+    }
+
+    /**
+     * Was die Übernahme mit einem Treffer macht; dieselbe Regel für {@see run()} und {@see preview()}.
+     *
+     * - `platform_id`: Name und Geburtsdatum passen, aber die Person ist in connect eine andere, nicht verknüpfen
+     * - `timeline`: Austritt nach dem Eintrittsdatum, die Reihenfolge stimmt nicht
+     *
+     * @return array{conflict: 'platform_id'|'timeline'|null, enters: bool} enters = erhält einen Eintritt
+     */
+    private static function outcome(?Learner $learner, ?string $how, string $entryDate): array
+    {
+        if ($how === 'conflict') {
+            return ['conflict' => 'platform_id', 'enters' => false];
+        }
+        if ($learner === null) {
+            return ['conflict' => null, 'enters' => true];
+        }
+        $last = $learner->events()->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->first();
+        if (Learner::isActive($last)) {
+            return ['conflict' => null, 'enters' => false];
+        }
+
+        return $last !== null && $last->occurred_on->toDateString() > $entryDate
+            ? ['conflict' => 'timeline', 'enters' => false]
+            : ['conflict' => null, 'enters' => true];
+    }
+
+    /**
+     * Vorschau der Übernahme (#1005): was {@see run()} jetzt mit jedem offenen Kind machen würde, ohne etwas zu schreiben. Ohne
+     * Abteilung und Entscheide (Auflage 2563).
+     *
+     * @return list<array{student: TransitionStudent, action: 'create'|'link'|'reenter'|'conflict', by_name: bool, reason: 'platform_id'|'timeline'|null, match: Learner|null, twin: bool}>
+     */
+    public function preview(TransitionRound $round): array
+    {
+        $entryDate = self::schoolYearBegin($round)->toDateString();
+        $rows = [];
+        /** @var array<string, string|null> $planned Kinder, die in diesem Lauf neu entstehen: Name und Geburtsdatum → platform_id */
+        $planned = [];
+        /** @var array<string, true> $plannedIds */
+        $plannedIds = [];
+        /** @var array<string, true> $reentered bestehende Personen, die in diesem Lauf schon wieder eintreten */
+        $reentered = [];
+        $students = TransitionStudent::query()->where('transition_round_id', $round->id)->whereNull('career_transferred_at')
+            ->with(['placementDecisions', 'form'])->orderBy('family_name')->orderBy('given_name')->orderBy('id')->get();
+        foreach ($students as $student) {
+            if ($student->isNotPlaced() || EffectivePlacement::of($student) === null) {
+                continue;
+            }
+            [$learner, $how] = $this->match($student);
+            $key = mb_strtolower(trim($student->family_name)).'|'.mb_strtolower(trim($student->given_name)).'|'.$student->born_on->toDateString();
+            // Ein früheres Kind dieser Liste legt die Person erst an: Dieses hier wird mit ihr verknüpft, wie im Lauf
+            $twin = $learner === null && (array_key_exists($key, $planned) || ($student->platform_id !== null && isset($plannedIds[$student->platform_id])));
+            if ($twin) {
+                $samePlatform = $student->platform_id !== null && isset($plannedIds[$student->platform_id]);
+                $conflict = ! $samePlatform && $planned[$key] !== null ? 'platform_id' : null;
+                $rows[] = [
+                    'student' => $student, 'action' => $conflict !== null ? 'conflict' : 'link', 'by_name' => $conflict === null && ! $samePlatform,
+                    'reason' => $conflict, 'match' => null, 'twin' => true,
+                ];
+
+                continue;
+            }
+            ['conflict' => $conflict, 'enters' => $enters] = self::outcome($learner, $how, $entryDate);
+            if ($learner === null) {
+                $planned[$key] = $student->platform_id;
+                if ($student->platform_id !== null) {
+                    $plannedIds[$student->platform_id] = true;
+                }
+            }
+            // Dasselbe Kind steht zweimal da: Der Eintritt entsteht einmal, danach wird nur noch verknüpft, wie im Lauf
+            $again = $learner !== null && isset($reentered[$learner->id]);
+            if ($learner !== null && $enters) {
+                $reentered[$learner->id] = true;
+            }
+            $rows[] = [
+                'student' => $student,
+                'action' => match (true) {
+                    $conflict !== null => 'conflict',
+                    $learner === null => 'create',
+                    $enters && ! $again => 'reenter',
+                    default => 'link',
+                },
+                'by_name' => $how === 'name', 'reason' => $conflict, 'match' => $learner, 'twin' => $again,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

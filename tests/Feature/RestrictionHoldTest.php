@@ -336,13 +336,13 @@ final class RestrictionHoldTest extends TestCase
         $this->signIn('admin');
         $this->get('/verwaltung/schullaufbahn/loeschvorschlag')->assertInertia(fn ($page) => $page->has('learners', 0)->where('held', 0));
         $this->get('/verwaltung/schullaufbahn/'.$learner->id)->assertInertia(fn ($page) => $page->where('deletion.due', true)->where('deletion.deletable', false)->where('deletion.held', false)->missing('deletion.restricted'));
-        $this->assertSame(['result' => 'restricted'], app(LearnerDeletion::class)->delete($learner, CarbonImmutable::now()));
+        $this->assertSame(['result' => 'restricted'], app(LearnerDeletion::class)->delete($learner, CarbonImmutable::now(), true));
 
         $this->lift($id);
         $this->at('2027-10-15 09:59:00');
-        $this->assertSame('restricted', app(LearnerDeletion::class)->delete($learner, CarbonImmutable::now())['result']);
+        $this->assertSame('restricted', app(LearnerDeletion::class)->delete($learner, CarbonImmutable::now(), true)['result']);
         $this->at('2027-10-15 10:00:00');
-        $this->assertSame('deleted', app(LearnerDeletion::class)->delete($learner, CarbonImmutable::now())['result']);
+        $this->assertSame('deleted', app(LearnerDeletion::class)->delete($learner, CarbonImmutable::now(), true)['result']);
         $this->assertDatabaseCount('restriction_periods', 0);
     }
 

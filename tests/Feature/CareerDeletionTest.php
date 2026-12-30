@@ -30,6 +30,9 @@ final class CareerDeletionTest extends TestCase
 
     private const LIST = '/verwaltung/schullaufbahn/loeschvorschlag';
 
+    /** beide Bestätigungen (Auflage 2565) */
+    private const CONFIRMED = ['archived' => true, 'confirm' => true];
+
     private const A = '01937a00-0000-7000-8000-0000000000aa';
 
     private const B = '01937a00-0000-7000-8000-0000000000bb';
@@ -131,7 +134,7 @@ final class CareerDeletionTest extends TestCase
         foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
             $this->signIn($role);
             $this->get(self::LIST)->assertForbidden();
-            $this->delete($this->url($learner), ['confirm' => true])->assertForbidden();
+            $this->delete($this->url($learner), self::CONFIRMED)->assertForbidden();
             if ($role !== 'special_needs') {
                 $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page->where('deletion', null));
             }
@@ -156,10 +159,10 @@ final class CareerDeletionTest extends TestCase
             ->has('learners', 1)->where('learners.0.id', $learner->id)->where('held', null));
         $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deletion.due', true)->where('deletion.held', null)->where('deletion.deletable', true));
-        $this->delete($this->url($held), ['confirm' => true])
+        $this->delete($this->url($held), self::CONFIRMED)
             ->assertSessionHasErrors(['learner' => 'Die Person kann zurzeit nicht gelöscht werden.']);
 
-        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasNoErrors()->assertRedirect(self::LIST);
+        $this->delete($this->url($learner), self::CONFIRMED)->assertSessionHasNoErrors()->assertRedirect(self::LIST);
         $this->assertNull(Learner::query()->find($learner->id));
         $this->assertNotNull(Learner::query()->find($held->id));
         $this->assertSame(1, DB::table('security_events')->where('action', 'career.learner_deleted')->count());
@@ -171,11 +174,77 @@ final class CareerDeletionTest extends TestCase
         $this->at('2027-09-01 08:00:00');
         $this->signIn('admin');
         $this->delete($this->url($learner))->assertSessionHasErrors('confirm');
-        $this->delete($this->url($learner), ['confirm' => false])->assertSessionHasErrors('confirm');
+        $this->delete($this->url($learner), ['archived' => true, 'confirm' => false])->assertSessionHasErrors('confirm')->assertSessionDoesntHaveErrors('archived');
+        // ohne bestätigte Archivierung keine Löschung (Auflage 2565)
+        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasErrors('archived')->assertSessionDoesntHaveErrors('confirm');
 
         $this->travel(11)->minutes();
-        $this->delete($this->url($learner), ['confirm' => true])->assertRedirect('/admin/bestaetigen');
+        $this->delete($this->url($learner), self::CONFIRMED)->assertRedirect('/admin/bestaetigen');
         $this->assertNotNull(Learner::query()->find($learner->id));
+    }
+
+    public function test_mehrere_loeschen_nur_mit_beiden_bestaetigungen_recht_und_zweitem_faktor(): void
+    {
+        $ids = [$this->exited()->id, $this->exited('Zweitli')->id];
+        $this->at('2027-09-01 08:00:00');
+        foreach (['reader', 'editor', 'school_head', 'special_needs'] as $role) {
+            $this->signIn($role);
+            $this->delete(self::LIST, ['learners' => $ids] + self::CONFIRMED)->assertForbidden();
+        }
+        $this->signIn('secretariat');
+        $this->delete(self::LIST, ['learners' => $ids])->assertSessionHasErrors(['archived', 'confirm']);
+        $this->delete(self::LIST, ['learners' => $ids, 'confirm' => true])->assertSessionHasErrors('archived');
+        $this->delete(self::LIST, self::CONFIRMED)->assertSessionHasErrors('learners');
+        $this->delete(self::LIST, ['learners' => ['x']] + self::CONFIRMED)->assertSessionHasErrors('learners.0');
+        $this->delete(self::LIST, ['learners' => array_map(fn (int $i): string => sprintf('01937a00-0000-7000-8000-%012d', $i), range(1, 101))] + self::CONFIRMED)
+            ->assertSessionHasErrors('learners');
+        $this->travel(11)->minutes();
+        $this->delete(self::LIST, ['learners' => $ids] + self::CONFIRMED)->assertRedirect('/bestaetigen');
+        $this->assertSame(2, Learner::query()->count());
+    }
+
+    public function test_mehrere_loeschen_prueft_jede_person_und_nennt_nur_anzahlen(): void
+    {
+        $due = [$this->exited(), $this->exited('Zweitli')];
+        $active = $this->exited('Aktivli', exit: false);
+        $other = $this->exited('Nichtgewaehlt');
+        $this->at('2027-09-01 08:00:00');
+        $this->signIn('secretariat');
+
+        // unbekannte und nicht fällige Personen zählen gleich, ohne Grund und ohne Namen (Auflage 2566)
+        $this->delete(self::LIST, ['learners' => [$due[0]->id, $due[0]->id, $due[1]->id, $active->id, '01937a00-0000-7000-8000-00000000dead']] + self::CONFIRMED)
+            ->assertSessionHasNoErrors()->assertRedirect(self::LIST)
+            ->assertSessionHas('status', '2 Personen sind mit ihrer Schullaufbahn gelöscht. 2 Personen konnten zurzeit nicht gelöscht werden.');
+        $this->assertEqualsCanonicalizing([$active->id, $other->id], Learner::query()->pluck('id')->all());
+        $logs = DB::table('security_events')->where('action', 'career.learner_deleted')->pluck('details');
+        $this->assertCount(2, $logs);
+        foreach ($logs as $details) {
+            $this->assertTrue(json_decode((string) $details, true)['archive_confirmed'] ?? null);
+        }
+
+        $this->delete(self::LIST, ['learners' => [$active->id]] + self::CONFIRMED)
+            ->assertSessionHasErrors(['learner' => 'Die Person kann zurzeit nicht gelöscht werden.']);
+    }
+
+    public function test_mehrere_loeschen_haelt_rekurs_zurueck_und_entfernt_aus_liste_und_suche(): void
+    {
+        $due = [$this->exited(), $this->exited('Zweitli')];
+        $held = $this->exited('Rekursli');
+        $student = TransitionStudent::factory()->create();
+        $student->forceFill(['learner_id' => $held->id, 'career_transferred_at' => '2024-08-20 10:00:00'])->save();
+        PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 3, 'status' => 'submitted'])
+            ->forceFill(['referred_on' => '2024-06-01', 'decided_on' => '2024-06-20', 'notified_on' => '2024-06-25', 'appeal_filed_on' => '2024-07-10'])->save();
+        $this->at('2027-09-01 08:00:00');
+        $this->signIn('secretariat');
+
+        // die Meldung nennt den Rekurs nicht (Auflage 973)
+        $this->delete(self::LIST, ['learners' => [$due[0]->id, $due[1]->id, $held->id]] + self::CONFIRMED)
+            ->assertSessionHas('status', '2 Personen sind mit ihrer Schullaufbahn gelöscht. 1 Person konnte zurzeit nicht gelöscht werden.');
+        $this->assertSame([$held->id], Learner::query()->pluck('id')->all());
+        $this->get(self::LIST)->assertInertia(fn (AssertableInertia $page) => $page->has('learners', 0));
+        foreach (['Merkwertli', 'Zweitli'] as $name) {
+            $this->get('/verwaltung/schullaufbahn?status=all&q='.$name)->assertInertia(fn (AssertableInertia $page) => $page->where('pagination.total', 0));
+        }
     }
 
     public function test_loescht_person_mit_laufbahn_historie_und_nachweis_ohne_inhalte(): void
@@ -194,7 +263,7 @@ final class CareerDeletionTest extends TestCase
 
         $this->at('2027-09-01 08:00:00');
         $this->signIn('admin');
-        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasNoErrors()
+        $this->delete($this->url($learner), self::CONFIRMED)->assertSessionHasNoErrors()
             ->assertRedirect(self::LIST);
 
         $this->assertNull(Learner::query()->find($learner->id));
@@ -223,6 +292,7 @@ final class CareerDeletionTest extends TestCase
         $log = DB::table('security_events')->where('action', 'career.learner_deleted')->sole();
         $context = json_decode((string) $log->details, true);
         $this->assertSame($learner->id, $context['learner_id'] ?? null);
+        $this->assertTrue($context['archive_confirmed'] ?? null);
         $this->assertSame(2, $context['events'] ?? null);
         $this->assertSame(1, $context['class_assignments'] ?? null);
         $this->assertSame(1, $context['measures'] ?? null);
@@ -243,7 +313,7 @@ final class CareerDeletionTest extends TestCase
         $learner = $this->exited();
         $this->at('2027-08-30 08:00:00');
         $this->signIn('admin');
-        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasErrors('learner');
+        $this->delete($this->url($learner), self::CONFIRMED)->assertSessionHasErrors('learner');
         $this->assertNotNull(Learner::query()->find($learner->id));
     }
 
@@ -260,14 +330,14 @@ final class CareerDeletionTest extends TestCase
         $this->get(self::LIST)->assertInertia(fn (AssertableInertia $page) => $page->has('learners', 0)->where('held', 1));
         $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deletion.due', true)->where('deletion.held', true)->where('deletion.deletable', false));
-        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasErrors('learner');
+        $this->delete($this->url($learner), self::CONFIRMED)->assertSessionHasErrors('learner');
         $this->assertNotNull(Learner::query()->find($learner->id));
 
         // Rekurs entschieden: Weiterzug 30 Tage, danach löschbar
         $decision->forceFill(['appeal_decided_on' => '2027-09-01'])->save();
         $this->at('2027-10-02 08:00:00');
         $this->signIn('admin');
-        $this->delete($this->url($learner), ['confirm' => true])->assertSessionHasNoErrors();
+        $this->delete($this->url($learner), self::CONFIRMED)->assertSessionHasNoErrors();
         $this->assertNull(Learner::query()->find($learner->id));
     }
 
@@ -286,7 +356,7 @@ final class CareerDeletionTest extends TestCase
         $this->get(self::LIST)->assertInertia(fn (AssertableInertia $page) => $page->has('learners', 0)->where('held', null));
         $this->get($this->url($learner))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('deletion.due', true)->where('deletion.held', null)->where('deletion.deletable', false));
-        $this->delete($this->url($learner), ['confirm' => true])
+        $this->delete($this->url($learner), self::CONFIRMED)
             ->assertSessionHasErrors(['learner' => 'Die Person kann zurzeit nicht gelöscht werden.']);
         $this->assertNotNull(Learner::query()->find($learner->id));
     }
@@ -297,7 +367,7 @@ final class CareerDeletionTest extends TestCase
         $gone = $this->exited();
         $this->at('2027-09-01 08:00:00');
         $this->signIn('admin');
-        $this->delete($this->url($gone), ['confirm' => true])->assertSessionHasNoErrors();
+        $this->delete($this->url($gone), self::CONFIRMED)->assertSessionHasNoErrors();
 
         $this->assertSame(0, Artisan::call('registry:loeschfristen'));
         // R9: gelöscht wird nur auf Knopfdruck
@@ -323,7 +393,8 @@ final class CareerDeletionTest extends TestCase
 
         $this->get('http://schule-a.example'.self::LIST)->assertInertia(fn (AssertableInertia $page) => $page
             ->has('learners', 1)->where('learners.0.id', $own->id));
-        $this->delete('http://schule-a.example'.$this->url($foreign), ['confirm' => true])->assertNotFound();
+        $this->delete('http://schule-a.example'.$this->url($foreign), self::CONFIRMED)->assertNotFound();
+        $this->delete('http://schule-a.example'.self::LIST, ['learners' => [$foreign->id]] + self::CONFIRMED)->assertSessionHasErrors('learner');
         $this->assertTrue(Organization::run(self::B, fn (): bool => Learner::query()->whereKey($foreign->id)->exists()));
     }
 }

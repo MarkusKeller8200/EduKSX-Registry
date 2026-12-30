@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-30: Schullaufbahn neu gestaltet: Übersicht mit Filter und Sortierung (#1003), Zeitleiste je Person (#1004), Vorschau und Fortschritt der Übernahme (#1005), Löschvorschlag mit Mehrfachauswahl (#1006). U174–U176, Auflagen 2560–2566, keine Migration. Status: Im Test.
+>
 > 2026-12-30: Importprofil der Schulgemeinde neu gestaltet: sieben Bereiche, Untergruppen, Feldsuche, Kennzeichen «Automatisch erkannt», Warnung bei doppelten Spaltennamen, fixe Leiste (#998, AD115, Auflage 2500, `ImportProfileAreas`). Neues Titelbild «Tabelle mit Pfeilen und Stift». Keine Migration. Status: Im Test.
 >
 > 2026-12-30: Dossier der Lernenden in sechs Registern mit Übersicht und offenen Aufgaben (#999, U168, Auflagen 2520–2525, `lib/dossier-tasks.ts`, `StudentView::contactsHidden`). Keine Migration. Status: Im Test.

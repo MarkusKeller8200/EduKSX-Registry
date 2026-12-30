@@ -132,6 +132,18 @@ export const TITLE_PICTURES = {
         treeAt: 98,
         layers: layers('schulgemeinde'),
     },
+    career: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('laufbahn')),
+    },
+    takeover: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('uebernahme')),
+    },
+    archive: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('archiv')),
+    },
     dossier: {
         ...LANDSCAPE,
         layers: layers('sekundarschule', winterly('dossier')),

@@ -76,6 +76,64 @@ final class SchoolCareerTest extends TestCase
             ->missing('events.0.note'));
     }
 
+    public function test_uebersicht_sortiert_nach_den_gezeigten_spalten(): void
+    {
+        $person = function (string $name, string $born, string $level, int $grade, string $on, bool $exited = false): void {
+            $learner = Learner::factory()->create(['family_name' => $name, 'given_name' => 'Muster', 'born_on' => $born]);
+            CareerEvent::factory()->create(['learner_id' => $learner->id, 'event_type' => 'entry', 'occurred_on' => $on, 'school_level' => $level, 'grade' => $grade]);
+            if ($exited) {
+                CareerEvent::factory()->create(['learner_id' => $learner->id, 'event_type' => 'exit', 'occurred_on' => '2027-07-09', 'school_level' => null, 'grade' => null, 'division' => null]);
+            }
+        };
+        $person('Anton', '2013-05-01', 'secondary', 2, '2025-08-18');
+        $person('Berta', '2015-05-01', 'primary', 6, '2026-08-17');
+        $person('Carla', '2014-05-01', 'secondary', 1, '2026-01-10');
+        $person('Dora', '2012-05-01', 'secondary', 3, '2024-08-19', exited: true);
+        $this->signIn('admin');
+        $names = fn (string $query): array => array_map(fn (array $l): string => explode(',', $l['name'])[0],
+            $this->get('/verwaltung/schullaufbahn?status=all'.$query)->assertOk()->viewData('page')['props']['learners']);
+
+        $this->assertSame(['Anton', 'Berta', 'Carla', 'Dora'], $names(''));
+        $this->assertSame(['Dora', 'Carla', 'Berta', 'Anton'], $names('&sort=name&dir=desc'));
+        $this->assertSame(['Dora', 'Anton', 'Carla', 'Berta'], $names('&sort=born_on'));
+        $this->assertSame(['Berta', 'Carla', 'Anton', 'Dora'], $names('&sort=born_on&dir=desc'));
+        $this->assertSame(['Anton', 'Carla', 'Berta', 'Dora'], $names('&sort=last_event'));
+        $this->assertSame(['Dora', 'Berta', 'Carla', 'Anton'], $names('&sort=last_event&dir=desc'));
+        $this->assertSame(['Berta', 'Carla', 'Anton', 'Dora'], $names('&sort=placement'));
+        // Ausgetretene haben keine Stufe und stehen immer am Schluss
+        $this->assertSame(['Anton', 'Carla', 'Berta', 'Dora'], $names('&sort=placement&dir=desc'));
+        $this->assertSame(['Dora', 'Anton', 'Berta', 'Carla'], $names('&sort=status&dir=desc'));
+
+        // Reihenfolge der Ausgetretenen verrät die frühere Stufe nicht: nach Name (Auflage 2561)
+        $person('Zita', '2012-06-01', 'secondary', 1, '2024-08-19', exited: true);
+        $person('Yara', '2012-06-01', 'primary', 6, '2024-08-19', exited: true);
+        foreach (['asc', 'desc'] as $dir) {
+            $this->assertSame(['Dora', 'Yara', 'Zita'], array_slice($names('&sort=placement&dir='.$dir), 3));
+        }
+
+        // nach Abteilung oder Bemerkung lässt sich nicht sortieren (Auflage 2561)
+        foreach (['division', 'note', 'platform_id'] as $column) {
+            $this->get('/verwaltung/schullaufbahn?sort='.$column)->assertSessionHasErrors('sort');
+        }
+        $this->get('/verwaltung/schullaufbahn?sort=name&dir=desc&q=ber')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('learners', 1)->where('filters.sort', 'name')->where('filters.dir', 'desc')->where('filters.q', 'ber'));
+    }
+
+    public function test_uebersicht_sortiert_ueber_alle_seiten(): void
+    {
+        foreach (range(1, 51) as $i) {
+            $learner = Learner::factory()->create(['family_name' => sprintf('Muster%02d', $i), 'born_on' => sprintf('2013-%02d-%02d', intdiv($i - 1, 28) + 1, ($i - 1) % 28 + 1)]);
+            CareerEvent::factory()->create(['learner_id' => $learner->id, 'event_type' => 'entry']);
+        }
+        $this->signIn('admin');
+        $first = $this->get('/verwaltung/schullaufbahn?sort=born_on&dir=desc')->assertOk()->viewData('page')['props'];
+        $this->assertCount(50, $first['learners']);
+        $this->assertStringStartsWith('Muster51', $first['learners'][0]['name']);
+        // der Link zur nächsten Seite behält die Sortierung
+        $this->get($first['pagination']['next_url'])->assertInertia(fn (AssertableInertia $page) => $page->has('learners', 1)
+            ->where('learners.0.name', fn (string $name): bool => str_starts_with($name, 'Muster01'))->where('filters.sort', 'born_on')->where('filters.dir', 'desc'));
+    }
+
     public function test_ereignisse_in_zeitlicher_folge(): void
     {
         $this->signIn('editor');

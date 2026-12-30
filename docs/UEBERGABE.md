@@ -21,15 +21,15 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Im Test |
-| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Im Test |
-| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341) bestätigen, zusammen mit 2339 | Offen |
+| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Erledigt |
+| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Erledigt |
+| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341): die letzten zehn, bestätigt am 30.12.2026 | Erledigt |
 
 ## Nachtrag 2026-12-29: Übertrittsformulare hochladen
 
 | Punkt | Status |
 | --- | --- |
-| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Im Test |
+| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Erledigt |
 | Welche Fassung ein Blatt erhält, entscheidet nur `FormsV8::template`; welche Angaben ein Formular tragen darf, nur `FormCatalog`. Ein neues Feld in `resources/forms/v8-*.php` braucht dort eine Bezeichnung, sonst scheitert `FormTemplateTest` | – |
 | Eigene Fassungen behalten ihre Stellen, auch wenn ein Update den Standard ändert. Blätter mit Standard drucken nach einem Update mit dem neuen Hintergrund (wie bisher) | – |
 | Darf die Schule eigene Formulare für die Entscheide verwenden, und genügen sie rechtlich? (Auflage 2339, #45) | Offen |
@@ -108,7 +108,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Mit der Schulpflege klären, ob der Verzicht zulässig ist, erst dann einschalten (#45) | Offen |
 | Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Erledigt |
 | Dieselbe Seite mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Bei geändertem Text von `/datenschutz` `PrivacyNotice::VERSION` und `UPDATED` anpassen, sonst scheitert `PublicPagesTest`. | Erledigt |
-| Neue Übersetzungen seit 0.7.1 vor dem Release als Stichprobe prüfen (`--seit`, #957) | Offen |
+| Stichprobe der neuen Übersetzungen seit 0.7.1 (#957): am 30.12.2026 auf Entscheid Projektverantwortliche:r ohne weitere Prüfung geschlossen | Erledigt |
 | Stichprobe der neuen Übersetzungen (Auflage 2260): Texte seit 0.7.1 am 29.12.2026 geprüft (jeder fünfte gelesen, Platzhalter und Zahlen aller Texte verglichen), keine Abweichung. Kommen bis zum Release Texte dazu, mit `--seit v0.7.1` ergänzen | Erledigt |
 | Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Erledigt |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
@@ -119,7 +119,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
-| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2341, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2342, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

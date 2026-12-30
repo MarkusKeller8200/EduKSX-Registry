@@ -27,6 +27,9 @@ final class StandardSettings
      */
     public function set(array $values, ?string $actorId = null): array
     {
+        foreach ($values as $key => $value) {
+            $values[$key] = StandardRules::canonical($key, $value);
+        }
         try {
             return DB::transaction(function () use ($values, $actorId): array {
                 $keys = array_values(array_intersect(array_keys($values), StandardCatalog::keys()));
@@ -34,6 +37,10 @@ final class StandardSettings
                 $changed = $this->settings->set($values, $actorId);
                 foreach (array_intersect($changed, $keys) as $key) {
                     $this->remember($key, $before[$key]);
+                    // Freitext nicht in die Historie (Auflage 2366)
+                    if (StandardRules::entryKey($key) !== null) {
+                        TemplateStore::withoutText($key);
+                    }
                 }
 
                 return $changed;

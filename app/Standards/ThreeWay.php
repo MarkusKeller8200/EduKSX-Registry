@@ -2,6 +2,8 @@
 
 namespace App\Standards;
 
+use Closure;
+
 /**
  * Drei-Wege-Vergleich von Texten nach Absätzen (#961): bisheriger Standard, neuer Standard, eigene Fassung. Ohne bekannte Grundlage
  * bleibt nur der Unterschied zwischen Standard und eigener Fassung.
@@ -34,6 +36,41 @@ final class ThreeWay
 
         // Unterschied nur in Leerzeilen: der ganze Text ist eine Stelle
         return $different || $standard === $own ? $chunks : [self::chunk($base === null ? null : [$base], [$standard], [$own])];
+    }
+
+    /**
+     * Listen: Einträge nach ihrem Schlüssel (Kürzel, Schuljahr) statt nach der Reihenfolge der Absätze vergleichen, damit ein neuer
+     * Eintrag von EduKSX eigene Änderungen an anderen Einträgen nicht mitnimmt. Gleiche Einträge in Folge ergeben eine Stelle.
+     *
+     * @param  Closure(string): string  $key  Schlüssel eines Absatzes
+     * @return list<Chunk>
+     */
+    public static function compareEntries(?string $base, string $standard, string $own, Closure $key): array
+    {
+        $read = function (string $text) use ($key): array {
+            $entries = [];
+            foreach (self::split($text) as $entry) {
+                $entries['#'.$key($entry)] = [$entry];
+            }
+
+            return $entries;
+        };
+        [$before, $now, $mine] = [$base === null ? null : $read($base), $read($standard), $read($own)];
+        $chunks = [];
+        foreach (array_keys($now + $mine) as $id) {
+            $chunk = self::chunk($before === null ? null : $before[$id] ?? [], $now[$id] ?? [], $mine[$id] ?? []);
+            $last = array_key_last($chunks);
+            if ($last !== null && $chunk['kind'] === self::SAME && $chunks[$last]['kind'] === self::SAME) {
+                foreach (['base', 'standard', 'own'] as $side) {
+                    array_push($chunks[$last][$side], ...$chunk[$side]);
+                }
+
+                continue;
+            }
+            $chunks[] = $chunk;
+        }
+
+        return $chunks;
     }
 
     /**

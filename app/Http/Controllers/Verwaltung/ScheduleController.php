@@ -43,7 +43,7 @@ class ScheduleController extends Controller
             'round' => $round !== null ? ['id' => $round->id, 'name' => $round->name] : null,
             'entries' => $round !== null ? ScheduleView::all($round, $notes) : [],
             'notes' => $notes,
-            'holidays' => ScheduleView::holidays(),
+            'holidays' => ScheduleView::holidays($round),
             'sheet' => $round !== null ? ScheduleView::sheet($round) : null,
             'steps' => $round !== null && $user instanceof User ? (object) ScheduleSteps::for($assistant->steps($assistant->snapshot($round, $user)), $round) : (object) [],
             'checks' => $round !== null ? RoundSchedule::checks($round) : [],

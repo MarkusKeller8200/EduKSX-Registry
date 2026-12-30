@@ -42,7 +42,7 @@ final class TeacherCalendar
         $conversations = self::conversations($class);
         $slots = ParentAccessService::enabled() ? self::slots($class) : [];
         $now = now()->setTimezone('Europe/Zurich')->format('Y-m-d H:i');
-        $holidays = ScheduleView::holidays();
+        $holidays = ScheduleView::holidays($class->round);
 
         foreach ($conversations as $i => $conversation) {
             if (self::end($conversation) <= $now) {

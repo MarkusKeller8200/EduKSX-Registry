@@ -77,7 +77,7 @@ class SlotController extends Controller
                 'locked' => $class->round->isClosed() || Deadline::passed(Deadline::forClass($class)),
             ],
             'talks' => self::talks($calendar['conversations']),
-            'holidays' => ScheduleView::holidays(),
+            'holidays' => ScheduleView::holidays($class->round),
             'change_hours' => ConversationAppointments::changeHours(),
             'period' => self::period($class),
         ]);

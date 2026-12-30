@@ -3,14 +3,15 @@
 namespace App\Support;
 
 use App\Models\TitleImage;
-use App\Models\TitlePictureChoice;
-use Illuminate\Support\Facades\DB;
+use App\Standards\StandardSettings;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\File;
 use Throwable;
 
 /**
  * Titelbilder der Seiten (#932): Seiten, Zeichnungen und Vorgaben stehen in resources/title-pages.json, dieselbe Datei liest die
- * Oberfläche. Gespeichert wird nur, was von der Vorgabe abweicht. Keine Personendaten.
+ * Oberfläche. Die Wahl je Seite ist eine Einstellung (#964): die Zeichnung oder `image:<ID>` für ein eigenes Bild; darum gelten für
+ * Zurückstellen, Vergleich, Datei und Eildatei dieselben Wege wie für Vorlagen. Keine Personendaten.
  *
  * @phpstan-type Catalog array{motifs: array<string, string>, pages: array<string, array{area: string, label: string, motif: string}>}
  */
@@ -18,6 +19,74 @@ final class TitlePictures
 {
     /** Bereiche, deren Seiten ohne Konto offen sind (Link und Code): nur ihre Bilder sind ohne Anmeldung abrufbar (Auflage 2330). */
     private const WITHOUT_ACCOUNT = ['Klassenlehrperson', 'Eltern'];
+
+    /** Einstellung je Seite */
+    public const PREFIX = 'title_pictures.';
+
+    public const GROUP = 'Titelbilder';
+
+    private const IMAGE = 'image:';
+
+    public static function define(Settings $settings): void
+    {
+        foreach (self::catalog()['pages'] as $page => ['area' => $area, 'label' => $label, 'motif' => $motif]) {
+            $settings->define(self::PREFIX.$page, [
+                'type' => 'text', 'label' => "{$area}: {$label}", 'max' => 60, 'group' => self::GROUP, 'hint' => '', 'default' => $motif,
+                'pattern' => '/^(?:[a-z_-]+|image:[0-9a-f-]{36})$/', 'pattern_hint' => 'Zeichnung oder eigenes Bild.',
+            ]);
+        }
+    }
+
+    /** @return array<string, array{area: string, label: string}> nach Schlüssel der Einstellung */
+    public static function items(): array
+    {
+        $items = [];
+        foreach (self::catalog()['pages'] as $page => ['area' => $area, 'label' => $label]) {
+            $items[self::PREFIX.$page] = ['area' => $area, 'label' => $label];
+        }
+
+        return $items;
+    }
+
+    /** @param  list<string>  $pages */
+    public static function names(array $pages): string
+    {
+        return $pages === [] ? 'keiner Seite' : implode("\n", array_map(fn (string $page): string => self::catalog()['pages'][$page]['area'].': '.self::catalog()['pages'][$page]['label'], $pages));
+    }
+
+    /** Zeichnung oder eigenes Bild in Worten */
+    public static function describe(string $value): string
+    {
+        $image = self::imageId($value);
+
+        return match (true) {
+            $image !== null => ($name = TitleImage::query()->whereKey($image)->value('name')) === null ? 'Eigenes Bild (gelöscht)' : "Eigenes Bild «{$name}»",
+            default => self::catalog()['motifs'][$value] ?? 'Unbekannte Zeichnung',
+        };
+    }
+
+    public static function imageId(string $value): ?string
+    {
+        return str_starts_with($value, self::IMAGE) ? substr($value, strlen(self::IMAGE)) : null;
+    }
+
+    /** @return list<string> Seiten, die dieses Bild zeigen */
+    public static function pagesWith(TitleImage $image): array
+    {
+        return array_keys(self::values(), self::IMAGE.$image->id, true);
+    }
+
+    /** @return array<string, string> Wahl je Seite */
+    private static function values(): array
+    {
+        $settings = app(Settings::class);
+        $values = [];
+        foreach (self::pages() as $page) {
+            $values[$page] = $settings->string(self::PREFIX.$page);
+        }
+
+        return $values;
+    }
 
     /** @return Catalog */
     private static function catalog(): array
@@ -53,7 +122,7 @@ final class TitlePictures
     /** Zeigt eine Seite, die diese Person sehen darf, das eigene Bild? */
     public static function shows(TitleImage $image, bool $account): bool
     {
-        return TitlePictureChoice::query()->where('title_image_id', $image->id)->whereIn('page', self::visible($account))->exists();
+        return array_intersect(self::pagesWith($image), self::visible($account)) !== [];
     }
 
     /**
@@ -65,21 +134,21 @@ final class TitlePictures
     public static function chosen(bool $account = true): array
     {
         try {
-            $rows = TitlePictureChoice::query()->whereIn('title_picture_choices.page', self::visible($account))
-                ->leftJoin('title_images', 'title_images.id', '=', 'title_picture_choices.title_image_id')
-                ->get(['title_picture_choices.page', 'title_picture_choices.motif', 'title_picture_choices.title_image_id', 'title_images.sha256', 'title_images.animated']);
+            $values = array_intersect_key(self::values(), array_flip(self::visible($account)));
+            $ids = array_values(array_unique(array_filter(array_map(self::imageId(...), $values))));
+            $images = $ids === [] ? [] : TitleImage::query()->whereKey($ids)->get(['id', 'sha256', 'animated'])->keyBy('id')->all();
         } catch (Throwable $e) {
             report($e);
 
             return [];
         }
         $chosen = [];
-        foreach ($rows as $row) {
-            $hash = $row->getAttribute('sha256');
-            if ($row->title_image_id !== null && is_string($hash)) {
-                $chosen[$row->page] = ['image' => TitleImage::urlOf($row->title_image_id, $hash), 'animated' => (bool) $row->getAttribute('animated')];
-            } elseif ($row->motif !== null && in_array($row->motif, self::motifs(), true)) {
-                $chosen[$row->page] = ['motif' => $row->motif];
+        foreach ($values as $page => $value) {
+            $image = $images[self::imageId($value) ?? ''] ?? null;
+            if ($image !== null) {
+                $chosen[$page] = ['image' => TitleImage::urlOf($image->id, $image->sha256), 'animated' => $image->animated];
+            } elseif ($value !== self::catalog()['pages'][$page]['motif'] && in_array($value, self::motifs(), true)) {
+                $chosen[$page] = ['motif' => $value];
             }
         }
 
@@ -87,23 +156,18 @@ final class TitlePictures
     }
 
     /**
-     * Bild für diese Seiten festlegen; ohne Zeichnung und Bild bzw. mit der Zeichnung der Vorgabe gilt wieder die Vorgabe.
+     * Bild für diese Seiten festlegen; ohne Zeichnung und Bild gilt wieder die Vorgabe.
      *
      * @param  list<string>  $pages
      */
-    public static function choose(array $pages, ?string $motif, ?TitleImage $image): void
+    public static function choose(array $pages, ?string $motif, ?TitleImage $image, ?string $actorId = null): void
     {
-        DB::transaction(function () use ($pages, $motif, $image): void {
-            foreach ($pages as $page) {
-                $existing = TitlePictureChoice::query()->where('page', $page)->first();
-                if ($image === null && ($motif === null || $motif === self::catalog()['pages'][$page]['motif'])) {
-                    $existing?->delete();
-
-                    continue;
-                }
-                $values = ['motif' => $image === null ? $motif : null, 'title_image_id' => $image?->id];
-                ($existing ?? TitlePictureChoice::query()->createOrFirst(['page' => $page], $values))->fill($values)->save();
-            }
-        });
+        $settings = app(Settings::class);
+        $values = [];
+        foreach ($pages as $page) {
+            $key = self::PREFIX.$page;
+            $values[$key] = $image !== null ? self::IMAGE.$image->id : ($motif ?? (string) $settings->definition($key)->defaultValue());
+        }
+        app(StandardSettings::class)->set($values, $actorId);
     }
 }

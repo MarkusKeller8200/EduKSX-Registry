@@ -4,6 +4,7 @@ namespace App\Documents;
 
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
+use App\Support\SchoolHolidays;
 
 /**
  * Fehlende Angaben der Korrespondenzvorlagen (#638), geordnet nach dem Ort, wo man sie ergänzt. So steht eine Angabe,
@@ -28,7 +29,7 @@ final class LetterGaps
         self::ADMINISTRATION => ['Administration', 'In der Planung ergänzen', null],
         self::TECHNOLOGY => ['Technik', 'In der Planung ergänzen', null],
         self::SCHEDULE => ['Terminplan', 'Im Terminplan ergänzen', null],
-        self::HOLIDAYS => ['Ferien und Feiertage', 'In den Einstellungen ergänzen', RegistrySettings::GROUP_ROUND],
+        self::HOLIDAYS => ['Ferien und Feiertage', 'Unter «Ferien» ergänzen', SchoolHolidays::GROUP],
         self::SCHOOL => ['Angaben der Schule', 'In den Einstellungen ergänzen', RegistrySettings::GROUP_SCHOOL],
     ];
 
@@ -59,10 +60,13 @@ final class LetterGaps
                 'hint' => match (true) {
                     $rubric === null && $round->isClosed() => 'Die Einschulung ist abgeschlossen; Angaben lassen sich erst nach dem Wiedereröffnen ergänzen.',
                     $rubric === null => '',
+                    $settings && $source === self::HOLIDAYS => 'Administration › Ferien',
                     $settings => "Rubrik «{$rubric}»",
+                    $source === self::HOLIDAYS => 'Ergänzt die Administration unter «Ferien».',
                     default => "Ergänzt die Administration in den Einstellungen, Rubrik «{$rubric}».",
                 },
                 'url' => match (true) {
+                    $source === self::HOLIDAYS => $settings ? route('admin.ferien', [], false) : null,
                     $rubric !== null => $settings ? route('admin.einstellungen', [], false).'#'.RegistrySettings::groupAnchor($rubric) : null,
                     $round->isClosed() => null,
                     default => route('verwaltung.runden.show', ['round' => $round, 'reiter' => $source === self::SCHEDULE ? 'terminplan' : 'uebersicht'], false),

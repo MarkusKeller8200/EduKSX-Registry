@@ -18,7 +18,10 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Neue Standardformulare erst nach Freigabe der Schule (#962, Auflage 2357, Migration 2026_12_30_100100). `resources/forms/v8-*` nie mehr ändern, sondern neue Ausgabe in `resources/forms/standard` | Im Test |
 | Standardwerte als Datei ausgeben und einlesen (#963, Auflagen 2358–2361). Neue Prüfregeln für Vorlagen nur in `StandardRules` | Im Test |
 | Signierte Eildatei (#969, Auflagen 2362–2365, `docs/EILDATEI.md`, Migration 2026_12_30_100200). Nach jeder Änderung an einem Standardwert `registry:standard-fassung` ausführen. Projektverantwortliche:r erzeugt den Schlüssel selbst, vorher nimmt keine Installation eine Eildatei an | Im Test |
-| #964–#968 (Titelbilder, Länder, Ferien, Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Offen |
+| Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966), Auflagen 2366–2368, Migration 2026_12_30_100300. Vorgaben in `resources/lists` und `resources/title-pages.json`, danach `registry:standard-fassung` | Im Test |
+| `title_picture_choices` ist seit #964 unbenutzt: eine Version später mit einer Migration entfernen (#978) | Offen |
+| Ferien nach 2032/33 in `resources/lists/ferien.txt` ergänzen, sobald der Kanton sie veröffentlicht (Quelle: `SchoolHolidays::SOURCE`) | Offen |
+| #967, #968 (Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Offen |
 
 ## Nachtrag 2026-12-30: Dependabot-PRs 936 und 515
 

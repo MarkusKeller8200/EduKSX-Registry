@@ -37,7 +37,7 @@ final class StandardFile
             'sha256' => self::checksum($items), 'items' => $items,
         ], self::FLAGS | JSON_PRETTY_PRINT);
         if (strlen($file) > self::MAX_BYTES) {
-            throw new InvalidArgumentException('Die Datei wäre grösser als '.intdiv(self::MAX_BYTES, 1024 * 1024).' MB. Wählen Sie weniger Formulare.');
+            throw new InvalidArgumentException('Die Datei wäre grösser als '.intdiv(self::MAX_BYTES, 1024 * 1024).' MB. Wählen Sie weniger Formulare oder Bilder.');
         }
 
         return $file;

@@ -35,8 +35,8 @@ class StandardTransferController extends Controller
 
     public function download(Request $request, StandardTransfer $transfer): HttpResponse
     {
-        $data = $request->validate(self::choice('items') + ['confirmed' => ['boolean']], ['items' => 'Bitte mindestens einen Eintrag wählen.']);
-        $file = $transfer->export(array_column($data['items'], 'stamp', 'id'), self::forms($request), $request->boolean('confirmed'));
+        $data = $request->validate(self::choice('items') + ['confirmed' => ['boolean'], 'pictures_confirmed' => ['boolean']], ['items' => 'Bitte mindestens einen Eintrag wählen.']);
+        $file = $transfer->export(array_column($data['items'], 'stamp', 'id'), self::forms($request), $request->boolean('confirmed'), $request->boolean('pictures_confirmed'));
 
         return new HttpResponse($file, 200, [
             'Content-Type' => 'application/json',
@@ -77,8 +77,8 @@ class StandardTransferController extends Controller
 
     public function store(Request $request, StandardTransfer $transfer): RedirectResponse
     {
-        $data = $request->validate(self::FILE + self::choice('take'), self::NO_FILE + ['take' => 'Bitte mindestens einen Eintrag wählen.']);
-        ['changed' => $changed, 'drafts' => $drafts] = $transfer->import($data['content'], array_column($data['take'], 'stamp', 'id'), self::forms($request), (string) $request->user()?->getAuthIdentifier());
+        $data = $request->validate(self::FILE + self::choice('take') + ['pictures_confirmed' => ['boolean']], self::NO_FILE + ['take' => 'Bitte mindestens einen Eintrag wählen.']);
+        ['changed' => $changed, 'drafts' => $drafts] = $transfer->import($data['content'], array_column($data['take'], 'stamp', 'id'), self::forms($request), (string) $request->user()?->getAuthIdentifier(), $request->boolean('pictures_confirmed'));
         $parts = array_filter([
             $changed > 0 ? ($changed === 1 ? '1 Eintrag übernommen.' : "{$changed} Einträge übernommen.") : null,
             $drafts > 0 ? ($drafts === 1 ? '1 Übertrittsformular als Entwurf übernommen.' : "{$drafts} Übertrittsformulare als Entwurf übernommen.").' Es gilt erst nach der Freigabe unter «Übertritt › Übertrittsformulare».' : null,

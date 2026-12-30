@@ -29,6 +29,8 @@ class TitleImage extends Model
     /** Format aller Titelbilder, wie die Zeichnungen */
     public const FORMAT = [1000, 230];
 
+    public const MAX_NAME = 80;
+
     /** So viele eigene Bilder hält eine Schule höchstens vor. */
     public const MAX_IMAGES = 30;
 
@@ -57,6 +59,16 @@ class TitleImage extends Model
      */
     public static function add(string $name, string $upload, bool $animated = true): self
     {
+        return self::query()->create(['name' => $name, 'animated' => $animated] + self::clean($upload));
+    }
+
+    /**
+     * @return array{mime: string, width: int, height: int, sha256: string, content: string}
+     *
+     * @throws InvalidArgumentException Meldung für die Oberfläche
+     */
+    public static function clean(string $upload): array
+    {
         $picture = UploadedPicture::clean($upload, self::MAX_SIDE, 2 * self::MAX_KILOBYTES * 1024);
         [$width, $height] = self::FORMAT;
         // höchstens ein Hundertstel neben dem Format, sonst schneidet die Seite das Bild anders zu als die Vorschau
@@ -64,6 +76,6 @@ class TitleImage extends Model
             throw new InvalidArgumentException("Das Bild muss das Format {$width} × {$height} haben.");
         }
 
-        return self::query()->create(['name' => $name, 'animated' => $animated] + $picture);
+        return $picture;
     }
 }

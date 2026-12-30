@@ -9,6 +9,7 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use App\Transition\Deadline;
 use App\Transition\Process\RoundSchedule;
+use Illuminate\Support\Carbon;
 
 /**
  * Terminplan unter «Überblick» (#564): welche Termine welche Gruppe sieht, als Positivliste im Backend (Entscheid Markus
@@ -88,12 +89,21 @@ final class ScheduleView
         return ['school' => RegistrySettings::school()['name'], 'logo' => SchoolLogo::url(), 'logo_placement' => SchoolLogo::placement()->value, 'school_year' => $round->schoolYearLabel('lang')];
     }
 
-    /** @return list<array{name: string, from: string, until: string}> */
-    public static function holidays(): array
+    /**
+     * Ferien im Zeitraum der Einschulungen: vom Schuljahr davor bis Ende des Jahres mit dem Schulbeginn. Ohne Einschulung rund um heute.
+     *
+     * @return list<array{name: string, from: string, until: string}>
+     */
+    public static function holidays(?TransitionRound ...$rounds): array
     {
+        $years = array_map(fn (TransitionRound $round): int => $round->school_year_start, array_values(array_filter($rounds)));
+        [$first, $last] = $years === []
+            ? [now()->subMonths(6), now()->addMonths(18)]
+            : [Carbon::create(min($years) - 1, 8, 1), Carbon::create(max($years), 12, 31)];
+
         return array_map(fn (array $p): array => [
             'name' => $p['name'], 'from' => $p['from']->toDateString(), 'until' => $p['to']->toDateString(),
-        ], SchoolHolidays::periods());
+        ], array_values(array_filter(SchoolHolidays::periods(), fn (array $p): bool => $p['to']->gte($first) && $p['from']->lte($last))));
     }
 
     /**

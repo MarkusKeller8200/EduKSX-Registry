@@ -6,12 +6,10 @@ use App\Access\AccountRights;
 use App\Http\Controllers\Concerns\HandlesOwnPicture;
 use App\Http\Controllers\Controller;
 use App\Models\TitleImage;
-use App\Models\TitlePictureChoice;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\TitlePictures;
 use EduKSX\Core\Security\SecurityLog;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -33,9 +31,9 @@ class TitlePictureController extends Controller
     {
         return Inertia::render('admin/titelbilder', [
             'images' => TitleImage::query()
-                // ohne das Recht zu ändern nur Bilder, die eine Seite zeigt: die anderen liefert `image` nicht aus
-                ->when(! self::mayEdit($request), fn (Builder $query) => $query->whereIn('id', TitlePictureChoice::query()->whereNotNull('title_image_id')->select('title_image_id')))
                 ->orderBy('name')->orderBy('id')->get(['id', 'name', 'sha256', 'animated'])
+                // ohne das Recht zu ändern nur Bilder, die eine Seite zeigt: die anderen liefert `image` nicht aus
+                ->filter(fn (TitleImage $image): bool => self::mayEdit($request) || TitlePictures::shows($image, true))->values()
                 ->map(fn (TitleImage $image): array => ['id' => $image->id, 'name' => $image->name, 'url' => TitleImage::urlOf($image->id, $image->sha256), 'animated' => $image->animated])->all(),
             'editable' => self::mayEdit($request),
             'maxImages' => TitleImage::MAX_IMAGES,
@@ -64,7 +62,7 @@ class TitlePictureController extends Controller
         if (isset($data['image_id']) && $image === null) {
             throw ValidationException::withMessages(['image_id' => 'Dieses Bild gibt es nicht mehr. Bitte die Seite neu laden.']);
         }
-        TitlePictures::choose($data['pages'], $data['motif'] ?? null, $image);
+        TitlePictures::choose($data['pages'], $data['motif'] ?? null, $image, self::actor($request));
         self::record('changed', ['pages' => $data['pages'], 'motif' => $data['motif'] ?? null, 'title_image_id' => $image?->id]);
 
         return back()->with('status', 'Titelbild gespeichert.');
@@ -77,9 +75,9 @@ class TitlePictureController extends Controller
         if (TitleImage::query()->count() >= TitleImage::MAX_IMAGES) {
             throw ValidationException::withMessages(['image' => 'Es sind bereits '.TitleImage::MAX_IMAGES.' eigene Bilder gespeichert. Bitte zuerst eines löschen.']);
         }
-        self::storePicture($request, TitleImage::MAX_KILOBYTES, fn (string $upload) => DB::transaction(function () use ($data, $upload): void {
+        self::storePicture($request, TitleImage::MAX_KILOBYTES, fn (string $upload) => DB::transaction(function () use ($request, $data, $upload): void {
             $image = TitleImage::add($data['name'], $upload, (bool) $data['animated']);
-            TitlePictures::choose($data['pages'], null, $image);
+            TitlePictures::choose($data['pages'], null, $image, self::actor($request));
             self::record('image_added', ['pages' => $data['pages'], 'title_image_id' => $image->id]);
         }));
 
@@ -100,14 +98,13 @@ class TitlePictureController extends Controller
         return back()->with('status', $image->animated ? 'Bewegung eingeschaltet.' : 'Bewegung ausgeschaltet.');
     }
 
-    public function destroy(TitleImage $image): RedirectResponse
+    public function destroy(Request $request, TitleImage $image): RedirectResponse
     {
-        DB::transaction(function () use ($image): void {
-            $choices = TitlePictureChoice::query()->where('title_image_id', $image->id)->get();
-            // einzeln statt nur über den Fremdschlüssel, damit auch die Historie den Wegfall der Wahl festhält
-            $choices->each->delete();
+        DB::transaction(function () use ($request, $image): void {
+            $pages = TitlePictures::pagesWith($image);
+            TitlePictures::choose($pages, null, null, self::actor($request));
             $image->delete();
-            self::record('image_removed', ['title_image_id' => $image->id, 'pages' => $choices->pluck('page')->all()]);
+            self::record('image_removed', ['title_image_id' => $image->id, 'pages' => $pages]);
         });
 
         return back()->with('status', 'Bild gelöscht. Die Seiten zeigen wieder ihre Vorgabe.');
@@ -119,6 +116,11 @@ class TitlePictureController extends Controller
     private static function pageRules(): array
     {
         return ['pages' => ['required', 'array', 'list'], 'pages.*' => ['required', 'distinct', Rule::in(TitlePictures::pages())]];
+    }
+
+    private static function actor(Request $request): string
+    {
+        return (string) $request->user()?->getAuthIdentifier();
     }
 
     private static function mayEdit(Request $request): bool

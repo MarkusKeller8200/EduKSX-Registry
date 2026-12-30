@@ -2,14 +2,16 @@
 
 namespace App\Support;
 
+use App\Mail\Templates\MailTemplates;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Ferien der Schule (#329, U73) aus der Einstellung «Ferien der Schule» (Rubrik «Stufenübertritt»): je Zeile
- * «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027». Nur für Hinweise im Terminplan: fällt ein
+ * Ferien der Schule (#329, U73) aus der Einstellung «Ferien der Schule» (Administration › Ferien, #966): je Zeile
+ * «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027», ein Absatz je Schuljahr, damit sich Schuljahre einzeln
+ * mit dem Standard vergleichen lassen. Nur für Hinweise im Terminplan: fällt ein
  * Termin in die Ferien oder auf ein Wochenende, zeigt die Registry eine Warnung (nie blockierend). Keine Personendaten.
  */
 final class SchoolHolidays
@@ -20,7 +22,88 @@ final class SchoolHolidays
     private const LINE = '(.*?\S)\s+(\d{1,2}\.\d{1,2}\.\d{4})\s*(?:–|-|bis)\s*(\d{1,2}\.\d{1,2}\.\d{4})';
 
     /** Ganzer Wert: eine oder mehrere Zeilen (für die Prüfung der Einstellung). */
-    public const PATTERN = '#\A(?:[ \t]*'.self::LINE.'[ \t]*(?:\R|\z))+\z#u';
+    public const PATTERN = '#\A(?:[ \t]*'.self::LINE.'[ \t]*(?:\R(?:[ \t]*\R)*|\z))+\z#u';
+
+    public const GROUP = 'Ferien';
+
+    public const MAX_NAME = 60;
+
+    /** Abschnitte je Schuljahr */
+    public const MAX_PERIODS = 20;
+
+    /** z. B. «1. August», «Brücke – Auffahrt»; ohne Auszeichnung und Steuerzeichen */
+    public const NAME_PATTERN = '/^[^\s<>\p{C}][^<>\p{C}]*$/Du';
+
+    /** Ein Punkt mitten im Wort, z. B. «beispiel.eu» */
+    private const DOMAIN = '/[\p{L}\p{N}\-]\.\p{L}{2}/u';
+
+    private const MAX_LENGTH = 12_000;
+
+    /** Quelle des Standards: Feriendaten der Volksschule, Festlegungen und Empfehlungen bis Schuljahr 2032/33 (Stand 26.06.2023) */
+    public const SOURCE = 'https://www.zh.ch/de/bildung/bildungssystem/schulferien.html';
+
+    /** Schuljahr eines Abschnitts: August bis Juli, nach dem Beginn */
+    private const FIRST_MONTH = 8;
+
+    public static function define(Settings $settings): void
+    {
+        $settings->define(self::SETTING, [
+            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => self::MAX_LENGTH, 'group' => self::GROUP, 'hint' => '',
+            'default' => fn (): string => trim((string) file_get_contents(resource_path('lists/ferien.txt'))),
+            'pattern' => self::PATTERN, 'pattern_hint' => 'Je Zeile «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027».',
+        ]);
+    }
+
+    /**
+     * Abschnitte nach Schuljahr (Jahr des Beginns), beides aufsteigend
+     *
+     * @param  list<array{name: string, from: Carbon, to: Carbon}>  $periods
+     * @return array<int, list<array{name: string, from: Carbon, to: Carbon}>>
+     */
+    public static function years(array $periods): array
+    {
+        usort($periods, fn (array $a, array $b): int => [$a['from'], $a['to'], $a['name']] <=> [$b['from'], $b['to'], $b['name']]);
+        $years = [];
+        foreach ($periods as $period) {
+            $years[$period['from']->year - ($period['from']->month < self::FIRST_MONTH ? 1 : 0)][] = $period;
+        }
+
+        return $years;
+    }
+
+    /** @param  list<array{name: string, from: Carbon, to: Carbon}>  $periods */
+    public static function render(array $periods): string
+    {
+        return implode("\n\n", array_map(fn (array $year): string => implode("\n", array_map(
+            fn (array $p): string => $p['name'].' '.$p['from']->format('d.m.Y').'–'.$p['to']->format('d.m.Y'), $year,
+        )), self::years($periods)));
+    }
+
+    /** Der Name steht im Terminplan und im Kalender-Abo: keine Web-Adressen, viele Kalender machen daraus Links (Auflage 2367). */
+    public static function validName(string $name): bool
+    {
+        return preg_match(self::NAME_PATTERN, $name) === 1 && ! MailTemplates::containsUrl($name) && preg_match(self::DOMAIN, $name) !== 1;
+    }
+
+    /**
+     * Fehler im Text, sonst null: jede Zeile muss lesbar sein, damit nichts still verloren geht.
+     *
+     * @param  bool  $names  auch die Namen prüfen; früher erfasste Ferien durften jeden Namen haben und bleiben
+     */
+    public static function problem(string $text, bool $names = true): ?string
+    {
+        if (mb_strlen($text) > self::MAX_LENGTH) {
+            return 'Die Ferien haben zusammen mehr als '.self::MAX_LENGTH.' Zeichen.';
+        }
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $period = self::parse($line)[0] ?? null;
+            if (trim($line) !== '' && ($period === null || $names && (mb_strlen($period['name']) > self::MAX_NAME || ! self::validName($period['name'])))) {
+                return '«'.mb_strimwidth(trim($line), 0, 60, '…').'»: Name, Beginn oder Ende stimmt nicht.';
+            }
+        }
+
+        return array_any(self::years(self::parse($text)), fn (array $year): bool => count($year) > self::MAX_PERIODS) ? 'Höchstens '.self::MAX_PERIODS.' Abschnitte je Schuljahr.' : null;
+    }
 
     /**
      * Ferien aus der Einstellung; unlesbare Zeilen werden übergangen.

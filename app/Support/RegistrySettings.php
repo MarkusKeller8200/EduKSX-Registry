@@ -196,13 +196,6 @@ final class RegistrySettings
     /** Termine, deren Tag im Jahr vor dem Beginn des Schuljahrs liegt (#577); alle anderen im Jahr des Beginns. */
     private const PREVIOUS_YEAR = ['pre_information_on'];
 
-    /** Vorgabe der «Ferien der Schule» (#562): Terminplan Schuljahr 2027/28. */
-    private const DEFAULT_HOLIDAYS = "Sportferien 15.02.2027–26.02.2027\n"
-        ."Ostern 26.03.2027–29.03.2027\n"
-        ."Frühlingsferien 26.04.2027–07.05.2027\n"
-        ."Pfingstmontag 17.05.2027–17.05.2027\n"
-        .'Sommerferien 19.07.2027–20.08.2027';
-
     /**
      * Tage im Jahr: gespeichert und in der Umgebung als «MM-TT» (abwärtskompatibel, REGISTRY_SCHOOL_YEAR_CUTOFF), in der
      * Administration angezeigt und eingegeben als «TT.MM.» (#313, Schweizer Schreibweise).
@@ -335,12 +328,6 @@ final class RegistrySettings
         $settings->define('rounds.first_regrading', $day(
             RoundSchedule::FIELDS['first_regrading_on'], '12-01', $optional,
         ));
-        // Ferien der Schule (#329, U73): Warnung im Terminplan, wenn ein Termin in die Ferien fällt
-        $settings->define(SchoolHolidays::SETTING, [
-            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => 2000, 'default' => self::DEFAULT_HOLIDAYS, 'group' => self::GROUP_ROUND,
-            'pattern' => SchoolHolidays::PATTERN, 'pattern_hint' => 'Je Zeile «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027».',
-            'hint' => 'Je Zeile ein Ferienabschnitt, z. B. «Sportferien 15.02.2027–26.02.2027». Fällt ein Termin des Terminplans in die Ferien oder auf ein Wochenende, zeigt der Terminplan einen Hinweis, der sich bestätigen lässt (gespeichert wird trotzdem). Leer = nur Wochenenden.',
-        ]);
         $settings->define('reminders.default_days_before', [
             'type' => 'int', 'label' => 'Erinnerung vor der Frist', 'unit' => 'Tage', 'min' => 0, 'max' => 30,
             'default' => fn (): int => (int) config('registry.reminders.default_days_before', 5),
@@ -866,7 +853,7 @@ final class RegistrySettings
     /** Mehrzeilige Felder (Textfeld statt Eingabezeile). */
     public static function multiline(string $key): bool
     {
-        return $key === self::INVITATION_TEXT || $key === SchoolHolidays::SETTING || $key === self::PROCESSORS;
+        return $key === self::INVITATION_TEXT || $key === self::PROCESSORS;
     }
 
     /**

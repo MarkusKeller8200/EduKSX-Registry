@@ -25,10 +25,12 @@ type Entry = {
     /** eigener Text oder eigenes Formular: zuerst ansehen */
     review: boolean;
     stamp: string;
-    /** Adresse der Vorschau als PDF, nur bei Übertrittsformularen */
+    /** Adresse der Vorschau: PDF bei Übertrittsformularen, sonst ein Bild */
     preview: string | null;
     fields: { label: string; value: string }[];
 };
+
+const isPicture = (item: Entry) => item.section === 'images';
 
 const isOwn = (item: Entry) => item.state !== 'standard';
 
@@ -51,6 +53,7 @@ export default function StandardExport({
     /** Formulare, deren leeres Blatt geöffnet wurde */
     const [opened, setOpened] = useState<string[]>([]);
     const [confirmed, setConfirmed] = useState(false);
+    const [cleared, setCleared] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState(false);
@@ -59,11 +62,13 @@ export default function StandardExport({
     const shown = all ? items : own;
     const selected = shown.filter((item) => chosen.includes(item.id));
     const review = selected.some((item) => item.review);
+    const pictures = selected.some(isPicture);
     const viewed = items.find((item) => item.id === viewing);
     const choose = (ids: string[], on: boolean) => {
         setDone(false);
         // die Bestätigung gilt für genau diese Auswahl
         setConfirmed(false);
+        setCleared(false);
         setChosen((before) => toggled(before, ids, on));
     };
     const create = async () => {
@@ -76,6 +81,7 @@ export default function StandardExport({
                 {
                     items: selected.map(({ id, stamp }) => ({ id, stamp })),
                     confirmed: review && confirmed,
+                    pictures_confirmed: pictures && cleared,
                 },
                 'application/json',
                 'standardwerte.json',
@@ -163,15 +169,24 @@ export default function StandardExport({
                         </span>
                         {review ? (
                             <Checkbox
-                                label="Die gewählten Texte und Formulare enthalten keine Personendaten."
+                                label="Die gewählten Einträge enthalten keine Personendaten."
                                 checked={confirmed}
                                 onChange={(e) => setConfirmed(e.target.checked)}
+                            />
+                        ) : null}
+                        {pictures ? (
+                            <Checkbox
+                                label="Auf den gewählten Bildern ist keine Person erkennbar, und unsere Schule darf sie weitergeben."
+                                checked={cleared}
+                                onChange={(e) => setCleared(e.target.checked)}
                             />
                         ) : null}
                     </div>
                     <Button
                         loading={busy}
-                        disabled={review && !confirmed}
+                        disabled={
+                            (review && !confirmed) || (pictures && !cleared)
+                        }
                         onClick={() => void create()}
                     >
                         Datei erstellen
@@ -193,6 +208,7 @@ export default function StandardExport({
                         <Button
                             disabled={
                                 viewed?.preview != null &&
+                                !isPicture(viewed) &&
                                 !opened.includes(viewed.id)
                             }
                             onClick={() => {
@@ -211,10 +227,17 @@ export default function StandardExport({
                 }
             >
                 <div className="flex flex-col gap-4">
+                    {viewed !== undefined && isPicture(viewed) ? (
+                        <img
+                            src={viewed.preview ?? ''}
+                            alt=""
+                            className="w-full rounded-lg border border-border"
+                        />
+                    ) : null}
                     <p>
                         Steht hier ein Name, eine Telefonnummer, eine Adresse
-                        oder eine Angabe zu einem Kind? Dann wählen Sie den
-                        Eintrag nicht aus.
+                        oder eine Angabe zu einem Kind, oder ist eine Person zu
+                        erkennen? Dann wählen Sie den Eintrag nicht aus.
                     </p>
                     {viewed?.fields.map((field) => (
                         <TransferText
@@ -223,7 +246,7 @@ export default function StandardExport({
                             value={field.value}
                         />
                     ))}
-                    {viewed?.preview ? (
+                    {viewed?.preview && !isPicture(viewed) ? (
                         <div className="flex flex-col items-start gap-2">
                             <p>
                                 Öffnen Sie zuerst das leere Blatt. Danach können

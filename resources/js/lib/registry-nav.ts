@@ -25,6 +25,7 @@ import {
     Grid3x3,
     Import,
     KeyRound,
+    Languages,
     Layers,
     LayoutDashboard,
     LayoutList,
@@ -85,6 +86,8 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/rollen/seiten': Table2,
     '/admin/rollenantraege': UserCheck,
     '/admin/titelbilder': Images,
+    '/admin/listen': Languages,
+    '/admin/ferien': CalendarDays,
     '/sitemap': Network,
 };
 

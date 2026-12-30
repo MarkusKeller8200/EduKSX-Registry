@@ -257,7 +257,8 @@ final class LetterTest extends TestCase
         // die Sprungmarke gibt es auf der Seite «Einstellungen»
         $this->signIn('admin');
         $this->get('/admin/einstellungen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('groups', fn ($groups) => collect([$gaps[2]['url'], $gaps[3]['url']])->every(fn ($url) => collect($groups)->contains('id', explode('#', (string) $url)[1]))));
+            ->where('groups', fn ($groups) => collect($groups)->contains('id', explode('#', (string) $gaps[3]['url'])[1])));
+        $this->assertSame('/admin/ferien', $gaps[2]['url']);
         // jeder Platzhalter hat einen Ort
         $all = DocumentTemplateCatalog::placeholders('terminplan');
         $this->assertNotContains('', array_merge(...array_column(LetterGaps::group($round, $all, true), 'items')));

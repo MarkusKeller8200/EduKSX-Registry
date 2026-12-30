@@ -7,7 +7,11 @@ use App\Documents\DocumentTemplates;
 use App\Documents\Letterhead;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
+use App\Support\CodeList;
 use App\Support\RegistrySettings;
+use App\Support\SchoolHolidays;
+use App\Support\TitlePictures;
+use Closure;
 use EduKSX\Core\Settings\Settings;
 use InvalidArgumentException;
 
@@ -44,13 +48,50 @@ final class StandardRules
             $item['document'] !== null => DocumentTemplates::problem($item['document'], (string) $value),
             str_starts_with($item['id'], 'mail:') => self::mail($item, $key, (string) $value),
             $key === MailTemplates::SIGNATURE_SECONDARY => $value === '' ? 'Der Text fehlt.' : self::signature((string) $value),
+            self::entryKey($key) !== null => self::listProblem($key, (string) $value),
+            // eigene Bilder haben in einer anderen Installation eine andere ID
+            str_starts_with($key, TitlePictures::PREFIX) => in_array($value, TitlePictures::motifs(), true) ? null : 'Diese Zeichnung gibt es hier nicht.',
             in_array($key, [Letterhead::SENDER, Letterhead::FOOTER], true) => self::letterhead($key, (string) $value),
             in_array($key, RegistrySettings::DAY_KEYS, true) && $value !== '' && ! RegistrySettings::validDay((string) $value) => "«{$definition->label}»: kein gültiger Kalendertag.",
             $value === '' && RegistrySettings::required($key) => "«{$definition->label}» ist erforderlich.",
             default => null,
         };
 
-        return $problem === null ? $value : throw new InvalidArgumentException($problem);
+        return $problem === null ? self::canonical($key, $value) : throw new InvalidArgumentException($problem);
+    }
+
+    /** Einheitliche Form der Listen: Alte Schreibweisen, teilweise Übernahme und Datei können abweichen. Ein fehlerhafter Text bleibt, wie er ist. */
+    public static function canonical(string $key, mixed $value): mixed
+    {
+        return match (true) {
+            ! is_string($value) || self::entryKey($key) === null || self::listProblem($key, $value, false) !== null => $value,
+            $key === SchoolHolidays::SETTING => SchoolHolidays::render(SchoolHolidays::parse($value)),
+            default => CodeList::render(CodeList::parse($value)),
+        };
+    }
+
+    /** Fehler in Ländern, Sprachen oder Ferien, sonst null; ohne `$names` nur, was sich nicht lesen lässt */
+    public static function listProblem(string $key, string $value, bool $names = true): ?string
+    {
+        return match (true) {
+            $key === SchoolHolidays::SETTING => SchoolHolidays::problem($value, $names),
+            isset(CodeList::LISTS[$key]) => CodeList::problem($key, $value),
+            default => null,
+        };
+    }
+
+    /**
+     * Einstellung mit einem Absatz je Eintrag: Schlüssel eines Absatzes (Kürzel, Schuljahr); null = gewöhnlicher Text
+     *
+     * @return (Closure(string): string)|null
+     */
+    public static function entryKey(string $key): ?Closure
+    {
+        return match (true) {
+            $key === SchoolHolidays::SETTING => fn (string $entry): string => (string) array_key_first(SchoolHolidays::years(SchoolHolidays::parse($entry))),
+            isset(CodeList::LISTS[$key]) => fn (string $entry): string => explode(' ', $entry, 2)[0],
+            default => null,
+        };
     }
 
     public static function mailSubject(string $key, string $subject): ?string

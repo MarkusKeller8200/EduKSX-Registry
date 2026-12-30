@@ -1,0 +1,275 @@
+EG Ägypten
+auch: Ägyptisch
+
+ET Äthiopien
+auch: Äthiopisch
+
+AF Afghanistan
+auch: Afghanisch
+
+AL Albanien
+auch: Albanisch, Albania
+
+DZ Algerien
+auch: Algerisch
+
+AO Angola
+auch: Angolanisch
+
+AR Argentinien
+auch: Argentinisch
+
+AM Armenien
+auch: Armenisch
+
+AU Australien
+auch: Australisch
+
+BD Bangladesch
+
+BY Belarus
+auch: Weissrussland, Belarussisch
+
+BE Belgien
+auch: Belgisch
+
+BA Bosnien und Herzegowina
+auch: Bosnien-Herzegowina, Bosnien, Bosnisch
+
+BR Brasilien
+auch: Brasilianisch
+
+BG Bulgarien
+auch: Bulgarisch
+
+CL Chile
+auch: Chilenisch
+
+CN China
+auch: Chinesisch
+
+DK Dänemark
+auch: Dänisch
+
+DE Deutschland
+auch: Deutsch, Deutsche, Germany
+
+DO Dominikanische Republik
+auch: Dominikanisch
+
+CD DR Kongo
+auch: Kongo, Demokratische Republik Kongo, Kongolesisch
+
+EC Ecuador
+auch: Ecuadorianisch
+
+ER Eritrea
+auch: Eritreisch
+
+EE Estland
+
+FI Finnland
+auch: Finnisch
+
+FR Frankreich
+auch: Französisch, France
+
+GE Georgien
+auch: Georgisch
+
+GH Ghana
+
+GR Griechenland
+auch: Griechisch
+
+GB Grossbritannien
+auch: Vereinigtes Königreich, Britisch, United Kingdom, England
+
+IN Indien
+auch: Indisch
+
+ID Indonesien
+
+IQ Irak
+auch: Irakisch
+
+IR Iran
+auch: Iranisch
+
+IE Irland
+auch: Irisch
+
+IS Island
+
+IL Israel
+auch: Israelisch
+
+IT Italien
+auch: Italienisch, Italy
+
+JP Japan
+auch: Japanisch
+
+JO Jordanien
+
+KH Kambodscha
+
+CM Kamerun
+auch: Kamerunisch
+
+CA Kanada
+auch: Kanadisch
+
+KZ Kasachstan
+
+KE Kenia
+
+CO Kolumbien
+auch: Kolumbianisch
+
+XK Kosovo
+auch: Kosovarisch
+
+HR Kroatien
+auch: Kroatisch, Croatia
+
+CU Kuba
+auch: Kubanisch
+
+LV Lettland
+
+LB Libanon
+auch: Libanesisch
+
+LY Libyen
+
+LI Liechtenstein
+
+LT Litauen
+
+LU Luxemburg
+auch: Luxemburgisch
+
+MY Malaysia
+
+MA Marokko
+auch: Marokkanisch
+
+MX Mexiko
+auch: Mexikanisch
+
+MD Moldau
+auch: Moldawien, Moldauisch
+
+MN Mongolei
+
+ME Montenegro
+auch: Montenegrinisch
+
+NP Nepal
+auch: Nepalesisch
+
+NZ Neuseeland
+
+NL Niederlande
+auch: Niederländisch, Holland
+
+NG Nigeria
+auch: Nigerianisch
+
+MK Nordmazedonien
+auch: Mazedonien, Nordmazedonisch, Mazedonisch
+
+NO Norwegen
+auch: Norwegisch
+
+AT Österreich
+auch: Österreichisch, Austria
+
+PK Pakistan
+auch: Pakistanisch
+
+PS Palästina
+
+PE Peru
+auch: Peruanisch
+
+PH Philippinen
+auch: Philippinisch
+
+PL Polen
+auch: Polnisch
+
+PT Portugal
+auch: Portugiesisch
+
+RO Rumänien
+auch: Rumänisch
+
+RU Russland
+auch: Russisch, Russische Föderation
+
+SA Saudi-Arabien
+
+SE Schweden
+auch: Schwedisch
+
+CH Schweiz
+auch: Schweizer, Schweizerin, Switzerland, Swiss
+
+SN Senegal
+
+RS Serbien
+auch: Serbisch, Serbia
+
+SK Slowakei
+auch: Slowakisch
+
+SI Slowenien
+auch: Slowenisch
+
+SO Somalia
+auch: Somalisch
+
+ES Spanien
+auch: Spanisch, Spain
+
+LK Sri Lanka
+auch: Sri-Lankisch
+
+SD Sudan
+
+ZA Südafrika
+auch: Südafrikanisch
+
+KR Südkorea
+auch: Koreanisch, Korea
+
+SY Syrien
+auch: Syrisch
+
+TH Thailand
+auch: Thailändisch
+
+CZ Tschechien
+auch: Tschechisch, Tschechische Republik
+
+TR Türkei
+auch: Türkisch, Turkey, Türkiye
+
+TN Tunesien
+auch: Tunesisch
+
+UA Ukraine
+auch: Ukrainisch
+
+HU Ungarn
+auch: Ungarisch
+
+VE Venezuela
+
+US Vereinigte Staaten
+auch: USA, Amerikanisch, United States
+
+VN Vietnam
+auch: Vietnamesisch

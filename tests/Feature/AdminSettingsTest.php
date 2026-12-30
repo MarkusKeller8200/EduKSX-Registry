@@ -206,8 +206,8 @@ final class AdminSettingsTest extends TestCase
     public function test_vorgabe_der_ferien(): void
     {
         $this->assertSame(
-            ['Sportferien', 'Ostern', 'Frühlingsferien', 'Pfingstmontag', 'Sommerferien'],
-            array_column(SchoolHolidays::periods(), 'name'),
+            ['Herbstferien', 'Weihnachtsferien', 'Sportferien', 'Ostern', 'Frühlingsferien', 'Pfingstmontag', 'Sommerferien'],
+            array_column(SchoolHolidays::years(SchoolHolidays::periods())[2026], 'name'),
         );
         $this->assertSame(1, preg_match(SchoolHolidays::PATTERN, app(Settings::class)->string(SchoolHolidays::SETTING)));
     }

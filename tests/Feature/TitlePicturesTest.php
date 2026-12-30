@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
 use App\Models\TitleImage;
-use App\Models\TitlePictureChoice;
 use App\Support\Organization;
 use App\Support\TitlePictures;
 use EduKSX\Core\Data\DataChanges;
@@ -130,13 +129,14 @@ final class TitlePicturesTest extends TestCase
         // Zeichnung der Vorgabe: keine Abweichung mehr
         $this->put(self::PAGE, ['pages' => ['dashboard'], 'motif' => 'pupils'])->assertSessionHasNoErrors();
         $this->put(self::PAGE, ['pages' => ['statistics']])->assertSessionHasNoErrors();
-        $this->assertSame(0, TitlePictureChoice::query()->count());
+        $this->assertDatabaseMissing('settings', ['key' => 'title_pictures.dashboard']);
+        $this->assertDatabaseMissing('settings', ['key' => 'title_pictures.statistics']);
 
         foreach ([['pages' => [], 'motif' => 'bridge'], ['pages' => ['gibt-es-nicht'], 'motif' => 'bridge'], ['pages' => ['dashboard'], 'motif' => '../x'],
             ['pages' => ['dashboard'], 'image_id' => (string) Str::uuid()]] as $wrong) {
             $this->put(self::PAGE, $wrong)->assertSessionHasErrors();
         }
-        $this->assertSame(0, TitlePictureChoice::query()->count());
+        $this->assertSame([], TitlePictures::chosen());
     }
 
     public function test_eigenes_bild_hochladen_verwenden_und_loeschen(): void
@@ -176,7 +176,7 @@ final class TitlePicturesTest extends TestCase
         $events = DB::table('security_events')->where('action', 'settings.updated')->get();
         $this->assertCount(4, $events);
         $this->assertStringContainsString('"pages":["class"]', (string) json_encode($events->pluck('details')->map(fn ($c) => json_decode((string) $c))));
-        $history = DB::table(DataChanges::table())->whereIn('subject_type', ['title_images', 'title_picture_choices'])->get();
+        $history = DB::table(DataChanges::table())->whereIn('subject_type', ['title_images', 'settings'])->get();
         $this->assertNotEmpty($history);
         foreach ([$events, $history] as $rows) {
             $this->assertStringNotContainsString('\/9j\/', (string) json_encode($rows));

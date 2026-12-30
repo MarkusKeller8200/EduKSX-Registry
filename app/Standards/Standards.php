@@ -8,6 +8,7 @@ use App\Mail\MailSettingsChangedMail;
 use App\Models\StandardBase;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Support\TitlePictures;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +114,7 @@ final class Standards
             $fields[] = [
                 'key' => $key, 'label' => count($item['keys']) > 1 ? (string) preg_replace('/^.*: /', '', $definition->label) : $item['label'],
                 'text' => $text, 'base_known' => $base !== null,
-                'chunks' => ThreeWay::compare($base === null ? null : $show($base), $show($standard), $show($own)),
+                'chunks' => self::chunks($key, $base === null ? null : $show($base), $show($standard), $show($own)),
             ];
         }
         $state = $this->state($item);
@@ -122,6 +123,19 @@ final class Standards
             'state' => $state, 'news' => $state === self::CUSTOMIZED && $this->news($item, $bases),
             'stamp' => $this->stamp($item, $bases), 'fields' => $fields,
         ];
+    }
+
+    /** @return list<Chunk> */
+    private static function chunks(string $key, ?string $base, string $standard, string $own): array
+    {
+        $entry = StandardRules::entryKey($key);
+        // ein unlesbarer eigener Text lässt sich nur als Ganzes vergleichen
+        if ($entry === null || StandardRules::listProblem($key, $own, false) !== null) {
+            return ThreeWay::compare($base, $standard, $own);
+        }
+        [$base, $standard, $own] = array_map(fn (?string $text): ?string => $text === null ? null : (string) StandardRules::canonical($key, $text), [$base, $standard, $own]);
+
+        return ThreeWay::compareEntries($base, (string) $standard, (string) $own, $entry);
     }
 
     /**
@@ -313,7 +327,7 @@ final class Standards
 
     public static function isText(string $key, string $type): bool
     {
-        return $type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true);
+        return $type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true) && ! str_starts_with($key, TitlePictures::PREFIX);
     }
 
     /**
@@ -323,6 +337,12 @@ final class Standards
     private function news(array $item, array $bases): bool
     {
         return array_any($item['keys'], fn (string $key): bool => $this->standards->news($key, $bases));
+    }
+
+    /** Hat die Schule diesen Wert angepasst? */
+    public function customizedKey(string $key): bool
+    {
+        return $this->standards->customized($key) || $this->settings->locked($key) !== null;
     }
 
     /** @param  StandardItem  $item */
@@ -358,6 +378,10 @@ final class Standards
         $definition = $this->settings->definition($key);
         if (in_array($key, RegistrySettings::DAY_KEYS, true)) {
             return $value === '' ? 'kein Vorschlag' : RegistrySettings::displayDay((string) $value);
+        }
+
+        if (str_starts_with($key, TitlePictures::PREFIX)) {
+            return TitlePictures::describe((string) $value);
         }
 
         return match ($definition->type) {

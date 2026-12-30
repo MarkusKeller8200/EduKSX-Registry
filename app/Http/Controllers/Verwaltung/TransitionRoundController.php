@@ -133,7 +133,7 @@ class TransitionRoundController extends Controller
                 ...($withNotes ? ['schedule_notes' => (object) $notes] : []),
             ],
             // Druckblatt der Terminliste (#574): wie unter «Überblick › Terminplan»
-            'print_sheet' => ScheduleView::sheet($round) + ['entries' => ScheduleView::all($round, $withNotes), 'holidays' => ScheduleView::holidays()],
+            'print_sheet' => ScheduleView::sheet($round) + ['entries' => ScheduleView::all($round, $withNotes), 'holidays' => ScheduleView::holidays($round)],
             // «Standardwerte einsetzen» in den Formularen (#562): Jahr dieser Einschulung
             'default_dates' => RegistrySettings::roundDefaults($round->school_year_start),
             ...($withNotes ? ['default_notes' => RoundSchedule::DEFAULT_NOTES] : []),

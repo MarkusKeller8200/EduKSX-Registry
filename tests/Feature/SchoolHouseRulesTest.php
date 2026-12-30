@@ -143,7 +143,8 @@ final class SchoolHouseRulesTest extends TestCase
     {
         $school = $this->primaryClass->sending_school_id;
         $anna = $this->kids['Anna'];
-        $this->signIn('admin');
+        // fester Name: Er steht auf jeder Seite und darf nicht zufällig «Dario» heissen (#64)
+        $this->signIn('admin')->forceFill(['name' => 'Testperson Verwaltung'])->save();
         $this->post($this->assignmentUrl(), ['versions' => [$anna->id => null], 'house_id' => $this->houseA->id, 'class_id' => null])->assertSessionHasNoErrors();
         // nicht eintretend und Eintritt an eine andere Schule zählen nicht
         $this->kids['Ben']->forceFill(['not_entering_at' => now()])->save();

@@ -7,6 +7,22 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-12-30
+
+**In Kürze**
+
+- Die Seiten der Primarschule, der Klassenlehrperson und des Elternzugangs sind neu gestaltet, mit Titelbild und klaren nächsten Schritten.
+- Der Elternzugang ist in acht weiteren Sprachen eingeschaltet. Eltern beantworten dort neu auch zwei Fragen zu Bildern ihres Kindes.
+- Die Schule erfasst je Person, ob sie erziehungsberechtigt oder nur informationsberechtigt ist.
+- Es unterschreiben die Eltern, die am Gespräch waren.
+- Die Schulverwaltung lädt eigene Übertrittsformulare als PDF hoch und tauscht Titelbilder aus.
+- Neu zu sehen: was jede Rolle darf, wie der Elternzugang für die Eltern aussieht und was mit einem Zugang geschehen ist.
+- Bei geschützten Kontaktangaben fehlen Schule, Klasse und Klassenlehrperson auf den Zuteilungsentscheiden und im Elternzugang.
+- Eine Durchsicht des Codes fand 20 Fehler. Sie sind behoben.
+- Noch ausgeschaltet sind «Aus Escola laden» und der Verzicht auf das Übertrittsgespräch.
+- **Vor dem Update:** Datenbank sichern. Das Update bringt zehn Migrationen mit.
+- **Nach dem Update:** Personen ohne Erziehungsberechtigung auf der Kinderseite anpassen. Bei Lernenden ohne erfasste Person eine Person eintragen. Nicht gewünschte Sprachen ausschalten. Den Escola-Wert für «divers» eintragen.
+
 ### Neu
 
 - **Übertrittsformulare selbst hochladen und bearbeiten (#933):** Unter «Übertritt › Übertrittsformulare» lädt die Schulverwaltung neu eigene Fassungen von
@@ -130,6 +146,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   vorgeschlagenen Schulhaus schon gibt, nach dem Bestätigen nicht mehr als neu.
 - **Übertrittsformulare, Escola-Listen, Elternzugänge und Rollenübersicht (#940, #941, #945, #947–#949, #952–#956):** Korrekturen an den neuen Funktionen dieser
   Version, zum Beispiel: Ein alter Browser-Tab überschreibt keinen neueren Entwurf, und Freigeben geht erst, wenn beide Seiten angezeigt wurden.
+- **Rundgang der Demo:** Die Karte des geführten Rundgangs verdeckt den Knopf «Weiter» unten rechts im Übertrittsformular nicht mehr, auch nicht eingeklappt.
 - **Telefonnummern zum Antippen (#928):** Nummern wie «+41 (0)44 …» wählen überall richtig, auch auf Hilfe, Impressum und Datenschutz. Stehen zwei Nummern
   in einem Feld, erscheinen sie als Text statt als falscher Link.
 

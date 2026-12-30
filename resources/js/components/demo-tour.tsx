@@ -21,7 +21,7 @@ export default function DemoTourCard({ tour }: { tour: DemoTour }) {
                 aria-label="Geführter Rundgang"
                 data-demo-tour="closed"
                 data-glossary-ignore
-                className="fixed right-4 bottom-[calc(var(--app-footer-height,0px)+1rem)] z-50 print:hidden"
+                className="fixed right-4 bottom-[calc(var(--app-footer-height,0px)+var(--action-bar-height,0px)+1rem)] z-50 print:hidden"
             >
                 <button
                     type="button"
@@ -40,7 +40,7 @@ export default function DemoTourCard({ tour }: { tour: DemoTour }) {
             aria-labelledby={headingId}
             data-demo-tour="open"
             data-glossary-ignore
-            className="fixed right-4 bottom-[calc(var(--app-footer-height,0px)+1rem)] z-50 flex max-h-[calc(100vh-var(--app-footer-height,0px)-2rem)] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border-2 border-sky-600 bg-card text-sm shadow-xl print:hidden"
+            className="fixed right-4 bottom-[calc(var(--app-footer-height,0px)+var(--action-bar-height,0px)+1rem)] z-50 flex max-h-[calc(100vh-var(--app-footer-height,0px)-var(--action-bar-height,0px)-2rem)] w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border-2 border-sky-600 bg-card text-sm shadow-xl print:hidden"
         >
             <div className="flex items-start gap-2 border-b border-border bg-sky-100 px-4 py-2 text-sky-950 dark:bg-sky-950 dark:text-sky-50">
                 <div className="min-w-0 flex-1">

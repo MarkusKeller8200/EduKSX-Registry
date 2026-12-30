@@ -14,6 +14,7 @@ use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\SettingDefinition;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -140,7 +141,9 @@ final class StandardPackages
     public function prune(): void
     {
         $this->flush();
-        StandardPackage::query()->whereKeyNot($this->active()['id'] ?? '')->delete();
+        $id = $this->active()['id'] ?? null;
+        // ohne geltende Datei alle: PostgreSQL vergleicht eine UUID nicht mit einem leeren Text
+        StandardPackage::query()->when($id !== null, fn (Builder $query) => $query->whereKeyNot($id))->delete();
     }
 
     /**

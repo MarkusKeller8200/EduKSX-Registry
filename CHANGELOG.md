@@ -28,6 +28,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Rechtsmitteln und Übertrittsformulare gelten erst nach Übernahme. Das nächste Update löst die Datei ab. Vor der ersten Eildatei braucht es den Schlüssel von
   EduKSX (`docs/EILDATEI.md`). **Vor dem Update:** eine Migration.
 
+### Geändert
+
+- **Bauwerkzeug aktualisiert:** `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (ersetzt PR 936).
+
 ## [0.8.0] – 2026-12-30
 
 **In Kürze**

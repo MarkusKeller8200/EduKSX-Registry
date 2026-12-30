@@ -20,6 +20,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Signierte Eildatei (#969, Auflagen 2362–2365, `docs/EILDATEI.md`, Migration 2026_12_30_100200). Nach jeder Änderung an einem Standardwert `registry:standard-fassung` ausführen. Projektverantwortliche:r erzeugt den Schlüssel selbst, vorher nimmt keine Installation eine Eildatei an | Im Test |
 | #964–#968 (Titelbilder, Länder, Ferien, Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Offen |
 
+## Nachtrag 2026-12-30: Dependabot-PRs 936 und 515
+
+| Punkt | Status |
+| --- | --- |
+| `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (Alias und `overrides.vite`), ersetzt PR 936: Dependabot hebt nur `vite-plus` an, der Build bricht dann ab | Erledigt |
+| TCPDF 7.0.34 (PR 515) geschlossen, nicht übernommen; weiter im Nachtrag «Release 0.7.0» | Erledigt |
+
 ## Nachtrag 2026-12-30: Release 0.8.0 und Planung 0.9.0
 
 Freigabe Projektverantwortliche:r vom 30.12.2026. Alle Issues des Meilensteins 0.8.0 sind geschlossen; «Im Test» in den Nachträgen unten gilt für sie als erledigt.
@@ -192,7 +199,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | Vor dem Update: `EDUKSX_EMERGENCY_CONTACTS` setzen, Datenbank sichern (`DEPLOY.md`) | Offen |
 | Nach dem Update: Schulleitungen den Schulhäusern zuordnen, mit dem neuen Rollenmodell das Manifest erneut freigeben, vorliegende Bestätigungen erfassen (#780) | Offen |
 | Schlusstest über alle Rollen, ein Durchgang an der veröffentlichten Version: durchgeführt am 28.12.2026, 20 Befunde (#851–#870) | Erledigt |
-| Update `tecnickcom/tcpdf` 7.0.34 (PR 515) in 0.9.0; danach die Formulare als PDF ansehen | Offen |
+| Update `tecnickcom/tcpdf` auf 7.1.2 oder neuer in 0.9.0, sobald Dependabot es vorschlägt; danach die Formulare als PDF ansehen. 7.0.34 (PR 515) am 30.12.2026 geschlossen: setzt 14 PDF-Bibliotheken zurück | Offen |
 
 ## Nachtrag 2026-12-28: Formulare V8 und Vorschau
 

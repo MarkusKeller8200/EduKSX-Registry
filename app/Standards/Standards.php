@@ -257,14 +257,8 @@ final class Standards
                         throw self::changed();
                     }
                 }
-                $changed = $this->standards->set($values, $actorId);
-                foreach ($changed as $key) {
-                    if (self::isText($key, $this->settings->definition($key)->type)) {
-                        TemplateStore::withoutText($key);
-                    }
-                }
 
-                return $changed;
+                return $this->standards->set($values, $actorId);
             });
             foreach ($documents as $document => $text) {
                 if ($this->documents->save($document, $text, $expected === null ? null : TemplateStore::stamp((string) $expected[DocumentTemplates::key($document)]), $actorId)) {

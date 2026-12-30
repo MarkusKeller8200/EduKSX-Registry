@@ -30,6 +30,7 @@ import { PageTabs } from '@/components/page-tabs';
 import { OwnPictureSheet } from '@/components/own-picture-sheet';
 import { PictureHero } from '@/components/picture-hero';
 import { TextButton } from '@/components/text-button';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import { houseMark } from '@/lib/house-colors';
@@ -132,7 +133,7 @@ export default function SecondaryClasses({
     // Verworfen: Bereich neu aufbauen, damit wieder die gespeicherte Schulleitung gewählt ist
     const [discards, setDiscards] = useState(0);
 
-    // Auch Links, Seitenmenü und Neuladen fragen nach. Grenze: «Zurück» im Browser lässt sich nicht abfangen.
+    // Auch Links, Seitenmenü und Neuladen fragen nach.
     useEffect(() => {
         const warn = (event: BeforeUnloadEvent) => {
             if (dirty.current) {
@@ -158,6 +159,7 @@ export default function SecondaryClasses({
             off();
         };
     }, []);
+    useBackGuard(dirty, (go) => setLeaving({ go }));
 
     // Zurück in der Übersicht: Fokus auf die Karte, aus der man kam
     const cameFrom = useRef<string | null>(null);

@@ -44,6 +44,7 @@ use Illuminate\Support\Facades\DB;
  * @property bool|null $image_sharing Antwort im Elternzugang: Aufnahmen in der Klasse weitergeben (#878)
  * @property Carbon|null $image_answered_at
  * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
+ * @property list<string>|null $delivery_withheld von anderer Seite geleerte Felder (#905, Auflage 2401), nur Namen
  * @property int $lock_version
  * @property-read TransitionStudent $student
  */
@@ -77,11 +78,16 @@ class TransitionGuardian extends Model
         });
         // Die Freigabe von Name und E-Mail-Adresse gilt nur für diese Person und Adresse (#841, Auflage 2216)
         static::created(function (self $guardian): void {
+            DeliveryFields::trackGuardian($guardian, false);
             if (! $guardian->parental()) {
                 $guardian->logAuthority();
             }
         });
+        static::deleted(fn (self $guardian) => DeliveryFields::trackGuardian($guardian, true));
         static::updated(function (self $guardian): void {
+            if ($guardian->wasChanged('position')) {
+                DeliveryFields::trackGuardian($guardian, false);
+            }
             if ($guardian->wasChanged('authority')) {
                 $guardian->logAuthority();
             }
@@ -125,6 +131,7 @@ class TransitionGuardian extends Model
             // weitere Angaben der Gemeindeliste (#159 Teil B): Adresse, Telefone, sorge-/korrespondenzberechtigt
             'details' => 'encrypted:array',
             'delivery_fields' => 'array',
+            'delivery_withheld' => 'array',
             'lock_version' => 'integer',
             'no_delivery_at' => 'datetime',
             'address_released_at' => 'datetime',

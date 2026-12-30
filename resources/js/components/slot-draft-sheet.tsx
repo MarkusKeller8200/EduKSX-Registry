@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Checkbox, NativeSelect } from '@eduksx/ui';
 import { useState } from 'react';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import type { ReactNode } from 'react';
 import { InputWindow } from '@/components/input-window';
 import { SLOTS_URL } from '@/components/slot-edit-sheet';
@@ -103,13 +104,16 @@ export function SlotDraftSheet({
                 onSuccess: onClose,
             },
         );
-    const [discard, setDiscard] = useState(false);
+    /** Rückfrage offen; `go` geht nach dem Verwerfen weiter, bei der Zurück-Taste */
+    const [discard, setDiscard] = useState<{ go?: () => void } | null>(null);
+    const dirty = changed || Object.keys(choice).length > 0;
+    useBackGuard(dirty, (go) => setDiscard({ go }));
     const close = () => {
         if (busy !== null) {
             return;
         }
-        if (changed || Object.keys(choice).length > 0) {
-            setDiscard(true);
+        if (dirty) {
+            setDiscard({});
         } else {
             onClose();
         }
@@ -238,14 +242,17 @@ export function SlotDraftSheet({
                 </div>
             </InputWindow>
             <AlertDialog
-                open={discard}
-                onOpenChange={setDiscard}
+                open={discard !== null}
+                onOpenChange={(next) => (next ? undefined : setDiscard(null))}
                 title="Eingaben verwerfen?"
                 description="Es ist noch kein Fenster angelegt."
                 confirmLabel="Verwerfen"
                 cancelLabel="Weiter bearbeiten"
                 tone="destructive"
-                onConfirm={onClose}
+                onConfirm={() => {
+                    onClose();
+                    discard?.go?.();
+                }}
             />
         </>
     );

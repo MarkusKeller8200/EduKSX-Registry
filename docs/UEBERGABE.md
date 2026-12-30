@@ -8,6 +8,17 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Korrekturen für 0.9.0
+
+| Punkt | Status |
+| --- | --- |
+| Fehlertexte (#922): Neue Regeln von Laravel brauchen einen Text in `lang/de/validation.php` (`ValidationTextsTest`) | Im Test |
+| Zurück-Taste (#929): `installBackGuard()` muss in `app.tsx` vor Inertia stehen, Chromium beachtet am Fenster nur die Reihenfolge der Anmeldung. Neue Seiten mit offenen Eingaben: `useLeaveGuard`, `EditSheet` oder `useBackGuard` | Im Test |
+| Primar neutral (#908, #905, Auflagen 2266, 2401, Migration 2026_12_30_110000): Neue Wege, auf denen die Primar Angaben eines Kindes füllt, prüfen `DeliveryFields::blocked()` | Im Test |
+| Texte nicht in der Historie (#971, Auflage 2402): neue Texteinstellungen über `StandardSettings::set()` speichern | Im Test |
+| Verlauf der Schulgemeinde (#918, Auflage 2403): nur Admin, 12 Monate (Entscheide 30.12.2026). Neue Aktionen in `MunicipalityHistory::ACTIONS`, im Protokoll immer mit `municipality_id` | Im Test |
+| Durch Projektverantwortliche:r zu bestätigen: Restrisiko nach 2401, Frist von 30 Tagen nach 2402, frühere Einträge im Verlauf nach 2403 | Offen |
+
 ## Nachtrag 2026-12-30: Standardwerte
 
 | Punkt | Status |
@@ -42,7 +53,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | Vor dem Update: Datenbank sichern, zehn Migrationen (2026_12_28_101400 bis 2026_12_29_070000) | Offen |
 | Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
 | 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
-| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (`triage`) | Offen |
+| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (freigegeben) | Im Test |
 | 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (`triage`) | Offen |
 | 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (`triage`) | Offen |
 | 0.9.0, nur noch zu prüfen und zu schliessen: #909 (Code mit #950 erledigt), #727 (gebaut mit 0.7.0) | Im Test |
@@ -85,8 +96,8 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | --- | --- |
 | Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Erledigt |
 | Welche Schritte es gibt, steht nur in `lib/form-steps.ts`, ihr Fortschritt nur in `FormProgress`. Neue Schritte an beiden Orten ergänzen, das Kurzzeichen in der Adresse bleibt neutral (Auflage 2317) | – |
-| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929, triage) | Offen |
-| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922, triage) | Offen |
+| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929) | Im Test |
+| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922) | Im Test |
 
 ## Nachtrag 2026-12-29: Titelbilder für Primar, Klassenlehrperson und Eltern
 
@@ -94,7 +105,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | --- | --- |
 | Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | Erledigt |
 | Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | Erledigt |
-| Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Offen |
+| Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Im Test |
 | Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), Bilder Alt/Neu am 29.12.2026 freigegeben | Erledigt |
 | 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Bilder Alt/Neu am 29.12.2026 freigegeben | Erledigt |
 
@@ -112,7 +123,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Punkt | Status |
 | --- | --- |
 | Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Erledigt |
-| Sichtbarer Verlauf der Änderungen auf der Seite: nicht gebaut, das Protokoll hält sie bereits fest | Offen |
+| Sichtbarer Verlauf der Änderungen auf der Seite (#918) | Im Test |
 
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
 
@@ -148,7 +159,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Ansicht der Eltern im Menü (#913, U141, Auflagen 2300–2302). Neue Angaben einer Elternseite auch in `ExampleFamily` ergänzen, sonst scheitert `ParentPreviewTest` | Erledigt |
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
-| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
+| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Im Test |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
 | Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2342, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 

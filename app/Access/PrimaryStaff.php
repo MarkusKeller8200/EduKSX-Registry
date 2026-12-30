@@ -135,7 +135,7 @@ final class PrimaryStaff
             }
             if ($changed !== []) {
                 AccountLog::record('primary_staff.updated', $target->organization_id, [
-                    'user_id' => $target->id, 'fields' => $changed,
+                    'user_id' => $target->id, 'municipality_id' => $target->sending_municipality_id, 'fields' => $changed,
                 ], actor: self::actor($actor));
             }
         });
@@ -160,7 +160,9 @@ final class PrimaryStaff
         }
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
-        AccountLog::record('primary_staff.password_reset', $target->organization_id, ['user_id' => $target->id], actor: self::actor($actor));
+        AccountLog::record('primary_staff.password_reset', $target->organization_id, [
+            'user_id' => $target->id, 'municipality_id' => $municipality->id,
+        ], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
             $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil($target),
         ))->signedBy($municipality));

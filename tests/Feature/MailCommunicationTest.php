@@ -12,6 +12,7 @@ use App\Mail\Templates\MailTemplates;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipality;
 use App\Models\User;
+use App\Standards\StandardCatalog;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -136,6 +137,24 @@ final class MailCommunicationTest extends TestCase
         app(Settings::class)->flush();
         $this->assertSame(0, DB::table('settings')->where('key', 'like', MailTemplates::PREFIX.'%')->count());
         $this->assertNotNull($admin);
+    }
+
+    /** Eigener Text nur in der Einstellung, nie in der Historie (#971, Auflage 2402). */
+    public function test_eigener_text_steht_nicht_in_der_historie(): void
+    {
+        $this->signIn('admin');
+        $this->fresh();
+        $key = array_key_first(array_diff_key(MailTemplateCatalog::all(), array_flip(StandardCatalog::FIXED_MAILS)));
+        $variant = array_key_first(MailTemplateCatalog::get($key)['variants']);
+        [, $bodyKey] = MailTemplates::keys($key, $variant);
+        foreach (['MERKWERT eins', 'MERKWERT zwei'] as $text) {
+            $this->put("/admin/mail/vorlagen/{$key}/{$variant}", ['subject' => 'MERKWERT Betreff', 'body' => $text])->assertSessionHasNoErrors();
+            $this->put('/admin/mail/signatur', ['signature' => $text])->assertSessionHasNoErrors();
+        }
+        $this->assertStringContainsString('MERKWERT zwei', app(Settings::class)->string($bodyKey));
+        $history = DB::table('data_changes')->where('subject_type', 'settings')->get();
+        $this->assertGreaterThanOrEqual(5, $history->count());
+        $this->assertSame(['{"value":"changed"}'], $history->pluck('changes')->map(fn (string $c): string => (string) json_encode(json_decode($c)))->unique()->values()->all());
     }
 
     /** Auflagen 1200, 1203: keine Namen im Betreff, keine eigenen Links; zweiter Faktor für jede Änderung. */
@@ -307,5 +326,7 @@ final class MailCommunicationTest extends TestCase
         $events = DB::table('security_events')->where('action', 'municipality.mail_signature_changed')->pluck('details')->implode(' ');
         $this->assertStringNotContainsString('Telefon', $events);
         $this->assertSame(2, DB::table('security_events')->where('action', 'municipality.mail_signature_changed')->count());
+        // Freitext steht auch nicht in der Historie (#971, Auflage 2402)
+        $this->assertStringNotContainsString('Schulverwaltung Primar', DB::table('data_changes')->where('subject_type', 'sending_municipalities')->pluck('changes')->implode(' '));
     }
 }

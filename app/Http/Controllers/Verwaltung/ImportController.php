@@ -501,13 +501,19 @@ class ImportController extends Controller
         ]);
     }
 
+    /** Sagen Meldung und Protokoll, ob bei schon erfassten Kindern etwas ergänzt wurde (Auflage 2266)? */
+    protected function tellsCompleted(): bool
+    {
+        return true;
+    }
+
     /** Importprotokoll als CSV (#627, Auflage 1682): ohne Namen und Werte. */
     public function report(Request $request, ImportRun $run): StreamedResponse
     {
         $this->authorizeFinished($request, $run);
         abort_if($run->report === null, 404);
 
-        return CsvDownload::stream('importprotokoll-'.$run->applied_at?->timezone('Europe/Zurich')->format('Y-m-d').'.csv', ImportReport::csv($run));
+        return CsvDownload::stream('importprotokoll-'.$run->applied_at?->timezone('Europe/Zurich')->format('Y-m-d').'.csv', ImportReport::csv($run, $this->tellsCompleted()));
     }
 
     /** Fehlerliste als CSV für die Gemeinde: Zeile, Code, Text – ohne Namen und Werte (Auflage 23). */
@@ -570,13 +576,14 @@ class ImportController extends Controller
         if (is_int($counts)) {
             return redirect()->route($this->route('preview'), $run)->withErrors(['recheck' => self::recheckMessage($counts)]);
         }
-        $left = ($counts['skipped'] ?? 0) - ($counts['completed'] ?? 0);
+        $completed = $this->tellsCompleted() ? ($counts['completed'] ?? 0) : 0;
+        $left = ($counts['skipped'] ?? 0) - $completed;
 
         return redirect()->route($this->route('result'), $run)->with('status', sprintf(
             'Import übernommen: %s (davon %d ohne Klasse, %d mit BISTA-Lücken), %d Erziehungsberechtigte; neu erfasst: Schulhäuser %d, Klassen %d, Lehrpersonen %d; %s%s nicht übernommen.',
             Quantity::of($counts['students'] ?? 0, 'Kind', 'Kinder'), $counts['unassigned'] ?? 0, $counts['bista_incomplete'] ?? 0, $counts['guardians'] ?? 0,
             $counts['schools'] ?? 0, $counts['classes'] ?? 0, $counts['teachers'] ?? 0,
-            ($counts['completed'] ?? 0) > 0 ? 'bei '.($counts['completed'] === 1 ? '1 schon erfassten Kind' : $counts['completed'].' schon erfassten Kindern').' fehlende Angaben ergänzt; ' : '',
+            $completed > 0 ? 'bei '.($completed === 1 ? '1 schon erfassten Kind' : $completed.' schon erfassten Kindern').' fehlende Angaben ergänzt; ' : '',
             Quantity::of($left, 'Zeile', 'Zeilen'),
         ));
     }

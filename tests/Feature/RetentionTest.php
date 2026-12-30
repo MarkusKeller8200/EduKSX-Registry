@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Data\Purposes;
 use App\Documents\DocumentTemplates;
 use App\Mail\AccountNoticeMail;
+use App\Mail\Templates\MailTemplates;
 use App\Models\AccessLink;
 use App\Models\ClassAssignmentVariant;
 use App\Models\ConversationAppointment;
@@ -987,6 +988,30 @@ final class RetentionTest extends TestCase
         // wiederholbar; der geltende Text bleibt
         $this->assertSame(0, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
         $this->assertSame('MERKWERT neu', DocumentTemplates::text('terminplan'));
+    }
+
+    /** Mailvorlagen, Einladung und Signaturen (#971, Auflage 2402): Einträge von früher werden wie die Dokumentvorlagen geleert. */
+    public function test_texte_von_mailvorlagen_und_signaturen_in_der_historie_geleert(): void
+    {
+        $this->at('2028-01-01 12:00:00');
+        $municipality = SendingMunicipality::factory()->create();
+        $keys = [MailTemplates::PREFIX.'irgendeine.default.body', MailTemplates::SIGNATURE_SECONDARY, 'invitation.primary_text', 'document.letterhead.footer'];
+        foreach ($keys as $key) {
+            DataChanges::write('settings', $key, 'updated', ['value' => ['old' => 'MERKWERT alt', 'new' => 'MERKWERT neu']]);
+        }
+        DataChanges::write('sending_municipalities', $municipality->id, 'updated', [
+            'name' => ['old' => 'A', 'new' => 'B'], 'mail_signature' => ['old' => null, 'new' => 'MERKWERT'],
+        ], $municipality->organization_id);
+        $history = fn (): string => DB::table(DataChanges::table())->pluck('changes')->implode(' ');
+
+        $this->at('2028-01-31 11:59:00');
+        $this->assertSame(0, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
+        $this->at('2028-02-01 03:35:00');
+        $this->assertSame(5, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
+        $this->assertStringNotContainsString('MERKWERT', $history());
+        $changes = json_decode((string) DB::table(DataChanges::table())->where('subject_id', $municipality->id)->orderByDesc('id')->value('changes'), true);
+        $this->assertEquals(['name' => ['old' => 'A', 'new' => 'B'], 'mail_signature' => 'changed'], $changes);
+        $this->assertSame(0, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
     }
 
     public function test_katalog_purposes_datenschutz_und_zeitplan(): void

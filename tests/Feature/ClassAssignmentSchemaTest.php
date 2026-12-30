@@ -314,6 +314,11 @@ final class ClassAssignmentSchemaTest extends TestCase
         $color = require base_path('database/migrations/2026_12_27_014000_add_color_to_secondary_school_houses.php');
         $color->up();
         $variants->up();
+        /** @var Migration $variantHouse Schulhaus der Variante (#801) */
+        $variantHouse = require base_path('database/migrations/2026_12_30_130000_add_house_to_class_assignment_variants.php');
+        $variantHouse->up();
+        $variantHouse->down();
+        $variantHouse->up();
         $this->assertTrue(Schema::hasTable('class_assignment_variant_places'));
 
         // nach dem Aufbau wieder nutzbar, Fremdschlüssel greifen

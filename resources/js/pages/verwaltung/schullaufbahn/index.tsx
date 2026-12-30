@@ -24,6 +24,7 @@ import {
     emptyCareerEvent,
 } from '@/components/career-event-fields';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import type { HouseChoice } from '@/components/learner-house-dialog';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -48,7 +49,11 @@ type Props = {
     };
     /** nur für die Verwaltung bei mehreren Schulhäusern (#439) */
     without_house?: number | null;
-    filters: { q: string; status: string };
+    /** Filter «ohne Schulhaus»: nur, wer eines zuordnen kann (#805) */
+    can_filter_house?: boolean;
+    /** Schulhaus beim Erfassen: Pflicht bei mehreren */
+    houses?: HouseChoice[];
+    filters: { q: string; status: string; house: string };
     options: CareerOptions;
     today: string;
 };
@@ -57,6 +62,7 @@ type NewLearnerForm = CareerEventFormData & {
     family_name: string;
     given_name: string;
     born_on: string;
+    house_id: string;
 };
 
 /** Schullaufbahn (#32): Liste der Lernenden mit Stand, Suche und «Person erfassen» (mit Eintritt). */
@@ -64,6 +70,8 @@ export default function CareerIndex({
     learners,
     pagination,
     without_house = null,
+    can_filter_house = false,
+    houses = [],
     filters,
     options,
     today,
@@ -76,10 +84,13 @@ export default function CareerIndex({
     const [open, setOpen] = useState(false);
     const [q, setQ] = useState(filters.q);
     const [status, setStatus] = useState(filters.status);
+    const [house, setHouse] = useState(filters.house);
     const form = useForm<NewLearnerForm>({
         family_name: '',
         given_name: '',
         born_on: '',
+        // eine einzige Möglichkeit ist vorgewählt
+        house_id: houses.length === 1 ? houses[0].id : '',
         ...emptyCareerEvent(today),
         event_type: 'entry',
     });
@@ -88,7 +99,7 @@ export default function CareerIndex({
         e.preventDefault();
         router.get(
             '/verwaltung/schullaufbahn',
-            { q: q || undefined, status },
+            { q: q || undefined, status, house: house || undefined },
             { preserveState: true, replace: true },
         );
     };
@@ -134,12 +145,30 @@ export default function CareerIndex({
                 >
                     Personen ohne Schulhaus sehen alle Schulleitungen. Das
                     Schulhaus kommt aus der Klasseneinteilung oder der Regel des
-                    Primarschulhauses.
+                    Primarschulhauses
+                    {can_filter_house ? (
+                        <>
+                            {' '}
+                            oder lässt sich auf der Seite der Person zuordnen.{' '}
+                            <Link
+                                href="/verwaltung/schullaufbahn?status=all&house=none"
+                                className="underline underline-offset-4"
+                            >
+                                Personen ohne Schulhaus anzeigen
+                            </Link>
+                        </>
+                    ) : (
+                        '.'
+                    )}
                 </Alert>
             ) : null}
             <PageSection
                 title="Suchen"
-                description="Nach Name oder Vorname und Stand."
+                description={
+                    can_filter_house
+                        ? 'Nach Name oder Vorname, Stand und fehlendem Schulhaus.'
+                        : 'Nach Name oder Vorname und Stand.'
+                }
                 columns={1}
             >
                 <form
@@ -165,6 +194,17 @@ export default function CareerIndex({
                             <option value="all">Alle</option>
                         </NativeSelect>
                     </Field>
+                    {can_filter_house ? (
+                        <Field label="Schulhaus">
+                            <NativeSelect
+                                value={house}
+                                onChange={(e) => setHouse(e.target.value)}
+                            >
+                                <option value="">Alle</option>
+                                <option value="none">Ohne Schulhaus</option>
+                            </NativeSelect>
+                        </Field>
+                    ) : null}
                     <Button type="submit" variant="outline">
                         Suchen
                     </Button>
@@ -193,7 +233,7 @@ export default function CareerIndex({
                         <TableBody>
                             {learners.length === 0 ? (
                                 <TableEmpty colSpan={5}>
-                                    {filters.q
+                                    {filters.q || filters.house
                                         ? 'Keine Person gefunden.'
                                         : 'Noch keine Person erfasst.'}
                                 </TableEmpty>
@@ -340,6 +380,32 @@ export default function CareerIndex({
                         sensitive={sensitive}
                         fixedType="entry"
                     />
+                    {houses.length > 0 ? (
+                        <Field
+                            label="Schulhaus"
+                            error={form.errors.house_id}
+                            hint="Gilt ab dem Datum des Eintritts. Nur die Schulleitung dieses Schulhauses sieht die Person."
+                            required
+                        >
+                            <NativeSelect
+                                value={form.data.house_id}
+                                onChange={(e) =>
+                                    form.setData('house_id', e.target.value)
+                                }
+                            >
+                                <option value="">Bitte wählen</option>
+                                {houses.map((h) => (
+                                    <option key={h.id} value={h.id}>
+                                        {h.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        </Field>
+                    ) : form.errors.house_id ? (
+                        <Alert variant="destructive" announce>
+                            {form.errors.house_id}
+                        </Alert>
+                    ) : null}
                 </div>
             </Dialog>
         </AdminLayout>

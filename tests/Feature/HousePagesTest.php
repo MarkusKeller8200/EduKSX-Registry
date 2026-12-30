@@ -22,7 +22,6 @@ use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\ClassAssignment\ClassAssignmentService;
-use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassLetters;
 use App\Transition\ClassAssignment\ClassTeachers;
 use App\Transition\Form\DocumentCodes;
@@ -67,10 +66,9 @@ final class HousePagesTest extends TestCase
         'GET verwaltung/sek-klassen/{class}/liste',
     ];
 
-    /** Varianten teilen alle Kinder ein: für eine beschränkte Schulleitung gesperrt (403) */
-    private const WHOLE_SCHOOL = [
+    /** Varianten nur des eigenen Schulhauses (#801): HouseVariantTest */
+    private const VARIANTS = [
         'GET verwaltung/einschulungen/{round}/klasseneinteilung/varianten', 'POST verwaltung/einschulungen/{round}/klasseneinteilung/varianten',
-        'POST verwaltung/klassenvarianten/{variant}/verschieben', 'POST verwaltung/klassenvarianten/{variant}/uebernehmen', 'DELETE verwaltung/klassenvarianten/{variant}',
     ];
 
     /** Rollen und Rechte aus dem Core mit eigener Prüfung: Konten, keine Kinder */
@@ -147,11 +145,11 @@ final class HousePagesTest extends TestCase
 
     public function test_jede_adresse_ist_eingetragen(): void
     {
-        $listed = [...self::FILTERED, ...self::COLLECTIVE, ...self::WHOLE_SCHOOL, ...self::WITHOUT_CHILDREN];
+        $listed = [...self::FILTERED, ...self::COLLECTIVE, ...self::VARIANTS, ...self::WITHOUT_CHILDREN];
         $missing = [];
         $routes = $this->reachable($this->schoolHead());
         foreach ($routes as $key => $route) {
-            $bound = array_intersect($route->parameterNames(), ['student', 'learner', 'wish', 'secondTalkRequest'])
+            $bound = array_intersect($route->parameterNames(), ['student', 'learner', 'wish', 'secondTalkRequest', 'variant'])
                 || str_starts_with($route->uri(), 'verwaltung/klassen/{class}');
             if ($bound) {
                 // zentrale Sperre je Kind
@@ -309,7 +307,7 @@ final class HousePagesTest extends TestCase
         $this->place([$this->kids['Ben'], $this->kids['Cleo']], $this->houseA, $this->class1a);
         $this->withoutVite()->schoolHead();
         $this->get($this->assignmentUrl())->assertInertia(fn (AssertableInertia $page) => $page->has('students', 6)->where('counts.eligible', 6)
-            ->where('can_remove', false)->where('can_variants', false)->where('can_complete', false)->where('variant_count', 0)
+            ->where('can_remove', false)->where('can_variants', true)->where('can_complete', false)->where('variant_count', 0)
             ->where('houses.0.elsewhere', null)->has('houses.0.classes', 2)->where('houses.1.elsewhere', 1)->where('houses.1.classes', []));
 
         // fremdes Kind: dieselbe Meldung wie eine unbekannte ID, auch wenn der Rest des Auftrags stimmt
@@ -373,21 +371,6 @@ final class HousePagesTest extends TestCase
             $this->assertArrayHasKey($this->class1a->id, $classes);
             $this->assertArrayNotHasKey($this->class2a->id, $classes);
         }
-    }
-
-    public function test_varianten_nur_fuer_die_ganze_schule(): void
-    {
-        $variant = app(ClassAssignmentVariants::class)->create($this->round, 'empty', User::factory()->role('admin')->create());
-        $this->withoutVite()->schoolHead();
-        $url = '/verwaltung/klassenvarianten/'.$variant->id;
-        $this->get($this->assignmentUrl('/varianten'))->assertForbidden();
-        $this->get($this->assignmentUrl('/planer?variante='.$variant->id))->assertForbidden();
-        $this->post($this->assignmentUrl('/varianten'), ['origin' => 'empty'])->assertForbidden();
-        $this->post($url.'/verschieben')->assertForbidden();
-        $this->post($url.'/uebernehmen')->assertForbidden();
-        $this->delete($url)->assertForbidden();
-        $this->get($this->assignmentUrl('/planer'))->assertInertia(fn (AssertableInertia $page) => $page->where('variants', [])->where('variant', null));
-        $this->assertSame(1, ClassAssignmentVariant::query()->count());
     }
 
     public function test_wunsch_mit_fremdem_kind_beim_einteilen(): void

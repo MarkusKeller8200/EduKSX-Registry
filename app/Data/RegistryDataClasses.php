@@ -1167,6 +1167,8 @@ final class RegistryDataClasses
                 'label' => self::I,
                 'origin' => self::I,
                 'created_by_id' => self::I,
+                'secondary_school_house_id' => self::I,
+                'left_count' => self::I,
                 'lock_version' => self::I,
             ],
             'class_assignment_variant_places' => $standard + [

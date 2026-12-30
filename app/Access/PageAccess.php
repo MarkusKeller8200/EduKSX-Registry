@@ -168,7 +168,7 @@ final class PageAccess
                     'create' => ['verwaltung.klasseneinteilung.variants.store'],
                     'update' => ['verwaltung.klasseneinteilung.assign', 'verwaltung.klasseneinteilung.move', 'verwaltung.klasseneinteilung.remove', 'verwaltung.klasseneinteilung.complete', 'verwaltung.klasseneinteilung.variants.adopt', 'verwaltung.klasseneinteilung.variants.move'],
                     'delete' => ['verwaltung.klasseneinteilung.variants.destroy'],
-                    'house' => true, 'whole' => ['create', 'delete'],   // Varianten: ClassAssignmentController::authorizeVariants()
+                    'house' => true,
                 ],
                 'Mitteilung der Einteilung' => ['read' => ['verwaltung.klasseneinteilung.letters', 'verwaltung.klasseneinteilung.announcement'], 'create' => ['verwaltung.klasseneinteilung.letters.download'], 'update' => ['verwaltung.klasseneinteilung.announcement.*'], 'house' => true, 'sub' => true],
                 'Stand der Einteilung' => ['read' => ['verwaltung.klasseneinteilung.overview'], 'house' => true],
@@ -181,6 +181,7 @@ final class PageAccess
                     'delete' => ['verwaltung.schullaufbahn.destroy', 'verwaltung.schullaufbahn.events.destroy', 'verwaltung.schullaufbahn.measures.destroy'],
                     'house' => true,
                 ],
+                'Schulhaus einer Person' => ['read' => ['verwaltung.schullaufbahn.show'], 'create' => ['verwaltung.schullaufbahn.house.store'], 'update' => ['verwaltung.schullaufbahn.house.update'], 'house' => true, 'sub' => true, 'whole' => ['create', 'update']],   // LearnerHouses::mayAssign()
                 'Auskunft zu einer Person' => ['read' => ['verwaltung.schullaufbahn.auskunft'], 'create' => ['verwaltung.schullaufbahn.auskunft.export'], 'house' => true, 'sub' => true],
                 'Übernahme aus der Einschulung' => ['read' => ['verwaltung.schullaufbahn.uebernahme'], 'create' => ['verwaltung.schullaufbahn.uebernahme.store'], 'delete' => ['verwaltung.schullaufbahn.uebernahme.destroy']],
                 'Löschvorschlag' => ['read' => ['verwaltung.schullaufbahn.loeschvorschlag'], 'delete' => ['verwaltung.schullaufbahn.destroy']],

@@ -90,6 +90,7 @@ use App\Http\Controllers\Verwaltung\BoardDecisionLetterController;
 use App\Http\Controllers\Verwaltung\BoardHearingController;
 use App\Http\Controllers\Verwaltung\CareerController;
 use App\Http\Controllers\Verwaltung\CareerDeletionController;
+use App\Http\Controllers\Verwaltung\CareerHouseController;
 use App\Http\Controllers\Verwaltung\CareerMeasureController;
 use App\Http\Controllers\Verwaltung\CareerTakeoverController;
 use App\Http\Controllers\Verwaltung\ClassAnnouncementController;
@@ -828,6 +829,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/schullaufbahn/{learner}', [CareerController::class, 'update'])->whereUuid('learner')->name('schullaufbahn.update');
             Route::post('/schullaufbahn/{learner}/ereignisse', [CareerController::class, 'storeEvent'])->whereUuid('learner')->name('schullaufbahn.events.store');
             Route::put('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'updateEvent'])->whereUuid(['learner', 'event'])->name('schullaufbahn.events.update');
+            // Schulhaus von Hand (#805): nie eine Schulleitung, geprüft in LearnerHouses::mayAssign()
+            Route::post('/schullaufbahn/{learner}/schulhaus', [CareerHouseController::class, 'store'])->whereUuid('learner')->name('schullaufbahn.house.store');
+            Route::put('/schullaufbahn/{learner}/schulhaus/{assignment}', [CareerHouseController::class, 'update'])->whereUuid(['learner', 'assignment'])->name('schullaufbahn.house.update');
         });
         Route::delete('/schullaufbahn/{learner}/ereignisse/{event}', [CareerController::class, 'destroyEvent'])
             ->middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:career_events.admin'])->whereUuid(['learner', 'event'])->name('schullaufbahn.events.destroy');

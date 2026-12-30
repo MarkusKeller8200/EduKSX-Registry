@@ -272,14 +272,19 @@ export function ClassPlanner({
         } = {},
     ) => {
         const key = placeKey(place);
-        // Einteilung entfernen kann nur die Verwaltung: zurück nur, wer gespeichert noch nicht eingeteilt ist
+        // Einteilung entfernen kann nur die Verwaltung: zurück nur, wer gespeichert noch nicht eingeteilt ist. In der Variante eines
+        // Schulhauses bleibt für alle, wer dort eingeteilt ist (#801)
         const open =
             !extra.archived &&
-            (can_remove ||
-                place.house_id !== null ||
-                active.every(
-                    (id) => index.students.get(id)?.house_id === null,
-                ));
+            (place.house_id !== null ||
+                active.every((id) => {
+                    const saved = index.students.get(id);
+
+                    return (
+                        !saved?.in_house &&
+                        (can_remove || saved?.house_id === null)
+                    );
+                }));
 
         return (
             <PlannerColumn

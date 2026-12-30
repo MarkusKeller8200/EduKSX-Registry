@@ -4,6 +4,8 @@ import {
     AlertDialog,
     Badge,
     Button,
+    Field,
+    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -28,10 +30,11 @@ import {
     AdoptDialog,
     CreateVariant,
     DeviationList,
+    LeftHouse,
     learnerAt,
 } from '@/components/variant-parts';
 import AdminLayout from '@/layouts/admin-layout';
-import { ORIGINS, planResult } from '@/lib/assignment-variants';
+import { ORIGINS, planResult, variantName } from '@/lib/assignment-variants';
 import type { Plan, PlanResult } from '@/lib/assignment-variants';
 import { indexAssignment, wishTitle } from '@/lib/placement-check';
 import type { AssignmentBoard, VariantPlan } from '@/types/class-assignment';
@@ -50,6 +53,8 @@ function Problems({ count }: { count: number }) {
         </span>
     );
 }
+
+const RULE = 'Abweichung von der Schulhausregel';
 
 const FACTS: { label: string; value: (r: PlanResult) => ReactNode }[] = [
     { label: 'Mit Klasse', value: (r) => r.withClass },
@@ -88,7 +93,7 @@ const FACTS: { label: string; value: (r: PlanResult) => ReactNode }[] = [
         value: (r) => <Problems count={r.otherDivision.length} />,
     },
     {
-        label: 'Abweichung von der Schulhausregel',
+        label: RULE,
         value: (r) => <Problems count={r.otherHouse.length} />,
     },
 ];
@@ -99,14 +104,26 @@ const FACTS: { label: string; value: (r: PlanResult) => ReactNode }[] = [
  */
 export default function ClassAssignmentVariants({
     variants,
+    scope,
+    scopes,
     ...board
-}: AssignmentBoard & { variants: VariantPlan[] }) {
+}: AssignmentBoard & {
+    variants: VariantPlan[];
+    /** Schulhaus, dessen Varianten die Seite zeigt (#801); null = ganze Schule */
+    scope: string | null;
+    scopes: { id: string | null; name: string }[];
+}) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const { round, students, houses } = board;
     const [adopting, setAdopting] = useState<Plan | null>(null);
     const [deleting, setDeleting] = useState<VariantPlan | null>(null);
     const path = assignmentPath(round.id);
     const error = Object.values(errors)[0];
+    const house = scopes.find((s) => s.id === scope && s.id !== null) ?? null;
+    // Die Verwaltung legt nur Varianten der ganzen Schule an, eine Schulleitung nur solche ihres Schulhauses
+    const canCreate = house === null || scopes.every((s) => s.id !== null);
+    // Regeln in andere Schulhäuser zeigt die Variante eines Schulhauses nicht
+    const facts = house ? FACTS.filter(({ label }) => label !== RULE) : FACTS;
 
     const { index, plans } = useMemo(() => {
         const found = indexAssignment(students, houses);
@@ -166,7 +183,32 @@ export default function ClassAssignmentVariants({
                     label: 'Zur Einschulung',
                 }}
             />
-            <AssignmentViews roundId={round.id} current="variants" variants />
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <AssignmentViews
+                    roundId={round.id}
+                    current="variants"
+                    variants
+                    houseId={scope ?? undefined}
+                />
+                {scopes.length > 1 ? (
+                    <Field label="Varianten für">
+                        <NativeSelect
+                            value={scope ?? ''}
+                            onChange={(e) =>
+                                router.visit(
+                                    `${path}/varianten${e.target.value ? `?schulhaus=${e.target.value}` : ''}`,
+                                )
+                            }
+                        >
+                            {scopes.map(({ id, name }) => (
+                                <option key={id ?? ''} value={id ?? ''}>
+                                    {name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                ) : null}
+            </div>
             {error ? (
                 <Alert variant="destructive" announce>
                     {error}
@@ -177,9 +219,25 @@ export default function ClassAssignmentVariants({
                 <Alert variant="info">
                     {`Einteilung abgeschlossen am ${formatDate(round.completed_at)}. Varianten sind nicht mehr möglich; Umteilungen gehen in der Listenansicht oder der visuellen Einteilung.`}
                 </Alert>
+            ) : canCreate ? (
+                <CreateVariant
+                    roundId={round.id}
+                    house={house}
+                    full={variants.length >= 5}
+                />
             ) : (
-                <CreateVariant roundId={round.id} full={variants.length >= 5} />
+                <Alert variant="info">
+                    {`Hier lassen sich die Varianten für ${house.name} ansehen, ändern und übernehmen. Neue legt eine Schulleitung dieses Schulhauses an, Varianten für alle entstehen unter «Ganze Schule».`}
+                </Alert>
             )}
+            {house ? (
+                <p className="text-sm">
+                    {`Gezeigt sind nur Lernende von ${house.name} und jene ohne Schulhaus. Eine Übernahme ändert nur dieses Schulhaus.`}
+                </p>
+            ) : null}
+            {variants.map((v) => (
+                <LeftHouse key={v.id} variant={v} />
+            ))}
             {variants.length > 0 ? (
                 <>
                     <PageSection title="Auswirkungen" panel={false}>
@@ -221,7 +279,7 @@ export default function ClassAssignmentVariants({
                                             ),
                                         )}
                                     </TableRow>
-                                    {FACTS.map(({ label, value }) => (
+                                    {facts.map(({ label, value }) => (
                                         <TableRow key={label}>
                                             <TableHead scope="row">
                                                 {label}
@@ -401,7 +459,7 @@ export default function ClassAssignmentVariants({
             <AlertDialog
                 open={deleting !== null}
                 onOpenChange={(open) => (open ? undefined : setDeleting(null))}
-                title={`Variante ${deleting?.label ?? ''} löschen?`}
+                title={`${deleting ? variantName(deleting) : 'Variante'} löschen?`}
                 description="Der Entwurf wird endgültig gelöscht. Die aktuelle Einteilung bleibt unverändert."
                 confirmLabel="Löschen"
                 tone="destructive"

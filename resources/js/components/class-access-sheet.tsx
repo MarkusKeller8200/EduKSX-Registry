@@ -26,6 +26,7 @@ import { MailPreview } from '@/components/mail-preview';
 import { InputWindow } from '@/components/input-window';
 import { SaveButton } from '@/components/save-button';
 import { StateBadge, type StateTone } from '@/components/state-badge';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import { useLoaded } from '@/hooks/use-loaded';
 import type {
     AccessClass,
@@ -229,7 +230,10 @@ export function ClassAccessSheet({
 }) {
     const [tab, setTab] = useState<string>(initialTab);
     const [revoking, setRevoking] = useState(false);
-    const [discarding, setDiscarding] = useState(false);
+    /** Rückfrage offen; `go` geht nach dem Verwerfen weiter, bei der Zurück-Taste */
+    const [discarding, setDiscarding] = useState<{ go?: () => void } | null>(
+        null,
+    );
     const change = useForm({});
     const invite = useForm({ teacher_id: teacher.id });
     const address = useForm({ email: teacher.email ?? '' });
@@ -245,7 +249,8 @@ export function ClassAccessSheet({
     const linkError = inviteErrors.teacher_id ?? changeErrors.link;
 
     // eine getippte Adresse geht nur nach einer Rückfrage verloren (#651)
-    const close = () => (address.isDirty ? setDiscarding(true) : onClose());
+    const close = () => (address.isDirty ? setDiscarding({}) : onClose());
+    useBackGuard(address.isDirty, (go) => setDiscarding({ go }));
     // Stand beim Eintreffen der Antwort, nicht beim Klick: auch während des Sendens Getipptes bleibt
     const typed = useRef(false);
     useEffect(() => {
@@ -548,16 +553,19 @@ export function ClassAccessSheet({
                 }}
             />
             <AlertDialog
-                open={discarding}
-                onOpenChange={setDiscarding}
+                open={discarding !== null}
+                onOpenChange={(next) =>
+                    next ? undefined : setDiscarding(null)
+                }
                 title="Änderungen verwerfen?"
                 description="Die neue E-Mail-Adresse ist noch nicht gespeichert."
                 confirmLabel="Verwerfen"
                 cancelLabel="Weiter bearbeiten"
                 tone="destructive"
                 onConfirm={() => {
-                    setDiscarding(false);
+                    setDiscarding(null);
                     onClose();
+                    discarding?.go?.();
                 }}
             />
         </>

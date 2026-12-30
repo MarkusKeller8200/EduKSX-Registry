@@ -1,8 +1,8 @@
 import { router } from '@inertiajs/react';
-import type { PendingVisit } from '@inertiajs/core';
 import { AlertDialog } from '@eduksx/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import { useBackGuard } from '@/hooks/use-back-guard';
 
 /** Diese Knöpfe senden etwas und verlassen dabei die Seite; Speichern und Versenden bleiben ohne Rückfrage. */
 const LEAVING_POSTS = [
@@ -12,8 +12,8 @@ const LEAVING_POSTS = [
 ];
 
 /**
- * Fragt nach, bevor ungespeicherte Änderungen verloren gehen, auch beim Wechsel auf dieselbe Seite mit anderen Angaben in der
- * Adresse. Gibt den Dialog zurück, der auf der Seite stehen muss.
+ * Fragt nach, bevor ungespeicherte Änderungen verloren gehen, auch bei der Zurück-Taste (#929) und beim Wechsel auf
+ * dieselbe Seite mit anderen Angaben in der Adresse. Gibt den Dialog zurück, der auf der Seite stehen muss.
  */
 export function useLeaveGuard(
     dirty: boolean,
@@ -22,7 +22,7 @@ export function useLeaveGuard(
     pass?: RefObject<boolean>,
 ): ReactNode {
     const guard = useRef(dirty);
-    const [next, setNext] = useState<PendingVisit | null>(null);
+    const [next, setNext] = useState<{ go: () => void } | null>(null);
 
     useEffect(() => {
         guard.current = dirty;
@@ -51,7 +51,13 @@ export function useLeaveGuard(
                 )
             ) {
                 event.preventDefault();
-                setNext(visit);
+                setNext({
+                    go: () =>
+                        router.visit(visit.url, {
+                            method: visit.method,
+                            data: visit.data,
+                        }),
+                });
             }
         });
 
@@ -60,6 +66,7 @@ export function useLeaveGuard(
             off();
         };
     }, [pass]);
+    useBackGuard(guard, (go) => setNext({ go }));
 
     return (
         <AlertDialog
@@ -73,12 +80,7 @@ export function useLeaveGuard(
             onConfirm={() => {
                 guard.current = false;
                 setNext(null);
-                if (next) {
-                    router.visit(next.url, {
-                        method: next.method,
-                        data: next.data,
-                    });
-                }
+                next?.go();
             }}
         />
     );

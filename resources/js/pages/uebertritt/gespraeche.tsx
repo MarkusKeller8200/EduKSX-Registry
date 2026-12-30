@@ -52,6 +52,7 @@ import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { SplitPane } from '@/components/split-pane';
 import { StateBadge } from '@/components/state-badge';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { TextLink } from '@/components/text-link';
 import TransitionLayout from '@/layouts/transition-layout';
@@ -160,6 +161,7 @@ export default function Appointments(props: Props) {
         selected !== null &&
         draft !== null &&
         isChanged(selected, draft, carry);
+    useBackGuard(dirty, (go) => setPending(() => go));
 
     const guard = (action: () => void) => {
         if (busy) {

@@ -6,6 +6,7 @@ import {
     Building2,
     ChevronRight,
     Globe,
+    History,
     IdCard,
     Image as ImageIcon,
     Lock,
@@ -26,6 +27,8 @@ import { LogoFields } from '@/components/logo-fields';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { PictureHero } from '@/components/picture-hero';
 import {
+    ChangeHistoryPanel,
+    LOGGED,
     ONLY_ADMIN,
     SAMPLE_LETTER,
     STATUS,
@@ -38,7 +41,7 @@ import {
 } from '@/components/primary-municipality-parts';
 import { FOCUS_RING } from '@/lib/focus';
 
-const TABS = ['personen', 'einstellungen'] as const;
+const TABS = ['personen', 'einstellungen'];
 
 /** Farbe und Symbol zum Stand; der Text steht immer dabei */
 const STATUS_LOOK: Record<Person['status'], WorkStatus> = {
@@ -52,7 +55,9 @@ const STATUS_LOOK: Record<Person['status'], WorkStatus> = {
 
 /** Seite «Schulgemeinde» der Primar in «Campus» (#907): Personen und Einstellungen je in einem Register. */
 export function MunicipalityCampus(view: MunicipalityView) {
-    const [tab, selectTab] = usePageTab(TABS);
+    const [tab, selectTab] = usePageTab(
+        view.canManage ? [...TABS, 'verlauf'] : TABS,
+    );
 
     return (
         <>
@@ -80,6 +85,32 @@ export function MunicipalityCampus(view: MunicipalityView) {
                         icon: <Settings className="size-5" />,
                         content: <SettingsTab {...view} />,
                     },
+                    ...(!view.canManage
+                        ? []
+                        : [
+                              {
+                                  id: 'verlauf',
+                                  title: 'Verlauf',
+                                  icon: <History className="size-5" />,
+                                  content: (
+                                      <div className="flex flex-col gap-5 pt-2">
+                                          <IconCard
+                                              icon={History}
+                                              tone="violet"
+                                              title="Verlauf der Änderungen"
+                                          >
+                                              {/* alle Register sind eingehängt: erst beim Öffnen laden */}
+                                              {tab === 'verlauf' ? (
+                                                  <ChangeHistoryPanel
+                                                      history={view.history}
+                                                      initiallyOpen
+                                                  />
+                                              ) : null}
+                                          </IconCard>
+                                      </div>
+                                  ),
+                              },
+                          ]),
                 ]}
             />
         </>
@@ -87,11 +118,7 @@ export function MunicipalityCampus(view: MunicipalityView) {
 }
 
 function Logged() {
-    return (
-        <p className="text-sm text-muted-foreground">
-            Änderungen an Personen und Einstellungen werden protokolliert.
-        </p>
-    );
+    return <p className="text-sm text-muted-foreground">{LOGGED}</p>;
 }
 
 function PeopleTab({

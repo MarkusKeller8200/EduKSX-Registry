@@ -17,6 +17,7 @@ final class ImportReport
         'included' => 'Importiert als eigenes Kind (Entscheid trotz möglicher Dublette)',
         'completed' => 'Schon vorhanden, fehlende Angaben ergänzt',
         'existing' => 'Schon vorhanden, unverändert',
+        'known' => 'Schon vorhanden',
         'duplicate' => 'Doppelt in der Liste, nicht importiert',
         'error' => 'Nicht importiert (Fehler)',
     ];
@@ -40,8 +41,12 @@ final class ImportReport
         ];
     }
 
-    /** @return array<int, array<int, string>> Zeilen für die CSV-Datei */
-    public static function csv(ImportRun $run): array
+    /**
+     * @param  bool  $detailed  ob bei schon erfassten Kindern steht, ob etwas ergänzt wurde. Für die Primarschule nie: Daraus liesse sich
+     *                          ableiten, was die Sekundarschule erfasst hat oder dass ein Kind nicht eintritt (Auflage 2266, #908)
+     * @return array<int, array<int, string>> Zeilen für die CSV-Datei
+     */
+    public static function csv(ImportRun $run, bool $detailed): array
     {
         $report = $run->report ?? ['lines' => []];
         $lines = [
@@ -58,6 +63,7 @@ final class ImportReport
             ['Zeile', 'Ergebnis', 'Hinweise', 'Korrigierte Angaben'],
         ];
         foreach ($report['lines'] as [$number, $result, $codes, $corrected]) {
+            $result = ! $detailed && in_array($result, ['completed', 'existing'], true) ? 'known' : $result;
             $lines[] = [
                 (string) $number, self::RESULTS[$result] ?? $result,
                 implode(' ', array_map(ImportErrors::message(...), $codes)),

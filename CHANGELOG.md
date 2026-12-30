@@ -56,6 +56,18 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   gemeinsamen Baukasten. Sichtbar: Ein zugeklapptes Menü zeigt die Summe seiner offenen Einträge, auf dem Handy sind Knöpfe so breit wie die Seite und
   lange Beschriftungen in Tabellen brechen um. Der Stil «Clay» wird automatisch auf Barrierefreiheit geprüft.
 - **Bauwerkzeug aktualisiert:** `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (ersetzt PR 936).
+- **Schulgemeinde der Primarschule zeigt den Verlauf der Änderungen (#918):** Wer Admin ist, sieht auf der Seite «Schulgemeinde», wer in den letzten zwölf Monaten
+  Personen oder Einstellungen geändert hat, mit Datum und Art der Änderung. Was genau geändert wurde, steht dort nicht.
+
+### Behoben
+
+- **Fehlerhinweise immer auf Deutsch (#922):** Bei ungültigen Eingaben steht überall ein deutscher Satz statt eines technischen Schlüssels wie «validation.email».
+- **Zurück-Taste fragt bei offenen Eingaben nach (#929):** Auch die Zurück- und die Vorwärts-Taste des Browsers verwerfen Eingaben erst nach einer Rückfrage.
+- **Importprotokoll der Primarschule verrät nichts mehr (#908):** Bei schon erfassten Kindern steht immer derselbe Text, ob etwas ergänzt wurde oder nicht.
+- **Seite des Kindes für die Primarschule neutral (#905):** Entfernt die Sekundarschule Angaben oder eine Person, zeigt die Seite dasselbe wie bei jeder anderen nicht
+  sichtbaren Angabe. Ein erneuter Import der Primarschule bringt Entferntes nicht zurück. **Vor dem Update:** eine Migration.
+- **Texte der Mailvorlagen und Signaturen nicht mehr in der Historie (#971):** Die Historie hält nur fest, dass ein Text geändert wurde. Frühere Einträge leert der
+  Lösch-Job 30 Tage nach der Änderung.
 
 ## [0.8.0] – 2026-12-30
 

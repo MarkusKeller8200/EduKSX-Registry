@@ -8,6 +8,7 @@ import { PrimaryBand } from '@/components/primary-band';
 import { MunicipalityCampus } from '@/components/primary-municipality-campus';
 import { MunicipalityClassic } from '@/components/primary-municipality-classic';
 import type {
+    ChangeHistory,
     Municipality,
     Person,
     Round,
@@ -53,12 +54,15 @@ export default function PrimaryMunicipality({
     rounds,
     can_manage: canManage,
     pending_days: pendingDays,
+    history,
 }: {
     municipality: Municipality | null;
     people: Person[];
     rounds: Round[];
     can_manage: boolean;
     pending_days: number;
+    /** erst auf Abruf und nur für Admin (#918) */
+    history?: ChangeHistory | null;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -118,6 +122,7 @@ export default function PrimaryMunicipality({
                     rounds={rounds}
                     canManage={canManage}
                     pendingDays={pendingDays}
+                    history={history}
                     accountError={
                         resetting === null && editing === null
                             ? errors.account

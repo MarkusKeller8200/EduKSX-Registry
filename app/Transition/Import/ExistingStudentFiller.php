@@ -6,6 +6,7 @@ use App\Models\ImportRow;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Form\FormReviewService;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
@@ -14,7 +15,8 @@ use App\Transition\RelationshipType;
  * Erneuter Import (Schlusstest): füllt bei einem schon erfassten Kind die leeren Angaben aus der Liste, zum Beispiel
  * fehlende AHV-Nummern. Vorhandene Angaben bleiben immer, auch wenn die Liste anders lautet; Klasse und Lehrperson ändert
  * er nie. Nur bei gleichem Namen, Vornamen und Geburtsdatum; bei einer blossen Ähnlichkeit passiert nichts. Die Meldung an
- * die Person nennt nur die Anzahl, nie welche verborgenen Angaben schon da waren.
+ * die Person nennt nur die Anzahl, nie welche verborgenen Angaben schon da waren. Was die Sekundarschule entfernt hat, bringt eine
+ * Liste der Primarschule nicht zurück (#905, Auflage 2401).
  */
 final class ExistingStudentFiller
 {
@@ -35,10 +37,10 @@ final class ExistingStudentFiller
         $changed = false;
         // Adresse nur als Ganzes: Strasse der Liste nie zum erfassten Ort
         $address = ['street_address', 'postal_code', 'locality'];
-        $hasAddress = array_filter($address, fn (string $key): bool => self::filled($student->getAttribute($key))) !== [];
+        $hasAddress = array_filter($address, fn (string $key): bool => self::filled($student->getAttribute($key)) || DeliveryFields::blocked($student, $key)) !== [];
         $new = [];
         foreach (self::STUDENT as $key) {
-            if (isset($v[$key]) && ! self::filled($student->getAttribute($key)) && ! ($hasAddress && in_array($key, $address, true))) {
+            if (isset($v[$key]) && ! self::filled($student->getAttribute($key)) && ! DeliveryFields::blocked($student, $key) && ! ($hasAddress && in_array($key, $address, true))) {
                 $new[$key] = $v[$key];
             }
         }
@@ -124,8 +126,8 @@ final class ExistingStudentFiller
                 }
             }
             if ($guardian === null) {
-                if ($existing->contains('position', $position)) {
-                    continue;   // eine andere Person ist erfasst: nichts raten
+                if ($existing->contains('position', $position) || DeliveryFields::blocked($student, 'guardian_'.$position)) {
+                    continue;   // eine andere Person ist erfasst oder wurde entfernt: nichts raten
                 }
                 TransitionGuardian::query()->create([
                     'transition_student_id' => $student->id,
@@ -144,7 +146,7 @@ final class ExistingStudentFiller
             }
             $new = [];
             foreach (['email', 'mobile_phone'] as $name) {
-                if (isset($v[$prefix.$name]) && ! self::filled($guardian->getAttribute($name))) {
+                if (isset($v[$prefix.$name]) && ! self::filled($guardian->getAttribute($name)) && ! DeliveryFields::blocked($guardian, $name)) {
                     $new[$name] = $v[$prefix.$name];
                 }
             }

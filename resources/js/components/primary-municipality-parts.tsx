@@ -7,14 +7,23 @@ import {
     Field,
     FieldError,
     Switch,
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
     Textarea,
 } from '@eduksx/ui';
 import { ButtonRow } from '@eduksx/ui/experimental';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Logos } from '@/components/logo-fields';
 import { SaveButton } from '@/components/save-button';
 import { useStoredValues } from '@/hooks/use-stored-values';
 import { keepTyping } from '@/lib/after-save';
+import { formatDate } from '@/types/shared';
 
 export type Person = {
     id: string;
@@ -55,6 +64,16 @@ export type Municipality = {
     talk_waiver_ready: boolean;
 };
 
+/** Verlauf der letzten Änderungen (#918): Tag, handelnde Person und Art, nie der Inhalt */
+export type ChangeHistory = {
+    entries: {
+        on: string;
+        actor: string;
+        change: string;
+        person: string | null;
+    }[];
+};
+
 export type Round = { name: string; classes_url: string };
 
 /** Was beide Darstellungen der Seite brauchen */
@@ -64,6 +83,8 @@ export type MunicipalityView = {
     rounds: Round[];
     canManage: boolean;
     pendingDays: number;
+    /** erst nach dem Abruf da */
+    history?: ChangeHistory | null;
     accountError?: string;
     onNew: () => void;
     onEdit: (person: Person) => void;
@@ -289,5 +310,89 @@ export function TalkWaiverForm({
                 </SaveButton>
             ) : null}
         </form>
+    );
+}
+
+export const LOGGED =
+    'Änderungen an Personen und Einstellungen werden protokolliert. Personen mit Admin in Ihrer Schulgemeinde sehen 12 Monate zurück, wer wann was geändert hat.';
+
+/**
+ * Verlauf der letzten Änderungen (#918, Auflage 2403), in beiden Darstellungen als Tabelle. Er kommt erst auf Abruf: in
+ * «Campus» beim Öffnen des Registers, in «Klassisch» auf Knopfdruck.
+ */
+export function ChangeHistoryPanel({
+    history,
+    initiallyOpen = false,
+}: {
+    history?: ChangeHistory | null;
+    initiallyOpen?: boolean;
+}) {
+    const [open, setOpen] = useState(initiallyOpen);
+    const missing = !history;
+    useEffect(() => {
+        if (open && missing) {
+            router.reload({ only: ['history'] });
+        }
+    }, [open, missing]);
+
+    return (
+        <div className="flex min-w-0 flex-col items-start gap-4">
+            <p className="text-sm text-muted-foreground">
+                Änderungen an Personen und Einstellungen der letzten 12 Monate,
+                höchstens 50, die neuste zuoberst. Was genau geändert wurde,
+                steht hier nicht.
+            </p>
+            {!open ? (
+                <Button variant="outline" onClick={() => setOpen(true)}>
+                    Verlauf anzeigen
+                </Button>
+            ) : (
+                <div className="w-full min-w-0" aria-live="polite">
+                    {history ? (
+                        <HistoryTable history={history} />
+                    ) : (
+                        <p className="text-sm">Verlauf wird geladen …</p>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function HistoryTable({ history }: { history: ChangeHistory }) {
+    return (
+        <Table scrollLabel="Verlauf der Änderungen">
+            <TableCaption className="sr-only">
+                Verlauf der Änderungen
+            </TableCaption>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Datum</TableHead>
+                    <TableHead>Geändert durch</TableHead>
+                    <TableHead>Änderung</TableHead>
+                    <TableHead>Betrifft</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {history.entries.length === 0 ? (
+                    <TableEmpty colSpan={4}>
+                        Noch keine Änderungen in diesem Zeitraum.
+                    </TableEmpty>
+                ) : (
+                    history.entries.map((entry, index) => (
+                        <TableRow key={`${entry.on}-${index}`}>
+                            <TableCell className="whitespace-nowrap">
+                                {formatDate(entry.on)}
+                            </TableCell>
+                            <TableCell>{entry.actor}</TableCell>
+                            <TableCell>{entry.change}</TableCell>
+                            <TableCell>
+                                {entry.person ?? 'Schulgemeinde'}
+                            </TableCell>
+                        </TableRow>
+                    ))
+                )}
+            </TableBody>
+        </Table>
     );
 }

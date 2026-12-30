@@ -65,9 +65,11 @@ final class TransitionDataEraser
             $detail->delete();
             $details++;
         }
+        self::forgetWithheld($student);
         $student->forceFill(array_fill_keys(self::STUDENT_COLUMNS, null));
         if ($save) {
             $student->save();
+            self::forgetWithheld($student);
         }
 
         return [
@@ -77,6 +79,14 @@ final class TransitionDataEraser
             'parent_reports' => $parentReports,
             'parent_preinfo' => $parentPreinfo,
         ];
+    }
+
+    /** Auch welche Angaben und Personen es gab, gehört zum Gelöschten (#905). */
+    private static function forgetWithheld(TransitionStudent $student): void
+    {
+        TransitionStudent::query()->whereKey($student->id)->toBase()->update(['delivery_withheld' => null]);
+        $student->delivery_withheld = null;
+        $student->syncOriginalAttribute('delivery_withheld');
     }
 
     /**

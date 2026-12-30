@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
+use App\Support\HashKey;
 use App\Transition\Access\TransitionCodes;
 use App\Transition\Bista;
 use App\Transition\Delivery\DeliveryFields;
@@ -66,7 +67,7 @@ class StudentsController extends Controller
     public const GUARDIAN_LOCKED = 'Diese erziehungsberechtigte Person kann nur die Schulverwaltung der Sekundarschule ändern oder entfernen. E-Mail-Adresse und Mobilnummer lassen sich hier weiterhin anpassen.';
 
     /** Person mit Kontaktangaben von anderer Seite (RS9): Die Gemeinde sieht sie nicht und kann die Person nicht ersetzen. */
-    public const GUARDIAN_COMPLETED = 'Angaben zu dieser Person hat die Sekundarschule ergänzt oder geändert. Name und Position kann darum nur sie ändern.';
+    public const GUARDIAN_COMPLETED = 'Name und Position dieser Person kann nur die Sekundarschule ändern.';
 
     /** Gespeicherte Einschränkung (#877, #937, Auflage 2238): lockern oder entfernen nur die Verwaltung der Sekundarschule. */
     public const GUARDIAN_RESTRICTED = 'Diese Person ist als nicht oder nur informationsberechtigt erfasst. Das aufheben, den Namen ändern oder die Person entfernen kann nur die Schulverwaltung der Sekundarschule. Steht sie an zweiter Stelle, bleibt auch Person 1 bestehen.';
@@ -200,7 +201,8 @@ class StudentsController extends Controller
             'born_on' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $given = fn (TransitionStudent $child): array => array_filter(
-            array_intersect_key($data, array_flip(Bista::missing($child->bista_missing_mask))),
+            // «nicht eintretend»: nichts nachzutragen wie in der Liste, Gelöschtes kommt nicht zurück (2401)
+            $child->isNotEntering() ? [] : array_intersect_key($data, array_flip(Bista::missing($child->bista_missing_mask))),
             fn (mixed $value): bool => is_string($value) && trim($value) !== '',
         );
         $values = $given($student);
@@ -405,7 +407,9 @@ class StudentsController extends Controller
         return $student->import_run_id === null && ! self::begun($student)
             // Angaben von anderer Seite gehen nicht mit verloren (RS9)
             && DeliveryFields::hidden($student) === []
-            && $student->guardians()->get()->every(fn (TransitionGuardian $guardian): bool => DeliveryFields::hidden($guardian) === []);
+            && ($guardians = $student->guardians()->get())->every(fn (TransitionGuardian $guardian): bool => DeliveryFields::hidden($guardian) === [])
+            // auch keine entfernte Person (2401)
+            && count(DeliveryFields::freePositions($student, $guardians)) === 2;
     }
 
     /**
@@ -414,8 +418,9 @@ class StudentsController extends Controller
      */
     private static function guardiansVersion(TransitionStudent $student): string
     {
-        return hash('sha256', (string) json_encode($student->guardians()->orderBy('position')->get()
-            ->map(fn (TransitionGuardian $guardian): array => [$guardian->id, $guardian->lock_version, $guardian->delivery_fields])->all()));
+        // mit Schlüssel: Sonst wäre der Wert ohne Personen immer derselbe und verriete, dass niemand erfasst ist (2401)
+        return hash_hmac('sha256', 'primary-guardians|'.$student->id.(string) json_encode($student->guardians()->orderBy('position')->get()
+            ->map(fn (TransitionGuardian $guardian): array => [$guardian->id, $guardian->lock_version, $guardian->delivery_fields])->all()), HashKey::get());
     }
 
     /** Hat die Arbeit am Übertritt begonnen (Formular, Entscheid, Unterschrift, Gespräch, Wunsch, Massnahme, Personalien geprüft)? */
@@ -468,9 +473,10 @@ class StudentsController extends Controller
                     'given_name' => $student->given_name,
                     'born_on' => $student->born_on->toDateString(),
                 ] + array_combine(DeliveryFields::STUDENT, array_map($own, DeliveryFields::STUDENT)),
-                // Felder mit einem Wert von anderer Seite: nur der Name des Felds
+                // nicht sichtbare Felder: nur der Name des Felds, nicht ob ein Wert da ist (2401)
                 'hidden' => $hidden,
-                'hidden_guardians' => $guardians->filter(DeliveryFields::hiddenPerson(...))->count(),
+                // Plätze, welche die Gemeinde nicht belegen kann; ob dort eine Person steht, sagt die Zahl nicht (2401)
+                'hidden_guardians' => 2 - count(DeliveryFields::freePositions($student, $guardians)),
                 'guardians' => $guardians->reject(DeliveryFields::hiddenPerson(...))->map(fn (TransitionGuardian $guardian): array => [
                     'authority' => in_array('authority', DeliveryFields::hidden($guardian), true) ? null : $guardian->authority->value,
                     'relationship' => $guardian->relationship_type->value,
@@ -521,7 +527,7 @@ class StudentsController extends Controller
         // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
         $byPosition = [];
         // Personen von anderer Seite bleiben unberührt; die Eingabe füllt die übrigen Positionen (RS9)
-        $free = array_values(array_diff([1, 2], $existing->filter(DeliveryFields::hiddenPerson(...))->keys()->all()));
+        $free = DeliveryFields::freePositions($student, $existing);
         if (count($guardians) > count($free)) {
             throw ValidationException::withMessages(['student' => 'Höchstens zwei Erziehungsberechtigte.']);
         }

@@ -3,10 +3,11 @@ import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { InputWindow } from '@/components/input-window';
 import { SaveButton } from '@/components/save-button';
+import { useBackGuard } from '@/hooks/use-back-guard';
 
 /**
  * Bearbeiten in einem Fenster (`InputWindow`): Die Seite bleibt dahinter sichtbar. Speichern per Knopf oder Eingabetaste;
- * wer mit Änderungen schliesst (Esc, Klick daneben, «Abbrechen»), wird gefragt, ob sie verworfen werden.
+ * wer mit Änderungen schliesst (Esc, Klick daneben, «Abbrechen», Zurück-Taste), wird gefragt, ob sie verworfen werden.
  */
 export function EditSheet({
     open,
@@ -31,13 +32,15 @@ export function EditSheet({
     children: ReactNode;
 }) {
     const formId = useId();
-    const [discard, setDiscard] = useState(false);
+    /** Rückfrage offen; `go` geht nach dem Verwerfen weiter, bei der Zurück-Taste */
+    const [discard, setDiscard] = useState<{ go?: () => void } | null>(null);
+    useBackGuard(open && changed, (go) => setDiscard({ go }));
     const close = () => {
         if (loading) {
             return;
         }
         if (changed) {
-            setDiscard(true);
+            setDiscard({});
         } else {
             onClose();
         }
@@ -88,16 +91,17 @@ export function EditSheet({
                 </form>
             </InputWindow>
             <AlertDialog
-                open={discard}
-                onOpenChange={setDiscard}
+                open={discard !== null}
+                onOpenChange={(next) => (next ? undefined : setDiscard(null))}
                 title="Änderungen verwerfen?"
                 description="Die Eingaben sind noch nicht gespeichert."
                 confirmLabel="Verwerfen"
                 cancelLabel="Weiter bearbeiten"
                 tone="destructive"
                 onConfirm={() => {
-                    setDiscard(false);
+                    setDiscard(null);
                     onClose();
+                    discard?.go?.();
                 }}
             />
         </>

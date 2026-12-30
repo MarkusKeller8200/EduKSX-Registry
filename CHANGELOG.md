@@ -7,6 +7,17 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+## [0.10.0] – 2026-12-30
+
+**In Kürze**
+
+- Die Seite eines Kindes ist neu in sechs Register geteilt. Zuoberst steht, was noch offen ist.
+- Die Übertragung nach Escola führt Schritt für Schritt und zeigt, was übertragen ist und was fehlt.
+- Die Schullaufbahn zeigt Ereignisse und Klassen als Zeitleiste.
+- Klassenliste und Importprofil sind übersichtlicher.
+- Ist ein Kind geschützt, sieht die Schulleitung Adresse, Telefon und E-Mail nicht mehr. Das gilt auch für Briefe und Exporte.
+- Ein fertig unterschriebenes Dokument geht nicht mehr verloren, wenn die Verwaltung den Auftrag gleichzeitig zurückzieht.
+
 ### Neu
 
 - **Escola: drei neue Seiten (#1002):** Unter «Escola» gibt es neu «Personenzuordnung» (wer ist schon mit dem Dossier in Escola verbunden?), «Übertragungsprotokoll»

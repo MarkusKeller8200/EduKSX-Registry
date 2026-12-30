@@ -205,7 +205,7 @@ export default function StandardExport({
                                 setViewing(null);
                             }}
                         >
-                            Keine Personendaten, auswählen
+                            Geprüft, auswählen
                         </Button>
                     </>
                 }

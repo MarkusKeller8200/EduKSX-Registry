@@ -134,7 +134,8 @@ export default function StandardImport({
             '/admin/standardwerte/einlesen',
             { content, take: selected.map(({ id, stamp }) => ({ id, stamp })) },
             {
-                preserveScroll: true,
+                // danach oben beginnen: Dort steht, was übernommen ist
+                preserveScroll: 'errors',
                 preserveState: true,
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),

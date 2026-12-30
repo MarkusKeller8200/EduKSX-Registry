@@ -109,7 +109,7 @@ export function TransferTables<T extends Row>({
                                     </TableCell>
                                     <TableHead
                                         scope="row"
-                                        className="font-normal whitespace-normal"
+                                        className="py-3 font-normal whitespace-normal"
                                     >
                                         <span className="font-medium wrap-anywhere text-foreground">
                                             {item.label}

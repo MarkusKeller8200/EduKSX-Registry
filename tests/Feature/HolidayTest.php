@@ -7,11 +7,15 @@ use App\Models\StandardBase;
 use App\Models\TransitionRound;
 use App\Standards\StandardCatalog;
 use App\Standards\StandardRules;
+use App\Standards\Standards;
+use App\Standards\ThreeWay;
 use App\Support\SchoolHolidays;
 use App\Transition\Overview\ScheduleView;
+use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -105,9 +109,56 @@ final class HolidayTest extends TestCase
                 $this->assertDatabaseMissing('settings', ['key' => SchoolHolidays::SETTING]);
             }
         }
-        // bisherige Werte ohne Absätze bleiben gültig
+        // bisherige Werte ohne Absätze bleiben gültig, in einheitlicher Form
         $old = "Sportferien 15.02.2027–26.02.2027\nHerbstferien 11.10.2027–22.10.2027";
-        $this->assertSame($old, StandardRules::check($item, SchoolHolidays::SETTING, $old));
+        $this->assertSame(str_replace("\n", "\n\n", $old), StandardRules::check($item, SchoolHolidays::SETTING, $old));
+        $this->assertNotNull(SchoolHolidays::problem(str_repeat("Sportferien 15.02.2027–26.02.2027\n", 400)));
+    }
+
+    public function test_namen_ohne_web_adressen(): void
+    {
+        foreach (['1. August', 'Auffahrt, Brücke', "Knabenschiessen & Chilbi's", 'Weiterbildung: schulfrei'] as $name) {
+            $this->assertTrue(SchoolHolidays::validName($name), $name);
+        }
+        foreach (['www.beispiel.example', 'Ferien boese.ch', 'https://boese.example', '<b>Frei</b>', "Frei\n", '-Frei'] as $name) {
+            $this->assertFalse(SchoolHolidays::validName($name), $name);
+        }
+        $this->signIn('admin');
+        $this->put(self::URL.'/2027', ['periods' => [['name' => 'Infos boese.ch'] + self::sport()[0]]])->assertSessionHasErrors('periods.0.name');
+    }
+
+    public function test_unlesbare_bisherige_ferien_gehen_beim_speichern_nicht_still_verloren(): void
+    {
+        $this->signIn('admin');
+        // z. B. nach einer strengeren Prüfregel
+        app(Settings::class)->set([SchoolHolidays::SETTING => 'Sportferien 15.02.2027–26.02.2027']);
+        DB::table('settings')->where('key', SchoolHolidays::SETTING)->update(['value' => json_encode("Sportferien 15.02.2027–26.02.2027\nHerbst irgendwann")]);
+        app(Settings::class)->flush();
+        $this->put(self::URL.'/2027', ['periods' => self::sport()])->assertSessionHasErrors('periods');
+        $this->assertStringContainsString('Herbst irgendwann', app(Settings::class)->string(SchoolHolidays::SETTING));
+    }
+
+    public function test_historie_nur_mit_geaendert(): void
+    {
+        $this->signIn('admin');
+        $this->put(self::URL.'/2027', ['periods' => [['name' => 'Projektwoche'] + self::sport()[0]]])->assertSessionHasNoErrors();
+        $changes = (string) DB::table(DataChanges::table())->where('subject_id', SchoolHolidays::SETTING)->value('changes');
+        $this->assertStringContainsString('changed', $changes);
+        $this->assertStringNotContainsString('Projektwoche', $changes);
+    }
+
+    public function test_vergleich_je_schuljahr_behaelt_eigene_sportferien(): void
+    {
+        $this->signIn('admin');
+        // alter Text ohne Absätze: ein eigenes und ein vergangenes Schuljahr
+        app(Settings::class)->set([SchoolHolidays::SETTING => "Sportferien 14.02.2028–25.02.2028\nHerbstferien 05.10.2026–16.10.2026"]);
+        $chunks = app(Standards::class)->compare(StandardCatalog::items()[SchoolHolidays::SETTING])['fields'][0]['chunks'];
+        $this->assertCount(7, $chunks);   // je Schuljahr eine Stelle
+        $own = array_find_key($chunks, fn (array $chunk): bool => str_contains(implode('', $chunk['own']), 'Sportferien 14.02.2028'));
+        $text = ThreeWay::merge($chunks, array_values(array_diff(array_keys($chunks), [$own])));
+        $years = SchoolHolidays::years(SchoolHolidays::parse($text));
+        $this->assertSame(range(2026, 2032), array_keys($years));
+        $this->assertSame(['Sportferien'], array_column($years[2027], 'name'));
     }
 
     public function test_terminplan_zeigt_nur_die_ferien_rund_um_die_einschulung(): void

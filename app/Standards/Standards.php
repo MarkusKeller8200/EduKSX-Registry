@@ -114,7 +114,7 @@ final class Standards
             $fields[] = [
                 'key' => $key, 'label' => count($item['keys']) > 1 ? (string) preg_replace('/^.*: /', '', $definition->label) : $item['label'],
                 'text' => $text, 'base_known' => $base !== null,
-                'chunks' => ThreeWay::compare($base === null ? null : $show($base), $show($standard), $show($own)),
+                'chunks' => self::chunks($key, $base === null ? null : $show($base), $show($standard), $show($own)),
             ];
         }
         $state = $this->state($item);
@@ -123,6 +123,19 @@ final class Standards
             'state' => $state, 'news' => $state === self::CUSTOMIZED && $this->news($item, $bases),
             'stamp' => $this->stamp($item, $bases), 'fields' => $fields,
         ];
+    }
+
+    /** @return list<Chunk> */
+    private static function chunks(string $key, ?string $base, string $standard, string $own): array
+    {
+        $entry = StandardRules::entryKey($key);
+        // ein unlesbarer eigener Text lässt sich nur als Ganzes vergleichen
+        if ($entry === null || StandardRules::listProblem($key, $own) !== null) {
+            return ThreeWay::compare($base, $standard, $own);
+        }
+        [$base, $standard, $own] = array_map(fn (?string $text): ?string => $text === null ? null : (string) StandardRules::canonical($key, $text), [$base, $standard, $own]);
+
+        return ThreeWay::compareEntries($base, (string) $standard, (string) $own, $entry);
     }
 
     /**

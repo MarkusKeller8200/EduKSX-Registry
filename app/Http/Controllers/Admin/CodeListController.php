@@ -64,7 +64,7 @@ class CodeListController extends Controller
         }
         $entries[$data['code']] = ['code' => $data['code'], 'name' => trim($data['name']), 'also' => array_map(trim(...), $data['also'] ?? []), 'hidden' => $request->boolean('hidden')];
 
-        return $this->save($request, $settings, $standards, self::PATHS[$list], $entries, 'Eintrag gespeichert.');
+        return $this->save($request, $settings, $standards, self::PATHS[$list], $entries, 'Eintrag gespeichert.', $data['code']);
     }
 
     /** Einen Eintrag des Standards zurückstellen */
@@ -77,12 +77,14 @@ class CodeListController extends Controller
     }
 
     /** @param  array<string, array{code: string, name: string, also: list<string>, hidden: bool}>  $entries */
-    private function save(Request $request, Settings $settings, StandardSettings $standards, string $key, array $entries, string $status): RedirectResponse
+    private function save(Request $request, Settings $settings, StandardSettings $standards, string $key, array $entries, string $status, ?string $code = null): RedirectResponse
     {
         $text = CodeList::render($entries);
         $problem = CodeList::problem($key, $text) ?? ($settings->locked($key) !== null ? 'Der Server gibt den Wert vor.' : null);
         if ($problem !== null) {
-            throw ValidationException::withMessages(['name' => $problem]);
+            // liegt es an den Schreibweisen, steht die Meldung dort
+            $alone = $code === null || CodeList::problem($key, CodeList::render([$code => ['also' => []] + $entries[$code]] + $entries)) !== null;
+            throw ValidationException::withMessages([$alone ? 'name' : 'also' => $problem]);
         }
         $changed = $standards->set([$key => $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {

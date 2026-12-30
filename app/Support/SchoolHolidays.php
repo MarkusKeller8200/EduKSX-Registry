@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Mail\Templates\MailTemplates;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -30,8 +31,10 @@ final class SchoolHolidays
     /** Abschnitte je Schuljahr */
     public const MAX_PERIODS = 20;
 
-    /** Buchstaben zuerst, damit sich Name und Datum nie vermischen */
-    public const NAME_PATTERN = '/^\p{L}[\p{L}\p{M}\p{N} .()\/\-]*$/u';
+    /** z. B. «1. August», «Weiterbildung, schulfrei»; ohne Auszeichnung und Zeilenumbruch */
+    public const NAME_PATTERN = '/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,:&+\'’()\/\-]*$/Du';
+
+    private const MAX_LENGTH = 12_000;
 
     /** Quelle des Standards: Feriendaten der Volksschule, Festlegungen und Empfehlungen bis Schuljahr 2032/33 (Stand 26.06.2023) */
     public const SOURCE = 'https://www.zh.ch/de/bildung/bildungssystem/schulferien.html';
@@ -42,7 +45,7 @@ final class SchoolHolidays
     public static function define(Settings $settings): void
     {
         $settings->define(self::SETTING, [
-            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => 12_000, 'group' => self::GROUP, 'hint' => '',
+            'type' => 'text', 'label' => 'Ferien der Schule', 'max' => self::MAX_LENGTH, 'group' => self::GROUP, 'hint' => '',
             'default' => fn (): string => trim((string) file_get_contents(resource_path('lists/ferien.txt'))),
             'pattern' => self::PATTERN, 'pattern_hint' => 'Je Zeile «Name TT.MM.JJJJ–TT.MM.JJJJ», z. B. «Sportferien 15.02.2027–26.02.2027».',
         ]);
@@ -73,12 +76,21 @@ final class SchoolHolidays
         )), self::years($periods)));
     }
 
+    /** Der Name steht im Terminplan und im Kalender-Abo: keine Web-Adressen, viele Kalender machen daraus Links (Auflage 2367). */
+    public static function validName(string $name): bool
+    {
+        return preg_match(self::NAME_PATTERN, $name) === 1 && ! MailTemplates::containsUrl($name);
+    }
+
     /** Fehler im Text, sonst null: jede Zeile muss lesbar sein, damit nichts still verloren geht. */
     public static function problem(string $text): ?string
     {
+        if (mb_strlen($text) > self::MAX_LENGTH) {
+            return 'Die Ferien haben zusammen mehr als '.self::MAX_LENGTH.' Zeichen.';
+        }
         foreach (preg_split('/\R/u', $text) ?: [] as $line) {
             $period = self::parse($line)[0] ?? null;
-            if (trim($line) !== '' && ($period === null || mb_strlen($period['name']) > self::MAX_NAME || preg_match(self::NAME_PATTERN, $period['name']) !== 1)) {
+            if (trim($line) !== '' && ($period === null || mb_strlen($period['name']) > self::MAX_NAME || ! self::validName($period['name']))) {
                 return '«'.mb_strimwidth(trim($line), 0, 60, '…').'»: Name, Beginn oder Ende stimmt nicht.';
             }
         }

@@ -37,6 +37,10 @@ final class StandardSettings
                 $changed = $this->settings->set($values, $actorId);
                 foreach (array_intersect($changed, $keys) as $key) {
                     $this->remember($key, $before[$key]);
+                    // Freitext nicht in die Historie (Auflage 2366)
+                    if (StandardRules::entryKey($key) !== null) {
+                        TemplateStore::withoutText($key);
+                    }
                 }
 
                 return $changed;

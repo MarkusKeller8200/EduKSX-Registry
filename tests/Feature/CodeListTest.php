@@ -6,6 +6,7 @@ use App\Auth\TwoFactor;
 use App\Standards\StandardCatalog;
 use App\Standards\StandardRules;
 use App\Standards\StandardSettings;
+use App\Standards\ThreeWay;
 use App\Support\CodeList;
 use App\Support\CodeNames;
 use App\Transition\Import\CodeLists;
@@ -109,7 +110,7 @@ final class CodeListTest extends TestCase
             'Name gehört einem anderen Land' => [['name' => 'Schweiz'], 'name'],
             'Name mit Auszeichnung' => [['name' => '<b>Island</b>'], 'name'],
             'Name mit dem Zusatz' => [['name' => 'Island (ausgeblendet)'], 'name'],
-            'Schreibweise eines anderen Landes' => [['also' => ['Swiss']], 'name'],
+            'Schreibweise eines anderen Landes' => [['also' => ['Swiss']], 'also'],
             'Schreibweise mit Komma' => [['also' => ['a,b']], 'also.0'],
         ];
     }
@@ -135,8 +136,17 @@ final class CodeListTest extends TestCase
             }
         }
         $text = "CH Schweiz\n\nDE Deutschland";
-        $this->assertSame($text, StandardRules::check($item, CodeList::COUNTRIES, $text));
+        $this->assertSame("DE Deutschland\n\nCH Schweiz", StandardRules::check($item, CodeList::COUNTRIES, $text));
+        $this->assertNotNull(CodeList::problem(CodeList::COUNTRIES, str_repeat('x', 60_001)));
         app(StandardSettings::class)->set([CodeList::COUNTRIES => $text]);
         $this->assertSame("DE Deutschland\n\nCH Schweiz", app(Settings::class)->string(CodeList::COUNTRIES));
+    }
+
+    public function test_neuer_eintrag_im_standard_laesst_eigene_aenderungen(): void
+    {
+        $key = fn (string $entry): string => explode(' ', $entry, 2)[0];
+        $chunks = ThreeWay::compareEntries("DE Deutschland\n\nCH Schweiz", "AT Österreich\n\nDE Deutschland\n\nCH Schweiz\nauch: Swiss", "DE Deutschland (ausgeblendet)\n\nCH Schweiz", $key);
+        $this->assertSame([ThreeWay::STANDARD, ThreeWay::OWN, ThreeWay::STANDARD], array_column($chunks, 'kind'));
+        $this->assertSame("AT Österreich\n\nDE Deutschland (ausgeblendet)\n\nCH Schweiz", ThreeWay::merge($chunks, [0]));
     }
 }

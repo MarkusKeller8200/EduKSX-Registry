@@ -124,6 +124,9 @@ final class CodeList
     {
         $entries = self::parse($text);
         [$label, , $pattern, $form] = self::LISTS[$key];
+        if (mb_strlen($text) > self::MAX_LENGTH) {
+            return "{$label}: zusammen mehr als ".self::MAX_LENGTH.' Zeichen.';
+        }
         if ($entries === [] || count($entries) > self::MAX_ENTRIES) {
             return "{$label}: 1 bis ".self::MAX_ENTRIES.' Einträge.';
         }

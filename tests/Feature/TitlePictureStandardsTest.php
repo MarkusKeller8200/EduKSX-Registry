@@ -98,7 +98,10 @@ final class TitlePictureStandardsTest extends TestCase
         TitlePictures::choose(['statistics'], 'letters', null);
         $entry = $transfer->preview($file, false)['items'][0];
         $this->assertSame([StandardTransfer::NEW, 'Überblick: Dashboard', 'Überblick: Statistik'], [$entry['status'], ...array_column($entry['fields'], 'file')]);
-        $this->post('/admin/standardwerte/einlesen', ['content' => $file, 'take' => [['id' => $id, 'stamp' => $entry['stamp']]]])->assertSessionHasNoErrors();
+        $take = ['content' => $file, 'take' => [['id' => $id, 'stamp' => $entry['stamp']]]];
+        $this->post('/admin/standardwerte/einlesen', $take)->assertSessionHasErrors('pictures');
+        $this->assertSame(0, TitleImage::query()->count());
+        $this->post('/admin/standardwerte/einlesen', $take + ['pictures_confirmed' => true])->assertSessionHasNoErrors();
         $chosen = TitlePictures::chosen();
         $this->assertFalse($chosen['dashboard']['animated'] ?? null);
         $this->assertSame('letters', $chosen['statistics']['motif'] ?? null);
@@ -115,7 +118,7 @@ final class TitlePictureStandardsTest extends TestCase
         $id = 'picture:0123456789abcdef';
         $status = fn (array $items): array => array_column(app(StandardTransfer::class)->preview(StandardFile::encode($items), false)['items'], 'status');
         $this->assertSame([StandardTransfer::NEW], $status([$id => $good]));
-        foreach ([['name' => ''], ['name' => str_repeat('x', 81)], ['name' => "a\nb"], ['animated' => 'ja'], ['image' => base64_encode('<svg/>')], ['image' => null], ['pages' => 'dashboard']] as $wrong) {
+        foreach ([['name' => ''], ['name' => str_repeat('x', 81)], ['name' => "a\nb"], ['animated' => 'ja'], ['image' => base64_encode('<svg/>')], ['image' => null], ['image' => base64_encode(self::jpeg().str_repeat('x', 2048 * 1024))], ['pages' => 'dashboard']] as $wrong) {
             $this->assertSame([StandardTransfer::REJECTED], $status([$id => $wrong + $good]), (string) json_encode(array_keys($wrong)));
         }
         $this->assertSame([StandardTransfer::REJECTED], $status(['picture:Anna Muster' => $good]));

@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -26,6 +26,7 @@ import { EmptyResult } from '@/components/empty-result';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
+import type { SharedProps } from '@/types/shared';
 
 type Entry = {
     code: string;
@@ -77,6 +78,7 @@ export default function CodeLists({
     lists: List[];
     max: { name: number; also: number };
 }) {
+    const errors = Object.values(usePage<SharedProps>().props.errors ?? {});
     const [tab, setTab] = usePageTab(lists.map((list) => list.path));
     const [view, setView] = useState<View>('all');
     const [query, setQuery] = useState('');
@@ -232,6 +234,9 @@ export default function CodeLists({
                 Erstsprache. Der Import der Klassenlisten erkennt Namen und
                 weitere Schreibweisen, Blätter zeigen den Namen zum Kürzel.
             </PageBand>
+            {editing === null && errors.length > 0 ? (
+                <Alert variant="destructive">{String(errors[0])}</Alert>
+            ) : null}
             <PageTabs
                 label="Listen"
                 value={list.path}
@@ -342,7 +347,12 @@ function EntryWindow({
             ) : errors.code ? (
                 <Alert variant="destructive">{errors.code}</Alert>
             ) : null}
-            <Field label="Name" error={errors.name} required>
+            <Field
+                label="Name"
+                hint="Keine Namen von Personen. Eltern sehen den Namen als Vorschlag."
+                error={errors.name}
+                required
+            >
                 <Input
                     value={form.data.name}
                     maxLength={max.name}

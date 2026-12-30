@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Checkbox,
     Badge,
     Button,
     FieldError,
@@ -96,6 +97,9 @@ export default function StandardImport({
     const [chosen, setChosen] = useState<string[]>([]);
     const [viewing, setViewing] = useState<string | null>(null);
     const [picture, setPicture] = useState<string | null>(null);
+    /** angesehene Bilder */
+    const [seen, setSeen] = useState<string[]>([]);
+    const [cleared, setCleared] = useState(false);
     const [asking, setAsking] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -104,6 +108,8 @@ export default function StandardImport({
         setBusy(true);
         setError(null);
         setPreview(null);
+        setSeen([]);
+        setCleared(false);
         const result = await postJson<
             Preview & { errors?: Record<string, string[]> }
         >('/admin/standardwerte/einlesen/pruefen', { content: text }).catch(
@@ -113,7 +119,12 @@ export default function StandardImport({
             setPreview(result.data);
             setChosen(
                 result.data.items
-                    .filter((item) => ['new', 'changed'].includes(item.status))
+                    // Bilder erst nach dem Ansehen
+                    .filter(
+                        (item) =>
+                            ['new', 'changed'].includes(item.status) &&
+                            item.section !== 'images',
+                    )
                     .map((item) => item.id),
             );
         } else {
@@ -147,6 +158,7 @@ export default function StandardImport({
     const overwritten = selected.filter(
         (item) => item.status === 'customized' && !item.draft,
     );
+    const pictures = selected.some((item) => item.section === 'images');
     const approvals = selected.filter((item) => item.approval);
     const viewed = items.find((item) => item.id === viewing);
     const view = (item: Entry | null) => {
@@ -161,7 +173,11 @@ export default function StandardImport({
     const take = () =>
         router.post(
             '/admin/standardwerte/einlesen',
-            { content, take: selected.map(({ id, stamp }) => ({ id, stamp })) },
+            {
+                content,
+                take: selected.map(({ id, stamp }) => ({ id, stamp })),
+                pictures_confirmed: pictures && cleared,
+            },
             {
                 // danach oben beginnen: Dort steht, was übernommen ist
                 preserveScroll: 'errors',
@@ -249,12 +265,16 @@ export default function StandardImport({
                     ...unknown,
                 ]}
                 chosen={chosen}
-                onChoose={(ids, on) =>
-                    setChosen((before) => toggled(before, ids, on))
-                }
+                onChoose={(ids, on) => {
+                    setCleared(false);
+                    setChosen((before) => toggled(before, ids, on));
+                }}
                 // Angepasstes überschreiben geht nur einzeln
                 single={(item) => item.status === 'customized'}
-                selectable={(item) => OPEN.includes(item.status)}
+                selectable={(item) =>
+                    OPEN.includes(item.status) &&
+                    (item.section !== 'images' || seen.includes(item.id))
+                }
                 state={(item) => (
                     <span className="flex flex-col items-start gap-1">
                         <Badge
@@ -317,6 +337,19 @@ export default function StandardImport({
                             unter «Bestätigungen» neu bestätigt.
                         </Alert>
                     ) : null}
+                    {pictures ? (
+                        <>
+                            <Alert variant="info">
+                                Auf Seiten der Klassenlehrpersonen und Eltern
+                                ist ein Bild ohne Anmeldung abrufbar.
+                            </Alert>
+                            <Checkbox
+                                label="Auf den gewählten Bildern ist keine Person erkennbar, und unsere Schule darf sie verwenden."
+                                checked={cleared}
+                                onChange={(e) => setCleared(e.target.checked)}
+                            />
+                        </>
+                    ) : null}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <span role="status" className="font-medium">
                             {selected.length === 1
@@ -328,6 +361,7 @@ export default function StandardImport({
                         </span>
                         <Button
                             loading={busy}
+                            disabled={pictures && !cleared}
                             onClick={
                                 overwritten.length > 0
                                     ? () => setAsking(true)
@@ -347,7 +381,7 @@ export default function StandardImport({
                         ? `Eigene Fassung von «${overwritten[0].label}» überschreiben?`
                         : `${overwritten.length} eigene Fassungen überschreiben?`
                 }
-                description="Danach gilt der Inhalt der Datei. Zu Mailvorlagen, Signatur und Briefpapier gibt es keine früheren Fassungen, sie lassen sich nicht wiederherstellen."
+                description="Danach gilt der Inhalt der Datei. Zu Mailvorlagen, Signatur, Briefpapier, Ferien sowie Ländern und Sprachen gibt es keine früheren Fassungen; eigene Einträge, die in der Datei fehlen, gehen verloren."
                 confirmLabel="Überschreiben"
                 tone="destructive"
                 onConfirm={() => {
@@ -369,8 +403,16 @@ export default function StandardImport({
                     {picture !== null ? (
                         <img
                             src={picture}
-                            alt=""
+                            alt="Bild aus der Datei"
                             className="w-full rounded-lg border border-border"
+                            onLoad={() =>
+                                viewed === undefined
+                                    ? undefined
+                                    : setSeen((before) => [
+                                          ...before,
+                                          viewed.id,
+                                      ])
+                            }
                         />
                     ) : null}
                     {viewed?.fields.map((field) => (

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Standards\StandardSettings;
 use App\Support\Organization;
 use App\Support\SchoolHolidays;
+use Closure;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,8 @@ use Inertia\Response;
  */
 class HolidayController extends Controller
 {
+    private const NAME = 'Name: höchstens '.SchoolHolidays::MAX_NAME.' Zeichen, mit einem Buchstaben oder einer Zahl am Anfang, ohne Web-Adresse und Sonderzeichen.';
+
     /** So viele Schuljahre über das letzte erfasste hinaus lassen sich ergänzen. */
     private const AHEAD = 1;
 
@@ -59,23 +62,32 @@ class HolidayController extends Controller
         /** @var array{periods: list<PeriodRow>} $data */
         $data = $request->validate([
             'periods' => ['present', 'array', 'list', 'max:'.SchoolHolidays::MAX_PERIODS],
-            'periods.*.name' => ['required', 'string', 'max:'.SchoolHolidays::MAX_NAME, 'regex:'.SchoolHolidays::NAME_PATTERN],
+            'periods.*.name' => ['required', 'string', 'max:'.SchoolHolidays::MAX_NAME, fn (string $attribute, mixed $value, Closure $fail) => is_string($value) && SchoolHolidays::validName(trim($value)) ? null : $fail(self::NAME)],
             'periods.*.from' => ['required', 'date_format:Y-m-d', "after_or_equal:{$year}-08-01", 'before_or_equal:'.($year + 1).'-07-31'],
             'periods.*.until' => ['required', 'date_format:Y-m-d', 'after_or_equal:periods.*.from', 'before_or_equal:'.($year + 1).'-12-31'],
         ], [
             'periods' => 'Höchstens '.SchoolHolidays::MAX_PERIODS.' Abschnitte je Schuljahr.',
-            'periods.*.name' => 'Name: mit einem Buchstaben beginnen, höchstens '.SchoolHolidays::MAX_NAME.' Zeichen, nur Buchstaben, Zahlen, Punkt, Klammern, Schräg- und Bindestrich.',
+            'periods.*.name' => self::NAME,
             'periods.*.from' => 'Der Beginn liegt zwischen 1. August '.$year.' und 31. Juli '.($year + 1).'.',
             'periods.*.until' => 'Das Ende liegt am Beginn oder danach.',
         ]);
         if ($settings->locked(SchoolHolidays::SETTING) !== null) {
             throw ValidationException::withMessages(['periods' => 'Der Server gibt den Wert vor.']);
         }
-        $years = SchoolHolidays::years(SchoolHolidays::periods());
+        // direkt lesen: Was sich nicht lesen lässt, darf beim Speichern nicht still wegfallen
+        $text = $settings->string(SchoolHolidays::SETTING);
+        if (($problem = SchoolHolidays::problem($text)) !== null) {
+            throw ValidationException::withMessages(['periods' => 'In den bisherigen Ferien stimmt eine Zeile nicht: '.$problem.' Stellen Sie die Ferien unter «Standardwerte» zurück und erfassen Sie sie neu.']);
+        }
+        $years = SchoolHolidays::years(SchoolHolidays::parse($text));
         $years[$year] = array_map(fn (array $row): array => [
             'name' => trim($row['name']), 'from' => Carbon::parse($row['from'])->startOfDay(), 'to' => Carbon::parse($row['until'])->startOfDay(),
         ], $data['periods']);
-        $changed = $standards->set([SchoolHolidays::SETTING => SchoolHolidays::render(array_merge(...$years))], (string) $request->user()?->getAuthIdentifier());
+        $text = SchoolHolidays::render(array_merge(...$years));
+        if (($problem = SchoolHolidays::problem($text)) !== null) {
+            throw ValidationException::withMessages(['periods' => $problem]);
+        }
+        $changed = $standards->set([SchoolHolidays::SETTING => $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed]);
         }

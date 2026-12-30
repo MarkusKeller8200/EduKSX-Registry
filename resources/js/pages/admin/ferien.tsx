@@ -216,7 +216,7 @@ function YearWindow({
             open
             onClose={onClose}
             title={`Ferien ${year.label}`}
-            description="Der letzte Ferientag zählt mit. Ein einzelner freier Tag hat zweimal dasselbe Datum."
+            description="Der letzte Ferientag zählt mit. Ein einzelner freier Tag hat zweimal dasselbe Datum. Keine Namen von Personen eintragen."
             changed={form.isDirty}
             loading={form.processing}
             onSave={() =>

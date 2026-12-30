@@ -177,7 +177,7 @@ final class StandardTransfer
      *
      * @throws ValidationException
      */
-    public function import(string $content, array $stamps, bool $forms, ?string $actorId): array
+    public function import(string $content, array $stamps, bool $forms, ?string $actorId, bool $picturesConfirmed = false): array
     {
         $entries = array_filter(array_column($this->preview($content, $forms)['items'], null, 'id'), fn (array $entry): bool => isset($stamps[$entry['id']]));
         if (count($entries) !== count($stamps) || array_any($entries, fn (array $entry): bool => ! hash_equals($entry['stamp'], $stamps[$entry['id']])
@@ -194,6 +194,9 @@ final class StandardTransfer
             throw ValidationException::withMessages(['take' => 'Mehr als '.TemplateStore::MAX_OWN.' eigene Vorlagen sind nicht möglich. Wählen Sie weniger oder löschen Sie zuerst eine.']);
         }
         $pictures = count(array_filter($entries, fn (array $entry): bool => $entry['section'] === self::IMAGES));
+        if ($pictures > 0 && ! $picturesConfirmed) {
+            throw ValidationException::withMessages(['pictures' => 'Bitte bestätigen Sie, dass auf den Bildern keine Person erkennbar ist und Ihre Schule sie verwenden darf.']);
+        }
         if ($pictures > 0 && TitleImage::query()->count() + $pictures > TitleImage::MAX_IMAGES) {
             throw ValidationException::withMessages(['take' => 'Mehr als '.TitleImage::MAX_IMAGES.' eigene Titelbilder sind nicht möglich. Wählen Sie weniger oder löschen Sie zuerst eines.']);
         }
@@ -292,7 +295,7 @@ final class StandardTransfer
         foreach (TitleImage::query()->orderBy('name')->orderBy('id')->get(['id', 'name', 'sha256', 'animated']) as $image) {
             $pages = TitlePictures::pagesWith($image);
             $data = ['name' => $image->name, 'animated' => $image->animated, 'pages' => $pages];
-            $add('picture:'.substr(hash('sha256', $image->sha256.$image->name), 0, 16), self::IMAGES, '', $image->name, Standards::CUSTOMIZED, true, [
+            $add('picture:'.substr(hash('sha256', $image->id), 0, 16), self::IMAGES, '', $image->name, Standards::CUSTOMIZED, true, [
                 ['label' => 'Seiten', 'value' => TitlePictures::names($pages)],
             ], $data + ['image' => $image], [$data, $image->sha256], TitleImage::urlOf($image->id, $image->sha256));
         }
@@ -455,7 +458,11 @@ final class StandardTransfer
             return $reject('Ein eigenes Bild mit dieser Bezeichnung gibt es schon.');
         }
         try {
-            $picture = TitleImage::clean((string) base64_decode($data['image'], true));
+            $bytes = (string) base64_decode($data['image'], true);
+            if (strlen($bytes) > TitleImage::MAX_KILOBYTES * 1024) {
+                return $reject('Das Bild ist grösser als 2 MB.');
+            }
+            $picture = TitleImage::clean($bytes);
         } catch (InvalidArgumentException $e) {
             return $reject($e->getMessage());
         }

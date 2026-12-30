@@ -67,14 +67,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Release 0.9.0, freigegeben durch Projektverantwortliche:r am 30.12.2026, neun Migrationen seit 0.8.0 | Erledigt |
 | Nach dem Update auf PROD: Ferien prüfen, Sportferien ergänzen, Rechtsgrundlagen der laufenden Einschulung prüfen | Offen |
 | Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996): behoben mit 5.20.2 und 4.1.7, 0.10.0 | Im Test |
-| 0.10.0 «Anbindung an andere Module» (Nr. 16): alle Issues sind noch freizugeben (triage) | Offen |
+| 0.10.0 heisst neu «Neue Seiten und Datenschutz» (Nr. 16). Was auf andere Module oder die Schule wartet, steht freigegeben in 0.11.0 «Anbindung an andere Module» (Nr. 17, 25 Issues, Projektverantwortliche:r 30.12.2026); offene Datenschutzfragen darin zuerst als Kachel | Offen |
 
 ## Nachtrag 2026-12-30: Issues im Test abgeschlossen
 
 | Punkt | Status |
 | --- | --- |
 | Alle 25 Issues auf `_3 Beta-Test` im Auftrag von Projektverantwortliche:r abgehakt und geschlossen: 24 aus 0.9.0 und #896 | Erledigt |
-| Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, triage, 0.10.0) (#993) | Offen |
+| Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, 0.11.0) (#993) | Offen |
 | Freie Texte der Schulangaben nicht in der Historie (#983, Auflage 2404), freigegeben am 30.12.2026. Weitere freie Texte ausserhalb der Standardwerte: in `RegistrySettings::FREE_TEXTS` | Erledigt |
 | Frist von 30 Tagen für frühere Einträge der Schulangaben (2404) bestätigt durch Projektverantwortliche:r am 30.12.2026 (Kachel) | Erledigt |
 
@@ -149,7 +149,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (Nachtrag oben) | Erledigt |
 | 0.9.0, Schulhäuser und Bausteine: #801, #805 (PR 985), #821 | Erledigt |
 | #909 (Code mit #950 erledigt) und #727 (gebaut mit 0.7.0) abgehakt und geschlossen | Erledigt |
-| 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #993 | Offen |
+| 0.11.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #993 | Offen |
 
 ## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
 

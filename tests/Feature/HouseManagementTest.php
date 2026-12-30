@@ -41,7 +41,7 @@ final class HouseManagementTest extends TestCase
     /** @return list<array<string, mixed>> */
     private function events(string $action): array
     {
-        return DB::table('security_events')->where('action', $action)->orderBy('occurred_at')->pluck('details')->map(fn (string $d): array => (array) json_decode($d, true))->values()->all();
+        return DB::table('security_events')->where('action', $action)->orderBy('id')->pluck('details')->map(fn (string $d): array => (array) json_decode($d, true))->values()->all();
     }
 
     public function test_schulleitung_aendert_weder_schulhaeuser_noch_schulleitungen_oder_regeln(): void

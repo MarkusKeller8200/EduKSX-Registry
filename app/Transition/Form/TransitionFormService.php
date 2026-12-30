@@ -17,6 +17,7 @@ use App\Signature\OnsiteSignatures;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\GuardianAuthority;
+use App\Transition\GuardianTwins;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\TalkDateMails;
@@ -178,6 +179,7 @@ final class TransitionFormService
             $student->save();
             self::applySchooling($student, $data);
 
+            $touched = [];
             foreach ([1, 2] as $position) {
                 /** @var array<string, mixed>|null $guardian */
                 $guardian = $data['guardians'][$position] ?? null;
@@ -205,10 +207,14 @@ final class TransitionFormService
                     // Vermerk «keine Zustellung» bleibt auch bei geändertem Namen (sicherer Fall: lieber keine Mail als
                     // eine Mail trotz Kontaktverbot); aufheben nur die Verwaltung (#327, Review)
                     $existing->fill($values)->save();
+                    if ($existing->wasChanged(['last_name', 'first_name', 'email'])) {
+                        $touched[] = $existing->id;
+                    }
                 } else {
-                    TransitionGuardian::query()->create($values + ['transition_student_id' => $student->id, 'position' => $position]);
+                    $touched[] = TransitionGuardian::query()->create($values + ['transition_student_id' => $student->id, 'position' => $position])->id;
                 }
             }
+            GuardianTwins::assertNone($student->id, $touched, 'guardians');
 
             // Gymnasium/Privatschule und Bemerkungen gibt es nur auf dem Formular der Sekundarschule (#124, M6) und auf dem ZE1 V8 (#825)
             if (SchoolModel::schoolFieldsFor($student->round)) {
@@ -306,8 +312,8 @@ final class TransitionFormService
         // Die AHV-Nummer sperrt den Abschluss nicht mehr (RS11): Die Klassenlehrperson sieht und korrigiert sie nicht. Eine
         // falsche Prüfziffer meldet die Seite des Kindes der Schulverwaltung.
         $model = SchoolModel::fromRound($student->round);
-        // ohne erziehungsberechtigte Person kann niemand unterschreiben (#877)
-        if ($student->guardians->isNotEmpty() && ! $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental())) {
+        // ohne erziehungsberechtigte Person kann niemand unterschreiben (#877), auch wenn noch gar niemand erfasst ist (#942)
+        if (! $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental())) {
             $missing['guardians.1.authority'] = 'Bitte mindestens eine Person als erziehungsberechtigt erfassen.';
         }
         if ($first?->division === null) {

@@ -173,7 +173,6 @@ final class FormsV8
     {
         $values = $this->values($student, $document);
         [$row, $template] = $this->sheet($student, $document, $values);
-        self::assertTicks($document, $template, $values);
         $row->fill(['signed_at' => now()])->save();
 
         return $template;
@@ -188,19 +187,24 @@ final class FormsV8
         $values = $this->values($student, $document);
         $sheet ??= $this->codes->lookup($student, $document, $values)
             ?? DocumentCodeModel::query()->where('transition_student_id', $student->id)->where('document', $document)->orderByDesc('created_at')->orderByDesc('id')->first()
-            ?? $this->sheet($student, $document, $values)[0];
+            ?? $this->sheet($student, $document, $values, false)[0];
         $sheet->fill(['signed_at' => now()])->save();
     }
 
     /**
-     * Blatt zu diesem Stand mit seiner Fassung.
+     * Blatt zu diesem Stand mit seiner Fassung. Fehlt der Fassung die Stelle für ein Kreuz, entsteht kein Dokumentcode: Er bände das Kind an
+     * diese Fassung, auch wenn eine berichtigte gilt (#941).
      *
      * @param  array<string, string|bool|null>  $values
+     * @param  bool  $complete  false nur für Papier, das schon vorliegt
      * @return array{0: DocumentCodeModel, 1: FormTemplate|null}
      */
-    private function sheet(TransitionStudent $student, string $document, array $values): array
+    private function sheet(TransitionStudent $student, string $document, array $values, bool $complete = true): array
     {
         $template = $this->template($student, $document, $values);
+        if ($complete) {
+            self::assertTicks($document, $template, $values);
+        }
         $row = $this->codes->rowFor($student, $document, $values, $template?->id);
         if ($row->form_template_id !== $template?->id) {
             $printed = FormTemplates::find($row->form_template_id);
@@ -425,7 +429,15 @@ final class FormsV8
             $values = Arr::except($values, ['first_language', 'colloquial_language']);
         }
 
-        return $view->guardian === null ? $values : self::forGuardian($student, $values, $view->guardian);
+        if ($view->guardian !== null) {
+            return self::forGuardian($student, $values, $view->guardian);
+        }
+        // internes Blatt: Haben Eltern geantwortet, gilt ihr Ergebnis und nicht mehr die Angabe der Gemeinde (#944)
+        if (array_key_exists('image_use', $values)) {
+            $values['image_use'] = ImageConsent::text($student) ?? $values['image_use'];
+        }
+
+        return $values;
     }
 
     /**

@@ -21,6 +21,7 @@ use App\Transition\Delivery\PrimaryDeliveryState;
 use App\Transition\Form\FormReviewService;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\GuardianAuthority;
+use App\Transition\GuardianTwins;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
@@ -66,6 +67,9 @@ class StudentsController extends Controller
 
     /** Person mit Kontaktangaben von anderer Seite (RS9): Die Gemeinde sieht sie nicht und kann die Person nicht ersetzen. */
     public const GUARDIAN_COMPLETED = 'Angaben zu dieser Person hat die Sekundarschule ergänzt oder geändert. Name und Position kann darum nur sie ändern.';
+
+    /** Gespeicherte Einschränkung (#877, #937, Auflage 2238): lockern oder entfernen nur die Verwaltung der Sekundarschule. */
+    public const GUARDIAN_RESTRICTED = 'Diese Person ist als nicht oder nur informationsberechtigt erfasst. Das aufheben, den Namen ändern oder die Person entfernen kann nur die Schulverwaltung der Sekundarschule. Steht sie an zweiter Stelle, bleibt auch Person 1 bestehen.';
 
     public const STUDENT_LOCKED = 'Dieses Kind kann nur die Schulverwaltung der Sekundarschule löschen.';
 
@@ -375,12 +379,17 @@ class StudentsController extends Controller
         $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
             ManualEntry::assertNotFixed($delivery, 'student');
             $fresh = ManualEntry::students($delivery)->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            // zuerst: Bei Angaben der Sekundarschule bleibt es bei dieser allgemeinen Meldung, sonst verriete die nächste eine Einschränkung (Auflage 2238)
+            if (! self::deletable($fresh)) {
+                throw ValidationException::withMessages(['student' => 'Dieses Kind lässt sich nicht löschen: Es stammt aus der hochgeladenen Liste, die Sekundarschule hat Angaben ergänzt oder die Arbeit am Übertritt hat schon begonnen.']);
+            }
             // mit dem Kind fiele der Vermerk «kein Elternzugang» weg (#350): nur die Sek löscht dann
             if (ParentAccess::query()->where('transition_student_id', $fresh->id)->whereNotNull('no_access_at')->lockForUpdate()->exists()) {
                 throw ValidationException::withMessages(['student' => self::STUDENT_LOCKED]);
             }
-            if (! self::deletable($fresh)) {
-                throw ValidationException::withMessages(['student' => 'Dieses Kind lässt sich nicht löschen: Es stammt aus der hochgeladenen Liste, die Sekundarschule hat Angaben ergänzt oder die Arbeit am Übertritt hat schon begonnen.']);
+            // ebenso eine Einschränkung der Berechtigung (#937, Auflage 2238): sonst liesse sie sich über Löschen und neu Erfassen aufheben
+            if ($fresh->guardians()->where('authority', '!=', GuardianAuthority::Parental->value)->exists()) {
+                throw ValidationException::withMessages(['student' => self::STUDENT_LOCKED]);
             }
             $fresh->guardians()->get()->each(fn (TransitionGuardian $guardian) => $guardian->delete());
             $fresh->details()->first()?->delete();
@@ -506,6 +515,7 @@ class StudentsController extends Controller
     private function saveGuardians(TransitionStudent $student, array $guardians, Actor $actor): bool
     {
         $changed = false;
+        $touched = [];
         $unseen = array_intersect(DeliveryFields::hidden($student), DetailRights::ADDRESS) !== [];
         $existing = $student->guardians()->get()->keyBy('position');
         // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
@@ -527,6 +537,12 @@ class StudentsController extends Controller
             if (in_array($guardian->id, $marked, true) && in_array($position, $free, true) && ! $same($guardian, $byPosition[$position] ?? null)) {
                 // Schlüssel «student»: die Seite zeigt ihn als Meldung über dem Formular
                 throw ValidationException::withMessages(['student' => self::GUARDIAN_LOCKED]);
+            }
+            $values = $byPosition[$position] ?? null;
+            $wanted = GuardianAuthority::tryFrom((string) ($values['authority'] ?? ''));
+            if (! $guardian->parental() && in_array($position, $free, true) && ! in_array('authority', DeliveryFields::hidden($guardian), true)
+                && (! $same($guardian, $values) || ($wanted !== null && $guardian->authority->below($wanted)))) {
+                throw ValidationException::withMessages(['student' => self::GUARDIAN_RESTRICTED]);
             }
             // Kontakt von anderer Seite: Die Person bleibt, ihr Kontakt auch
             if (in_array($position, $free, true) && DeliveryFields::hidden($guardian) !== [] && ! $same($guardian, $byPosition[$position] ?? null)) {
@@ -577,7 +593,10 @@ class StudentsController extends Controller
             }
             AddressRelease::set($created, $released, $actor);
             $changed = true;
+            $touched[] = $created->id;
         }
+        // dieselbe Person nicht ein zweites Mal mit anderen Rechten (#937)
+        GuardianTwins::assertNone($student->id, $touched, 'student', ownOnly: true);
 
         return $changed;
     }

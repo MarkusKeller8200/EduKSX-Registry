@@ -15,6 +15,7 @@ use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\ClassAssignment\ClassLetters;
+use App\Transition\GuardianAuthority;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -390,5 +391,20 @@ final class ClassLettersTest extends TestCase
         $this->signIn('admin');
         $this->get('/verwaltung/briefe/'.DocumentTemplateCatalog::CLASS_ASSIGNMENT)->assertNotFound();
         $this->get('/verwaltung/briefe')->assertInertia(fn (AssertableInertia $page) => $page->where('class_letter.open', 0)->where('class_letter.approved', false)->has('letters', 3));
+    }
+
+    /** Vermerk bei einer Person ohne Berechtigung (#938): Sie erhält keinen Brief, ihre Adresse bleibt trotzdem gesperrt. */
+    public function test_vermerk_einer_nicht_berechtigten_person_sperrt_die_adresse(): void
+    {
+        $second = $this->guardian($this->kids['Anna'], 2, 'Hans');
+        $second->forceFill(['authority' => GuardianAuthority::None])->save();
+        $this->assertSame([['ErikaAnna Muster']], array_column($this->entry('Anna')['letters'], 'names'));
+        $second->forceFill(['no_delivery_at' => now()])->save();
+        $this->assertSame(['state' => ClassLetters::CLARIFY, 'letters' => []], $this->entry('Anna'));
+
+        // wohnt sie anderswo, erhält der Haushalt des Kindes seinen Brief
+        $apart = $this->guardian($this->kids['Ben'], 2, 'Karl', ['street_address' => 'Fernweg 3', 'postal_code' => '9000', 'locality' => 'Fernhausen']);
+        $apart->forceFill(['authority' => GuardianAuthority::None, 'no_delivery_at' => now()])->save();
+        $this->assertSame([['ErikaBen Muster']], array_column($this->entry('Ben')['letters'], 'names'));
     }
 }

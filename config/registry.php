@@ -436,6 +436,7 @@ return [
             'queue' => ['active' => true],
             'template_history' => ['active' => true],
             'form_template_drafts' => ['active' => true],
+            'form_template_versions' => ['active' => true],
             'history' => ['active' => true],
             'career' => ['active' => false],
         ],

@@ -283,7 +283,17 @@ final class PrimaryDeliveryTest extends TestCase
         $this->assertSame(0, TransitionStudent::query()->count());
         $this->assertNotNull($this->delivery->refresh()->completed_at);
 
+        // Wiederöffnen in derselben Transaktion wie die Bestätigung, nicht erst danach (#950)
+        $outside = DB::transactionLevel();
+        $levels = [];
+        DB::listen(function ($query) use (&$levels): void {
+            if (str_starts_with($query->sql, 'update "municipality_deliveries"')) {
+                $levels[] = DB::transactionLevel();
+            }
+        });
         $this->post('/primar/importe/'.$run->id.'/uebernehmen', ['confirm_reopen' => true])->assertRedirect('/primar/importe/'.$run->id.'/ergebnis');
+        $this->assertNotSame([], $levels);
+        $this->assertGreaterThan($outside, min($levels));
         // Ausnahme RS9: kein Schreibrecht je Gruppe nötig, das Protokoll nennt sie trotzdem
         $applied = (array) json_decode((string) DB::table('security_events')->where('action', 'imports.applied')->value('details'), true);
         $this->assertSame([['languages', 'origins'], []], [$applied['written_groups'], $applied['denied_groups']]);

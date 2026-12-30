@@ -62,6 +62,8 @@ type Row = {
     differences: string[];
     warnings: string[];
     bista_missing: string[];
+    /** Kennung des Vorschlags zum Schulhaus, in dem es die Klasse schon gibt (#951) */
+    class_known_with: string | null;
     /** Abgleich mit dem Bestand (#159 Teil B, Paket I2): nur die Art je Feld */
     matches: {
         school: string | null;
@@ -756,7 +758,19 @@ export default function ImportPreview({
     const created = (type: Suggestion['type']): string[] => [
         ...new Set([
             ...all
-                .filter((row) => willImport(row) && row.matches[type] === 'new')
+                .filter(
+                    (row) =>
+                        willImport(row) &&
+                        row.matches[type] === 'new' &&
+                        // Schulhaus bestätigt: Die Klasse gibt es dort schon
+                        !(
+                            type === 'class' &&
+                            row.class_known_with !== null &&
+                            form.data.accept_suggestions.includes(
+                                row.class_known_with,
+                            )
+                        ),
+                )
                 // «6a» kann in mehreren Schulhäusern neu sein
                 .map((row) =>
                     type === 'class'

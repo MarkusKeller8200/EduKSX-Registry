@@ -98,9 +98,9 @@ final class FormTemplates
      *
      * @param  Placement  $placement
      */
-    public function upload(string $document, string $background, array $placement, ?int $lock): FormTemplate
+    public function upload(string $document, string $background, array $placement, ?int $lock, ?string $draft = null): FormTemplate
     {
-        return $this->locked($document, fn (): FormTemplate => $this->write($document, $placement, $lock, ['content' => base64_encode($background), 'sha256' => hash('sha256', $background)]));
+        return $this->locked($document, fn (): FormTemplate => $this->write($document, $placement, $lock, $draft, ['content' => base64_encode($background), 'sha256' => hash('sha256', $background)]));
     }
 
     /**
@@ -110,25 +110,25 @@ final class FormTemplates
      * @param  Placement  $placement
      * @param  string|null  $basis  Fassung, von der die Eingaben ausgehen, null = Standard
      */
-    public function save(string $document, array $placement, ?int $lock, ?string $basis = null): FormTemplate
+    public function save(string $document, array $placement, ?int $lock, ?string $draft = null, ?string $basis = null): FormTemplate
     {
-        return $this->locked($document, function () use ($document, $placement, $lock, $basis): FormTemplate {
+        return $this->locked($document, function () use ($document, $placement, $lock, $draft, $basis): FormTemplate {
             $new = self::draft($document) === null;
             $current = $new ? self::current($document) : null;
             if ($new && $current?->id !== $basis) {
                 throw self::stale();
             }
 
-            return $this->write($document, $placement, $lock, $current === null ? [] : ['content' => $current->ownBackground() ? base64_encode($current->background()) : null, 'sha256' => $current->sha256]);
+            return $this->write($document, $placement, $lock, $draft, $current === null ? [] : ['content' => $current->ownBackground() ? base64_encode($current->background()) : null, 'sha256' => $current->sha256]);
         });
     }
 
     /** Entwurf freigeben: gilt ab sofort für alles, was noch nicht gedruckt oder unterschrieben ist. */
-    public function release(string $document, int $lock): FormTemplate
+    public function release(string $document, int $lock, string $id): FormTemplate
     {
-        return $this->locked($document, function () use ($document, $lock): FormTemplate {
+        return $this->locked($document, function () use ($document, $lock, $id): FormTemplate {
             $draft = self::draft($document) ?? throw self::stale();
-            self::assertLock($draft, $lock);
+            self::assertSeen($draft, $lock, $id);
             $problems = FormLayout::problems($document, self::placement($draft));
             if ($problems !== []) {
                 throw ValidationException::withMessages(['layout' => $problems]);
@@ -140,11 +140,11 @@ final class FormTemplates
         });
     }
 
-    public function discard(string $document, int $lock): FormTemplate
+    public function discard(string $document, int $lock, string $id): FormTemplate
     {
-        return $this->locked($document, function () use ($document, $lock): FormTemplate {
+        return $this->locked($document, function () use ($document, $lock, $id): FormTemplate {
             $draft = self::draft($document) ?? throw self::stale();
-            self::assertLock($draft, $lock);
+            self::assertSeen($draft, $lock, $id);
             $draft->delete();
 
             return $draft;
@@ -206,7 +206,7 @@ final class FormTemplates
     }
 
     /** Ganz löschen, solange kein Blatt darauf verweist. */
-    private static function deleted(FormTemplate $version): bool
+    public static function deleted(FormTemplate $version): bool
     {
         if (DocumentCode::query()->where('form_template_id', $version->id)->exists()) {
             return false;
@@ -225,7 +225,7 @@ final class FormTemplates
      * @param  Placement  $placement
      * @param  array{content?: string|null, sha256?: string|null}  $background
      */
-    private function write(string $document, array $placement, ?int $lock, array $background): FormTemplate
+    private function write(string $document, array $placement, ?int $lock, ?string $id, array $background): FormTemplate
     {
         $draft = self::draft($document);
         if ($draft === null) {
@@ -235,7 +235,7 @@ final class FormTemplates
 
             return FormTemplate::query()->create(['document' => $document, 'layout' => $placement] + $background);
         }
-        self::assertLock($draft, $lock ?? -1);
+        self::assertSeen($draft, $lock ?? -1, $id);
         $draft->fill(['layout' => $placement] + $background)->save();
 
         return $draft;
@@ -248,14 +248,32 @@ final class FormTemplates
 
     private static function prune(string $document): void
     {
-        $old = FormTemplate::query()->where('document', $document)->whereNotNull('version')->orderByDesc('version')->skip(self::KEEP_VERSIONS)->take(100)->pluck('id');
-        foreach (FormTemplate::query()->whereKey($old)->get(FormTemplate::COLUMNS) as $version) {
-            self::deleted($version);
-        }
+        self::expired($document)->each(self::deleted(...));
     }
 
-    private static function assertLock(FormTemplate $draft, int $lock): void
+    /**
+     * Fassungen ausserhalb der letzten {@see KEEP_VERSIONS}, auf die kein Blatt mehr verweist. Auch für den täglichen Lauf (#956): Ein Verweis
+     * fällt erst mit dem Dokumentcode weg.
+     *
+     * @return Collection<int, FormTemplate>
+     */
+    public static function expired(string $document): Collection
     {
+        $kept = FormTemplate::query()->where('document', $document)->whereNotNull('version')->orderByDesc('version')->limit(self::KEEP_VERSIONS)->pluck('id');
+
+        return FormTemplate::query()->where('document', $document)->whereNotNull('version')->whereKeyNot($kept->all())
+            ->whereNotIn('id', DocumentCode::query()->whereNotNull('form_template_id')->select('form_template_id'))
+            ->get(FormTemplate::COLUMNS);
+    }
+
+    /**
+     * Ist es der Entwurf, den die Person gesehen hat? Jeder neue Entwurf beginnt mit `lock_version` 0, darum zählt auch seine ID (#940).
+     */
+    private static function assertSeen(FormTemplate $draft, int $lock, ?string $id): void
+    {
+        if ($draft->id !== $id) {
+            throw self::stale();
+        }
         try {
             $draft->assertLockVersion($lock);
         } catch (StaleModel) {

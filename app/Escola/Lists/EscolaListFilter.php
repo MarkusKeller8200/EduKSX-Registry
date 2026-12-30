@@ -27,7 +27,14 @@ final class EscolaListFilter
         $positions = array_flip($table->columns);
         $gradeAt = $positions[EscolaListColumns::GRADE] ?? throw new EscolaException('invalid_response');
         $withoutGrade = $withoutCustody = $withAhv = 0;
-        $columns = array_values(array_filter($requested, fn (string $column): bool => isset($positions[$column])));
+        // Spalten der Person A auch dann, wenn Escola nur jene der Person B liefert: Sie rückt vielleicht auf (#948)
+        $promoted = [];
+        foreach (array_combine(EscolaListColumns::guardian('A'), EscolaListColumns::guardian('B')) as $first => $second) {
+            if (isset($positions[$second]) && in_array($second, $requested, true)) {
+                $promoted[] = $first;
+            }
+        }
+        $columns = array_values(array_filter($requested, fn (string $column): bool => isset($positions[$column]) || in_array($column, $promoted, true)));
         $custody = ['A' => $positions['A_Sorgeberechtigt'] ?? null, 'B' => $positions['B_Sorgeberechtigt'] ?? null];
         $rows = [];
         foreach ($table->rows as $cells) {
@@ -42,7 +49,7 @@ final class EscolaListFilter
             }
             $values = [];
             foreach ($columns as $column) {
-                $value = trim($cells[$positions[$column]] ?? '');
+                $value = isset($positions[$column]) ? trim($cells[$positions[$column]] ?? '') : '';
                 if ($withoutAhv && ImportStarter::hasAhv($value)) {
                     $withAhv++;
                     $value = '';

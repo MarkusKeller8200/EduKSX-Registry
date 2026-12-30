@@ -94,18 +94,18 @@ final class ConnectorsEscolaListClient implements EscolaListClient
         }
         $names = $response->json('spalten');
         $rows = $response->json('zeilen');
-        if (! is_array($names) || ! is_array($rows) || $names === [] || count($rows) > $this->maxRows
+        // nur einfache Listen: Mit Namen als Schlüssel wäre die Reihenfolge nicht gesichert (#949)
+        if (! is_array($names) || ! array_is_list($names) || ! is_array($rows) || $names === [] || count($rows) > $this->maxRows
             || array_filter($names, fn (mixed $name): bool => ! is_string($name)) !== [] || count(array_unique($names)) !== count($names)) {
             throw new EscolaException('invalid_response');
         }
-        $names = array_values($names);
         $cells = [];
         foreach ($rows as $row) {
             // eine verschobene Zeile würde Angaben dem falschen Feld oder Kind geben: lieber gar nichts laden
-            if (! is_array($row) || count($row) !== count($names)) {
+            if (! is_array($row) || ! array_is_list($row) || count($row) !== count($names)) {
                 throw new EscolaException('invalid_response');
             }
-            $cells[] = array_map(self::cell(...), array_values($row));
+            $cells[] = array_map(self::cell(...), $row);
         }
 
         return new EscolaListTable($names, $cells, array_values(array_filter((array) $response->json('weggelassen', []), is_string(...))));

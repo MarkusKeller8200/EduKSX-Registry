@@ -133,11 +133,17 @@ final class ImportAbgleichTest extends TestCase
             ->where('suggestions.0.token', $token)
             ->where('suggestions.0.type', 'school')
             ->where('suggestions.0.value', 'Lindenhof')
-            ->where('suggestions.0.suggestion', 'Schulhaus Lindenhof'));
+            ->where('suggestions.0.suggestion', 'Schulhaus Lindenhof')
+            // die Klasse gibt es dort schon: Nach dem Bestätigen zählt die Vorschau sie nicht als neu (#951)
+            ->where('validRows.0.class_known_with', $token));
 
         $this->post('/verwaltung/importe/'.$run->id.'/uebernehmen', ['accept_suggestions' => [$token]])->assertRedirect();
         $this->assertSame(1, SendingSchool::query()->count());
         $this->assertSame($this->class->id, TransitionStudent::query()->where('family_name', 'Aehnlich')->value('transition_class_id'));
+
+        // gibt es die Klasse dort nicht, entsteht sie auch nach dem Bestätigen neu
+        $other = $this->prepare($header, [['Lindenhof', '6z', 'Drittes', 'Mio', '12.03.2015', 'Elternteil']]);
+        $this->get('/verwaltung/importe/'.$other->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page->where('validRows.0.class_known_with', null));
 
         // ohne Bestätigung: neues Schulhaus mit neuer Klasse
         $second = $this->prepare($header, [['Lindenhof', '6a', 'Zweites', 'Ela', '12.03.2015', 'Elternteil']]);

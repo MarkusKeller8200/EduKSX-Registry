@@ -82,12 +82,17 @@ export function ParentAccessDetails({
     problem: string | null;
     /** Erfolg der letzten Aktion, ebenso */
     done: string | null;
-    onAction: (kind: ParentAccessAction) => void;
+    /** `row` mit dem Stand der geladenen Angaben, für Rückfrage und Druck */
+    onAction: (kind: ParentAccessAction, row: ParentAccessRow) => void;
     onClose: () => void;
 }) {
     const url = `/verwaltung/elternzugaenge/${row.id}`;
     const details = useDetails<Details>(url, version);
     const reasonId = useId();
+    const linkActive = details
+        ? details.link_sent_on !== null
+        : row.link_active;
+    const hasCode = details ? details.code_issued_on !== null : row.has_code;
     const actions = [
         {
             kind: 'confirm' as const,
@@ -97,19 +102,24 @@ export function ParentAccessDetails({
         },
         {
             kind: 'send' as const,
-            label: row.link_active ? 'Neuen Link senden …' : 'Link senden …',
+            label: linkActive ? 'Neuen Link senden …' : 'Link senden …',
             icon: KeyRound,
             key: 'link' as const,
         },
         {
             kind: 'print' as const,
-            label: row.has_code ? 'Brief mit neuem Code …' : 'Brief mit Code …',
+            label: hasCode ? 'Brief mit neuem Code …' : 'Brief mit Code …',
             icon: Printer,
             key: 'letter' as const,
         },
     ].map((action) => ({
         ...action,
-        possible: row.can[action.key],
+        // die Liste kann älter sein als die eben geladenen Angaben (#952)
+        possible: details
+            ? details.blocked[action.key] === null
+            : details === undefined
+              ? false
+              : row.can[action.key],
         reason: details?.blocked[action.key] ?? null,
     }));
     const reasons = [
@@ -176,7 +186,16 @@ export function ParentAccessDetails({
                                     aria-describedby={
                                         reason === null ? undefined : reasonId
                                     }
-                                    onClick={() => onAction(kind)}
+                                    onClick={() =>
+                                        onAction(kind, {
+                                            ...row,
+                                            link_active: linkActive,
+                                            has_code: hasCode,
+                                            without_letter:
+                                                details?.without_letter ??
+                                                row.without_letter,
+                                        })
+                                    }
                                 >
                                     <Icon aria-hidden />
                                     {label}

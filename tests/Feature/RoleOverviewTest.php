@@ -7,6 +7,8 @@ use App\Access\RoleModel;
 use App\Access\RoleOverview;
 use App\Models\SecondarySchoolHouse;
 use App\Models\User;
+use App\Support\RegistrySettings;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
@@ -147,6 +149,26 @@ final class RoleOverviewTest extends TestCase
         $this->assertFalse($this->page('Schulhausregeln')['off']);
         config(['registry.features.class_assignment' => true]);
         $this->assertFalse($this->page('Lernende einteilen')['off']);
+        // Gesuche der Eltern: Schalter in den Einstellungen (#954)
+        config(['registry.parents.enabled' => true]);
+        app(Settings::class)->set([RegistrySettings::PARENT_WISHES => true]);
+        $this->assertFalse($this->page('Einteilungsgesuch')['off']);
+        app(Settings::class)->set([RegistrySettings::PARENT_WISHES => false]);
+        $this->assertTrue($this->page('Einteilungsgesuch')['off']);
+    }
+
+    /** «Auskunft» allein öffnet keine Seite eines Kindes (#955, Auflage 2168). */
+    public function test_auskunft_nur_zusammen_mit_einer_weiteren_rolle(): void
+    {
+        $needs = array_column(PageAccess::pages(), 'needs', 'label');
+        foreach (['Auskunft zu einem Kind' => 'placement_decisions.read', 'Auskunft zu einer Person' => 'career_events.read'] as $label => $right) {
+            $this->assertSame([['subject_access.export', $right]], $needs[$label]['read'], $label);
+            $this->assertFalse(PageAccess::allows($needs[$label]['read'], ['subject_access.export']), $label);
+            // die Übersicht zeigt sie zusammen mit der genannten Rolle
+            $this->assertSame(['read', 'create'], $this->access($label, 'subject_access'), $label);
+            $this->assertNull($this->access($label, 'secretariat'), $label);
+        }
+        $this->assertSame(User::ROLE_LABELS['secretariat'], collect(RoleOverview::roles())->firstWhere('id', 'subject_access')['with']);
     }
 
     public function test_neues_rollenmodell(): void

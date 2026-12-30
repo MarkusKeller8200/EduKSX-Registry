@@ -29,6 +29,7 @@ import {
 } from '@/components/form-parts';
 import { FieldList, OpenFields, SelectedField } from '@/components/form-side';
 import { FormUpload } from '@/components/form-upload';
+import type { SeenDraft } from '@/components/form-upload';
 import { PageSection } from '@/components/page-layout';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { PictureHero } from '@/components/picture-hero';
@@ -113,7 +114,8 @@ function Editor({
     const base = `/verwaltung/formulare/${form.slug}`;
     const [placement, setPlacement] = useState(saved);
     // Stand, auf dem die Eingaben beruhen: Ein fremdes Speichern dazwischen darf nicht überschrieben werden
-    const [lock, setLock] = useState(draft?.lock ?? null);
+    // Die ID gehört dazu: Ein neu hochgeladener Entwurf beginnt wieder bei 0 (#940)
+    const [seen, setSeen] = useState(seenDraft(draft));
     const [basis] = useState(current?.id ?? null);
     const [side, setSide] = useState(1);
     const [selected, setSelected] = useState<string | null>(null);
@@ -257,7 +259,7 @@ function Editor({
     const save = () =>
         router.put(
             `${base}/entwurf`,
-            { layout: placement, lock, basis },
+            { layout: placement, ...seen, basis },
             {
                 ...visit,
                 onSuccess: (page) => {
@@ -267,7 +269,7 @@ function Editor({
                     setPlacement((shown) =>
                         shown === placement ? stored : shown,
                     );
-                    setLock(now?.lock ?? null);
+                    setSeen(seenDraft(now));
                 },
             },
         );
@@ -562,7 +564,7 @@ function Editor({
                     entries={entries}
                     placement={placement}
                     minimum={minimum}
-                    lock={lock}
+                    seen={seen}
                     onUploaded={onReplaced}
                     hasDraft={draft !== null}
                     maxBytes={maxBytes}
@@ -573,7 +575,7 @@ function Editor({
                 <ReleaseDialog
                     form={form}
                     draft={draft}
-                    lock={lock}
+                    seen={seen}
                     decision={decision}
                     omitted={omitted}
                     onClose={() => setOpen(null)}
@@ -589,7 +591,7 @@ function Editor({
                 onConfirm={() =>
                     router.delete(`${base}/entwurf`, {
                         ...visit,
-                        data: { lock },
+                        data: seen,
                         onSuccess: onReplaced,
                     })
                 }
@@ -598,6 +600,11 @@ function Editor({
         </AdminLayout>
     );
 }
+
+const seenDraft = (draft: Props['draft']): SeenDraft => ({
+    draft: draft?.id ?? null,
+    lock: draft?.lock ?? null,
+});
 
 /** Ausgefüllt mit erfundenen Angaben; eigene Komponente, damit das Beispiel erst geladen wird, wenn es sichtbar ist */
 function ExamplePaper({
@@ -626,14 +633,14 @@ function ExamplePaper({
 function ReleaseDialog({
     form,
     draft,
-    lock,
+    seen,
     decision,
     omitted,
     onClose,
 }: {
     form: Props['form'];
     draft: NonNullable<Props['draft']>;
-    lock: number | null;
+    seen: SeenDraft;
     decision: boolean;
     omitted: Entry[];
     onClose: () => void;
@@ -644,6 +651,9 @@ function ReleaseDialog({
     const [errors, setErrors] = useState<Record<string, string>>({});
     // zuerst das leere Blatt: Nur dort fallen Angaben auf, die schon in der Datei stehen (Auflage 2331)
     const [filled, setFilled] = useState(!draft.own);
+    // beide hochgeladenen Seiten gezeichnet? Sonst hätte niemand gesehen, was freigegeben wird (#947)
+    const [viewed, setViewed] = useState<number[]>([]);
+    const complete = [1, 2].every((page) => viewed.includes(page));
     const pdf = usePdf(
         filled
             ? previewUrl(form.slug, draft.id)
@@ -653,7 +663,7 @@ function ReleaseDialog({
     const release = () =>
         router.post(
             `/verwaltung/formulare/${form.slug}/freigeben`,
-            { lock, blank, questions },
+            { ...seen, blank, questions },
             {
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),
@@ -676,7 +686,9 @@ function ReleaseDialog({
                     <Button
                         onClick={release}
                         loading={busy}
-                        disabled={draft.own && !(blank && questions)}
+                        disabled={
+                            draft.own && !(blank && questions && complete)
+                        }
                     >
                         Freigeben
                     </Button>
@@ -695,6 +707,12 @@ function ReleaseDialog({
                         ]}
                     />
                 ) : null}
+                {draft.own && !complete ? (
+                    <p className="text-sm text-muted-foreground" role="status">
+                        «Freigeben» geht erst, wenn beide Seiten unter
+                        «Hochgeladenes Formular» angezeigt wurden.
+                    </p>
+                ) : null}
                 <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted p-3">
                     {[1, 2].map((page) => (
                         <FormPaper
@@ -702,6 +720,20 @@ function ReleaseDialog({
                             pdf={pdf}
                             page={page}
                             label={`Seite ${page}, ${filled ? 'mit erfundenen Angaben ausgefüllt' : 'wie hochgeladen'}`}
+                            onDrawn={() => {
+                                if (!filled) {
+                                    setViewed((now) => [
+                                        ...new Set([...now, page]),
+                                    ]);
+                                }
+                            }}
+                            onFailed={() => {
+                                if (!filled) {
+                                    setViewed((now) =>
+                                        now.filter((seite) => seite !== page),
+                                    );
+                                }
+                            }}
                         />
                     ))}
                 </div>

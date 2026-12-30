@@ -32,6 +32,8 @@ type StudentField =
 type Guardian = {
     /** erziehungsberechtigt, nur informationsberechtigt oder keines von beiden (#877) */
     authority: string;
+    /** Stand beim Öffnen der Seite; eine Einschränkung lockert nur die Sekundarschule (#937) */
+    saved_authority: string | null;
     relationship: string;
     last_name: string;
     first_name: string;
@@ -41,7 +43,10 @@ type Guardian = {
     hidden: ('authority' | 'email' | 'mobile_phone')[];
 };
 
-type GuardianText = Exclude<keyof Guardian, 'hidden' | 'address_released'>;
+type GuardianText = Exclude<
+    keyof Guardian,
+    'hidden' | 'address_released' | 'saved_authority'
+>;
 
 type Props = {
     round: { id: string; name: string };
@@ -77,6 +82,7 @@ type Props = {
 
 const EMPTY_GUARDIAN: Guardian = {
     authority: 'parental',
+    saved_authority: null,
     relationship: '',
     last_name: '',
     first_name: '',
@@ -162,6 +168,7 @@ export default function PrimaryStudent({
         student !== null && student.guardians.length > 0
             ? student.guardians.map((g) => ({
                   authority: g.authority ?? '',
+                  saved_authority: g.authority,
                   relationship: g.relationship,
                   last_name: g.last_name,
                   first_name: g.first_name ?? '',
@@ -294,6 +301,15 @@ export default function PrimaryStudent({
         </Field>
     );
 
+    /** Gespeicherte Stufe der Person (0 = erziehungsberechtigt), in der Reihenfolge der Auswahl */
+    const savedLevel = (g: Guardian) =>
+        Math.max(
+            0,
+            authorities.findIndex((a) => a.value === g.saved_authority),
+        );
+
+    const restricted = form.data.guardians.some((g) => savedLevel(g) > 0);
+
     return (
         <PrimaryLayout>
             <Head
@@ -369,7 +385,11 @@ export default function PrimaryStudent({
                                 id={id(`guardians.${index}.authority`)}
                                 label="Erziehungsberechtigt"
                                 className="sm:col-span-2"
-                                hint={AUTHORITY_HINT}
+                                hint={
+                                    savedLevel(g) > 0
+                                        ? `${AUTHORITY_HINT} Diese Einschränkung aufheben oder die Person ersetzen kann nur die Sekundarschule.`
+                                        : AUTHORITY_HINT
+                                }
                                 error={errors[`guardians.${index}.authority`]}
                             >
                                 <NativeSelect
@@ -388,8 +408,13 @@ export default function PrimaryStudent({
                                         )
                                     }
                                 >
-                                    {authorities.map((a) => (
-                                        <option key={a.value} value={a.value}>
+                                    {authorities.map((a, level) => (
+                                        <option
+                                            key={a.value}
+                                            value={a.value}
+                                            // eine gespeicherte Einschränkung lockert nur die Sekundarschule (#937)
+                                            disabled={level < savedLevel(g)}
+                                        >
                                             {a.label}
                                         </option>
                                     ))}
@@ -500,6 +525,9 @@ export default function PrimaryStudent({
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    disabled={form.data.guardians
+                                        .slice(index)
+                                        .some((other) => savedLevel(other) > 0)}
                                     onClick={() =>
                                         form.setData(
                                             'guardians',
@@ -586,7 +614,7 @@ export default function PrimaryStudent({
                     dirty={form.isDirty}
                     onCancel={() => router.visit(`${base}/kinder`)}
                     extra={
-                        student !== null && student.deletable ? (
+                        student?.deletable && !restricted ? (
                             <Button
                                 type="button"
                                 variant="outline"
@@ -597,11 +625,13 @@ export default function PrimaryStudent({
                         ) : null
                     }
                 />
-                {student !== null && !student.deletable ? (
+                {student !== null && (!student.deletable || restricted) ? (
                     <p className="text-sm text-muted-foreground">
                         {student.from_import
                             ? 'Lernende aus der hochgeladenen Liste lassen sich hier nicht löschen.'
-                            : 'Die Arbeit am Übertritt hat schon begonnen; das Kind lässt sich nicht mehr löschen.'}
+                            : student.deletable
+                              ? 'Ein Kind mit einer eingeschränkten Person kann nur die Sekundarschule löschen.'
+                              : 'Die Arbeit am Übertritt hat schon begonnen; das Kind lässt sich nicht mehr löschen.'}
                     </p>
                 ) : null}
             </form>

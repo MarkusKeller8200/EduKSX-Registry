@@ -66,10 +66,11 @@ final class RoleOverview
         ['Abteilung, Elternerklärung, Bemerkungen, Schulpflege und Rekurs', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'Bemerkungen, Schulpflege und Rekurs; Abteilung und Elternerklärung sieht sie'],
     ];
 
-    /** Zusatzrollen des neuen Modells: öffnen Seiten nur zusammen mit dieser Rolle */
+    /** Zusatzrollen: öffnen Seiten nur zusammen mit einer weiteren Rolle, zum Beispiel dieser. «Auskunft» gibt es in beiden Modellen (#955) */
     private const WITH = [
         'primary_office_inviter' => 'editor', 'transition_access_reviewer' => 'reader',
         'primary_staff_manager' => 'primary_office', 'primary_proposer' => 'primary_office',
+        'subject_access' => 'secretariat',
     ];
 
     /**
@@ -95,7 +96,7 @@ final class RoleOverview
             $roles[] = [
                 'id' => $role, 'area' => $area, 'name' => $name, 'short' => $active ? $name : self::SHORT[$role] ?? $name,
                 'text' => $active ? $described['description'] ?? '' : self::TODAY[$role] ?? $described['description'] ?? '',
-                'scope' => $scope, 'with' => $active && isset(self::WITH[$role]) ? (new AccessTexts)->describeRole(self::WITH[$role])['name'] ?? null : null, 'given' => self::given($role, $active), 'accounts' => $accounts === null ? null : $accounts[$role] ?? 0,
+                'scope' => $scope, 'with' => isset(self::WITH[$role]) ? ($active ? (new AccessTexts)->describeRole(self::WITH[$role])['name'] ?? null : User::ROLE_LABELS[self::WITH[$role]]) : null, 'given' => self::given($role, $active), 'accounts' => $accounts === null ? null : $accounts[$role] ?? 0,
                 'topics' => self::topics($rights, $labels), 'hidden' => $area === 'sek' && $scope !== self::NO_LEARNERS && $role !== 'subject_access' ? self::hidden($rights) : [],
                 'rights' => $rights,
             ];

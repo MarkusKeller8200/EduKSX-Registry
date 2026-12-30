@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
+use App\Models\TransitionClass;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Support\CsvDownload;
@@ -23,6 +24,7 @@ use App\Transition\Import\ImportPreparer;
 use App\Transition\Import\ImportReport;
 use App\Transition\Import\ImportStarter;
 use App\Transition\ImportStatus;
+use App\Transition\NameKey;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
@@ -310,6 +312,7 @@ class ImportController extends Controller
         // Zahlen und Vorschläge zu dem, was wirklich importiert wird, auch Dubletten «als eigenes Kind» (#627)
         $importing = $rows->filter(fn (ImportRow $row): bool => $row->willImport());
         $this->logPreview($request, $run);
+        $known = self::knownClasses($run, $rows);
 
         return Inertia::render('verwaltung/import/preview', [
             'run' => $this->runProps($run),
@@ -340,10 +343,10 @@ class ImportController extends Controller
             // Allowlist (Auflage 51): verworfene Spalten nur mit Namen, nie mit Werten
             'ignoredColumns' => [...($run->dropped_columns ?? []), ...ImportFields::ignoredColumns($run->source_columns, $run->column_map ?? [])],
             'errorRows' => $rows->filter(fn (ImportRow $row): bool => $row->hasErrors())
-                ->map(fn (ImportRow $row): array => $this->rowProps($row, $blind))->values()->all(),
+                ->map(fn (ImportRow $row): array => $this->rowProps($row, $blind, $known[$row->id] ?? null))->values()->all(),
             'duplicateRows' => $rows->filter(fn (ImportRow $row): bool => $row->duplicate_kind !== null)
-                ->map(fn (ImportRow $row): array => $this->rowProps($row, $blind))->values()->all(),
-            'validRows' => $valid->map(fn (ImportRow $row): array => $this->rowProps($row, $blind))->values()->all(),
+                ->map(fn (ImportRow $row): array => $this->rowProps($row, $blind, $known[$row->id] ?? null))->values()->all(),
+            'validRows' => $valid->map(fn (ImportRow $row): array => $this->rowProps($row, $blind, $known[$row->id] ?? null))->values()->all(),
         ]);
     }
 
@@ -558,14 +561,15 @@ class ImportController extends Controller
                 'import_run_id' => $run->id, 'students' => $counts['students'] ?? 0,
                 'written_groups' => ImportGroups::mapped($run), 'denied_groups' => $run->denied_groups ?? [],
             ], actor: new Actor('user', (string) $request->user()?->getAuthIdentifier()));
+            // Stand der Lieferung unter derselben Sperre wie die Bestätigung zum Wiederöffnen (#950)
+            $run->refresh();
+            $this->afterApply($request, $run);
 
             return $counts;
         });
         if (is_int($counts)) {
             return redirect()->route($this->route('preview'), $run)->withErrors(['recheck' => self::recheckMessage($counts)]);
         }
-        $run->refresh();
-        $this->afterApply($request, $run);
         $left = ($counts['skipped'] ?? 0) - ($counts['completed'] ?? 0);
 
         return redirect()->route($this->route('result'), $run)->with('status', sprintf(
@@ -733,9 +737,10 @@ class ImportController extends Controller
      * Zeile für die Vorschau in der Verwaltung (nicht für die Fehlerliste): Grunddaten (K1) und Anzahl
      * Erziehungsberechtigte; keine AHV-Nummer und keine weiteren Personalien (Auflage 39, Datensparsamkeit).
      *
+     * @param  string|null  $known  Kennung des Vorschlags zum Schulhaus, in dem es die Klasse schon gibt (#951)
      * @return array<string, mixed>
      */
-    private function rowProps(ImportRow $row, bool $blind): array
+    private function rowProps(ImportRow $row, bool $blind, ?string $known = null): array
     {
         $v = $row->values;
 
@@ -755,6 +760,7 @@ class ImportController extends Controller
                 'class' => $row->hasErrors() ? null : (self::withClass($row) ? ($row->matches['class']['kind'] ?? null) : 'none'),
                 'teacher' => $row->matches['teacher']['kind'] ?? null,
             ],
+            'class_known_with' => $known,
             'errors' => array_map(fn (string $code): array => ['code' => $code, 'message' => ImportErrors::message($code)], $row->error_codes ?? []),
             'duplicate' => $row->duplicate_kind,
             'needs_decision' => $row->needsDecision(),
@@ -778,6 +784,40 @@ class ImportController extends Controller
         $name = trim(($v['teacher_given_name'] ?? '').' '.($v['teacher_family_name'] ?? ''));
 
         return $name !== '' ? $name : trim((string) ($v['teacher_text'] ?? ''));
+    }
+
+    /**
+     * Zeilen, deren Klasse es im vorgeschlagenen Schulhaus schon gibt (#951): Nach dem Bestätigen entsteht sie nicht neu
+     * ({@see ImportApplier} sucht sie dort mit demselben Namen).
+     *
+     * @param  Collection<int, ImportRow>  $rows
+     * @return array<string, string> Zeile → Kennung des Vorschlags
+     */
+    private static function knownClasses(ImportRun $run, Collection $rows): array
+    {
+        /** @var array<string, array{school: string, token: string, class: string}> $wanted */
+        $wanted = [];
+        foreach ($rows as $row) {
+            $school = $row->matches['school'] ?? [];
+            if (($school['kind'] ?? null) === 'similar' && isset($school['suggestion'], $school['token'], $row->values['class'])) {
+                $wanted[$row->id] = ['school' => $school['suggestion'], 'token' => $school['token'], 'class' => NameKey::normalize((string) $row->values['class'])];
+            }
+        }
+        if ($wanted === []) {
+            return [];
+        }
+        $classes = [];
+        foreach (TransitionClass::query()->where('transition_round_id', $run->transition_round_id)->whereIn('sending_school_id', array_values(array_unique(array_column($wanted, 'school'))))->get(['id', 'sending_school_id', 'name_key']) as $class) {
+            $classes[$class->sending_school_id.'|'.$class->name_key] = true;
+        }
+        $known = [];
+        foreach ($wanted as $id => $row) {
+            if (isset($classes[$row['school'].'|'.$row['class']])) {
+                $known[$id] = $row['token'];
+            }
+        }
+
+        return $known;
     }
 
     /**

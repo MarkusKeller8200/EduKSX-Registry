@@ -16,6 +16,8 @@ use App\Models\TransitionStudentDetail;
 use App\Models\User;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\GuardianAuthority;
+use App\Transition\GuardianTwins;
 use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -336,5 +338,50 @@ final class PrimaryDeliverySightTest extends TestCase
         $import('/verwaltung/einschulungen/'.$this->round->id.'/import', '/verwaltung/importe/', ['sending_municipality_id' => $this->municipality->id]);
         $this->assertNull(TransitionStudent::query()->sole()->delivery_fields);
         $this->assertNull(TransitionGuardian::query()->sole()->delivery_fields);
+    }
+
+    /** Einschränkung einer Person (#937, Auflage 2238): verschärfen darf die Gemeinde, lockern nur die Sekundarschule. */
+    public function test_eingeschraenkte_person_nur_verschaerfen_nie_lockern_oder_entfernen(): void
+    {
+        $student = $this->record();
+        $eva = fn (string $authority, array $more = []): array => ['guardians' => [$more + [
+            'relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva', 'email' => 'Eva.Sonnenberg@familie.example', 'mobile_phone' => '000 111 22 33', 'authority' => $authority,
+        ]]];
+        $stored = fn (): GuardianAuthority => TransitionGuardian::query()->sole()->authority;
+        $error = ['student' => StudentsController::GUARDIAN_RESTRICTED];
+
+        $this->change($student, $eva('information'))->assertSessionHasNoErrors();
+        $this->assertSame(GuardianAuthority::Information, $stored());
+        $this->change($student, $eva('parental'))->assertSessionHasErrors($error);
+        $this->assertSame(GuardianAuthority::Information, $stored());
+        // gleiche Stufe speichern geht weiterhin, eine strengere auch
+        $this->change($student, $eva('information'))->assertSessionHasNoErrors();
+        $this->change($student, $eva('none'))->assertSessionHasNoErrors();
+        $this->assertSame(GuardianAuthority::None, $stored());
+
+        // Umwege: lockern, umbenennen, entfernen, ersetzen, Kind löschen und neu erfassen
+        $this->change($student, $eva('information'))->assertSessionHasErrors($error);
+        $this->change($student, $eva('none', ['first_name' => 'Evelyne']))->assertSessionHasErrors($error);
+        $this->change($student, ['guardians' => []])->assertSessionHasErrors($error);
+        $this->change($student, ['guardians' => [['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max']]])->assertSessionHasErrors($error);
+        // dieselbe Person ein zweites Mal, auch in anderer Schreibweise oder mit derselben Adresse
+        foreach ([['last_name' => 'Sonnenberg', 'first_name' => 'Eva'], ['last_name' => 'EVA', 'first_name' => 'Sonnen-Berg'], ['last_name' => 'Sonnenberg', 'first_name' => 'E.', 'email' => 'eva.sonnenberg@familie.example']] as $twin) {
+            $guardians = [...$eva('none')['guardians'], $twin + ['relationship' => 'mother', 'authority' => 'parental']];
+            $this->change($student, ['guardians' => $guardians])->assertSessionHasErrors(['student' => GuardianTwins::MESSAGE]);
+        }
+        $this->assertSame(1, $student->guardians()->count());
+        $this->delete($this->url('/kinder/'.$student->id))->assertSessionHasErrors(['student' => StudentsController::STUDENT_LOCKED]);
+        $this->assertSame(['Eva', GuardianAuthority::None], [TransitionGuardian::query()->sole()->first_name, $stored()]);
+    }
+
+    /** Setzt die Sekundarschule die Einschränkung, verrät sie keine Meldung (Auflage 2238). */
+    public function test_einschraenkung_der_sek_bleibt_in_meldungen_verborgen(): void
+    {
+        $student = $this->record();
+        TransitionGuardian::query()->sole()->fill(['authority' => GuardianAuthority::None])->save();
+        $error = $this->delete($this->url('/kinder/'.$student->id))->assertSessionHasErrors('student');
+        $this->assertStringNotContainsString(StudentsController::STUDENT_LOCKED, (string) json_encode(session('errors')?->get('student'), JSON_UNESCAPED_UNICODE));
+        $error->assertRedirect();
+        $this->assertSame(1, TransitionStudent::query()->count());
     }
 }

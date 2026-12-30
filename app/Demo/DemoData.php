@@ -451,6 +451,8 @@ final class DemoData
                 'status' => 'submitted',
                 'division' => $decided ? $division : null,
                 'referred_on' => $this->date(-3),
+                'referral_responsible' => 'primary_head',
+                'referral_recorded_at' => $this->date(-3),
                 'decided_on' => $decided ? $this->date(-2) : null,
                 'hearing_held_on' => $decided ? $this->date(-2) : null,
                 'notified_on' => $decided && $this->random->getInt(0, 1) === 1 ? $this->date(-1) : null,

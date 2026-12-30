@@ -369,6 +369,17 @@ final class SubjectAccessTest extends TestCase
         $this->assertStringContainsString('von der Klassenlehrperson belegt', $text);
     }
 
+    /** Nachweis der Überweisung (#829, Auflage 2433); frühere Überweisungen haben ihn nicht */
+    public function test_auskunft_nennt_wer_ueberwiesen_hat(): void
+    {
+        $this->signInWithSubjectAccess('school_head');
+        $board = fn (): string => json_encode(collect($this->decode($this->post($this->url(), $this->valid()))['categories'])->firstWhere('key', 'board'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('Schulleitung der Primarschule', $board());
+        PlacementDecision::query()->where('stage', 3)->firstOrFail()->forceFill(['referral_responsible' => 'primary_head', 'referral_recorded_at' => '2027-03-22 09:00:00'])->save();
+        $this->assertStringContainsString('Schulleitung der Primarschule', $board());
+        $this->assertStringContainsString('22.03.2027', $board());
+    }
+
     public function test_freitexte_nur_mit_bestaetigung_im_klartext(): void
     {
         $this->signInWithSubjectAccess('school_head');

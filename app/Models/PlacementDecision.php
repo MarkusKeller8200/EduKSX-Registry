@@ -48,6 +48,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $signed_form_received_on
  * @property string|null $conversation_mode ZE1: in_person, waived (#879) oder früher correspondence (U35)
  * @property Carbon|null $referred_on Stufe 3: an die Schulpflege überwiesen
+ * @property string|null $referral_responsible Stufe 3: wer überwiesen hat, primary_head oder on_behalf (#829)
+ * @property Carbon|null $referral_recorded_at Stufe 3: wann die Überweisung erfasst wurde (#829)
  * @property Carbon|null $hearing_held_on Stufe 3: Anhörung durchgeführt (#706), nur das Datum
  * @property string|null $hearing_absence Stufe 3: Entscheid ohne Anhörung, waived oder not_attended (#830)
  * @property Carbon|null $notified_on Stufe 3: Entscheid eröffnet
@@ -105,6 +107,7 @@ class PlacementDecision extends Model
             'submitted_at' => 'datetime',
             'signed_form_received_on' => 'date',
             'referred_on' => 'date',
+            'referral_recorded_at' => 'datetime',
             'hearing_held_on' => 'date',
             'notified_on' => 'date',
             'decision_reference' => 'encrypted',

@@ -138,6 +138,9 @@ class RoundScheduleController extends Controller
         if ($check === null || ! hash_equals($check['fingerprint'], $data['fingerprint'])) {
             throw ValidationException::withMessages(['check' => 'Der Termin oder die Ferien haben sich geändert. Bitte die Seite neu laden.']);
         }
+        if ($check['statutory']) {
+            throw ValidationException::withMessages(['check' => 'Eine gesetzliche Frist lässt sich nicht bestätigen. Bitte den Termin anpassen.']);
+        }
         try {
             $round->assertLockVersion($data['lock_version']);
             RoundSchedule::confirmCheck($round, $data['key'], (bool) $data['confirmed']);

@@ -391,7 +391,7 @@ export default function CareerShow({
                             {house_choices !== null ? (
                                 <Button
                                     variant="outline"
-                                    className="mt-3"
+                                    className="mt-3 w-fit"
                                     onClick={() => setHouse('new')}
                                 >
                                     Schulhaus zuordnen

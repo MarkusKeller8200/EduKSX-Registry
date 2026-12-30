@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Card, ValueBadge, buttonClasses } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowLeft,
     CalendarDays,
@@ -23,7 +23,6 @@ import {
     isReady,
     letterFile,
 } from '@/components/letter-parts';
-import { ButtonRow } from '@/components/button-row';
 import {
     GapRow,
     LetterDownloads,

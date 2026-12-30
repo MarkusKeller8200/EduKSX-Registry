@@ -12,10 +12,9 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { ArrowRight } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { MailPreview, letterVariants } from '@/components/mail-preview';

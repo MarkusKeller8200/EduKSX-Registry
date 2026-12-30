@@ -7,12 +7,11 @@ import {
     TableCell,
     TableRow,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Download } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { assignmentPath } from '@/components/assignment-parts';
-import { ButtonRow } from '@/components/button-row';
 import { ClassChoice } from '@/components/class-choice';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';

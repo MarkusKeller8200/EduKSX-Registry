@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { buttonClasses } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ArrowRight } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
 import { TextLink } from '@/components/text-link';
 import { deadlineText } from '@/lib/workflow';
 import type { AllocationTask } from '@/types/allocation';

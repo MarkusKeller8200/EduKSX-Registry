@@ -9,7 +9,7 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     FileText,
@@ -18,7 +18,6 @@ import {
     Users,
 } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { ClassHeader } from '@/components/class-header';
 import { ClassicTable } from '@/components/classic-table';

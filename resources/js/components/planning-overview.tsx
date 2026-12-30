@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Button, Card, buttonClasses, daysBetween, todayIso } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import { ArrowRight, Send } from '@eduksx/ui/lucide';
 import { DateTile } from '@/components/date-tile';
 import {
@@ -8,7 +9,6 @@ import {
     type PlanningEdit,
 } from '@/components/planning-checklist';
 import { DeadlineBadge } from '@/components/deadline-badge';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { isDeadline, isPast } from '@/lib/schedule-dates';
 import { formatRange } from '@/lib/schedule-format';

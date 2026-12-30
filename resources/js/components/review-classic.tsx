@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { Alert, Button, TableCell, TableRow } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import { AssignStudentsButton } from '@/components/assign-students-button';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { ReviewStatusBadge } from '@/components/review-status';

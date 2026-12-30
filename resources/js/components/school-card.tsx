@@ -1,4 +1,5 @@
 import { Avatar, Button, IconButton, MoreMenu, cn } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import type { MenuItem } from '@eduksx/ui';
 import {
     ChevronDown,
@@ -11,7 +12,6 @@ import {
 import { useId, useState } from 'react';
 import type { Klass, School } from '@/components/municipality-classes';
 import { fullName, type Teacher } from '@/components/municipality-people';
-import { TextButton } from '@/components/text-button';
 import { FOCUS_RING } from '@/lib/focus';
 
 /** Eintrag im Kontextmenü; ist er gesperrt, steht der Grund im Eintrag (Regel: inaktiv mit Grund). */

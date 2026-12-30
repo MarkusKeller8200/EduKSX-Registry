@@ -7,13 +7,13 @@ import {
     NativeSelect,
     normalizeSearch,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Undo2 } from '@eduksx/ui/lucide';
 import { useMemo, useState } from 'react';
 import {
     AssignmentFigures,
     assignmentPath,
 } from '@/components/assignment-parts';
-import { ButtonRow } from '@/components/button-row';
 import { CheckList } from '@/components/check-list';
 import { HouseLabel } from '@/components/house-label';
 import { LearnerCard, PlannerColumn } from '@/components/planner-parts';
@@ -500,7 +500,7 @@ export function ClassPlanner({
                         Auswahl aufheben
                     </Button>
                 ) : null}
-                <ButtonRow className="auto-cols-fr grid-flow-col">
+                <ButtonRow stack={false}>
                     <Button
                         variant="outline"
                         disabled={history.length === 0 || saving}

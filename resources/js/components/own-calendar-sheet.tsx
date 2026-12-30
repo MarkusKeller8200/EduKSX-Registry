@@ -1,8 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { Alert, Button, Field, Input } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CalendarCheck, Upload } from '@eduksx/ui/lucide';
 import { useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { InputWindow } from '@/components/input-window';
 import type { CalendarFeed, OwnCalendar } from '@/hooks/use-own-calendar';
 

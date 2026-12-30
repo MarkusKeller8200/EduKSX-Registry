@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Button, cn } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import {
     Check,
     ChevronDown,
@@ -13,7 +14,6 @@ import type { ReactNode } from 'react';
 import { AssignStudentsButton } from '@/components/assign-students-button';
 import { ReviewStatusBadge } from '@/components/review-status';
 import { StateBadge } from '@/components/state-badge';
-import { TextButton } from '@/components/text-button';
 import {
     LEGACY_CHANGES,
     checks,
@@ -339,6 +339,7 @@ function ClassRow({
                                 </span>
                                 {onAddress ? (
                                     <TextButton
+                                        className="w-fit"
                                         icon={<Pencil aria-hidden />}
                                         aria-label={`Adresse ändern, ${teacher.name}, Klasse ${klass.name}`}
                                         onClick={() =>

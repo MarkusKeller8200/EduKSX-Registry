@@ -9,8 +9,8 @@ import {
     Switch,
     Textarea,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import type { Logos } from '@/components/logo-fields';
 import { SaveButton } from '@/components/save-button';
 import { useStoredValues } from '@/hooks/use-stored-values';

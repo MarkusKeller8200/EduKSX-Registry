@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Alert, Avatar, Badge, Button, Card, cn } from '@eduksx/ui';
-import { StatusBadge } from '@eduksx/ui/experimental';
+import { ButtonRow, StatusBadge } from '@eduksx/ui/experimental';
 import type { WorkStatus } from '@eduksx/ui/experimental';
 import {
     Building2,
@@ -20,7 +20,6 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import PhoneLink from '@/components/phone-link';
 import { ICON_TONES, IconCard, type IconTone } from '@/components/icon-card';
 import { LogoFields } from '@/components/logo-fields';
@@ -346,7 +345,10 @@ function PersonRow({
                     {STATUS[p.status]}
                 </StatusBadge>
                 {canManage ? (
-                    <ButtonRow className="w-full grid-cols-2 sm:w-78 sm:auto-cols-auto sm:grid-flow-row">
+                    <ButtonRow
+                        stack={false}
+                        className="w-full grid-flow-row grid-cols-2 sm:w-78"
+                    >
                         <Button
                             variant="outline"
                             aria-label={`${p.name} bearbeiten`}

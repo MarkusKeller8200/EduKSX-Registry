@@ -8,7 +8,7 @@ import {
     buttonClasses,
     normalizeSearch,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Download, Eye, FileText, ListTodo, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -23,12 +23,12 @@ import {
     letterFile,
     letterTodo,
 } from '@/components/letter-parts';
-import { ButtonRow } from '@/components/button-row';
 import { LetterGapsTable, LettersTable } from '@/components/letters-classic';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 /** Welche Vorlagen die fehlende Angabe betrifft. */
 function affected(gap: LetterGap, letters: Letter[]): string {
@@ -133,7 +133,10 @@ export default function Letters({
                                         />
                                     </div>
                                     {canEdit ? (
-                                        <ButtonRow columns={1}>
+                                        <ButtonRow
+                                            stack={false}
+                                            className={BUTTON_COLUMNS[1]}
+                                        >
                                             <Link
                                                 href="/admin/mail/dokumente?neu=1"
                                                 className={buttonClasses({

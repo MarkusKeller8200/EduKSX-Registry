@@ -17,16 +17,16 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Ban, Check, Plus } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { HouseLabel } from '@/components/house-label';
 import { SaveButton } from '@/components/save-button';
 import { TalkCard } from '@/components/second-talk-parts';
 import { StateBadge } from '@/components/state-badge';
 import type { ListedTeacher } from '@/types/second-talk';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 /** Erfassen bzw. ändern (mit `teacher`): Name und dienstliche Adresse (#216), Telefon und Erreichbarkeit (#222). */
 function TeacherDialog({
@@ -294,7 +294,10 @@ export function TalkTeachers({
             </TableCell>
             <TableCell>
                 {editable ? (
-                    <ButtonRow columns={classic ? 1 : 2}>
+                    <ButtonRow
+                        stack={false}
+                        className={BUTTON_COLUMNS[classic ? 1 : 2]}
+                    >
                         <Button
                             variant="outline"
                             aria-label={`${teacher.name} ändern`}

@@ -8,16 +8,15 @@ import {
     Input,
     buttonClasses,
 } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import { CircleCheck, Download, Info, Send } from '@eduksx/ui/lucide';
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { hearingNoticeState } from '@/components/board-hearing';
-import { ButtonRow } from '@/components/button-row';
 import { ChoiceGroup } from '@/components/choice-group';
 import { SheetError } from '@/components/edit-sheet';
 import { SaveButton } from '@/components/save-button';
-import { TextButton } from '@/components/text-button';
 import { REFERRAL_RESPONSIBLE } from '@/lib/board-case';
 import { hasChanges } from '@/lib/form-changes';
 import type {
@@ -377,7 +376,7 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
                     ) : null}
                 </>
             ) : null}
-            <ButtonRow className="ml-auto max-sm:w-full">
+            <ButtonRow className="ml-auto">
                 <SaveButton changed={changed} loading={form.processing} />
             </ButtonRow>
         </form>
@@ -657,7 +656,7 @@ function HearingPlan({
                 {hearing ? (
                     <TextButton onClick={onDelete}>Termin löschen</TextButton>
                 ) : null}
-                <ButtonRow className="ml-auto max-sm:w-full">
+                <ButtonRow className="ml-auto">
                     <SaveButton
                         variant="outline"
                         changed={changed}
@@ -821,7 +820,7 @@ function HearingHeld({ row, onSaved, onDirty, onDelete }: StepFormProps) {
                         Geplanten Termin löschen
                     </TextButton>
                 ) : null}
-                <ButtonRow className="ml-auto max-sm:w-full">
+                <ButtonRow className="ml-auto">
                     <SaveButton
                         variant={planning ? 'outline' : 'default'}
                         changed={changed}

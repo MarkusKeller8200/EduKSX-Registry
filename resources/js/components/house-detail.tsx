@@ -11,10 +11,10 @@ import {
     TableRow,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Plus, UserRound, X } from '@eduksx/ui/lucide';
 import { Link } from '@inertiajs/react';
 import { useEffect, useId, useRef } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import {
     type HeadCandidate,
     HeadsFields,
@@ -131,7 +131,7 @@ function HeadsPanel({
                 />
             </div>
             <HeadsFields house={house} candidates={candidates} form={form} />
-            <ButtonRow className="ml-auto max-sm:w-full">
+            <ButtonRow className="ml-auto">
                 <Button variant="outline" onClick={onClose}>
                     Abbrechen
                 </Button>

@@ -8,9 +8,9 @@ import {
     NativeSelect,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Mail } from '@eduksx/ui/lucide';
 import { useId, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { SaveButton } from '@/components/save-button';
 import {
     hintsFor,

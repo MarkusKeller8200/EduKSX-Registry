@@ -4,7 +4,6 @@ import {
     AlertDialog,
     Badge,
     Button,
-    buttonClasses,
     Dialog,
     Field,
     Input,
@@ -18,11 +17,11 @@ import {
     TableHeader,
     TableRow,
     Textarea,
+    buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { User, Users } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ContactLink } from '@/components/contact-link';
 import { IconCard } from '@/components/icon-card';
 import { StatusRow } from '@/components/primary-delivery';

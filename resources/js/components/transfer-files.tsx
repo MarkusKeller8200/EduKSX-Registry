@@ -15,13 +15,13 @@ import {
     ShieldAlert,
     Table2,
 } from '@eduksx/ui/lucide';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import type { MouseEvent, ReactNode } from 'react';
 import { useId } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection, SectionNote } from '@/components/page-layout';
 import { TextLink } from '@/components/text-link';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { kinder } from '@/lib/kinder';
 import { ensureStepUp } from '@/lib/step-up';
 import type {
@@ -353,7 +353,7 @@ export function TransferFiles({
                     title="Dateien (CSV)"
                     empty=""
                     actions={
-                        <ButtonRow columns={2}>
+                        <ButtonRow stack={false} className={BUTTON_COLUMNS[2]}>
                             <Link
                                 href={compareUrl}
                                 className={buttonClasses({
@@ -381,7 +381,10 @@ export function TransferFiles({
                             <TableCell id={`${id}-${kind}`}>{text}</TableCell>
                             <TableCell>{lastExport(transfer, kind)}</TableCell>
                             <TableCell>
-                                <ButtonRow columns={2}>
+                                <ButtonRow
+                                    stack={false}
+                                    className={BUTTON_COLUMNS[2]}
+                                >
                                     {next !== null ? (
                                         <Link
                                             href={next.href}
@@ -422,7 +425,10 @@ export function TransferFiles({
                                 </TableCell>
                                 <TableCell>{DECISIONS_TEXT}</TableCell>
                                 <TableCell>
-                                    <ButtonRow columns={2}>
+                                    <ButtonRow
+                                        stack={false}
+                                        className={BUTTON_COLUMNS[2]}
+                                    >
                                         <Link
                                             href={decisionsUrl}
                                             className={buttonClasses({

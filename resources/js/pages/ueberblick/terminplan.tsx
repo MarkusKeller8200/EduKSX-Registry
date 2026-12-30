@@ -11,10 +11,9 @@ import {
     cn,
     todayIso,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { CalendarDays, LayoutGrid, List, Pencil } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { CategoryBadge, CategoryLegend } from '@/components/category-badge';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';

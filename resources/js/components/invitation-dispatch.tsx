@@ -11,6 +11,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     CalendarCheck,
     CalendarClock,
@@ -23,7 +24,6 @@ import {
     Users,
 } from '@eduksx/ui/lucide';
 import { useId } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { FigureCard } from '@/components/figure-card';
 import { PageSection, SectionNote } from '@/components/page-layout';

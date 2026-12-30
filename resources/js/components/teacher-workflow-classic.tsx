@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Badge, TableCell, TableRow, buttonClasses } from '@eduksx/ui';
-import { ButtonRow } from '@/components/button-row';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ClassicTable } from '@/components/classic-table';
 import { PageBand, PageSection } from '@/components/page-layout';
 import { StepStatusBadge } from '@/components/step-status';

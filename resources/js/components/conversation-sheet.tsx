@@ -1,8 +1,8 @@
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Badge, Button, Field, Input } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { CategoryBadge } from '@/components/category-badge';
 import { InputWindow } from '@/components/input-window';
 import { TextLink } from '@/components/text-link';

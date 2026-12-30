@@ -1,5 +1,6 @@
 import { Button } from '@eduksx/ui';
-import { ButtonRow } from '@/components/button-row';
+import { ButtonRow } from '@eduksx/ui/experimental';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 export type ClassicAction = {
     label: string;
@@ -41,7 +42,12 @@ export function ClassicActions({
 
     return (
         <div className="flex flex-col gap-1.5">
-            <ButtonRow columns={columns === 'row' ? undefined : columns}>
+            <ButtonRow
+                stack={columns === 'row'}
+                className={
+                    columns === 'row' ? undefined : BUTTON_COLUMNS[columns]
+                }
+            >
                 {items.map(({ label, blocked, run, primary, subject }) => (
                     <Button
                         key={label}

@@ -7,10 +7,9 @@ import {
     MoreMenu,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, TextButton, useStil } from '@eduksx/ui/experimental';
 import { ChevronLeft, Plus, School } from '@eduksx/ui/lucide';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import {
     ClassSheet,
     type HeadCandidate,
@@ -29,7 +28,6 @@ import { HousesClassic } from '@/components/houses-classic';
 import { PageTabs } from '@/components/page-tabs';
 import { OwnPictureSheet } from '@/components/own-picture-sheet';
 import { PictureHero } from '@/components/picture-hero';
-import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import { houseMark } from '@/lib/house-colors';

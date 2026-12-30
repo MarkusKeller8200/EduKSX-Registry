@@ -1,10 +1,10 @@
 import { router } from '@inertiajs/react';
 import { Alert, Button, Card, Checkbox, Dialog } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Copy, Sparkles, Square } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { assignmentPath } from '@/components/assignment-parts';
-import { ButtonRow } from '@/components/button-row';
 import { CheckList } from '@/components/check-list';
 import { planChanges, variantName } from '@/lib/assignment-variants';
 import type { Plan, PlanChange } from '@/lib/assignment-variants';

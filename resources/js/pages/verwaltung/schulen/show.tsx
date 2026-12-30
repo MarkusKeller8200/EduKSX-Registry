@@ -6,8 +6,8 @@ import {
     Badge,
     Button,
     EmptyState,
-    NativeSelect,
     IconButton,
+    NativeSelect,
 } from '@eduksx/ui';
 import {
     ImageIcon,
@@ -15,7 +15,7 @@ import {
     Plus,
     School as SchoolIcon,
 } from '@eduksx/ui/lucide';
-import { useStil } from '@eduksx/ui/experimental';
+import { TextButton, useStil } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -53,7 +53,6 @@ import {
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { PictureHero } from '@/components/picture-hero';
 import { ActionMenu, SchoolCard, menuItem } from '@/components/school-card';
-import { TextButton } from '@/components/text-button';
 import AdminLayout from '@/layouts/admin-layout';
 import type { SharedProps } from '@/types/shared';
 

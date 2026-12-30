@@ -1,6 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { AUTHORITY_HINT } from '@/lib/guardian-authority';
 import {
+    FormActions,
     Alert,
     AlertDialog,
     Button,
@@ -15,7 +16,7 @@ import { useState } from 'react';
 import { PageSection } from '@/components/page-layout';
 import { PrimaryBand } from '@/components/primary-band';
 import PrimaryLayout from '@/layouts/primary-layout';
-import { FormActions } from '@/components/form-actions';
+import { StickyActions } from '@/components/sticky-actions';
 
 type StudentField =
     | 'family_name'
@@ -609,22 +610,25 @@ export default function PrimaryStudent({
                     )}
                 </PageSection>
 
-                <FormActions
-                    saving={form.processing}
-                    dirty={form.isDirty}
-                    onCancel={() => router.visit(`${base}/kinder`)}
-                    extra={
-                        student?.deletable && !restricted ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setDeleting(true)}
-                            >
-                                Kind löschen …
-                            </Button>
-                        ) : null
-                    }
-                />
+                <StickyActions>
+                    <FormActions
+                        sticky
+                        saving={form.processing}
+                        dirty={form.isDirty}
+                        onCancel={() => router.visit(`${base}/kinder`)}
+                        extra={
+                            student?.deletable && !restricted ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setDeleting(true)}
+                                >
+                                    Kind löschen …
+                                </Button>
+                            ) : null
+                        }
+                    />
+                </StickyActions>
                 {student !== null && (!student.deletable || restricted) ? (
                     <p className="text-sm text-muted-foreground">
                         {student.from_import

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Badge, Button, buttonClasses } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     CircleCheck,
@@ -18,8 +19,6 @@ import type {
     DetailSection,
     Municipality,
 } from '@/components/municipality-details';
-import { ButtonRow } from '@/components/button-row';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { formatDate } from '@/types/shared';
 
@@ -122,7 +121,7 @@ function Blocked({ text, children }: { text: string; children?: ReactNode }) {
 
 function Downloads({ base, draft }: { base: string; draft: boolean }) {
     return (
-        <ButtonRow className="w-full *:gap-1.5 *:px-1">
+        <ButtonRow className="*:gap-1.5 *:px-1 sm:w-full">
             <PdfPreviewLink
                 href={`${base}/vereinbarung.pdf?vorschau=1`}
                 subject="Vereinbarung"
@@ -276,6 +275,7 @@ function AgreementGaps({
                             </span>
                             {section !== undefined ? (
                                 <TextButton
+                                    className="w-fit"
                                     disabled={municipality.archived}
                                     aria-label={`Ergänzen: ${label}`}
                                     onClick={() => onEdit(section)}
@@ -421,6 +421,7 @@ export function AgreementPanel({
                     </dl>
                 ) : null}
                 <TextButton
+                    className="w-fit"
                     icon={<Pencil />}
                     onClick={() => onEdit('vereinbarung')}
                 >

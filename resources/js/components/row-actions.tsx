@@ -1,5 +1,6 @@
 import { Button } from '@eduksx/ui';
-import { ButtonRow } from '@/components/button-row';
+import { ButtonRow } from '@eduksx/ui/experimental';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 /** «Bearbeiten» und «Löschen» je Zeile: nicht verfügbar = sichtbar und inaktiv, mit Grund darunter. */
 export function RowActions({
@@ -24,7 +25,7 @@ export function RowActions({
 
     return (
         <>
-            <ButtonRow columns={2}>
+            <ButtonRow stack={false} className={BUTTON_COLUMNS[2]}>
                 <Button
                     variant="outline"
                     aria-label={`${name} bearbeiten`}

@@ -8,7 +8,7 @@ import {
     ToggleGroup,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     ChevronDown,
@@ -27,7 +27,6 @@ import {
     WizardCard,
     type ImportUrls,
 } from '@/components/import-wizard';
-import { TextButton } from '@/components/text-button';
 import { FOCUS_RING } from '@/lib/focus';
 
 type ImportField = {

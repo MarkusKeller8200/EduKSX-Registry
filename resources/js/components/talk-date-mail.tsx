@@ -7,10 +7,10 @@ import {
     Field,
     NativeSelect,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Mail } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
-import { ButtonRow } from '@/components/button-row';
 import { formatDate } from '@/types/shared';
 
 export type TalkMail = {

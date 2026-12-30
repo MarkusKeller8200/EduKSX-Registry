@@ -7,13 +7,12 @@ import {
     TableCell,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import { PageBand, PageSection } from '@/components/page-layout';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { RoundPicker } from '@/components/round-picker';
 import { StepStatusBadge } from '@/components/step-status';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { WorkflowArchived } from '@/components/workflow-archived';
 import { useShowStep } from '@/hooks/use-show-step';

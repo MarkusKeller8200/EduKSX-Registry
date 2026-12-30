@@ -22,7 +22,7 @@ import {
     ToggleGroup,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     CalendarCheck2,
     CalendarDays,
@@ -46,7 +46,6 @@ import type { ComponentProps, ReactNode } from 'react';
 import { MailPreview, letterVariants } from '@/components/mail-preview';
 import { AppointmentForm } from '@/components/appointment-form';
 import { AppointmentWeek, firstWeek } from '@/components/appointment-week';
-import { ButtonRow } from '@/components/button-row';
 import { EmptyResult } from '@/components/empty-result';
 import { InputWindow } from '@/components/input-window';
 import { PageSection } from '@/components/page-layout';

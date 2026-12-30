@@ -8,8 +8,8 @@ import {
     RadioGroup,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { prepareLogo } from '@/lib/logo-file';
 

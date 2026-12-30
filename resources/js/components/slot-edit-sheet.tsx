@@ -8,9 +8,9 @@ import {
     Input,
     buttonClasses,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CalendarClock, Eye, Trash2 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import { InputWindow } from '@/components/input-window';
 import { SlotBadge } from '@/components/slot-look';

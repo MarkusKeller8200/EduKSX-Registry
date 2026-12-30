@@ -1,9 +1,8 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Stepper, cn } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
-import { ButtonRow } from '@/components/button-row';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 

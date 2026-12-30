@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Badge, TableCell, TableRow, buttonClasses } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import { Fragment } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { EmptyResult } from '@/components/empty-result';
 import { PageBand, PageSection } from '@/components/page-layout';
@@ -20,7 +20,6 @@ import {
 } from '@/components/task-details';
 import { TaskFilters } from '@/components/task-filters';
 import { TaskProgress, TaskStatusBadge } from '@/components/task-status';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { useTaskList } from '@/hooks/use-task-list';
 import { allDone, taskMeasure } from '@/lib/allocation';

@@ -8,7 +8,7 @@ import {
     cn,
     formatDateTime,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     ChevronDown,
     CircleAlert,
@@ -23,7 +23,6 @@ import { ClosingDialog } from '@/components/closing-dialog';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
 import { StateBadge } from '@/components/state-badge';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { FOCUS_RING } from '@/lib/focus';
 import { kinder } from '@/lib/kinder';
@@ -552,6 +551,7 @@ export function ClosingPanel({
                                         {point.key === 'transfer' &&
                                         transfer.state === 'confirmed' ? (
                                             <TextButton
+                                                className="w-fit"
                                                 disabled={busy || round.held}
                                                 onClick={() =>
                                                     withdrawTransfer()

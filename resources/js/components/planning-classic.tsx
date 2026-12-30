@@ -1,14 +1,14 @@
 import { Link } from '@inertiajs/react';
 import {
     Badge,
+    Button,
     TableCell,
     TableRow,
-    Button,
     buttonClasses,
     todayIso,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { DeadlineBadge } from '@/components/deadline-badge';
 import { PageSection } from '@/components/page-layout';

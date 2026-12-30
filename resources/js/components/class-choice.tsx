@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { Alert, TableCell, TableRow, buttonClasses, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ArrowRight } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { FOCUS_RING } from '@/lib/focus';
 import { kinder } from '@/lib/kinder';
 
@@ -60,7 +61,10 @@ export function ClassChoice({
                         <TableCell numeric>{row.children}</TableCell>
                         <TableCell>{row.state}</TableCell>
                         <TableCell>
-                            <ButtonRow columns={1}>
+                            <ButtonRow
+                                stack={false}
+                                className={BUTTON_COLUMNS[1]}
+                            >
                                 <Link
                                     href={href(row.id)}
                                     preserveScroll

@@ -7,10 +7,9 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Download } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassChoice } from '@/components/class-choice';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';

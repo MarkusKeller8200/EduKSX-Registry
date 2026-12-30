@@ -10,10 +10,10 @@ import {
     TableRow,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Check, CircleCheck, Files, Trash2 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { INTAKE_STATE, IntakeBadge } from '@/components/intake-badge';
 import { PageSection } from '@/components/page-layout';

@@ -7,7 +7,7 @@ import {
     Card,
     ToggleGroup,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     CalendarCheck,
     CalendarDays,
@@ -24,7 +24,6 @@ import {
     Users,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { FigureCard } from '@/components/figure-card';
 import { OwnCalendarSheet } from '@/components/own-calendar-sheet';
 import { PageSection } from '@/components/page-layout';

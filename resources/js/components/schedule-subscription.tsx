@@ -1,9 +1,9 @@
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Field, Input, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CalendarSync } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { InputWindow } from '@/components/input-window';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate } from '@/types/shared';

@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Alert, Button, buttonClasses } from '@eduksx/ui';
-import { ButtonRow } from '@/components/button-row';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     REVIEW_SCOPE,
     REVIEW_STATUS,
@@ -64,7 +64,7 @@ export function ReviewBar({
                     </span>
                     <TextLink href={queue.list_url}>Zur Liste</TextLink>
                 </div>
-                <ButtonRow className="ml-auto max-sm:w-full max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+                <ButtonRow className="ml-auto max-sm:grid max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
                     {next !== null ? (
                         <Link
                             href={next}

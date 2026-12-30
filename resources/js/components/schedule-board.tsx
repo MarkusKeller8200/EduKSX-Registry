@@ -19,7 +19,7 @@ import {
     cn,
     todayIso,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     ChevronLeft,
@@ -29,7 +29,6 @@ import {
     Pencil,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { DateTile } from '@/components/date-tile';
 import { DeadlineBadge } from '@/components/deadline-badge';
@@ -37,7 +36,6 @@ import { MonthGrid, MonthNav } from '@/components/month-calendar';
 import type { Holiday } from '@/components/month-calendar';
 import SchedulePrint from '@/components/schedule-print';
 import type { ScheduleSheetHead } from '@/components/schedule-print';
-import { TextButton } from '@/components/text-button';
 import { FOCUS_RING } from '@/lib/focus';
 import {
     DATE_FIELDS,
@@ -391,6 +389,7 @@ export function ScheduleBoard({
                                     />
                                 ) : (
                                     <TextButton
+                                        className="w-fit"
                                         aria-label={`Datum setzen: ${field.label}`}
                                         onClick={() => onEdit(field.key)}
                                     >

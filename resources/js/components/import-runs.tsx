@@ -11,11 +11,11 @@ import {
     buttonClasses,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { ChevronDown, History } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate } from '@/types/shared';
 
@@ -220,7 +220,10 @@ function ClassicRuns({ imports }: { imports: ImportRun[] }) {
                             run.report_url === null ? (
                                 '–'
                             ) : (
-                                <ButtonRow columns={1}>
+                                <ButtonRow
+                                    stack={false}
+                                    className={BUTTON_COLUMNS[1]}
+                                >
                                     {run.continue_url !== null ? (
                                         <Link
                                             href={run.continue_url}

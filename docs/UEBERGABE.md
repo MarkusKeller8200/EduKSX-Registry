@@ -21,21 +21,21 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Administration › Titelbilder: Übersicht je Seite, Editor mit Zeichnungen und eigenen Bildern (#932, AD93, Auflage 2330, Migration 2026_12_29_060000) | Im Test |
+| Administration › Titelbilder: Übersicht je Seite, Editor mit Zeichnungen und eigenen Bildern (#932, AD93, Auflage 2330, Migration 2026_12_29_060000) | Erledigt |
 | Seiten mit Titelbild und ihre Vorgabe stehen nur in `resources/title-pages.json`. Köpfe nennen neu `page` statt `picture`; neue Seiten dort eintragen | – |
 
 ## Nachtrag 2026-12-29: Schuljahre in «Vorbereitung und Planung»
 
 | Punkt | Status |
 | --- | --- |
-| Karte je Schuljahr, «Frühere Schuljahre» zugeklappt, Titelbild mit Kalender (#925). Bausteine `round-cards`, `rounds-table`, `earlier-rounds`. Bilder freigegeben | Im Test |
+| Karte je Schuljahr, «Frühere Schuljahre» zugeklappt, Titelbild mit Kalender (#925). Bausteine `round-cards`, `rounds-table`, `earlier-rounds`. Bilder freigegeben | Erledigt |
 | Menüpunkt «Vorbereitung und Planung» führt auf die Schuljahre (Entscheid 29.12.2026, ersetzt den direkten Weg aus #619). `/verwaltung/einschulung/planung` leitet für bestehende Links weiter | Im Test |
 
 ## Nachtrag 2026-12-29: Übertrittsformular der Klassenlehrperson
 
 | Punkt | Status |
 | --- | --- |
-| Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Im Test |
+| Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Erledigt |
 | Welche Schritte es gibt, steht nur in `lib/form-steps.ts`, ihr Fortschritt nur in `FormProgress`. Neue Schritte an beiden Orten ergänzen, das Kurzzeichen in der Adresse bleibt neutral (Auflage 2317) | – |
 | Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929, triage) | Offen |
 | Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922, triage) | Offen |
@@ -44,11 +44,11 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | Im Test |
-| Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | Im Test |
+| Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | Erledigt |
+| Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | Erledigt |
 | Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Offen |
-| Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), Bilder Alt/Neu am 29.12.2026 freigegeben | Im Test |
-| 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Bilder Alt/Neu am 29.12.2026 freigegeben | Im Test |
+| Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), Bilder Alt/Neu am 29.12.2026 freigegeben | Erledigt |
+| 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Bilder Alt/Neu am 29.12.2026 freigegeben | Erledigt |
 
 ## Nachtrag 2026-12-29: Rollen und Berechtigungen
 
@@ -90,7 +90,8 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Verzicht auf das Übertrittsgespräch, Schalter je Schulgemeinde ab Werk aus, nur mit Deepsign (#879, U135 ersetzt U35, Auflage 2259, Migration 2026_12_29_020300). Ob ein Weg offen ist, entscheidet nur `TalkWaiver` | Erledigt |
 | Mit der Schulpflege klären, ob der Verzicht zulässig ist, erst dann einschalten (#45) | Offen |
 | Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Erledigt |
-| Dieselbe Seite mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Bei geändertem Text von `/datenschutz` `PrivacyNotice::VERSION` und `UPDATED` anpassen, sonst scheitert `PublicPagesTest`. Neue Übersetzungen vor dem Release als Stichprobe prüfen (`--seit`) | Im Test |
+| Dieselbe Seite mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Bei geändertem Text von `/datenschutz` `PrivacyNotice::VERSION` und `UPDATED` anpassen, sonst scheitert `PublicPagesTest`. | Erledigt |
+| Neue Übersetzungen seit 0.7.1 vor dem Release als Stichprobe prüfen (`--seit`, #957) | Offen |
 | Stichprobe der neuen Übersetzungen (Auflage 2260): Texte seit 0.7.1 am 29.12.2026 geprüft (jeder fünfte gelesen, Platzhalter und Zahlen aller Texte verglichen), keine Abweichung. Kommen bis zum Release Texte dazu, mit `--seit v0.7.1` ergänzen | Erledigt |
 | Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Erledigt |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
@@ -100,7 +101,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
-| Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Im Test |
+| Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
 | Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2341, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1

@@ -551,14 +551,14 @@ class StudentController extends Controller
         ];
     }
 
-    /** Fassung, die jetzt unterschrieben würde (#933, Auflage 2340); nur Formulare V8. */
+    /** Fassung von Formular und Rechtsgrundlagen, die jetzt unterschrieben würde (#933, #832, Auflage 2340); nur Formulare V8. */
     private static function formVersion(TransitionStudent $student, string $document): ?string
     {
         if (! SchoolModel::v8For($student)) {
             return null;
         }
         try {
-            return OnsiteSignatures::version((new FormsV8)->template($student, $document));
+            return (new FormsV8)->shown($student, $document);
         } catch (FormTemplateWithdrawn) {
             return null;
         }

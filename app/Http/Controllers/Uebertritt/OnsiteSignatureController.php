@@ -33,7 +33,7 @@ class OnsiteSignatureController extends Controller
             'role' => ['required', 'string', Rule::in(OnsiteSignatures::ROLES)],
             'lock_version' => ['nullable', 'integer', 'min:0'],
             // gezeigte Fassung des Formulars (#933)
-            'form_version' => ['nullable', 'string', 'max:36'],
+            'form_version' => ['nullable', 'string', 'max:80'],
             'method' => ['required', Rule::in(['image', 'typed'])],
             // Base64 eines PNG bis SignatureImage::MAX_BYTES (4/3) mit Präfix
             'image' => ['required_if:method,image', 'nullable', 'string', 'max:'.(int) ceil(SignatureImage::MAX_BYTES * 4 / 3 + 64)],

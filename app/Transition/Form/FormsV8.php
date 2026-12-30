@@ -6,6 +6,7 @@ use App\Documents\DocumentLogo;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\FormTemplate;
 use App\Models\OnsiteSignature;
+use App\Models\RoundLegalBasis;
 use App\Models\SignatureRequest;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
@@ -15,11 +16,14 @@ use App\Signature\PaperConfirmation;
 use App\Support\CodeNames;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
+use App\Transition\CurrentRound;
 use App\Transition\Division;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\Templates\FormTemplateIncomplete;
 use App\Transition\Form\Templates\FormTemplates;
 use App\Transition\Form\Templates\FormTemplateWithdrawn;
+use App\Transition\Legal\LegalBases;
+use App\Transition\Legal\LegalBlock;
 use App\Transition\Level;
 use App\Transition\LevelSubject;
 use App\Transition\MeasureType;
@@ -120,7 +124,14 @@ final class FormsV8
     {
         $school = Arr::except(self::schoolValues(), 'header_legend');
 
-        return $this->overlay->renderPages(array_map(fn (array $layout): array => self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $school), FormTemplates::layouts($document, FormTemplates::current($document))));
+        $template = FormTemplates::current($document);
+        // ohne Kind: Rechtsgrundlagen der laufenden Einschulung
+        $legal = LegalBases::current(CurrentRound::find());
+
+        return $this->overlay->renderPages(array_map(
+            fn (array $layout): array => self::withLegal(self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $school), $document, $template, $legal),
+            FormTemplates::layouts($document, $template),
+        ));
     }
 
     /**
@@ -136,6 +147,21 @@ final class FormsV8
         return $this->overlay->renderPages(array_map(
             fn (array $layout): array => [...self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $values), $code, [], ['preview' => true]],
             $layouts,
+        ));
+    }
+
+    /**
+     * Mitgeliefertes Formular mit einer Fassung der Rechtsgrundlagen und erfundenen Angaben (#832).
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    public function legalExample(string $document, array $values, string $code, RoundLegalBasis $legal): string
+    {
+        $values += self::schoolValues();
+
+        return $this->overlay->renderPages(array_map(
+            fn (array $layout): array => [...self::withLegal(self::offered(self::withLogo($layout), SchoolModel::fromSettings(), $values), $document, null, $legal), $code, [], ['preview' => true]],
+            self::layouts($document),
         ));
     }
 
@@ -164,6 +190,42 @@ final class FormsV8
         }
 
         return FormTemplates::current($document);
+    }
+
+    /**
+     * Rechtsgrundlagen für dieses Kind (#832, U156), null = mitgelieferter Stand. Dieselbe Regel wie bei der Fassung des Formulars: Ein
+     * unterschriebenes oder zu diesem Stand schon gedrucktes Blatt behält seine, sonst gilt die heute gültige der Einschulung.
+     *
+     * @param  array<string, string|bool|null>|null  $values
+     */
+    public function legal(TransitionStudent $student, string $document, ?array $values = null): ?RoundLegalBasis
+    {
+        if (! in_array($document, LegalBlock::DOCUMENTS, true)) {
+            return null;
+        }
+        $signed = self::signed($student, $document);
+        $row = ($signed ? self::signedSheet($student, $document) : null) ?? $this->codes->lookup($student, $document, $values ?? $this->values($student, $document));
+        if ($row === null) {
+            $student->loadMissing('round');
+
+            return $signed ? null : LegalBases::current($student->round);
+        }
+
+        return self::legalOf($row);
+    }
+
+    private static function legalOf(DocumentCodeModel $row): ?RoundLegalBasis
+    {
+        return $row->round_legal_basis_id === null ? null : RoundLegalBasis::query()->findOrFail($row->round_legal_basis_id);
+    }
+
+    /** Kennzeichen der gezeigten Fassung von Formular und Rechtsgrundlagen; geht mit der Unterschrift vor Ort zurück. */
+    public function shown(TransitionStudent $student, string $document): string
+    {
+        $values = $this->values($student, $document);
+        $legal = $this->legal($student, $document, $values);
+
+        return OnsiteSignatures::version($this->template($student, $document, $values)).($legal === null ? '' : '.'.$legal->id);
     }
 
     /**
@@ -205,7 +267,12 @@ final class FormsV8
         if ($complete) {
             self::assertTicks($document, $template, $values);
         }
-        $row = $this->codes->rowFor($student, $document, $values, $template?->id);
+        $legal = $this->legal($student, $document, $values)?->id;
+        $row = $this->codes->rowFor($student, $document, $values, $template?->id, $legal);
+        // unterschrieben ist ein Blatt mit anderem Rechtsstand: Es gilt auch für diesen Stand; sonst behält das gedruckte seinen
+        if ($row->round_legal_basis_id !== $legal && self::signed($student, $document)) {
+            $row->fill(['round_legal_basis_id' => $legal])->save();
+        }
         if ($row->form_template_id !== $template?->id) {
             $printed = FormTemplates::find($row->form_template_id);
             if ($printed?->withdrawn_at === null && ! self::signed($student, $document)) {
@@ -296,6 +363,7 @@ final class FormsV8
         // Vorschau ohne Wirkung: kein neuer Code (Auflage 2199)
         [$row, $template] = $view->output === Output::Preview ? [null, $this->template($student, $document, $values)] : $this->sheet($student, $document, $values);
         self::assertTicks($document, $template, $values);
+        $legal = $row === null ? $this->legal($student, $document, $values) : self::legalOf($row);
         $values = self::limit($student, $document, $values, $view) + self::schoolValues();
         $marks = [];
         // Datei zum Hochladen: unterschrieben wird erst digital (Auflagen 607, 2196)
@@ -315,11 +383,26 @@ final class FormsV8
         $model = SchoolModel::fromRound($student->round);
 
         return array_map(fn (array $layout): array => [
-            ...self::offered(self::withLogo($layout), $model, $values),
+            ...self::withLegal(self::offered(self::withLogo($layout), $model, $values), $document, $template, $legal),
             $row?->code,
             array_values(array_filter($marks, fn (array $mark): bool => $mark['page'] === $layout['page'])),
             ['preview' => $view->output === Output::Preview, 'placeholders' => $placeholders],
         ], FormTemplates::layouts($document, $template));
+    }
+
+    /**
+     * Rechtsgrundlagen einsetzen, wenn sie vom Aufdruck des mitgelieferten Formulars abweichen (#832).
+     *
+     * @param  array{0: Layout, 1: array<string, string|bool|null>}  $page
+     * @return array{0: Layout, 1: array<string, string|bool|null>}
+     */
+    private static function withLegal(array $page, string $document, ?FormTemplate $template, ?RoundLegalBasis $legal): array
+    {
+        if ($legal === null || $legal->printedOnForm() || $page[0]['page'] !== LegalBlock::PAGE || ! in_array($document, LegalBlock::DOCUMENTS, true) || $template?->ownBackground()) {
+            return $page;
+        }
+
+        return LegalBlock::apply($page[0], $page[1], $legal->content, $legal->checked_on);
     }
 
     /**

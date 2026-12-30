@@ -111,6 +111,12 @@ final class PageAccess
                     'update' => ['verwaltung.formulare.draft-preview', 'verwaltung.formulare.save', 'verwaltung.formulare.release', 'verwaltung.formulare.restore', 'verwaltung.formulare.keep'],
                     'delete' => ['verwaltung.formulare.discard', 'verwaltung.formulare.withdraw'],
                 ],
+                'Rechtsgrundlagen' => [
+                    'read' => ['verwaltung.rechtsgrundlagen', 'verwaltung.rechtsgrundlagen.preview'],
+                    'create' => ['verwaltung.rechtsgrundlagen.store'],
+                    'update' => ['verwaltung.rechtsgrundlagen.update', 'verwaltung.rechtsgrundlagen.release', 'verwaltung.rechtsgrundlagen.cancel'],
+                    'delete' => ['verwaltung.rechtsgrundlagen.destroy'],
+                ],
                 'Abschluss und Datenübernahme' => ['read' => ['verwaltung.abschluss'], 'update' => ['verwaltung.abschluss.transfer.*']],
                 'Importdateien für CMI und Escola' => ['read' => ['verwaltung.runden.escola-datei'], 'sub' => true],
                 'Einteilung als CSV-Datei' => ['read' => ['verwaltung.runden.export'], 'sub' => true],

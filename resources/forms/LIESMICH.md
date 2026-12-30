@@ -14,6 +14,9 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
 | `v8-ze2-1.php`, `-2.php` | `v8-ze2.pdf` | 1, 2 | Zuteilungsentscheid 2 V8 |
 | `v8-foerder-1.php`, `-2.php` | `v8-foerder.pdf` | 1, 2 | Beilage «Fördermassnahmen» V8 (K4) |
 
+`v8-ze1-ohne-recht.pdf` und `v8-ze2-ohne-recht.pdf` sind dieselben Blätter ohne den gedruckten Rechtstext (#832), erzeugt mit
+`python3 -I scripts/vorlagen_ohne_recht.py resources/forms`; Prüfsummen in `App\Transition\Legal\LegalBlock`.
+
 **V8 (U114, #825)** gilt für neue Einschulungen (`transition_rounds.form_version` = 8), die Blätter darüber für ältere. Werte setzt
 `App\Transition\Form\FormsV8`, der gemeinsame Rahmen (Logo, Code, Fusszeile) steht in `v8-rahmen.php`. Die Hintergründe erzeugt
 `python3 -I scripts/vorlagen_v8.py <ordner>` aus den Vorlagen der Schule, ohne Logo, Adresse und Schulnamen. Danach `sha256` in den Layouts

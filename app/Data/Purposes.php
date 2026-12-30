@@ -499,7 +499,7 @@ final class Purposes
             ],
             // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
             'document_codes' => [
-                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift), sowie Fassung des Formulars und Zeitpunkt der letzten Unterschrift, damit das Dokument in der unterschriebenen Fassung bleibt (#933)',
+                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift), sowie Fassung des Formulars, der Rechtsgrundlagen (#832) und Zeitpunkt der letzten Unterschrift, damit das Dokument in der unterschriebenen Fassung bleibt (#933)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Beilage «Fördermassnahmen» am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -509,6 +509,19 @@ final class Purposes
                 'purpose' => 'Eigene und von EduKSX übernommene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
                 'legal_basis' => 'keine Personendaten vorgesehen (Auflage 2331)',
                 'retention' => 'die letzten 10 je Formular und jene, mit denen ein Blatt gedruckt ist; Inhalt jederzeit löschbar; ältere, sobald kein Blatt mehr darauf verweist; Entwürfe 90 Tage nach der letzten Änderung (Löschjob registry:loeschfristen)',
+                'proposal' => true,
+            ],
+            // Rechtsgrundlagen (#832, U156)
+            'legal_bases' => [
+                'purpose' => 'Eigene Fassungen der Rechtsgrundlagen auf den Zuteilungsentscheiden (Gesetzestext und Prüfdatum); keine Personendaten vorgesehen, ausser wer die Fassung angelegt und zuletzt geändert hat (Nachvollziehbarkeit)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit, Nachvollziehbarkeit)',
+                'retention' => 'bis die Schule die Fassung löscht, ihre Historie 30 Tage länger; die Kennung der Person wird mit ihrem Konto geleert',
+                'proposal' => true,
+            ],
+            'round_legal_bases' => [
+                'purpose' => 'Welcher Rechtsstand ab welchem Tag auf den Zuteilungsentscheiden einer Einschulung steht, mit Wortlaut, Prüfdatum und wer ihn freigegeben hat (fachliche Verantwortung)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit, Nachvollziehbarkeit)',
+                'retention' => 'Wortlaut, Gültigkeit und Zeitpunkt mit der Einschulung; wer freigegeben hat, wird 30 Tage nach dem Stichtag (Löschjob registry:loeschfristen), mit «Übertrittsdaten löschen» oder mit dem Konto entfernt; Historie zurückgenommener Freigaben 30 Tage',
                 'proposal' => true,
             ],
             // Logos der Sekundarschule (#578, #812)

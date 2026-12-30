@@ -1185,7 +1185,28 @@ final class RegistryDataClasses
                 'code_hash' => self::X,
                 'may_show_social_security_number' => self::I,
                 'form_template_id' => self::I,
+                'round_legal_basis_id' => self::I,
                 'signed_at' => self::I,
+            ],
+            // Rechtsgrundlagen (#832, Auflage 2443): Gesetzestext, keine Personendaten vorgesehen
+            'legal_bases' => $standard + [
+                'label' => self::I,
+                'content' => self::I,
+                'checked_on' => self::I,
+                'lock_version' => self::I,
+                'created_by_id' => self::P,
+                'updated_by_id' => self::P,
+            ],
+            'round_legal_bases' => $standard + [
+                'transition_round_id' => self::I,
+                'source' => self::I,
+                'edition' => self::I,
+                'label' => self::I,
+                'content' => self::I,
+                'checked_on' => self::I,
+                'valid_from' => self::I,
+                'released_by_id' => self::P,
+                'released_at' => self::I,
             ],
             // Fassungen der Übertrittsformulare (#933, Auflage 2338): leere Formulare, keine Personendaten vorgesehen. content als
             // «sensitive», damit die Historie das PDF nie übernimmt

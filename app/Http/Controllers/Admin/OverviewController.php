@@ -18,6 +18,7 @@ use App\Transition\CurrentRound;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\Templates\StandardForms;
 use App\Transition\ImportStatus;
+use App\Transition\Legal\LegalBases;
 use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Module;
 use EduKSX\Core\Platform\Health;
@@ -49,6 +50,8 @@ class OverviewController extends Controller
             ...$this->countsByMunicipality($round, $sight),
             'counts' => $round !== null && ! $sight->limited() ? $this->counts($round) : null,
             'standard_news' => AccountRights::granted($user, 'settings.write') ? app(Standards::class)->countNews() : 0,
+            // neue Fassung der Rechtsgrundlagen für die laufende Einschulung (#832)
+            'legal_news' => AccountRights::granted($user, 'transition_rounds.open_close') && ($legalRound = CurrentRound::find()) !== null && LegalBases::news($legalRound) !== null,
             'form_news' => AccountRights::granted($user, 'settings.write') && AccountRights::granted($user, 'transition_rounds.write') ? StandardForms::countNews(array_values(FormCatalog::inUse())) : 0,
             'system' => AccountRights::granted(request()->user(), 'system.read') ? $this->system() : null,
         ]);

@@ -260,8 +260,9 @@ final class OnsiteSignatures
             DB::transaction(function () use ($student, $document, $role, $png, $typed, $lockVersion, $shown): void {
                 if (SchoolModel::v8For($student)) {
                     // Fassung des Formulars festhalten; ist inzwischen eine andere freigegeben, zuerst neu ansehen (#933, Auflage 2340). Seiten von vor #933 nennen keine, sie zeigten den Standard
-                    $template = (new FormsV8)->pin($student, $document);
-                    if (($shown ?? self::version(null)) !== self::version($template)) {
+                    $forms = new FormsV8;
+                    $forms->pin($student, $document);
+                    if (($shown ?? self::version(null)) !== $forms->shown($student, $document)) {
                         throw ValidationException::withMessages(['onsite' => self::OTHER_VERSION]);
                     }
                 }

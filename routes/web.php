@@ -110,6 +110,7 @@ use App\Http\Controllers\Verwaltung\FormTemplateController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\LeadInvitationController;
+use App\Http\Controllers\Verwaltung\LegalBasisController;
 use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityImageController;
@@ -505,6 +506,23 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                         Route::delete('/{form}/fassungen/{version}', 'withdraw')->whereUuid('version')->name('.withdraw');
                     });
                 });
+            });
+        });
+
+        // Übertritt › Rechtsgrundlagen (#832, U156): Wortlaut auf den Zuteilungsentscheiden je Einschulung; eigene Fassungen nur mit settings.write,
+        // freigeben nur, wer Einschulungen eröffnet und abschliesst
+        Route::middleware('can:transition_rounds.write')->controller(LegalBasisController::class)->prefix('rechtsgrundlagen')->name('rechtsgrundlagen')->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/vorschau/{source}/{key}/{form}.pdf', 'preview')->whereIn('source', ['eduksx', 'own', 'release'])->where('key', '[1-9][0-9]{0,4}|[0-9a-f-]{36}')
+                ->whereIn('form', ['zuteilungsentscheid-1', 'zuteilungsentscheid-2'])->middleware('throttle:60,1')->name('.preview');
+            Route::middleware(['can:settings.write', 'throttle:20,1'])->group(function (): void {
+                Route::post('/fassungen', 'store')->name('.store');
+                Route::put('/fassungen/{basis}', 'update')->whereUuid('basis')->name('.update');
+                Route::delete('/fassungen/{basis}', 'destroy')->whereUuid('basis')->name('.destroy');
+            });
+            Route::middleware(['can:transition_rounds.open_close', 'two-factor.fresh', 'throttle:20,1'])->group(function (): void {
+                Route::post('/einschulungen/{round}/freigeben', 'release')->whereUuid('round')->name('.release');
+                Route::delete('/freigaben/{release}', 'cancel')->whereUuid('release')->name('.cancel');
             });
         });
 

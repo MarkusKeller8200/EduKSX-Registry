@@ -13,8 +13,9 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Frist 30. April für Einigung oder Überweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2433, Migration 2026_12_30_120000. Muss vor April 2027 auf PROD sein | Im Test |
+| Rechtsgrundlagen je Einschulung (#832), U156, Auflage 2443, Migration 2026_12_30_120100. Neuer Nachtrag: neue Datei `resources/legal/<n>.json`, bestehende nie ändern | Im Test |
 | Frist und «Zu klären» berechnet nur `Referrals`; neue Hinweise zum Klären nur in `Referrals::clarify` | – |
-| Rechtsgrundlagen je Runde (#832) und unterschriebene Fassungen erhalten (#833): warten auf je einen Entscheid von Projektverantwortliche:r | Offen |
+| Unterschriebene Fassungen erhalten (#833): Entscheide gefallen (30.12.2026), Umsetzung folgt | In Arbeit |
 
 ## Nachtrag 2026-12-30: Standardwerte
 

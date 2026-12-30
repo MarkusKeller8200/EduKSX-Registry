@@ -12,6 +12,7 @@ use App\Support\Features;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassTeachers;
+use App\Transition\Legal\LegalBases;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use Carbon\CarbonImmutable;
@@ -106,6 +107,7 @@ final class RoundDataDeletion
             // Hinweise je Termin (Auflage 1570) sind Arbeitsdaten: sofort leeren, auch wenn Kinder zurückgestellt bleiben
             RoundSchedule::clearNotes($round);
             PlanningChecklist::clearPersons($round);
+            LegalBases::clearPersons($round);
             ClassTeachers::clear($round);
             ClassAssignmentVariants::clear($round, RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $due));
         } finally {

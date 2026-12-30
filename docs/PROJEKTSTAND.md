@@ -9,6 +9,8 @@
 
 > 2026-12-30: Schullaufbahn neu gestaltet: Übersicht mit Filter und Sortierung (#1003), Zeitleiste je Person (#1004), Vorschau und Fortschritt der Übernahme (#1005), Löschvorschlag mit Mehrfachauswahl (#1006). U174–U176, Auflagen 2560–2566, keine Migration. Status: Im Test.
 >
+> 2026-12-30: Dossier der Lernenden in sechs Registern mit Übersicht und offenen Aufgaben (#999, U168, Auflagen 2520–2525, `lib/dossier-tasks.ts`, `StudentView::contactsHidden`). Keine Migration. Status: Im Test.
+>
 > 2026-12-30: Klassenliste der Sekundarschule neu gestaltet, mit Klassenwechsler (#1000, U171, Auflage 2550, `EntrySwitch`, `DivisionBadge`). Keine Migration. Status: Im Test.
 >
 > 2026-12-30: «Beigezogene Dritte» und «Zuständiger Bezirksrat» stehen in der Änderungshistorie nur noch als «geändert» (#983, Auflage 2404, `RegistrySettings::FREE_TEXTS`); der Lösch-Job leert frühere Einträge nach 30 Tagen. Keine Migration. Status: Erledigt.

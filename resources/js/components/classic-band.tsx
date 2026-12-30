@@ -20,7 +20,7 @@ export function ClassicBand({
     tools,
 }: {
     eyebrow?: string;
-    title: string;
+    title: ReactNode;
     /** steht wie die Überzeile bei den Kennzeichen */
     subtitle?: ReactNode;
     back?: { href: string; label: string };

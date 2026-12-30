@@ -9,6 +9,7 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Parents\ImageConsent;
 
 /**
@@ -20,6 +21,21 @@ use App\Transition\Parents\ImageConsent;
  */
 final class StudentView
 {
+    /**
+     * «Kontaktangaben geschützt» (#841) gilt auch im Dossier (#999, Auflage 2520): Adresse, Telefon und E-Mail sieht dann nur, wer
+     * den Schutz auch setzen darf und den Schriftverkehr führt (`transition_rounds.write`: Schulverwaltung und Administration).
+     */
+    public static function contactsHidden(User $user, TransitionStudent $student): bool
+    {
+        return $student->contact_protected_at !== null && ! HouseScope::has($user, $student, 'transition_rounds.write');
+    }
+
+    /** Gespeichertes Blatt mit Kontaktangaben (Auflage 2521). Auf der Beilage «Fördermassnahmen» stehen keine. */
+    public static function sheetHidden(User $user, TransitionStudent $student, string $document): bool
+    {
+        return $document !== DocumentCodes::SPECIAL_NEEDS && self::contactsHidden($user, $student);
+    }
+
     /** @return array<string, mixed> */
     public static function forUser(User $user, TransitionStudent $student, string $context = 'detail'): array
     {
@@ -32,11 +48,14 @@ final class StudentView
         ];
 
         if (HouseScope::granted($user, $student, 'transition_students.read_personal')) {
+            $hidden = self::contactsHidden($user, $student);
             $view['personal'] = [
-                'street_address' => $student->street_address,
-                'postal_code' => $student->postal_code,
-                'locality' => $student->locality,
-                'phone' => $student->phone,
+                // geschützte Kontaktangaben (#999, Auflage 2520): nie leer ausliefern, ohne es zu sagen
+                'contacts_hidden' => $hidden,
+                'street_address' => $hidden ? null : $student->street_address,
+                'postal_code' => $hidden ? null : $student->postal_code,
+                'locality' => $hidden ? null : $student->locality,
+                'phone' => $hidden ? null : $student->phone,
                 'reviewed_at' => $student->personal_data_reviewed_at?->toIso8601String(),
                 // Bildverwendung (#878): geltendes Ergebnis, ohne wer was geantwortet hat
                 'image_consent' => ImageConsent::summary($student),
@@ -46,8 +65,8 @@ final class StudentView
                     'relationship' => $g->relationship_type->label(),
                     'last_name' => $g->last_name,
                     'first_name' => $g->first_name,
-                    'email' => $g->email,
-                    'mobile_phone' => $g->mobile_phone,
+                    'email' => $hidden ? null : $g->email,
+                    'mobile_phone' => $hidden ? null : $g->mobile_phone,
                     // Vermerk «keine Zustellung» (#327, U70), ohne Grund
                     'no_delivery' => $g->no_delivery_at !== null,
                     // Haken der Schulverwaltung Primar (#874)

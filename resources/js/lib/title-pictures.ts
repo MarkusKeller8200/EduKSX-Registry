@@ -140,4 +140,8 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         layers: layers('sekundarschule', winterly('archiv')),
     },
+    dossier: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('dossier')),
+    },
 } satisfies Record<TitlePictureKey, TitlePicture>;

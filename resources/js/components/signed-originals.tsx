@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Badge, Button } from '@eduksx/ui';
 import { useState } from 'react';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
+import { CONTACTS_HIDDEN_SHEET } from '@/lib/dossier-text';
 import { formatDate } from '@/types/shared';
 
 export type SignedOriginal = {
@@ -29,11 +30,14 @@ export function SignedOriginals({
     sheets,
     canDelete,
     contactProtected,
+    contactsHidden,
 }: {
     studentId: string;
     sheets: SignedOriginal[];
     canDelete: boolean;
     contactProtected: boolean;
+    /** Kontaktangaben geschützt und für diese Rolle nicht sichtbar (#999) */
+    contactsHidden: boolean;
 }) {
     const [asked, setAsked] = useState<SignedOriginal | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -43,7 +47,7 @@ export function SignedOriginals({
             {error !== null ? (
                 <Alert variant="destructive">{error}</Alert>
             ) : null}
-            {contactProtected ? (
+            {contactProtected && sheets.some((s) => s.url !== null) ? (
                 <Alert variant="warning">
                     Kontaktangaben geschützt: Ein unterschriebenes Blatt kann
                     Adresse, Telefon und E-Mail beider Eltern zeigen. Bitte
@@ -87,6 +91,11 @@ export function SignedOriginals({
                                         : 'Wird'}{' '}
                                     gelöscht am {formatDate(sheet.delete_after)}
                                 </span>
+                                {sheet.url === null && contactsHidden ? (
+                                    <span className="block text-sm">
+                                        {CONTACTS_HIDDEN_SHEET}
+                                    </span>
+                                ) : null}
                             </div>
                             <div className="grid w-full auto-cols-fr grid-flow-col gap-2 sm:w-auto">
                                 {sheet.url !== null ? (

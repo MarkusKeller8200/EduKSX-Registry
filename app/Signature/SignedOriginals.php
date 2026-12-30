@@ -21,6 +21,7 @@ use App\Transition\Form\TransitionFormService;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
+use App\Transition\StudentView;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -270,7 +271,9 @@ final class SignedOriginals
     /** Personalien stehen auf jedem Blatt, auf dem Formular auch Nationalität und Erstsprache (Auflagen 1357, 2439). */
     public static function readable(User $user, TransitionStudent $student, string $document): bool
     {
+        // das Original zeigt die Kontaktangaben: bei Schutz nur für die Rollen, die sie sehen (#999, Auflage 2521)
         return HouseScope::has($user, $student, 'transition_students.read_personal')
+            && ! StudentView::sheetHidden($user, $student, $document)
             && ($document !== DocumentCodes::FORM || AccountRights::has($user, AccountRights::PROTECTED));
     }
 

@@ -13,7 +13,8 @@
         "municipality": "Schulgemeinde",
         "career": "Stufen mit Buch und Doktorhut",
         "takeover": "Mappe, Pfeil und Doktorhut",
-        "archive": "Archivschachtel, Schild und Uhr"
+        "archive": "Archivschachtel, Schild und Uhr",
+        "dossier": "Dossier mit Häkchen"
     },
     "pages": {
         "dashboard": {
@@ -75,6 +76,11 @@
             "area": "Vorbereitung",
             "label": "Klasse (Einzelseite)",
             "motif": "school"
+        },
+        "dossier": {
+            "area": "Vorbereitung",
+            "label": "Dossier einer lernenden Person",
+            "motif": "dossier"
         },
         "transition_accounts": {
             "area": "Vorbereitung",

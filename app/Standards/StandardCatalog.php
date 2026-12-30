@@ -169,7 +169,7 @@ final class StandardCatalog
             $single(self::LISTS, 'Listen', $key, $label, '/admin/listen');
         }
         foreach (ParentLanguages::NAMES as $code => $label) {
-            $single(self::TRANSLATIONS, 'Sprachen', ParentTranslations::key($code), $label, "/admin/uebersetzungen/{$code}");
+            $single(self::TRANSLATIONS, 'Sprachen', ParentTranslations::key($code), 'Übersetzungen '.$label, "/admin/uebersetzungen/{$code}");
         }
         foreach (TitlePictures::items() as $key => ['area' => $area, 'label' => $label]) {
             $single(self::PICTURES, $area, $key, $label, '/admin/titelbilder');

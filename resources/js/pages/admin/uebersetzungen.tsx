@@ -201,7 +201,7 @@ export default function Translations({
             <TablePanel>
                 <Table
                     scrollLabel="Übersetzungen"
-                    className="min-w-3xl table-fixed"
+                    className="min-w-3xl table-fixed [&_th]:whitespace-normal"
                 >
                     <TableCaption className="sr-only">
                         {`${current?.label ?? ''}: deutscher Text, Übersetzung und Stand`}

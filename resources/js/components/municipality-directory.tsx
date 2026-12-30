@@ -129,7 +129,7 @@ export function MunicipalityDirectoryWindow({
                 <div className="grid gap-3 sm:grid-cols-2">
                     <SearchField
                         aria-label="Gemeinde suchen"
-                        placeholder="Gemeinde suchen"
+                        placeholder="Suchen"
                         value={query}
                         onValueChange={setQuery}
                     />

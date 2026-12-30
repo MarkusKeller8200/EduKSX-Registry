@@ -563,10 +563,14 @@ class ClassAssignmentController extends Controller
         ]);
     }
 
-    /** Klassenliste mit Druckansicht (K4.4, K4.6): Name, Vorname, Primarschule, Abteilung. */
+    /**
+     * Klassenliste mit Druckansicht (K4.4, K4.6): Name, Vorname, Primarschule, Abteilung. Dazu die übrigen Klassen der Einschulung
+     * für den Klassenwechsler (#1000), nur mit Bezeichnung und Schulhaus und nur jene, deren Liste das Konto öffnen darf (Auflage 2550).
+     */
     public function classList(Request $request, SecondaryClass $class): Response
     {
-        if (! ClassAssignmentService::sight($this->user($request))->includesHouse($class->secondary_school_house_id)) {
+        $sight = ClassAssignmentService::sight($this->user($request));
+        if (! $sight->includesHouse($class->secondary_school_house_id)) {
             SecurityLog::record('access.foreign_house', Organization::id(), ['route' => $request->route()?->getName(), 'class_id' => $class->id]);
             // dieselbe Antwort wie bei einer unbekannten Klasse (#439 R8)
             throw (new ModelNotFoundException)->setModel(SecondaryClass::class, [$class->id]);
@@ -591,6 +595,7 @@ class ClassAssignmentController extends Controller
                 'division' => $class->division,
                 'house' => $class->house->name,
             ],
+            'classes' => self::listedClasses($round, $sight),
             'students' => $students->map(fn (TransitionStudent $s): array => [
                 'id' => $s->id,
                 'family_name' => $s->family_name,
@@ -599,6 +604,26 @@ class ClassAssignmentController extends Controller
                 'division' => EffectivePlacement::of($s)?->division->value,
             ])->values()->all(),
         ]);
+    }
+
+    /**
+     * Klassen, deren Liste das Konto öffnen darf, in der Reihenfolge von «Stand der Einteilung» (#1000).
+     *
+     * @return list<array{id: string, name: string, house: string}>
+     */
+    private static function listedClasses(TransitionRound $round, HouseSight $sight): array
+    {
+        $houses = SecondarySchoolHouse::query()->ordered()
+            ->when($sight->houses !== null, fn ($q) => $q->whereKey($sight->houses ?? []))
+            ->with(['classes' => fn ($q) => $q->where('transition_round_id', $round->id)->ordered()])->get();
+        $classes = [];
+        foreach ($houses as $house) {
+            foreach ($house->classes as $class) {
+                $classes[] = ['id' => $class->id, 'name' => $class->name, 'house' => $house->name];
+            }
+        }
+
+        return $classes;
     }
 
     /** @return array<string, mixed> */

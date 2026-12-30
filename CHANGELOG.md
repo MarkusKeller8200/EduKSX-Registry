@@ -7,6 +7,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Klassenliste der Sekundarschule neu gestaltet (#1000):** Kopf mit Schulhaus, Einschulung, Abteilung und Anzahl Lernende, Tabelle mit Initialen und
+  farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
+  gewählten Klasse, ohne Umweg über die Übersicht.
+
 ## [0.9.0] – 2026-12-30
 
 **In Kürze**

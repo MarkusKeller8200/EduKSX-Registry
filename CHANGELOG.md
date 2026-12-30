@@ -146,6 +146,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   vorgeschlagenen Schulhaus schon gibt, nach dem Bestätigen nicht mehr als neu.
 - **Übertrittsformulare, Escola-Listen, Elternzugänge und Rollenübersicht (#940, #941, #945, #947–#949, #952–#956):** Korrekturen an den neuen Funktionen dieser
   Version, zum Beispiel: Ein alter Browser-Tab überschreibt keinen neueren Entwurf, und Freigeben geht erst, wenn beide Seiten angezeigt wurden.
+- **Rundgang der Demo:** Die Karte des geführten Rundgangs verdeckt den Knopf «Weiter» unten rechts im Übertrittsformular nicht mehr, auch nicht eingeklappt.
 - **Telefonnummern zum Antippen (#928):** Nummern wie «+41 (0)44 …» wählen überall richtig, auch auf Hilfe, Impressum und Datenschutz. Stehen zwei Nummern
   in einem Feld, erscheinen sie als Text statt als falscher Link.
 

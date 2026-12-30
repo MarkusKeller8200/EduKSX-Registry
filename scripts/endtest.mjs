@@ -133,6 +133,8 @@ async function completeForm(label, href) {
     // Knöpfe der Leiste unten am Formular (die Karte des Rundgangs hat auch «Weiter»)
     const bar = page.locator('[data-action-bar]');
     const button = (name) => bar.getByRole('button', { name, exact: true });
+    // der Knopf nennt das Ziel, z. B. «Weiter zum Gespräch» (#919)
+    const forward = bar.getByRole('button', { name: /^Weiter( |$)/ });
     for (let guard = 0; guard < 10; guard++) {
         // letzter Schritt: alles Nötige ist mit «Weiter» gespeichert (abgeschlossen wird der gespeicherte Stand)
         if ((await button('Abschliessen').count()) > 0) {
@@ -179,12 +181,12 @@ async function completeForm(label, href) {
                 await input.fill(TODAY);
             }
         }
-        if ((await button('Weiter').count()) === 0) {
+        if ((await forward.count()) === 0) {
             problems.push(`${label}: weder «Weiter» noch «Abschliessen»`);
             return;
         }
         const before = await page.evaluate(() => window.location.hash);
-        await button('Weiter').click();
+        await forward.click();
         // gespeichert und weiter, wenn das Fragment den nächsten Schritt nennt
         const moved = await page
             .waitForFunction((hash) => window.location.hash !== hash, before, {

@@ -175,6 +175,7 @@ final class PageAccess
                     'delete' => ['verwaltung.schullaufbahn.destroy', 'verwaltung.schullaufbahn.events.destroy', 'verwaltung.schullaufbahn.measures.destroy'],
                     'house' => true,
                 ],
+                'Schulhaus einer Person' => ['read' => ['verwaltung.schullaufbahn.show'], 'create' => ['verwaltung.schullaufbahn.house.store'], 'update' => ['verwaltung.schullaufbahn.house.update'], 'house' => true, 'sub' => true, 'whole' => ['create', 'update']],   // LearnerHouses::mayAssign()
                 'Auskunft zu einer Person' => ['read' => ['verwaltung.schullaufbahn.auskunft'], 'create' => ['verwaltung.schullaufbahn.auskunft.export'], 'house' => true, 'sub' => true],
                 'Übernahme aus der Einschulung' => ['read' => ['verwaltung.schullaufbahn.uebernahme'], 'create' => ['verwaltung.schullaufbahn.uebernahme.store'], 'delete' => ['verwaltung.schullaufbahn.uebernahme.destroy']],
                 'Löschvorschlag' => ['read' => ['verwaltung.schullaufbahn.loeschvorschlag'], 'delete' => ['verwaltung.schullaufbahn.destroy']],

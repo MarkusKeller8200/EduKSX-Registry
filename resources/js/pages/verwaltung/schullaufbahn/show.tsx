@@ -31,6 +31,10 @@ import {
 import { DeleteLearnerButton } from '@/components/delete-learner-button';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import { HouseLabel } from '@/components/house-label';
+import {
+    type HouseChoice,
+    LearnerHouseDialog,
+} from '@/components/learner-house-dialog';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
@@ -62,6 +66,9 @@ type ClassAssignment = {
     ends_on: string | null;
     school_house_name: string;
     class_name: string | null;
+    /** nur wer das Schulhaus zuordnen kann (#805) */
+    house_id?: string | null;
+    lock_version?: number;
 };
 
 type Props = {
@@ -81,6 +88,8 @@ type Props = {
     options: CareerOptions;
     today: string;
     class_assignments: ClassAssignment[];
+    /** Schulhäuser zum Zuordnen von Hand (#805); null = nur die Schulverwaltung */
+    house_choices?: HouseChoice[] | null;
     // #83: nur mit career_measures.read geliefert
     measures?: CareerMeasuresProps | null;
     /** Schulleitung mit Recht, aber das Schulhaus der Person ist nicht bekannt oder nicht das eigene (#439) */
@@ -120,6 +129,7 @@ export default function CareerShow({
     options,
     today,
     class_assignments,
+    house_choices = null,
     measures,
     measures_hidden = false,
     subject_access = false,
@@ -135,6 +145,9 @@ export default function CareerShow({
     const [editing, setEditing] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<CareerEvent | null>(null);
     const [personOpen, setPersonOpen] = useState(false);
+    // null = geschlossen, 'new' = neu zuordnen, sonst der korrigierte Eintrag
+    const [house, setHouse] = useState<ClassAssignment | 'new' | null>(null);
+    const showHouses = class_assignments.length > 0 || house_choices !== null;
     const [learnerDeleteOpen, setLearnerDeleteOpen] = useState(false);
     const form = useForm<EventForm>({
         ...emptyCareerEvent(today),
@@ -180,10 +193,9 @@ export default function CareerShow({
     >().props.errors;
     // Fehler «learner» sagt der offene Löschdialog selbst an; im Seiten-Alert nur, wenn er zu ist (keine Doppelansage)
     const deleteError =
-        pageErrors?.lock_version ??
+        (house === null ? pageErrors?.lock_version : undefined) ??
         (learnerDeleteOpen ? undefined : pageErrors?.learner);
-    const sections =
-        1 + (class_assignments.length > 0 ? 1 : 0) + (measures ? 1 : 0);
+    const sections = 1 + (showHouses ? 1 : 0) + (measures ? 1 : 0);
 
     return (
         <AdminLayout>
@@ -360,12 +372,33 @@ export default function CareerShow({
                     </Table>
                 </TablePanel>
             </PageSection>
-            {class_assignments.length > 0 ? (
+            {showHouses ? (
                 <PageSection
                     number={2}
                     id="klassen-titel"
                     title="Schulhaus und Klasse"
-                    description="Klassenzuteilungen, neueste zuerst."
+                    description={
+                        <>
+                            <p>Klassenzuteilungen, neueste zuerst.</p>
+                            {house_choices !== null &&
+                            class_assignments.length === 0 ? (
+                                <p>
+                                    Ohne Eintrag gilt das Schulhaus aus dem
+                                    Übertritt. Fehlt es auch dort, sehen alle
+                                    Schulleitungen die Person.
+                                </p>
+                            ) : null}
+                            {house_choices !== null ? (
+                                <Button
+                                    variant="outline"
+                                    className="mt-3"
+                                    onClick={() => setHouse('new')}
+                                >
+                                    Schulhaus zuordnen
+                                </Button>
+                            ) : null}
+                        </>
+                    }
                     panel={false}
                 >
                     <TablePanel>
@@ -379,9 +412,21 @@ export default function CareerShow({
                                     <TableHead>Zeitraum</TableHead>
                                     <TableHead>Schulhaus</TableHead>
                                     <TableHead>Klasse</TableHead>
+                                    {house_choices !== null ? (
+                                        <TableHead>
+                                            <span className="sr-only">
+                                                Aktionen
+                                            </span>
+                                        </TableHead>
+                                    ) : null}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
+                                {class_assignments.length === 0 ? (
+                                    <TableEmpty colSpan={5}>
+                                        Noch kein Schulhaus erfasst.
+                                    </TableEmpty>
+                                ) : null}
                                 {class_assignments.map((a) => (
                                     <TableRow key={a.id}>
                                         <TableCell>{a.school_year}</TableCell>
@@ -400,6 +445,17 @@ export default function CareerShow({
                                             {a.class_name ??
                                                 'Klasse noch offen'}
                                         </TableCell>
+                                        {house_choices !== null ? (
+                                            <TableCell>
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => setHouse(a)}
+                                                    aria-label={`Schulhaus ab ${formatDate(a.starts_on)} korrigieren`}
+                                                >
+                                                    Korrigieren
+                                                </Button>
+                                            </TableCell>
+                                        ) : null}
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -413,7 +469,7 @@ export default function CareerShow({
                     measures={measures}
                     canWrite={canWriteMeasures}
                     today={today}
-                    number={class_assignments.length > 0 ? 3 : 2}
+                    number={showHouses ? 3 : 2}
                 />
             ) : null}
             {measures_hidden ? (
@@ -581,6 +637,16 @@ export default function CareerShow({
                     </Field>
                 </div>
             </Dialog>
+            {house !== null && house_choices !== null ? (
+                <LearnerHouseDialog
+                    key={house === 'new' ? 'new' : house.id}
+                    base={base}
+                    houses={house_choices}
+                    period={house === 'new' ? null : house}
+                    today={today}
+                    onClose={() => setHouse(null)}
+                />
+            ) : null}
             <AlertDialog
                 open={deleting !== null}
                 onOpenChange={(value) => (value ? null : setDeleting(null))}

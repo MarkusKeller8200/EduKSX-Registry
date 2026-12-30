@@ -69,7 +69,10 @@ final class StandardSettings
         DB::transaction(fn () => $this->hold($held));
 
         return DB::transaction(function () use ($keys, $held): int {
-            $standard = array_values(array_filter($keys, fn (string $key): bool => ! $this->customized($key)));
+            // gleich wie eine Eildatei, aber nicht wie der mitgelieferte Standard: bleibt gespeichert, weil die Eildatei wieder wegfällt (#969)
+            $shipped = app(StandardPackages::class)->shipped(fn (): array => array_combine($keys, array_map(fn (string $key): mixed => $this->settings->definition($key)->defaultValue(), $keys)));
+            $standard = array_values(array_filter($keys, fn (string $key): bool => ! $this->customized($key)
+                && ($this->settings->source($key) === SettingSource::Default || $this->settings->get($key) === $shipped[$key])));
             // der geltende Wert ändert sich nicht, darum ohne Eintrag in der Historie
             DB::table('settings')->whereIn('key', $standard)->delete();
             StandardBase::query()->where('kind', StandardBase::SETTING)->whereIn('item_key', array_diff($standard, $held))->delete();

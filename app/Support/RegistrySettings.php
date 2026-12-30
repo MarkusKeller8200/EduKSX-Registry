@@ -878,8 +878,8 @@ final class RegistrySettings
     {
         try {
             $settings = app(Settings::class);
-            $subject = trim($settings->string(self::INVITATION_SUBJECT));
-            $text = trim($settings->string(self::INVITATION_TEXT));
+            $subject = trim($settings->string(self::INVITATION_SUBJECT)) ?: trim((string) $settings->definition(self::INVITATION_SUBJECT)->defaultValue());
+            $text = trim($settings->string(self::INVITATION_TEXT)) ?: trim((string) $settings->definition(self::INVITATION_TEXT)->defaultValue());
         } catch (Throwable $e) {
             Log::warning('Vorlage der Einladung aus den Einstellungen nicht lesbar.', ['exception' => $e::class]);
             $subject = $text = '';

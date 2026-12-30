@@ -3,6 +3,7 @@
 namespace App\Standards;
 
 use App\Models\StandardPackage;
+use App\Models\StandardPackageItem;
 use App\Support\Organization;
 use App\Transition\Form\Templates\FormBackground;
 use App\Transition\Form\Templates\FormCatalog;
@@ -12,7 +13,9 @@ use Closure;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\SettingDefinition;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -25,9 +28,10 @@ use InvalidArgumentException;
  *
  * @phpstan-import-type StandardItem from StandardCatalog
  * @phpstan-import-type Package from PackageFile
+ * @phpstan-import-type Manifest from PackageFile
  *
  * @phpstan-type FormFile array{edition: int, background: string, layout: string}
- * @phpstan-type Active array{id: string, version: int, imported_at: string, items: list<string>, values: array<string, mixed>, forms: array<string, string>}
+ * @phpstan-type Active array{id: string, version: int, imported_at: string, items: list<string>, values: array<string, mixed>, manifest: Manifest}
  * @phpstan-type PreviewEntry array{id: string, section: string, group: string, label: string, status: string, fields: list<array{label: string, file: string, own: string|null}>}
  */
 final class StandardPackages
@@ -46,6 +50,9 @@ final class StandardPackages
 
     public const SAME = 'same';
 
+    /** der Server gibt den Wert vor */
+    public const LOCKED = 'locked';
+
     /** nur in der bisherigen Eildatei: zurück zum mitgelieferten Standard */
     public const REMOVED = 'removed';
 
@@ -53,6 +60,9 @@ final class StandardPackages
 
     /** @var Active|null|false false = noch nicht gelesen */
     private array|null|false $active = false;
+
+    /** @var array<string, FormFile|null> schon gelesene Formulare nach Dokument */
+    private array $forms = [];
 
     private bool $shipped = false;
 
@@ -92,12 +102,24 @@ final class StandardPackages
         return $this->active()['values'] ?? [];
     }
 
-    /** @return FormFile|null */
+    /**
+     * Formular der geltenden Eildatei; erst hier geladen, weil ein PDF gross ist und jede Anfrage die Werte liest.
+     *
+     * @return FormFile|null
+     */
     public function form(string $document): ?array
     {
-        $content = $this->active()['forms'][$document] ?? null;
+        $active = $this->active();
+        $id = self::FORM_PREFIX.$document;
+        if (! isset($active['manifest']['items'][$id])) {
+            return null;
+        }
+        if (! array_key_exists($document, $this->forms)) {
+            $content = StandardPackageItem::query()->where('standard_package_id', $active['id'])->where('item_key', $id)->value('content');
+            $this->forms[$document] = is_string($content) && PackageFile::intact($active['manifest'], $id, $content) ? self::formFile($content) : null;
+        }
 
-        return $content === null ? null : self::formFile($content);
+        return $this->forms[$document];
     }
 
     /** @return array{version: string, imported_at: string, count: int}|null geltende Eildatei für die Oberfläche */
@@ -111,13 +133,14 @@ final class StandardPackages
     public function flush(): void
     {
         $this->active = false;
+        $this->forms = [];
     }
 
-    /** Eine Eildatei, die ein Update abgelöst hat, löschen. */
+    /** Eine Eildatei löschen, die ein Update abgelöst hat oder deren Schlüssel gesperrt ist. */
     public function prune(): void
     {
-        StandardPackage::query()->where('version', '<=', StandardVersion::current())->delete();
         $this->flush();
+        StandardPackage::query()->whereKeyNot($this->active()['id'] ?? '')->delete();
     }
 
     /**
@@ -143,7 +166,13 @@ final class StandardPackages
         // auch das bewirkt die neue Datei: Sie ersetzt die bisherige ganz
         foreach (array_diff($this->active()['items'] ?? [], array_keys($package['items'])) as $id) {
             if (isset($catalog[$id])) {
-                $entries[] = ['status' => self::REMOVED] + $this->entry($catalog[$id], $standards, fn (string $key): mixed => $this->shipped(fn (): mixed => $settings->definition($key)->defaultValue()));
+                $entry = $this->entry($catalog[$id], $standards, fn (string $key): mixed => $this->shipped(fn (): mixed => $settings->definition($key)->defaultValue()));
+                $entries[] = $entry['status'] === self::FOLLOWS ? ['status' => self::REMOVED] + $entry : $entry;
+            } elseif (($form = $this->form($document = substr($id, strlen(self::FORM_PREFIX)))) !== null) {
+                $entries[] = [
+                    'id' => $id, 'section' => StandardTransfer::FORMS, 'group' => "Ausgabe {$form['edition']}", 'label' => FormCatalog::TITLES[$document][0],
+                    'status' => self::REMOVED, 'fields' => [],
+                ];
             }
         }
 
@@ -162,12 +191,21 @@ final class StandardPackages
      */
     public function import(string $content): int
     {
+        // zwei gleichzeitige Dateien nacheinander: Die Fassung wird unter der Sperre geprüft
+        try {
+            return Cache::lock('standard-package', 60)->block(10, fn (): int => $this->replace($content));
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['content' => 'Gerade spielt jemand anderes eine Eildatei ein. Bitte versuchen Sie es nochmals.']);
+        }
+    }
+
+    private function replace(string $content): int
+    {
         $settings = app(Settings::class);
         $count = 0;
+        $changed = [];
         try {
-            DB::transaction(function () use ($content, $settings, &$count): void {
-                // zwei gleichzeitige Dateien nacheinander: Die Fassung wird unter der Sperre geprüft
-                StandardPackage::query()->lockForUpdate()->get(['id']);
+            DB::transaction(function () use ($content, $settings, &$count, &$changed): void {
                 $this->flush();
                 $package = $this->checked($content);
                 // der bisherige Standard muss festgehalten sein, bevor ein neuer gilt
@@ -188,12 +226,14 @@ final class StandardPackages
                 SecurityLog::record('standards.package_imported', Organization::id(), [
                     'version' => $package['manifest']['version'], 'key' => $package['key'], 'items' => array_keys($package['items']), 'sha256' => hash('sha256', $content),
                 ]);
-                Standards::notify(array_keys(array_filter($after, fn (mixed $value, string $key): bool => $value !== $before[$key], ARRAY_FILTER_USE_BOTH)));
+                $changed = array_keys(array_filter($after, fn (mixed $value, string $key): bool => $value !== $before[$key], ARRAY_FILTER_USE_BOTH));
             });
         } finally {
             $this->flush();
             $settings->flush();
         }
+        // erst wenn alles gespeichert ist
+        Standards::notify($changed);
 
         return $count;
     }
@@ -256,7 +296,7 @@ final class StandardPackages
             if ($version <= StandardVersion::current()) {
                 throw new InvalidArgumentException('Diese Installation hat schon den gleichen oder einen neueren Standard ('.StandardVersion::label(StandardVersion::current()).').');
             }
-            if ($version <= (int) StandardPackage::query()->max('version')) {
+            if ($version <= ($this->active()['version'] ?? 0)) {
                 throw new InvalidArgumentException('Es ist schon die gleiche oder eine neuere Eildatei eingespielt.');
             }
             $catalog = StandardCatalog::items();
@@ -323,6 +363,7 @@ final class StandardPackages
             'id' => $item['id'], 'section' => $item['section'], 'group' => $item['group'], 'label' => $item['label'],
             'status' => match (true) {
                 array_all($item['keys'], fn (string $key): bool => $settings->get($key) === $value($key)) => self::SAME,
+                $state === Standards::LOCKED => self::LOCKED,
                 $item['held'] => self::HELD,
                 $state !== Standards::STANDARD => self::CUSTOMIZED,
                 default => self::FOLLOWS,
@@ -374,16 +415,16 @@ final class StandardPackages
             return null;
         }
         $manifest = PackageFile::verified($stored->manifest, $stored->signature, $stored->key_id);
-        $items = $manifest === null ? [] : $stored->items()->pluck('content', 'item_key')->all();
-        if ($manifest === null || $manifest['version'] !== $stored->version || count($items) !== count($manifest['items'])
+        $items = $manifest === null ? [] : $stored->items()->whereNotLike('item_key', self::FORM_PREFIX.'%')->pluck('content', 'item_key')->all();
+        $expected = array_filter(array_keys($manifest['items'] ?? []), fn (string $id): bool => ! str_starts_with($id, self::FORM_PREFIX));
+        if ($manifest === null || $manifest['version'] !== $stored->version || count($items) !== count($expected)
             || array_any($items, fn (string $content, string $id): bool => ! PackageFile::intact($manifest, $id, $content))) {
             Log::warning('Eildatei ungültig oder Schlüssel gesperrt, der mitgelieferte Standard gilt', ['version' => $stored->version, 'key' => $stored->key_id]);
 
             return null;
         }
-        [$values, $forms] = self::split($items);
 
-        return ['id' => $stored->id, 'version' => $stored->version, 'imported_at' => $stored->created_at->toDateString(), 'items' => array_keys($items), 'values' => $values, 'forms' => $forms];
+        return ['id' => $stored->id, 'version' => $stored->version, 'imported_at' => $stored->created_at->toDateString(), 'items' => array_keys($manifest['items']), 'values' => self::split($items)[0], 'manifest' => $manifest];
     }
 
     /**

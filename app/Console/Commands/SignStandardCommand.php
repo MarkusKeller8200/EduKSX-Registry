@@ -9,6 +9,7 @@ use App\Standards\StandardVersion;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 
 /**
  * Eildatei signieren (#969), auf dem eigenen Gerät mit dem Image der neuen Fassung (docs/EILDATEI.md). Der Inhalt kommt immer aus dem
@@ -38,7 +39,16 @@ final class SignStandardCommand extends Command
             $items = $packages->shippedItems($ids);
             $version = StandardVersion::current();
             $this->line('Fassung '.StandardVersion::label($version).' mit '.count($items).' Einträgen:');
-            array_map(fn (string $id) => $this->line('– '.$id), array_keys($items));
+            foreach ($items as $id => $item) {
+                // die Person gibt den Inhalt frei, nicht nur die Namen
+                $this->newLine();
+                $this->info($id);
+                foreach ($item['values'] ?? ['Ausgabe' => $item['edition'], 'PDF (SHA-256)' => hash('sha256', (string) base64_decode($item['background'], true))] as $key => $value) {
+                    $this->line("{$key}:");
+                    $this->line(is_bool($value) ? ($value ? 'Ein' : 'Aus') : OutputFormatter::escape((string) $value));
+                }
+            }
+            $this->newLine();
             $this->line('Die Eildatei ersetzt eine frühere ganz: Einträge, die nur dort standen, gehören auch hinein.');
             if (! $this->confirm('Diese Eildatei signieren?')) {
                 return self::FAILURE;

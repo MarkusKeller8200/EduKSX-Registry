@@ -22,10 +22,18 @@ Mit einer Eildatei liefert EduKSX eine dringende Korrektur an Vorlagen, Terminen
 Der private Schlüssel gehört nur Projektverantwortliche:r. Er liegt mit einem Passwort verschlüsselt ausserhalb des Repositorys, nie in einer
 Instanz, in GitHub oder in einem Image. KI-Agenten erzeugen, lesen und verwenden ihn nicht.
 
+Beide Befehle sehen Passwort oder Schlüssel. Darum zuerst das Image prüfen und danach genau dieses starten, nie über `:main`: Digest
+(`sha256:…`) aus der Zusammenfassung des Laufs «Image» auf GitHub nehmen und den Herkunftsnachweis prüfen. Nur weiterfahren, wenn die Prüfung
+gelingt.
+
+```
+gh attestation verify oci://ghcr.io/markuskeller8200/eduksx-registry@sha256:… --repo MarkusKeller8200/EduKSX-Registry
+```
+
 Einmal einrichten, auf dem eigenen Gerät (Docker), im Ordner für den Schlüssel:
 
 ```
-docker run --rm -it --network none --entrypoint php -v "${PWD}:/schluessel" ghcr.io/markuskeller8200/eduksx-registry:main artisan registry:standard-schluessel 2027-1 /schluessel/eildatei-2027-1.json
+docker run --rm -it --network none --entrypoint php -v "${PWD}:/schluessel" ghcr.io/markuskeller8200/eduksx-registry@sha256:… artisan registry:standard-schluessel 2027-1 /schluessel/eildatei-2027-1.json
 ```
 
 1. Passwort wählen (mindestens 14 Zeichen) und getrennt von der Datei aufbewahren, z. B. im Passwortmanager.
@@ -35,13 +43,13 @@ docker run --rm -it --network none --entrypoint php -v "${PWD}:/schluessel" ghcr
 
 ## Eildatei erstellen
 
-Mit dem Image, das die Korrektur enthält, im gleichen Ordner:
+Mit dem geprüften Image, das die Korrektur enthält, im gleichen Ordner:
 
 ```
-docker run --rm -it --network none --entrypoint php -v "${PWD}:/schluessel" ghcr.io/markuskeller8200/eduksx-registry:main artisan registry:standard-signieren /schluessel/eildatei.json --schluessel=/schluessel/eildatei-2027-1.json --eintrag=mail:eltern-zugang:standard
+docker run --rm -it --network none --entrypoint php -v "${PWD}:/schluessel" ghcr.io/markuskeller8200/eduksx-registry@sha256:… artisan registry:standard-signieren /schluessel/eildatei.json --schluessel=/schluessel/eildatei-2027-1.json --eintrag=mail:eltern-zugang:standard
 ```
 
-Der Befehl zeigt Fassung und Einträge, fragt nach und verlangt das Passwort. Danach die Datei auf einer Test-Installation einspielen und
+Der Befehl zeigt Fassung und ganzen Inhalt, fragt nach und verlangt das Passwort. Danach die Datei auf einer Test-Installation einspielen und
 erst dann an die Schulen geben, zusammen mit der ausgegebenen Prüfsumme.
 
 ## Schlüssel wechseln oder sperren
@@ -49,5 +57,7 @@ erst dann an die Schulen geben, zusammen mit der ausgegebenen Prüfsumme.
 - **Wechsel:** neuen Schlüssel erzeugen und zusätzlich eintragen. Der alte bleibt, bis alle Installationen das Update haben, und wird dann
   entfernt. Vorgesehen mindestens alle zwei Jahre.
 - **Sperrung** (Schlüssel verloren oder in fremden Händen): die Zeile sofort aus `resources/standard-keys.json` entfernen und ein Release
-  veröffentlichen. Nach dem Update gilt auch eine schon eingespielte Datei dieses Schlüssels nicht mehr, der mitgelieferte Standard gilt.
+  veröffentlichen. Nach dem Update ist eine schon eingespielte Datei dieses Schlüssels gelöscht, der mitgelieferte Standard gilt.
+  Schreiben nach 2354, welche die Schule aus der Datei schon übernommen hat, bleiben dagegen ihr Text; sie erscheinen unter «Standardwerte»
+  mit «Neuer Standard» und sind von Hand zu prüfen, ebenso freigegebene Übertrittsformulare.
   Bis zum Update kann eine Installation den Schlüssel nicht sperren; darum die Schulen sofort informieren, keine Eildatei einzuspielen.

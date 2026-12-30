@@ -107,6 +107,17 @@ final class StandardPackageTest extends TestCase
         return ['document:'.$document => ['values' => [DocumentTemplates::key($document) => $text]]];
     }
 
+    /** @return array<string, mixed> */
+    private static function form(): array
+    {
+        $layouts = FormsV8::layouts(DocumentCodes::FIRST_DECISION);
+
+        return [
+            'edition' => 2, 'background' => base64_encode(FormBackground::normalize((string) file_get_contents(base_path($layouts[0]['template'])))),
+            'layout' => json_encode(FormLayout::standard(DocumentCodes::FIRST_DECISION), JSON_THROW_ON_ERROR),
+        ];
+    }
+
     private function store(string $content): void
     {
         $this->post(self::URL, ['content' => $content])->assertSessionHasNoErrors()->assertRedirect('/admin/standardwerte');
@@ -190,11 +201,7 @@ final class StandardPackageTest extends TestCase
 
     public function test_formular_gilt_erst_als_entwurf_mit_freigabe(): void
     {
-        $layouts = FormsV8::layouts(DocumentCodes::FIRST_DECISION);
-        $form = [
-            'edition' => 2, 'background' => base64_encode(FormBackground::normalize((string) file_get_contents(base_path($layouts[0]['template'])))),
-            'layout' => json_encode(FormLayout::standard(DocumentCodes::FIRST_DECISION), JSON_THROW_ON_ERROR),
-        ];
+        $form = self::form();
         $file = $this->file(['form:ze1' => $form]);
         $this->assertSame(['form:ze1' => 'form'], $this->statuses($file));
         $this->store($file);
@@ -284,6 +291,45 @@ final class StandardPackageTest extends TestCase
         $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
         $this->assertSame(0, StandardPackage::query()->count());
         $this->assertSame(0, StandardPackageItem::query()->count());
+    }
+
+    public function test_gesperrte_datei_blockiert_spaetere_nicht(): void
+    {
+        $this->store($this->file(self::item(self::DUE, '03-09'), 2099010101 - StandardVersion::current()));
+        $pair = sodium_crypto_sign_keypair();
+        $this->keys(['neu' => base64_encode(sodium_crypto_sign_publickey($pair))]);
+        $this->fresh();
+        $this->store(PackageFile::encode(self::item(self::DUE, '03-10'), StandardVersion::current() + 1, 'neu', sodium_crypto_sign_secretkey($pair)));
+        $this->assertSame('03-10', app(Settings::class)->get(self::DUE));
+        $this->assertSame(1, StandardPackage::query()->count());
+        $this->keys([]);
+        $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
+        $this->assertSame(0, StandardPackage::query()->count());
+    }
+
+    public function test_eigener_wert_ueberlebt_eine_eildatei_mit_gleichem_wert(): void
+    {
+        app(StandardSettings::class)->set([self::DUE => '03-09']);
+        $this->store($this->file(self::item(self::DUE, '03-09')));
+        $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
+        $this->store($this->file(self::item(self::EVENT, '01-31'), 2));
+        $this->assertSame('03-09', app(Settings::class)->get(self::DUE));
+        $this->assertTrue(app(StandardSettings::class)->customized(self::DUE));
+    }
+
+    public function test_vorschau_nennt_wegfallende_schreiben_und_formulare_richtig(): void
+    {
+        $document = DocumentTemplateCatalog::CLASS_ASSIGNMENT;
+        $id = 'document:'.$document;
+        $text = DocumentTemplates::text($document)."\n\nNeuer Absatz.";
+        $this->store($this->file(self::letter($text) + ['form:ze1' => self::form()]));
+        app(Standards::class)->reset([$id], null);
+        $this->fresh();
+        $next = $this->file(self::item(self::DUE, '03-09'), 2);
+        $this->assertSame([self::DUE => 'follows', $id => 'held', 'form:ze1' => 'removed'], $this->statuses($next));
+        $this->store($next);
+        $this->assertSame($text, DocumentTemplates::text($document));
+        $this->assertSame(1, app(Standards::class)->countNews());
     }
 
     public function test_nur_mit_recht(): void

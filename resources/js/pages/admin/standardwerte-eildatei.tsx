@@ -15,7 +15,14 @@ import { postJson } from '@/lib/post-json';
 import { formatDate } from '@/types/shared';
 import type { SharedProps } from '@/types/shared';
 
-type Status = 'follows' | 'customized' | 'held' | 'form' | 'same' | 'removed';
+type Status =
+    | 'follows'
+    | 'customized'
+    | 'held'
+    | 'form'
+    | 'same'
+    | 'locked'
+    | 'removed';
 
 type Entry = {
     id: string;
@@ -58,10 +65,11 @@ const STATUS: Record<
         hint: 'Der Hinweis erscheint unter «Übertritt › Übertrittsformulare».',
     },
     same: { label: 'Unverändert', variant: 'outline' },
+    locked: { label: 'Vom Server vorgegeben', variant: 'outline' },
     removed: {
         label: 'Zurück zum mitgelieferten Standard',
         variant: 'warning',
-        hint: 'Steht nur in der bisherigen Eildatei. Angepasstes bleibt.',
+        hint: 'Steht nur in der bisherigen Eildatei.',
     },
 };
 

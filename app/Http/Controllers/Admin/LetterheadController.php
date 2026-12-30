@@ -31,8 +31,8 @@ class LetterheadController extends Controller
     public function edit(Request $request, Settings $settings): Response
     {
         $margins = [];
-        foreach (Letterhead::MARGINS as $side => [$label, $default, $min, $max]) {
-            $margins[] = ['side' => $side, 'label' => $label, 'value' => $settings->int(Letterhead::margin($side)), 'default' => $default, 'min' => $min, 'max' => $max];
+        foreach (Letterhead::MARGINS as $side => [$label, , $min, $max]) {
+            $margins[] = ['side' => $side, 'label' => $label, 'value' => $settings->int(Letterhead::margin($side)), 'default' => (int) $settings->definition(Letterhead::margin($side))->defaultValue(), 'min' => $min, 'max' => $max];
         }
 
         return Inertia::render('admin/mail/briefpapier', [

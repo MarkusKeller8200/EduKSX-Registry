@@ -18,8 +18,9 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Eigene Texte in der Historie (#649, #971, Auflagen 1757, 2402): Einträge zu Dokumentvorlagen von vor #642 sowie zu Mailvorlagen,
- * Einladung, Briefpapier und Mail-Signaturen von vor #971 enthalten alten und neuen Text. 30 Tage nach der Änderung bleibt nur
+ * Eigene Texte in der Historie (#649, #971, #983, Auflagen 1757, 2402, 2404): Einträge zu Dokumentvorlagen von vor #642, zu
+ * Mailvorlagen, Einladung, Briefpapier und Mail-Signaturen von vor #971 sowie zu freien Texten der Schulangaben von vor #983
+ * enthalten alten und neuen Text. 30 Tage nach der Änderung bleibt nur
  * «changed»; wer und wann bleibt stehen. Einstellungen gelten für die ganze Installation, ihre Historie hat keine Organisation: Der
  * Lauf jeder Schule leert dieselben Einträge, jeden einmal. Die Signatur einer Schulgemeinde gehört zur eigenen Organisation.
  * Gezählt: geleerte Einträge.
@@ -27,7 +28,7 @@ use Throwable;
 final class TemplateHistoryCategory implements OrganizationRetentionCategory
 {
     /** Einstellungen mit eigenem Text: Anfang des Schlüssels */
-    private const SETTINGS = [DocumentTemplates::PREFIX, MailTemplates::PREFIX, MailTemplates::SIGNATURE_SECONDARY, RegistrySettings::INVITATION_SUBJECT, RegistrySettings::INVITATION_TEXT, Letterhead::SENDER, Letterhead::FOOTER];
+    private const SETTINGS = [DocumentTemplates::PREFIX, MailTemplates::PREFIX, MailTemplates::SIGNATURE_SECONDARY, RegistrySettings::INVITATION_SUBJECT, RegistrySettings::INVITATION_TEXT, Letterhead::SENDER, Letterhead::FOOTER, ...RegistrySettings::FREE_TEXTS];
 
     public function key(): string
     {

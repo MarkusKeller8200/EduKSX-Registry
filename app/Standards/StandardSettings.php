@@ -5,6 +5,7 @@ namespace App\Standards;
 use App\Documents\TemplateStore;
 use App\Models\StandardBase;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
@@ -37,8 +38,11 @@ final class StandardSettings
                 $changed = $this->settings->set($values, $actorId);
                 foreach (array_intersect($changed, $keys) as $key) {
                     $this->remember($key, $before[$key]);
-                    // eigener Text nicht in die Historie (Auflagen 1757, 2366, 2402)
-                    if (Standards::isText($key, $this->settings->definition($key)->type)) {
+                }
+                foreach ($changed as $key) {
+                    // eigener Text nicht in die Historie (Auflagen 1757, 2366, 2402, 2404)
+                    if (in_array($key, RegistrySettings::FREE_TEXTS, true)
+                        || (in_array($key, $keys, true) && Standards::isText($key, $this->settings->definition($key)->type))) {
                         TemplateStore::withoutText($key);
                     }
                 }

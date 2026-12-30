@@ -14,7 +14,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Alle 25 Issues auf `_3 Beta-Test` im Auftrag von Projektverantwortliche:r abgehakt und geschlossen: 24 aus 0.9.0 und #896 | Erledigt |
 | Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, triage, 0.10.0) (#993) | Offen |
-| Im Meilenstein 0.9.0 bleibt nur #983 (triage, noch nicht freigegeben); vor dem Release freigeben oder verschieben | Offen |
+| Freie Texte der Schulangaben nicht in der Historie (#983, Auflage 2404), freigegeben am 30.12.2026. Weitere freie Texte ausserhalb der Standardwerte: in `RegistrySettings::FREE_TEXTS` | Erledigt |
+| Frist von 30 Tagen für frühere Einträge der Schulangaben (2404) bestätigen, Vorgabe wie 2402 | Offen |
 
 ## Nachtrag 2026-12-30: Korrekturen für 0.9.0
 
@@ -25,7 +26,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Primar neutral (#908, #905, Auflagen 2266, 2401, Migration 2026_12_30_110000): Neue Wege, auf denen die Primar Angaben eines Kindes füllt, prüfen `DeliveryFields::blocked()` | Erledigt |
 | Texte nicht in der Historie (#971, Auflage 2402): neue Texteinstellungen über `StandardSettings::set()` speichern | Erledigt |
 | Verlauf der Schulgemeinde (#918, Auflage 2403): nur Admin, 12 Monate (Entscheide 30.12.2026). Neue Aktionen in `MunicipalityHistory::ACTIONS`, im Protokoll immer mit `municipality_id` | Erledigt |
-| Freie Texte der Schulangaben (`school.processors`, `school.district_council`) stehen weiterhin in der Historie (#983, triage) | Offen |
+| Freie Texte der Schulangaben (`school.processors`, `school.district_council`): ebenfalls nicht mehr in der Historie (#983, Auflage 2404) | Erledigt |
 | Durch Projektverantwortliche:r am 30.12.2026 bestätigt (Kachel): Restrisiko nach 2401, Frist von 30 Tagen nach 2402, frühere Einträge im Verlauf nach 2403 | Erledigt |
 
 ## Nachtrag 2026-12-30: Fristen und Rechtsgrundlagen (0.9.0)

@@ -147,6 +147,12 @@ final class RegistrySettings
     /** Zuständiger Bezirksrat mit Adresse (#780), für die Rechtsmittelbelehrung im Entscheid der Schulpflege ({bezirksrat}). */
     public const DISTRICT_COUNCIL = 'school.district_council';
 
+    /**
+     * Freie Texte der Schulangaben (#983, Auflage 2404): In der Historie steht nur, dass sie sich geändert haben. Speichern nur über
+     * `StandardSettings::set()`.
+     */
+    public const FREE_TEXTS = [self::PROCESSORS, self::DISTRICT_COUNCIL];
+
     /** Adresse der Demo (#579), für Briefe ({demo_adresse}); freiwillig. */
     public const DEMO_URL = 'school.demo_url';
 

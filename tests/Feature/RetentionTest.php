@@ -41,6 +41,7 @@ use App\Retention\Categories\QueueCategory;
 use App\Retention\Categories\TemplateHistoryCategory;
 use App\Retention\RetentionCatalog;
 use App\Support\Organization;
+use App\Support\RegistrySettings;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Scan\PaperScans;
 use Carbon\CarbonImmutable;
@@ -990,12 +991,12 @@ final class RetentionTest extends TestCase
         $this->assertSame('MERKWERT neu', DocumentTemplates::text('terminplan'));
     }
 
-    /** Mailvorlagen, Einladung und Signaturen (#971, Auflage 2402): Einträge von früher werden wie die Dokumentvorlagen geleert. */
+    /** Mailvorlagen, Einladung, Signaturen (#971, Auflage 2402) und freie Texte der Schulangaben (#983, Auflage 2404): Einträge von früher werden wie die Dokumentvorlagen geleert. */
     public function test_texte_von_mailvorlagen_und_signaturen_in_der_historie_geleert(): void
     {
         $this->at('2028-01-01 12:00:00');
         $municipality = SendingMunicipality::factory()->create();
-        $keys = [MailTemplates::PREFIX.'irgendeine.default.body', MailTemplates::SIGNATURE_SECONDARY, 'invitation.primary_text', 'document.letterhead.footer'];
+        $keys = [MailTemplates::PREFIX.'irgendeine.default.body', MailTemplates::SIGNATURE_SECONDARY, 'invitation.primary_text', 'document.letterhead.footer', ...RegistrySettings::FREE_TEXTS];
         foreach ($keys as $key) {
             DataChanges::write('settings', $key, 'updated', ['value' => ['old' => 'MERKWERT alt', 'new' => 'MERKWERT neu']]);
         }
@@ -1007,7 +1008,7 @@ final class RetentionTest extends TestCase
         $this->at('2028-01-31 11:59:00');
         $this->assertSame(0, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
         $this->at('2028-02-01 03:35:00');
-        $this->assertSame(5, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
+        $this->assertSame(7, (new TemplateHistoryCategory)->process(CarbonImmutable::now(), true)->deleted);
         $this->assertStringNotContainsString('MERKWERT', $history());
         $changes = json_decode((string) DB::table(DataChanges::table())->where('subject_id', $municipality->id)->orderByDesc('id')->value('changes'), true);
         $this->assertEquals(['name' => ['old' => 'A', 'new' => 'B'], 'mail_signature' => 'changed'], $changes);

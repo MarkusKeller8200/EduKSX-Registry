@@ -132,7 +132,7 @@ final class TemplateStore
 
     /**
      * Der Dienst der Einstellungen schreibt alten und neuen Text in die Historie. Bei Freitext bleibt dort nur, dass er sich
-     * geändert hat (Auflagen 1755, 1757, 2402). `StandardSettings::set()` ruft das in derselben Transaktion auf.
+     * geändert hat (Auflagen 1755, 1757, 2402, 2404). `StandardSettings::set()` ruft das in derselben Transaktion auf.
      */
     public static function withoutText(string $setting): void
     {

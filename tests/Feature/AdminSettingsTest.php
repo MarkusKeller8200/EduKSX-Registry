@@ -115,6 +115,31 @@ final class AdminSettingsTest extends TestCase
         $this->assertSame('Registry Sek', $sent[0]->getOriginalMessage()->getFrom()[0]->getName());
     }
 
+    /** Freie Texte der Schulangaben nur in der Einstellung, nie in der Historie (#983, Auflage 2404); übrige Angaben wie bisher. */
+    public function test_freie_texte_der_schulangaben_stehen_nicht_in_der_historie(): void
+    {
+        $this->signIn('admin');
+        foreach (['MERKWERT eins', 'MERKWERT zwei', ''] as $text) {
+            $this->put('/admin/einstellungen', $this->values([
+                RegistrySettings::PROCESSORS => $text, RegistrySettings::DISTRICT_COUNCIL => $text, 'school.office' => 'Schulverwaltung '.strlen($text),
+            ]))->assertSessionHasNoErrors();
+            app(Settings::class)->flush();
+            $this->assertSame($text, app(Settings::class)->string(RegistrySettings::PROCESSORS));
+            $this->assertSame($text, app(Settings::class)->string(RegistrySettings::DISTRICT_COUNCIL));
+        }
+        $history = DB::table('data_changes')->where('subject_type', 'settings')->get();
+        foreach (RegistrySettings::FREE_TEXTS as $key) {
+            $entries = $history->where('subject_id', $key);
+            $this->assertCount(3, $entries);
+            foreach ($entries as $entry) {
+                $this->assertSame(['value' => 'changed'], json_decode((string) $entry->changes, true));
+            }
+        }
+        $this->assertStringNotContainsString('MERKWERT', (string) json_encode($history));
+        $this->assertStringNotContainsString('MERKWERT', (string) json_encode(DB::table('security_events')->get()));
+        $this->assertStringContainsString('Schulverwaltung 13', $history->where('subject_id', 'school.office')->pluck('changes')->implode(' '));
+    }
+
     /** Terminplan als Standardwerte (#562): ein neues Schuljahr erhält alle Termine, Eingaben gehen vor. */
     public function test_neues_schuljahr_erhaelt_alle_termine(): void
     {

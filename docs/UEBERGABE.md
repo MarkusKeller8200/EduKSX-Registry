@@ -12,15 +12,15 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Im Test |
-| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Im Test |
+| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Erledigt |
+| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Erledigt |
 | Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341): die letzten zehn, bestätigt am 30.12.2026 | Erledigt |
 
 ## Nachtrag 2026-12-29: Übertrittsformulare hochladen
 
 | Punkt | Status |
 | --- | --- |
-| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Im Test |
+| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Erledigt |
 | Welche Fassung ein Blatt erhält, entscheidet nur `FormsV8::template`; welche Angaben ein Formular tragen darf, nur `FormCatalog`. Ein neues Feld in `resources/forms/v8-*.php` braucht dort eine Bezeichnung, sonst scheitert `FormTemplateTest` | – |
 | Eigene Fassungen behalten ihre Stellen, auch wenn ein Update den Standard ändert. Blätter mit Standard drucken nach einem Update mit dem neuen Hintergrund (wie bisher) | – |
 | Darf die Schule eigene Formulare für die Entscheide verwenden, und genügen sie rechtlich? (Auflage 2339, #45) | Offen |

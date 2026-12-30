@@ -6,15 +6,15 @@ Freigabe Projektverantwortliche:r am 30.12.2026 («Alles, dazu Eildatei von EduK
 
 | Schritt | Status |
 |---|---|
-| Übersicht und auf Standard zurückstellen (#960) | Im Test |
-| Eigene Anpassungen mit dem aktuellen Standard vergleichen (#961) | Im Test |
-| Fassung des Standards fest am Übertrittsformular vermerken (#962) | Im Test |
-| Exportieren und importieren (#963) | Im Test |
-| Signierte Standarddatei zwischen zwei Updates (#969), Ablauf in `docs/EILDATEI.md` | Im Test |
-| Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966) | Im Test |
-| Gemeinden (#967) | Im Test |
-| Übersetzungen (#968) | Im Test |
-| Neue Felder und abgedeckte Beschriftungen in neuen Standardformularen (#977) | Im Test |
+| Übersicht und auf Standard zurückstellen (#960) | Erledigt |
+| Eigene Anpassungen mit dem aktuellen Standard vergleichen (#961) | Erledigt |
+| Fassung des Standards fest am Übertrittsformular vermerken (#962) | Erledigt |
+| Exportieren und importieren (#963) | Erledigt |
+| Signierte Standarddatei zwischen zwei Updates (#969), Ablauf in `docs/EILDATEI.md` | Erledigt |
+| Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966) | Erledigt |
+| Gemeinden (#967) | Erledigt |
+| Übersetzungen (#968) | Erledigt |
+| Neue Felder und abgedeckte Beschriftungen in neuen Standardformularen (#977) | Erledigt |
 
 ## Grundsatz
 

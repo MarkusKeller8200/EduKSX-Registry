@@ -8,15 +8,23 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Issues im Test abgeschlossen
+
+| Punkt | Status |
+| --- | --- |
+| Alle 25 Issues auf `_3 Beta-Test` im Auftrag von Projektverantwortliche:r abgehakt und geschlossen: 24 aus 0.9.0 und #896 | Erledigt |
+| Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, triage, 0.10.0) (#993) | Offen |
+| Im Meilenstein 0.9.0 bleibt nur #983 (triage, noch nicht freigegeben); vor dem Release freigeben oder verschieben | Offen |
+
 ## Nachtrag 2026-12-30: Korrekturen für 0.9.0
 
 | Punkt | Status |
 | --- | --- |
-| Fehlertexte (#922): Neue Regeln von Laravel brauchen einen Text in `lang/de/validation.php` (`ValidationTextsTest`) | Im Test |
-| Zurück-Taste (#929): `installBackGuard()` muss in `app.tsx` vor Inertia stehen, Chromium beachtet am Fenster nur die Reihenfolge der Anmeldung. Neue Seiten mit offenen Eingaben: `useLeaveGuard`, `EditSheet` oder `useBackGuard` | Im Test |
-| Primar neutral (#908, #905, Auflagen 2266, 2401, Migration 2026_12_30_110000): Neue Wege, auf denen die Primar Angaben eines Kindes füllt, prüfen `DeliveryFields::blocked()` | Im Test |
-| Texte nicht in der Historie (#971, Auflage 2402): neue Texteinstellungen über `StandardSettings::set()` speichern | Im Test |
-| Verlauf der Schulgemeinde (#918, Auflage 2403): nur Admin, 12 Monate (Entscheide 30.12.2026). Neue Aktionen in `MunicipalityHistory::ACTIONS`, im Protokoll immer mit `municipality_id` | Im Test |
+| Fehlertexte (#922): Neue Regeln von Laravel brauchen einen Text in `lang/de/validation.php` (`ValidationTextsTest`) | Erledigt |
+| Zurück-Taste (#929): `installBackGuard()` muss in `app.tsx` vor Inertia stehen, Chromium beachtet am Fenster nur die Reihenfolge der Anmeldung. Neue Seiten mit offenen Eingaben: `useLeaveGuard`, `EditSheet` oder `useBackGuard` | Erledigt |
+| Primar neutral (#908, #905, Auflagen 2266, 2401, Migration 2026_12_30_110000): Neue Wege, auf denen die Primar Angaben eines Kindes füllt, prüfen `DeliveryFields::blocked()` | Erledigt |
+| Texte nicht in der Historie (#971, Auflage 2402): neue Texteinstellungen über `StandardSettings::set()` speichern | Erledigt |
+| Verlauf der Schulgemeinde (#918, Auflage 2403): nur Admin, 12 Monate (Entscheide 30.12.2026). Neue Aktionen in `MunicipalityHistory::ACTIONS`, im Protokoll immer mit `municipality_id` | Erledigt |
 | Freie Texte der Schulangaben (`school.processors`, `school.district_council`) stehen weiterhin in der Historie (#983, triage) | Offen |
 | Durch Projektverantwortliche:r am 30.12.2026 bestätigt (Kachel): Restrisiko nach 2401, Frist von 30 Tagen nach 2402, frühere Einträge im Verlauf nach 2403 | Erledigt |
 
@@ -24,19 +32,19 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Frist 30. April für Einigung oder Überweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2433, Migration 2026_12_30_120000. Muss vor April 2027 auf PROD sein | Im Test |
-| Rechtsgrundlagen je Einschulung (#832), U156, Auflage 2443, Migration 2026_12_30_120100. Neuer Nachtrag: neue Datei `resources/legal/<n>.json`, bestehende nie ändern | Im Test |
+| Frist 30. April für Einigung oder Überweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2433, Migration 2026_12_30_120000. Muss vor April 2027 auf PROD sein | Erledigt |
+| Rechtsgrundlagen je Einschulung (#832), U156, Auflage 2443, Migration 2026_12_30_120100. Neuer Nachtrag: neue Datei `resources/legal/<n>.json`, bestehende nie ändern | Erledigt |
 | Frist und «Zu klären» berechnet nur `Referrals`; neue Hinweise zum Klären nur in `Referrals::clarify` | – |
-| Unterschriebene Originale (#833), U157, Auflagen 2434–2442, Migration 2026_12_30_120200. Schreiben nur über `SignedOriginals`; neue Löschwege müssen `SignedOriginals::forget` aufrufen | Im Test |
+| Unterschriebene Originale (#833), U157, Auflagen 2434–2442, Migration 2026_12_30_120200. Schreiben nur über `SignedOriginals`; neue Löschwege müssen `SignedOriginals::forget` aufrufen | Erledigt |
 
 ## Nachtrag 2026-12-30: Schulhäuser (0.9.0)
 
 | Punkt | Status |
 | --- | --- |
-| Schulhaus einer Person von Hand (#805, U160, Auflagen 2460–2463, keine Migration): nur über `LearnerHouses` | Im Test |
-| Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code Einteilung oder Regel, ruft er `releaseMoved()` in derselben Transaktion auf; nach einer Änderung in der Schullaufbahn filtert die Variante beim Lesen und löscht beim nächsten Speichern | Im Test |
+| Schulhaus einer Person von Hand (#805, U160, Auflagen 2460–2463, keine Migration): nur über `LearnerHouses` | Erledigt |
+| Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code Einteilung oder Regel, ruft er `releaseMoved()` in derselben Transaktion auf; nach einer Änderung in der Schullaufbahn filtert die Variante beim Lesen und löscht beim nächsten Speichern | Erledigt |
 | Entscheide vom 30.12.2026: Schulhaus beim Erfassen ist Pflicht (bei mehreren); Schulleitungen desselben Schulhauses teilen Varianten, die Verwaltung sieht mit, beim Wechsel fällt ein Kind heraus | Erledigt |
-| Bausteine aus `@eduksx/ui` 0.18.0 statt eigener (#821): `ButtonRow`, `TextButton`, `FormActions`, `HelpSheet`, `NavLink count`; `save-button.tsx` ist nur noch eine Hülle. «Clay» prüft der Ablauf `barrierefreiheit-stile` mit | Im Test |
+| Bausteine aus `@eduksx/ui` 0.18.0 statt eigener (#821): `ButtonRow`, `TextButton`, `FormActions`, `HelpSheet`, `NavLink count`; `save-button.tsx` ist nur noch eine Hülle. «Clay» prüft der Ablauf `barrierefreiheit-stile` mit | Erledigt |
 | Bewusst eigen (#821): `edit-sheet` (Eingabefenster, «Speichern und weitere erfassen»), `picture-hero` (bewegte Titelbilder, Band in «Klassisch»), `round-progress` und `task-status` (unterdrückte Werte, Farbe des Stands), `DivisionButtons` (Pfeiltasten ändern nichts), `review-bar` (Meldung des Servers) | – |
 | Falle: `ButtonRow` streckt sich in einer Spalte (`flex-col`), darum immer mit `sm:w-fit`; `cn` löst keine Klassenkonflikte. Auf dem Handy steht der letzte Knopf zuoberst; steht die Hauptaktion zuerst im Code, `max-sm:flex-col`. Tabellen: `BUTTON_COLUMNS` | – |
 
@@ -44,19 +52,19 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Administration › Standardwerte: Übersicht und Zurückstellen (#960, AD95, Auflagen 2350–2353, Migration 2026_12_30_100000). Plan: `docs/plan/PLAN-960-STANDARDWERTE-2026-12.md` | Im Test |
+| Administration › Standardwerte: Übersicht und Zurückstellen (#960, AD95, Auflagen 2350–2353, Migration 2026_12_30_100000). Plan: `docs/plan/PLAN-960-STANDARDWERTE-2026-12.md` | Erledigt |
 | Neue Einstellung: in `StandardCatalog` aufnehmen oder unter `EXCLUDED` begründen. Speichern nur über `StandardSettings::set()`, sonst fehlt die Grundlage | – |
-| Vergleich mit dem aktuellen Standard, absatzweise übernehmen (#961, Auflagen 2354–2356, keine Migration). Neues Schreiben mit Rechtsmitteln oder Datenschutzhinweis: in `StandardCatalog::HELD` | Im Test |
-| Neue Standardformulare erst nach Freigabe der Schule (#962, Auflage 2357, Migration 2026_12_30_100100). `resources/forms/v8-*` nie mehr ändern, sondern neue Ausgabe in `resources/forms/standard` | Im Test |
-| Neue Standardformulare: eigene Felder (`resources/forms/standard/felder.php`) und abgedeckte Beschriftungen (`labels`) (#977, Auflagen 2372–2373). Anleitung: LIESMICH dort | Im Test |
-| Standardwerte als Datei ausgeben und einlesen (#963, Auflagen 2358–2361). Neue Prüfregeln für Vorlagen nur in `StandardRules` | Im Test |
-| Signierte Eildatei (#969, Auflagen 2362–2365, `docs/EILDATEI.md`, Migration 2026_12_30_100200). Nach jeder Änderung an einem Standardwert `registry:standard-fassung` ausführen. Projektverantwortliche:r erzeugt den Schlüssel selbst, vorher nimmt keine Installation eine Eildatei an | Im Test |
-| Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966), Auflagen 2366–2368, Migration 2026_12_30_100300. Vorgaben in `resources/lists` und `resources/title-pages.json`, danach `registry:standard-fassung` | Im Test |
-| Gemeindeverzeichnis unter Übertritt › Schulgemeinden (#967, Auflage 2369, keine Migration): `resources/lists/gemeinden.csv`, bei Gemeindefusionen aus den Gebietsstammdaten des Kantons neu erzeugen. Bekannte Spaltennamen von Klassenlisten kommen weiter über `ImportFields` mit jedem Update | Im Test |
-| Eigene Übersetzungen des Elternzugangs (#968, Auflagen 2370, 2371, keine Migration): `ParentTranslations`, Administration › Übersetzungen. Nach neuen Texten zum Datenschutz `node scripts/eltern-sprachen.mjs --geschuetzt` ausführen (Test) | Im Test |
+| Vergleich mit dem aktuellen Standard, absatzweise übernehmen (#961, Auflagen 2354–2356, keine Migration). Neues Schreiben mit Rechtsmitteln oder Datenschutzhinweis: in `StandardCatalog::HELD` | Erledigt |
+| Neue Standardformulare erst nach Freigabe der Schule (#962, Auflage 2357, Migration 2026_12_30_100100). `resources/forms/v8-*` nie mehr ändern, sondern neue Ausgabe in `resources/forms/standard` | Erledigt |
+| Neue Standardformulare: eigene Felder (`resources/forms/standard/felder.php`) und abgedeckte Beschriftungen (`labels`) (#977, Auflagen 2372–2373). Anleitung: LIESMICH dort | Erledigt |
+| Standardwerte als Datei ausgeben und einlesen (#963, Auflagen 2358–2361). Neue Prüfregeln für Vorlagen nur in `StandardRules` | Erledigt |
+| Signierte Eildatei (#969, Auflagen 2362–2365, `docs/EILDATEI.md`, Migration 2026_12_30_100200). Nach jeder Änderung an einem Standardwert `registry:standard-fassung` ausführen. Projektverantwortliche:r erzeugt den Schlüssel selbst, vorher nimmt keine Installation eine Eildatei an | Erledigt |
+| Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966), Auflagen 2366–2368, Migration 2026_12_30_100300. Vorgaben in `resources/lists` und `resources/title-pages.json`, danach `registry:standard-fassung` | Erledigt |
+| Gemeindeverzeichnis unter Übertritt › Schulgemeinden (#967, Auflage 2369, keine Migration): `resources/lists/gemeinden.csv`, bei Gemeindefusionen aus den Gebietsstammdaten des Kantons neu erzeugen. Bekannte Spaltennamen von Klassenlisten kommen weiter über `ImportFields` mit jedem Update | Erledigt |
+| Eigene Übersetzungen des Elternzugangs (#968, Auflagen 2370, 2371, keine Migration): `ParentTranslations`, Administration › Übersetzungen. Nach neuen Texten zum Datenschutz `node scripts/eltern-sprachen.mjs --geschuetzt` ausführen (Test) | Erledigt |
 | `title_picture_choices` ist seit #964 unbenutzt: eine Version später mit einer Migration entfernen (#978) | Offen |
 | Ferien nach 2032/33 in `resources/lists/ferien.txt` ergänzen, sobald der Kanton sie veröffentlicht (Quelle: `SchoolHolidays::SOURCE`) | Offen |
-| #967, #968 (Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Offen |
+| #967, #968 (Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Erledigt |
 
 ## Nachtrag 2026-12-30: Dependabot-PRs 936 und 515
 
@@ -74,12 +82,12 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | --- | --- |
 | Vor dem Update: Datenbank sichern, zehn Migrationen (2026_12_28_101400 bis 2026_12_29_070000) | Offen |
 | Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
-| 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
-| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (freigegeben am 30.12.2026) | Im Test |
-| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (Nachtrag oben) | Im Test |
-| 0.9.0, Schulhäuser und Bausteine: #801, #805 (PR 985), #821 | Im Test |
+| 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, #977) | Erledigt |
+| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (freigegeben am 30.12.2026) | Erledigt |
+| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (Nachtrag oben) | Erledigt |
+| 0.9.0, Schulhäuser und Bausteine: #801, #805 (PR 985), #821 | Erledigt |
 | #909 (Code mit #950 erledigt) und #727 (gebaut mit 0.7.0) abgehakt und geschlossen | Erledigt |
-| 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |
+| 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #993 | Offen |
 
 ## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
 
@@ -118,8 +126,8 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | --- | --- |
 | Menü «Zuteilung» mit den Schritten der geöffneten Person, Personenwechsel, aufklappbare Bereiche, Datenansicht, Unterschrift vor Ort im Fenster (#919, U143, Auflagen 2315–2319). Baut auf PR #898 auf. Bilder Alt/Neu freigegeben | Erledigt |
 | Welche Schritte es gibt, steht nur in `lib/form-steps.ts`, ihr Fortschritt nur in `FormProgress`. Neue Schritte an beiden Orten ergänzen, das Kurzzeichen in der Adresse bleibt neutral (Auflage 2317) | – |
-| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929) | Im Test |
-| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922) | Im Test |
+| Zurück-Taste des Browsers verwirft offene Eingaben ohne Rückfrage (#929) | Erledigt |
+| Ungültige E-Mail-Adresse zeigt «validation.email» statt eines Hinweises (#922) | Erledigt |
 
 ## Nachtrag 2026-12-29: Titelbilder für Primar, Klassenlehrperson und Eltern
 
@@ -127,7 +135,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | --- | --- |
 | Klassenlehrperson: Statistik (#915) mit Balken und Links auf die gefilterte Übersicht, keine Prozentwerte (Auflage 1566) | Erledigt |
 | Primar: Statistik (#900) und Ablauf (#901) neu, im selben PR #898. Der Ring zeigt nach Entscheid vom 29.12.2026 den Stand der Angaben, nie «Eintritt / Kein Eintritt» (Auflage 1435) | Erledigt |
-| Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Im Test |
+| Seite des Kindes für Primar neutral darstellen, wenn die Sek Angaben entfernt (#905, Hinweis der Datenschutzprüfung) | Erledigt |
 | Gemeinsame Zeitachse auch für Sekundarschule und Klassenlehrperson (#902), Bilder Alt/Neu am 29.12.2026 freigegeben | Erledigt |
 | 13 Seiten mit Titelbild in «Campus» (#895, PR #898), Baustein `picture-band.tsx`. Bilder Alt/Neu am 29.12.2026 freigegeben | Erledigt |
 
@@ -145,7 +153,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Punkt | Status |
 | --- | --- |
 | Zwei Register in «Campus», Abschnitte in «Klassisch», gleiche Funktionen (#907, U139, Auflage 2275). Bausteine `primary-municipality-*.tsx`. Bilder Alt/Neu freigegeben | Erledigt |
-| Sichtbarer Verlauf der Änderungen auf der Seite (#918) | Im Test |
+| Sichtbarer Verlauf der Änderungen auf der Seite (#918) | Erledigt |
 
 ## Nachtrag 2026-12-29: Geklärte Punkte aus 0.8.0
 
@@ -176,12 +184,12 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Stichprobe der neuen Übersetzungen (Auflage 2260): Texte seit 0.7.1 am 29.12.2026 geprüft (jeder fünfte gelesen, Platzhalter und Zahlen aller Texte verglichen), keine Abweichung. Kommen bis zum Release Texte dazu, mit `--seit v0.7.1` ergänzen | Erledigt |
 | Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Erledigt |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
-| Klassenlisten aus Escola laden, Teil Registry (#896, 0.9.0, U138, Auflagen 2280–2292, Migration 2026_12_29_040000), Schalter ab Werk aus. Ob der Weg offen ist, entscheidet nur `EscolaLists` | Im Test |
-| Abruf der Klassenlisten in EduKSX-Connectors ([#386](https://github.com/MarkusKeller8200/EduKSX-Connectors/issues/386)) und Klärung durch die Schule (Auflage 2292, #45), erst dann einschalten | Offen |
+| Klassenlisten aus Escola laden, Teil Registry (#896, 0.9.0, U138, Auflagen 2280–2292, Migration 2026_12_29_040000), Schalter ab Werk aus. Ob der Weg offen ist, entscheidet nur `EscolaLists` | Erledigt |
+| Abruf der Klassenlisten in EduKSX-Connectors ([#386](https://github.com/MarkusKeller8200/EduKSX-Connectors/issues/386)) und Klärung durch die Schule (Auflage 2292, #45), erst dann einschalten (#993) | Offen |
 | Ansicht der Eltern im Menü (#913, U141, Auflagen 2300–2302). Neue Angaben einer Elternseite auch in `ExampleFamily` ergänzen, sonst scheitert `ParentPreviewTest` | Erledigt |
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
-| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908) | Im Test |
+| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908) | Erledigt |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
 | Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2342, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
@@ -254,7 +262,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | Punkt | Status |
 | --- | --- |
 | `@eduksx/ui` 0.18.0: vierter Stil «Clay», Modul-Symbole je Stil, «Campus 3D» entfällt (eigene Wahl wird zu «Campus 2D», #785 war noch in keiner Version). Seiten in «Clay» sehen aufgebaut aus wie in «Campus», weil nur «Klassisch» eigene Fassungen hat | Im Test |
-| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (#821): siehe Nachtrag «Schulhäuser (0.9.0)» | Im Test |
+| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (#821): siehe Nachtrag «Schulhäuser (0.9.0)» | Erledigt |
 
 ## Nachtrag 2026-12-28: Elternzugang ohne Brief
 
@@ -446,7 +454,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #783 (Core #523), #777, früher #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
-| «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. Leiste langer Formulare: `FormActions` aus `@eduksx/ui` (#821) | Im Test |
+| «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. Leiste langer Formulare: `FormActions` aus `@eduksx/ui` (#821) | Erledigt |
 | Übertrittsformular überschreibt nach einem Konflikt auch beim zweiten Speichern nichts (#604): Der Server nennt den Stand des eigenen Speicherns (`saved_version`), die Seite rechnet ihn nie selbst. Eingaben während des Speicherns bleiben stehen (#605): offene Formulare nutzen `useStoredValues` und `keepTyping` statt eines `key` | Im Test |
 | Leisten mit Knöpfen und «Begriffe auf dieser Seite» stehen über der Fusszeile (#717, #725). Neue Leisten immer mit `StickyActions` | Im Test |
 | Begriffe der Sek Bülach ersetzt (#612): Vorgaben, Formularvorlage, Demo und Testlisten mit «Musterhausen». Konzepte, Stories, Datenschutz-Register und Verlauf bleiben | Im Test |
@@ -528,7 +536,7 @@ Plan und Stand je Punkt: [PLAN-430](plan/PLAN-430-IDENT-ANBINDUNG-2026-12.md), E
 | Bestandsabgleich mit Ident (#431): gebaut, Plan `docs/plan/PLAN-431-BESTANDSABGLEICH-2026-12.md`, ab Werk aus (`App\Access\Ident\IdentAbsence`). Auf test braucht es den Endpunkt in Ident und ein eigenes Token. Auflagen 1410–1417 | Im Test |
 | Rollen, Organisation und neue Konten aus Ident (#432): Plan `docs/plan/PLAN-432-IDENT-ROLLEN-2026-12.md` freigegeben. Pakete A und B gebaut (`App\Access\Ident\IdentRoles`), Schalter `REGISTRY_IDENT_ROLES` ab Werk aus und mit echten Daten gesperrt. Ohne Zuordnung der Schule meldet sich niemand über Ident an; die Notfallkonten (D) sind gebaut (`App\Access\EmergencyAccounts`), zuordnen mit `registry:ident-zuordnung` (#433), ungenutzte Konten sperrt `UnusedStaffAccountCategory` nach 12 Monaten, neue Sperren und fällige Löschungen meldet `registry:faellige-konten-melden` (C1, Im Test); neue Konten (C2, `App\Access\Ident\IdentNewAccounts`, Plan `docs/plan/PLAN-432-C2-NEUE-KONTEN-2026-12.md`) sind gebaut, Schalter `REGISTRY_IDENT_NEW_ACCOUNTS` aus, seit Core 0.12.0-beta.9 auf test einschaltbar; offen sind die Punkte im Plan unter «Vor dem Einschalten». Zuordnen erst, wenn die Primar-Konten über Ident laufen (#433). Neues oder anderes Konto nach dem Lösen zu zweit freigeben (#477, `App\Access\Ident\IdentReplacement`) Im Test. Konto nach abgelaufener Frist von Hand öffnen (#481) und Randfälle dazu (#484, `App\Access\Ident\IdentReopening`, `IdentOutage`) Im Test. Auflagen 1313–1322, 1380–1387, 1442–1499 | In Arbeit |
 | Rollenmodell aus dem Core (#322): Plan `docs/plan/PLAN-322-ROLLENMODELL-2026-12.md` freigegeben; Pakete 1 (Manifest), 2 (`AccountRights`), 3 (`RoleModel`, Schalter `REGISTRY_ACCESS_CORE`, ab Werk aus) 4a (Ausgaben, Sicht der Technik) und 4b (Vorbereiten; Umschalten und Rückweg mit `registry:rollenmodell`; Testpersonen und Mitteilungen) Im Test. Vor dem Umschalten mit echten Daten offen: 1329 (Schule), 1424, 1440, 1371 und 1376 (Schule); `REGISTRY_ACCESS_CORE` höchstens auf test einschalten; Schulhaus #439, Zugang ohne Konto #440, Dienste #438 (alle `triage`); Auflagen 1323–1332, 1347–1376 | In Arbeit |
-| Schulleitung sieht nur Kinder ihres Schulhauses (#439): [Plan](plan/PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md), Bau als Letztes in 0.7.0 (Entscheid vom 28.12.2026). Paket 5a (Recht `class_assignments.manage_houses`, U108, `HouseScope`, `HouseGaps`, Selbstzuordnung gesperrt, Protokoll) und 5b (U109: `HouseSight` für jede Liste und Zahl, Middleware `OwnSchoolHouse` für jede Adresse mit Kind; `HousePagesTest` scheitert, wenn eine neue Adresse fehlt) und 5c (U110: Klasseneinteilung, Klassenlisten, Briefe; Varianten nur Verwaltung, je Schulhaus mit #801) und 5d (U111: Schullaufbahn, `HouseCareerTest`) Im Test. Offen bleiben der Nachweis der Schule nach 1555 und 2173 (#815) und, vor dem Einschalten von `REGISTRY_CAREER`, das Schulhaus von Hand (#805). Nach dem Update Schulleitungen zuordnen und das Manifest freigeben (`DEPLOY.md`) | Im Test |
+| Schulleitung sieht nur Kinder ihres Schulhauses (#439): [Plan](plan/PLAN-439-SCHULHAUS-SCHULLEITUNG-2026-12.md), Bau als Letztes in 0.7.0 (Entscheid vom 28.12.2026). Paket 5a (Recht `class_assignments.manage_houses`, U108, `HouseScope`, `HouseGaps`, Selbstzuordnung gesperrt, Protokoll) und 5b (U109: `HouseSight` für jede Liste und Zahl, Middleware `OwnSchoolHouse` für jede Adresse mit Kind; `HousePagesTest` scheitert, wenn eine neue Adresse fehlt) und 5c (U110: Klasseneinteilung, Klassenlisten, Briefe; Varianten nur Verwaltung, je Schulhaus mit #801) und 5d (U111: Schullaufbahn, `HouseCareerTest`) Im Test. Offen bleiben der Nachweis der Schule nach 1555 und 2173 (#815) und, vor dem Einschalten von `REGISTRY_CAREER`, das Schulhaus von Hand (#805). Nach dem Update Schulleitungen zuordnen und das Manifest freigeben (`DEPLOY.md`) | Erledigt |
 | Felder nach Zweck (#322, Plan `docs/plan/PLAN-322-FELDER-NACH-ZWECK-2026-12.md`, freigegeben): Pakete 5a (Lesen, Auskunft, Importdateien), 5b (Import, Aufenthalt gelöscht), 5c (Primarverwaltung) und 5d (Formular, AHV-Nummer nach EduKSX-Architektur RS10, RS11) Im Test. Vor der Freigabe des Manifests mit echten Daten offen: 1424, 1440; vor Echtbetrieb 1439. Das Manifest braucht eine neue Freigabe | Im Test |
 | Notfallkonten auf test einrichten: `EDUKSX_EMERGENCY_CONTACTS` setzen, beide Konten anlegen, Zugangsdaten versiegeln, Anmeldung üben (Projektverantwortliche:r, `DEPLOY.md`) | Offen |
 | Feste Rolle der Notfallkonten: Umgehung entfernt, der Core prüft sie seit 0.12.0-beta.5 (EduKSX-Core #481) | Im Test |

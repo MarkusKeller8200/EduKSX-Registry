@@ -17,6 +17,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Primar neutral (#908, #905, Auflagen 2266, 2401, Migration 2026_12_30_110000): Neue Wege, auf denen die Primar Angaben eines Kindes füllt, prüfen `DeliveryFields::blocked()` | Im Test |
 | Texte nicht in der Historie (#971, Auflage 2402): neue Texteinstellungen über `StandardSettings::set()` speichern | Im Test |
 | Verlauf der Schulgemeinde (#918, Auflage 2403): nur Admin, 12 Monate (Entscheide 30.12.2026). Neue Aktionen in `MunicipalityHistory::ACTIONS`, im Protokoll immer mit `municipality_id` | Im Test |
+| Freie Texte der Schulangaben (`school.processors`, `school.district_council`) stehen weiterhin in der Historie (#983, triage) | Offen |
 | Durch Projektverantwortliche:r zu bestätigen: Restrisiko nach 2401, Frist von 30 Tagen nach 2402, frühere Einträge im Verlauf nach 2403 | Offen |
 
 ## Nachtrag 2026-12-30: Standardwerte

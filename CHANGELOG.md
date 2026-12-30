@@ -12,6 +12,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Importprofil der Schulgemeinde neu gestaltet (#998):** Sieben Bereiche statt einer langen Seite, mit aufklappbaren Untergruppen und einer Suche über alle
   Felder. Gekennzeichnet ist, welche Spaltennamen die Registry von selbst erkennt. Steht ein Spaltenname bei mehreren Feldern, erscheint eine Warnung.
   «Verwerfen» und «Importprofil speichern» bleiben immer sichtbar. Bestätigte Zuordnungen merkt sich der Import wie bisher.
+- **Klassenliste der Sekundarschule neu gestaltet (#1000):** Kopf mit Schulhaus, Einschulung, Abteilung und Anzahl Lernende, Tabelle mit Initialen und
+  farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
+  gewählten Klasse, ohne Umweg über die Übersicht.
 
 ## [0.9.0] – 2026-12-30
 

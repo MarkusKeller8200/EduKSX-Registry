@@ -163,6 +163,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U157 | Unterschriebene Originale (#833, ergänzt U44) | Jedes fertig unterschriebene Formular und jeder Zuteilungsentscheid bleibt als Datei, vor Ort unterschrieben, als Scan oder von Deepsign. Eine Korrektur (Wiederöffnen) ersetzt das Blatt, sie ändert es nie: Es bleibt als «Ersetzt» bis zu seiner bisherigen Löschfrist, das neue Blatt erhält die nächste Fassung. Die Beilage «Fördermassnahmen» wird beim Korrigieren sofort gelöscht. Blosse Ausdrucke werden nicht abgelegt. Zeigt ein Blatt eine falsche Person, löscht die Verwaltung es beim Wiederöffnen oder später einzeln | BESCHLOSSEN 2026-12-30 (Projektverantwortliche:r, Karten 09:41 und 09:58 UTC) |
 | U160 | Schulhaus einer Person der Schullaufbahn von Hand (#805, ergänzt U109) | Mit mehreren Schulhäusern wählt die Verwaltung beim Erfassen das Schulhaus und ordnet es bestehenden Personen ab einem Datum zu oder korrigiert es. Filter «Ohne Schulhaus» in der Liste. Dem eigenen Schulhaus ordnet niemand eine bestehende Person zu; Zeiträume aus der Klasseneinteilung ändert nur diese; kein Löschen | Freigegeben 2026-12-30; umgesetzt, Im Test. Pflicht beim Erfassen: Entscheid 30.12.2026 |
 | U161 | Varianten und Vorschlag je Schulhaus (#801, ergänzt U98, U110) | Mit mehreren Schulhäusern legt eine Schulleitung bis zu fünf Varianten für ihr Schulhaus an, auch als automatischen Vorschlag, und übernimmt sie. Andere Schulhäuser ändern sich nicht, keine Einteilung wird entfernt. Schulleitungen desselben Schulhauses arbeiten gemeinsam; die Verwaltung sieht und bearbeitet mit, legt selbst aber nur Varianten der ganzen Schule an. Plan: `docs/plan/PLAN-801-VARIANTEN-JE-SCHULHAUS-2026-12.md` | Freigegeben 2026-12-30; umgesetzt, Im Test. Sicht der Verwaltung, gemeinsames Arbeiten und Wechsel: Entscheid 30.12.2026 |
+| U171 | Klassenliste der Sekundarschule mit Klassenwechsler (#1000, ergänzt U98, U110) | Kopf mit Schulhaus, Einschulung, Abteilung und Anzahl, Tabelle mit Initialen und farbiger Abteilung (Text immer dabei), «Drucken» über der Liste, Vertraulichkeitshinweis darunter und im Ausdruck. Der Klassenwechsler führt zu den übrigen Klassen der Einschulung und nennt nur jene, deren Liste das Konto öffnen darf. «Klassisch» behält Kopfband und Tabelle, gleiche Funktionen | Auftrag Projektverantwortliche:r 30.12.2026; umgesetzt, Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -663,6 +664,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-29: U144 Datenschutz in Kürze mit Themen (#924); Datenschutz-Auflage 2320.
 - 2026-12-29: U146 Übertrittsformulare selbst hochladen (#933); Datenschutz-Auflagen 2331–2340.
 - 2026-12-30: U160 Schulhaus einer Person von Hand (#805), U161 Varianten je Schulhaus (#801); Datenschutz-Auflagen 2460–2469.
+- 2026-12-30: U171 Klassenliste der Sekundarschule mit Klassenwechsler (#1000); Datenschutz-Auflage 2550.
 
 ## Datenschutz-Erweiterung
 

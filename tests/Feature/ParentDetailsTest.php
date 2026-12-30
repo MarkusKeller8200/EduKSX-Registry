@@ -481,6 +481,9 @@ final class ParentDetailsTest extends TestCase
     {
         $this->student->forceFill(['contact_protected_at' => now()])->save();
         $this->actingAs(User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create())->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+        // ohne Sicht auf die Kontaktangaben keine Auskunft (#999, Auflage 2522)
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/auskunft')->assertForbidden();
+        $this->actingAs(User::factory()->role('secretariat')->subjectAccess()->withTwoFactor()->create())->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
         $this->get('/verwaltung/kinder/'.$this->student->id.'/auskunft')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('student.contact_protected', true));
         $values = ['family_name' => 'x', 'school' => 'x', 'class' => 'x', 'municipality' => 'x', 'street_address' => 'x'];
         $method = new \ReflectionMethod(FormsV8::class, 'forGuardian');

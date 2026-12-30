@@ -8,7 +8,9 @@ import {
     Input,
     NativeSelect,
     Textarea,
+    cn,
 } from '@eduksx/ui';
+import { useStil } from '@eduksx/ui/experimental';
 import { type ReactNode, useId, useState } from 'react';
 import { ChoiceGroup } from '@/components/choice-group';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -654,6 +656,7 @@ export function WishesSection({
 }) {
     const { auth } = usePage<SharedProps>().props;
     const sensitive = auth?.can['placement_decisions.read_sensitive'] === true;
+    const campus = useStil() !== 'klassisch';
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<Wish | null>(null);
     const [deciding, setDeciding] = useState<Wish | null>(null);
@@ -662,10 +665,22 @@ export function WishesSection({
 
     return (
         <section
-            className="flex flex-col gap-3 rounded-md border border-border p-4"
+            className={cn(
+                'flex min-w-0 flex-col gap-3 border border-border p-4',
+                campus
+                    ? 'rounded-xl bg-card text-card-foreground shadow-card sm:p-5'
+                    : 'rounded-md',
+            )}
             aria-labelledby="wishes-heading"
         >
-            <h2 id="wishes-heading" className="text-lg font-semibold">
+            <h2
+                id="wishes-heading"
+                className={
+                    campus
+                        ? 'font-title text-xl font-bold'
+                        : 'text-lg font-semibold'
+                }
+            >
                 Zuteilungswünsche
             </h2>
             {deleteError ? (

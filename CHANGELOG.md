@@ -12,6 +12,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Escola: drei neue Seiten (#1002):** Unter «Escola» gibt es neu «Personenzuordnung» (wer ist schon mit dem Dossier in Escola verbunden?), «Übertragungsprotokoll»
   (jeder Versuch mit Ergebnis und Grund, mit Filter) und «Schnittstellenstatus» (Einrichtung, letzte Übertragung, letzter Fehler). Der Sammellauf hat einen
   eigenen Menüpunkt.
+- **Schullaufbahn: Zeitleiste je Person (#1004):** Die Seite einer Person zeigt Ereignisse und Klassen als Zeitleiste, das Neueste zuerst. Oben stehen Schulhaus,
+  Klasse, Stufe und Abteilung von heute. Eintritt, Promotion, Repetition, Umstufung, Schulhauswechsel und Austritt haben eigene Symbole und Farben.
+- **Schullaufbahn: Vorschau vor der Übernahme (#1005):** Vor der Übernahme aus einer Einschulung zeigt eine Vorschau, wer neu erfasst, verknüpft oder wieder
+  aufgenommen wird und wo es Konflikte gibt. Eine Karte je Einschulung zeigt den Fortschritt.
+- **Löschvorschlag der Schullaufbahn: mehrere Personen auf einmal (#1006):** Personen lassen sich einzeln oder als Auswahl löschen. Archivierung und
+  endgültige Löschung werden getrennt bestätigt, das Protokoll hält die bestätigte Archivierung fest.
 
 ### Geändert
 
@@ -19,6 +25,17 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   zum Aufklappen. Die Übersicht zeigt den Fortschritt je Einschulung, die drei Schritte und je Person den Stand in Farbe: übertragen, ausstehend,
   fehlgeschlagen. Der Sammellauf führt in drei Schritten von der Anmeldung über den Probelauf zur Übertragung, zeigt die verbleibende Zeit und am Ende ein
   Ergebnisprotokoll. Wer im Probelauf scheitert, steht dort mit Grund.
+- **Schullaufbahn: Übersicht (#1003):** Filter nach Schulhaus, Schnellfilter «Ohne Schulhaus», sortierbare Spalten und farbiger Stand. Die vier Seiten der
+  Schullaufbahn haben in «Campus» eigene Titelbilder; «Klassisch» behält die bisherige Darstellung mit denselben Funktionen.
+- **Importprofil der Schulgemeinde neu gestaltet (#998):** Sieben Bereiche statt einer langen Seite, mit aufklappbaren Untergruppen und einer Suche über alle
+  Felder. Gekennzeichnet ist, welche Spaltennamen die Registry von selbst erkennt. Steht ein Spaltenname bei mehreren Feldern, erscheint eine Warnung.
+  «Verwerfen» und «Importprofil speichern» bleiben immer sichtbar. Bestätigte Zuordnungen merkt sich der Import wie bisher.
+- **Dossier der Lernenden (#999):** Die Seite eines Kindes in der Schulverwaltung hat neu sechs Register: Übersicht, Personalien, Erziehungsberechtigte, Zuteilung,
+  Dokumente & Unterschriften und Verwaltung. Die Übersicht zeigt das Wichtigste und zuoberst farbig, was offen ist. Einwilligungen zur Bildverwendung stehen
+  für sich. Der Stil «Klassisch» behält die bisherige Seite mit denselben Funktionen.
+- **Geschützte Kontaktangaben (#999):** Adresse, Telefon und E-Mail eines geschützten Kindes sehen im Dossier nur noch Schulverwaltung und Administration. Das gilt auch
+  für gespeicherte Blätter und die Auskunft.
+- **«Nicht eintretend» doppelt gesichert (#999):** Der Dialog nennt, welche Angaben endgültig gelöscht werden, und verlangt zusätzlich den Nachnamen.
 - **Klassenliste der Sekundarschule neu gestaltet (#1000):** Kopf mit Schulhaus, Einschulung, Abteilung und Anzahl Lernende, Tabelle mit Initialen und
   farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
   gewählten Klasse, ohne Umweg über die Übersicht.

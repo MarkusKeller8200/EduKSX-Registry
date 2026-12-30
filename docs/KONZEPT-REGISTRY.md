@@ -71,8 +71,8 @@ Kanton Zürich. Es arbeitet mit den Stammdaten, die `connect` führt (Personen, 
   Übertritts (`transition_students.learner_id`).
 - **Seite:** Verwaltung › Schullaufbahn › Löschvorschlag (`/verwaltung/schullaufbahn/loeschvorschlag`), nur Name,
   Austritt und «fällig seit»; gesperrte Personen nur als Zahl (nur mit Einblick in die Zuteilung). Knopf «Person
-  löschen» auch auf der Detailseite (Abschnitt «Löschvorschlag»). Bestätigung mit Häkchen «Daten in die
-  Schulverwaltungsanwendung übernommen», frischer zweiter Faktor.
+  löschen» auch auf der Detailseite (Abschnitt «Löschvorschlag»), auf der Seite auch für eine Auswahl (#1006). Zwei
+  Bestätigungen (Archivierung, endgültige Löschung, Auflage 2565), frischer zweiter Faktor.
 - **Recht:** neues Recht `learners.delete` (privileged), Rollen `admin` und `secretariat` (wie Story 22-8 «als
   Sekretariat», bestätigt Markus 14.12.2026, Auflage 970). Es gab kein passendes Recht: `career_events.admin` löscht
   nur einzelne Ereignisse, `career_measures.*` haben nur Schulleitung und SHP. Das Sekretariat hat

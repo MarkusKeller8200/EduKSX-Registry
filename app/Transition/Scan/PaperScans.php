@@ -15,6 +15,7 @@ use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\SchoolModel;
+use App\Transition\StudentView;
 use Closure;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
@@ -148,9 +149,9 @@ final class PaperScans
 
     /**
      * Gespeicherte Scans eines Kindes, die die Person ansehen darf (Seite des Kindes). Ohne `url`: altes Formular, auf dem die
-     * AHV-Nummer stehen kann, und kein Recht auf sie (Auflage 1350).
+     * AHV-Nummer stehen kann, und kein Recht auf sie (Auflage 1350), oder geschützte Kontaktangaben (Auflage 2521).
      *
-     * @return list<array{document: string, label: string, pages: int, stored_on: string|null, delete_after: string, url: string|null}>
+     * @return list<array{document: string, label: string, pages: int, stored_on: string|null, delete_after: string, url: string|null, contacts_hidden: bool}>
      */
     public static function forStudent(User $user, TransitionStudent $student): array
     {
@@ -161,13 +162,16 @@ final class PaperScans
             if (! self::visible($student, $row->document, fn (string $ability): bool => HouseScope::granted($user, $student, $ability))) {
                 continue;
             }
+            $hidden = StudentView::sheetHidden($user, $student, $row->document);
             $scans[] = [
                 'document' => $row->document,
                 'label' => DocumentCodes::LABELS[$row->document] ?? $row->document,
                 'pages' => $row->pages,
                 'stored_on' => $row->created_at?->toDateString(),
                 'delete_after' => $row->delete_after->toDateString(),
-                'url' => $row->mayShowSocialSecurityNumber() && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
+                // das Blatt zeigt die Kontaktangaben (#999, Auflage 2521)
+                'contacts_hidden' => $hidden,
+                'url' => $hidden || $row->mayShowSocialSecurityNumber() && ! AccountRights::has($user, self::SOCIAL_SECURITY_NUMBER)
                     ? null
                     : '/verwaltung/kinder/'.$student->id.'/scan/'.DocumentPath::of($row->document).'.pdf',
             ];

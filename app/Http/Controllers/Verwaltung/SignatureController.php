@@ -17,6 +17,7 @@ use App\Transition\Process\TalkWaiver;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
+use App\Transition\StudentView;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -91,6 +92,8 @@ class SignatureController extends Controller
     public function form(Request $request, TransitionStudent $student): Response
     {
         $document = $this->storedDocument($student, SignatureRequest::KIND_FORM);
+        // zeigt die Kontaktangaben (#999, Auflage 2521)
+        abort_if(StudentView::contactsHidden($this->user($request), $student), 403);
         AccountRights::authorizeSignedForm($this->user($request), $student->id);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
@@ -98,9 +101,10 @@ class SignatureController extends Controller
     }
 
     /** Zuteilungsentscheid 2 als eigenes Dokument (ohne Formular der Sekundarschule, bei Nichteinigung, #124). */
-    public function secondDecision(TransitionStudent $student): Response
+    public function secondDecision(Request $request, TransitionStudent $student): Response
     {
         $document = $this->storedDocument($student, SignatureRequest::KIND_SECOND_DECISION);
+        abort_if(StudentView::contactsHidden($this->user($request), $student), 403);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         return FormPdf::download($document->pdf(), FormPdf::fileName('uebertritt-zuteilungsentscheid-2-signiert', $student));

@@ -21,6 +21,7 @@ use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Import\ImportFields;
+use App\Transition\Import\ImportProfileAreas;
 use App\Transition\Manual\MunicipalityClasses;
 use App\Transition\Manual\MunicipalityPeople;
 use Closure;
@@ -128,20 +129,9 @@ class OrganizationController extends Controller
     /** Importprofil als Unterseite (#158): Spaltennamen je Feld, keine Werte (Auflage 97). */
     public function profilePage(SendingMunicipality $municipality): Response
     {
-        $profile = $municipality->import_column_map ?? [];
-        $fields = [];
-        foreach (ImportFields::all() as $key => $field) {
-            $fields[] = [
-                'key' => $key,
-                'label' => $field['label'],
-                'group' => ImportFields::GROUPS[$field['group']],
-                'column' => isset($profile[$key]) ? (string) $profile[$key] : '',
-            ];
-        }
-
         return Inertia::render('verwaltung/schulen/importprofil', [
             'municipality' => ['id' => $municipality->id, 'name' => $municipality->name, 'lock_version' => $municipality->lock_version],
-            'profile' => $fields,
+            'areas' => ImportProfileAreas::build($municipality->import_column_map ?? []),
         ]);
     }
 
@@ -310,7 +300,7 @@ class OrganizationController extends Controller
         }
         $this->save($municipality, (int) $data['lock_version'], ['import_column_map' => $profile === [] ? null : $profile]);
 
-        return back()->with('status', 'Import-Profil gespeichert.');
+        return back()->with('status', 'Importprofil gespeichert.');
     }
 
     public function destroy(SendingMunicipality $municipality): RedirectResponse

@@ -19,21 +19,27 @@ export function IconCard({
     tone = 'teal',
     title,
     action,
+    id: givenId,
+    className,
     children,
 }: {
     icon: LucideIcon;
     tone?: IconTone;
     title: string;
     action?: ReactNode;
+    /** feste Kennung der Überschrift, wenn etwas dorthin springt */
+    id?: string;
+    className?: string;
     children: ReactNode;
 }) {
-    const id = useId();
+    const ownId = useId();
+    const id = givenId ?? ownId;
 
     return (
         <Card
             role="group"
             aria-labelledby={id}
-            className="flex min-w-0 flex-col gap-4 p-4 sm:p-5"
+            className={cn('flex min-w-0 flex-col gap-4 p-4 sm:p-5', className)}
         >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span

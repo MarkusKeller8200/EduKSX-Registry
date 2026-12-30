@@ -16,6 +16,31 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Einrichtung und was fehlt nur über `EscolaSetup::for()`, Stand je Person nur über `EscolaState`; Bausteine der Seiten in `escola-parts.tsx`. Neue Zahlen nie «teilweise übertragen» einzeln nennen (2580) | – |
 | Restschluss auf die Beilage «Fördermassnahmen» vor dem Einschalten von `REGISTRY_ESCOLA_TRANSFER` klären (#1014, Auflage 2584) | Offen |
 
+## Nachtrag 2026-12-30: Schullaufbahn neu gestaltet (0.10.0)
+
+| Punkt | Status |
+| --- | --- |
+| Übersicht (#1003), Zeitleiste je Person (#1004), Vorschau der Übernahme (#1005), mehrere löschen (#1006); U174–U176, Auflagen 2560–2566, keine Migration | Im Test |
+| Zuordnung von Ereignis und Zuteilung nur in `lib/career-timeline.ts`; die Regel der Übernahme nur in `TransitionTakeover::outcome` (Lauf und Vorschau) | – |
+| Neue Seite mit Titelbild: Eintrag in `title-pages.json`, danach `php artisan registry:standard-fassung` | – |
+
+## Nachtrag 2026-12-30: Importprofil neu gestaltet
+
+| Punkt | Status |
+| --- | --- |
+| Importprofil der Schulgemeinde in sieben Bereichen mit Suche, Warnung bei doppelten Spaltennamen und fixer Leiste (#998, AD115, Auflage 2500, keine Migration) | Im Test |
+| AHV-Nummer als Spaltenname ablehnen (#1010, triage, 0.10.0) | Offen |
+| Neues Feld in `ImportFields`: in `ImportProfileAreas` einer Untergruppe zuteilen (Test meldet es) | – |
+
+## Nachtrag 2026-12-30: Dossier der Lernenden
+
+| Punkt | Status |
+| --- | --- |
+| Seite des Kindes als Dossier mit sechs Registern (#999, U168, Auflagen 2520–2525, keine Migration). Register über `?reiter=uebersicht`, `personalien`, `eltern`, `zuteilung`, `dokumente`, `verwaltung` | Im Test |
+| Neue Ausgabe mit Adresse, Telefon oder E-Mail für die Verwaltung: `StudentView::contactsHidden()` prüfen, gespeichertes Blatt `sheetHidden()` | – |
+| Neue Funktion auf der Seite: Zeile oder Abschnitt einmal anlegen und in beiden Stilen einsetzen; neue Aufgabe in `lib/dossier-tasks.ts`, nur mit dem Recht dazu | – |
+| Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, triage, 0.10.0), der Export der unterschriebenen Entscheide vor dem Echtbetrieb | Offen |
+
 ## Nachtrag 2026-12-30: Klassenliste der Sekundarschule
 
 | Punkt | Status |

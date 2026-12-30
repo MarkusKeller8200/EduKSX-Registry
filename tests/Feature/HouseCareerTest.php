@@ -153,6 +153,57 @@ final class HouseCareerTest extends TestCase
         $this->get('/verwaltung/schullaufbahn?q=fremd')->assertInertia(fn (AssertableInertia $page) => $page->where('pagination.total', 0));
     }
 
+    public function test_filter_nach_schulhaus_nur_fuer_die_verwaltung(): void
+    {
+        $inA = $this->learner('Alpha');
+        $inB = $this->learner('Beta');
+        $none = $this->learner('Gamma');
+        $this->period($inA, $this->houseA, '2027-08-01');
+        // massgebend ist der laufende Zeitraum, nicht der frühere
+        $this->period($inB, $this->houseA, '2026-08-01', '2027-07-31');
+        $this->period($inB, $this->houseB, '2027-08-01');
+        $ids = fn (string $query): array => array_column($this->get('/verwaltung/schullaufbahn'.$query)->assertOk()->viewData('page')['props']['learners'], 'id');
+
+        $this->signIn('admin');
+        $this->assertSame([$inA->id], $ids('?house='.$this->houseA->id));
+        $this->assertSame([$inB->id], $ids('?house='.$this->houseB->id));
+        $this->assertSame([$none->id], $ids('?house=none'));
+        // zusammen mit der Suche
+        $this->assertSame([], $ids('?q=beta&house='.$this->houseA->id));
+        $this->assertSame([$inB->id], $ids('?q=beta&house='.$this->houseB->id));
+        // unbekanntes Schulhaus filtert nicht (Auflage 2560)
+        $this->get('/verwaltung/schullaufbahn?house=unbekannt')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pagination.total', 3)->where('filters.house', ''));
+
+        // Schulleitung: Filter ohne Wirkung und ohne Auswahl, sie sieht nur ihr Schulhaus und Personen ohne
+        $this->schoolHead();
+        $this->get('/verwaltung/schullaufbahn?house='.$this->houseB->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pagination.total', 2)->where('filters.house', '')->where('houses', [])->where('can_filter_house', false));
+    }
+
+    public function test_dossier_nur_wenn_das_kind_sichtbar_ist(): void
+    {
+        $learner = $this->learner('Verknuepft');
+        $url = '/verwaltung/schullaufbahn/'.$learner->id;
+        $dossier = fn (?string $value) => fn (AssertableInertia $page) => $page->where('dossier_url', $value);
+        $this->signIn('admin');
+        $this->get($url)->assertInertia($dossier(null));
+        $this->child->forceFill(['learner_id' => $learner->id])->save();
+        $this->get($url)->assertInertia($dossier('/verwaltung/kinder/'.$this->child->id));
+        // Schulleitung: nur mit dem Kind im eigenen Schulhaus (Auflage 2562)
+        $this->period($learner, $this->houseA, '2027-08-01', '2027-10-31');
+        $this->schoolHead();
+        $this->get($url)->assertInertia($dossier('/verwaltung/kinder/'.$this->child->id));
+        // nach dem Wechsel in ein anderes Schulhaus weder Person noch Dossier
+        $this->period($learner, $this->houseB, '2027-11-01');
+        $this->travelTo('2027-11-15 10:00:00');
+        // neue Sitzung, die frühere gilt nach der Zeitreise als abgelaufen
+        $this->flushSession();
+        $this->schoolHead();
+        $this->get($url)->assertNotFound();
+        $this->get('/verwaltung/kinder/'.$this->child->id)->assertNotFound();
+    }
+
     public function test_fremde_person_wie_unbekannt_und_protokolliert(): void
     {
         $foreign = $this->learner('Musterfremd');

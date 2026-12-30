@@ -299,6 +299,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Person › Auskunft erstellen',
         },
     ],
+    uebernahme: [
+        {
+            path: '/verwaltung/schullaufbahn/uebernahme/{round}/vorschau',
+            label: 'Vorschau der Übernahme',
+            reach: 'link',
+            via: 'Übernahme aus der Einschulung › Vorschau öffnen',
+        },
+    ],
     'escola-uebersicht': [
         {
             path: '/verwaltung/escola/kinder/{student}',

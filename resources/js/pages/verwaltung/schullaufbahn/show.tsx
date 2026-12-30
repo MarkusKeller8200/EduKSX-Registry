@@ -1,22 +1,25 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
-    Badge,
     Alert,
     AlertDialog,
+    Badge,
     Button,
     buttonClasses,
+    Card,
+    cn,
     Dialog,
     Field,
     Input,
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableEmpty,
-    TableHead,
-    TableHeader,
-    TableRow,
 } from '@eduksx/ui';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
+import {
+    FolderOpen,
+    GraduationCap,
+    House,
+    Pencil,
+    Plus,
+    School,
+} from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import {
     CareerEventFields,
@@ -29,8 +32,20 @@ import {
     type CareerMeasuresProps,
 } from '@/components/career-measures';
 import { DeleteLearnerButton } from '@/components/delete-learner-button';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
-import { HouseLabel } from '@/components/house-label';
+import { CareerEmpty, CareerStateBadge } from '@/components/career-parts';
+import { CareerShowClassic } from '@/components/career-show-classic';
+import { CareerTimeline } from '@/components/career-timeline';
+import { ICON_TONES } from '@/components/icon-card';
+import { PageSection } from '@/components/page-layout';
+import { PictureHero } from '@/components/picture-hero';
+import {
+    type CareerEvent,
+    careerRows,
+    type ClassAssignment,
+    currentAssignment,
+    currentDivision,
+    currentEvent,
+} from '@/lib/career-timeline';
 import {
     type HouseChoice,
     LearnerHouseDialog,
@@ -39,37 +54,6 @@ import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
-
-type CareerEvent = {
-    id: string;
-    event_type: string;
-    type_label: string;
-    occurred_on: string;
-    school_year: string;
-    school_level: string | null;
-    grade: number | null;
-    placement: string | null;
-    origin_school: string | null;
-    destination_school: string | null;
-    lock_version: number;
-    division?: string | null;
-    /** Anforderungsstufen aus der Übernahme (#124), z. B. «Mathematik II, Englisch I»; nur mit Recht */
-    levels?: string;
-    note?: string | null;
-};
-
-/** Klassenzuteilung mit Zeitraum (#31, K8): Abschrift von Schulhaus und Klasse, ohne Abteilung */
-type ClassAssignment = {
-    id: string;
-    school_year: string;
-    starts_on: string;
-    ends_on: string | null;
-    school_house_name: string;
-    class_name: string | null;
-    /** nur wer das Schulhaus zuordnen kann (#805) */
-    house_id?: string | null;
-    lock_version?: number;
-};
 
 type Props = {
     learner: {
@@ -87,6 +71,8 @@ type Props = {
     sensitive: boolean;
     options: CareerOptions;
     today: string;
+    /** Lernendendossier des Übertritts, solange es besteht und das Konto es sehen darf (Auflage 2562) */
+    dossier_url: string | null;
     class_assignments: ClassAssignment[];
     /** Schulhäuser zum Zuordnen von Hand (#805); null = nur die Schulverwaltung */
     house_choices?: HouseChoice[] | null;
@@ -121,13 +107,17 @@ const toForm = (event: CareerEvent): EventForm => ({
     lock_version: event.lock_version,
 });
 
-/** Schullaufbahn einer Person (#32): Ereignisse in zeitlicher Folge, erfassen, korrigieren, löschen. */
+/**
+ * Schullaufbahn einer Person (#32, #1004): Ereignisse und Schulhaus mit Klasse, neueste zuerst; erfassen, korrigieren,
+ * löschen. «Campus» zeigt eine Zeitleiste, «Klassisch» die ursprünglichen Tabellen.
+ */
 export default function CareerShow({
     learner,
     events,
     sensitive,
     options,
     today,
+    dossier_url,
     class_assignments,
     house_choices = null,
     measures,
@@ -195,13 +185,48 @@ export default function CareerShow({
     const deleteError =
         (house === null ? pageErrors?.lock_version : undefined) ??
         (learnerDeleteOpen ? undefined : pageErrors?.learner);
+    const classic = useStil() === 'klassisch';
+    // Nummern der Abschnitte gibt es nur in «Klassisch»
     const sections = 1 + (showHouses ? 1 : 0) + (measures ? 1 : 0);
+    const number = (n: number) => (classic ? n : undefined);
+    const placement = currentEvent(events, today)?.placement ?? null;
+    const division = currentDivision(events, today);
+    const houseNow = learner.active
+        ? currentAssignment(class_assignments, today)
+        : null;
+    const facts = [
+        // «Campus» nennt das Schulhaus als Titel der Karte
+        classic && houseNow ? houseNow.school_house_name : null,
+        houseNow?.class_name ? `Klasse ${houseNow.class_name}` : null,
+        learner.active ? placement : null,
+        learner.active && division ? `Abteilung ${division}` : null,
+    ].filter((fact): fact is string => fact !== null);
+
+    const openPerson = () => {
+        person.setData(learnerValues);
+        person.clearErrors();
+        setPersonOpen(true);
+    };
+    const dossierLink = dossier_url ? (
+        <Link
+            href={dossier_url}
+            className={buttonClasses({ variant: 'outline' })}
+        >
+            {classic ? null : <FolderOpen className="size-4" aria-hidden />}
+            Lernendendossier
+        </Link>
+    ) : null;
 
     return (
         <AdminLayout>
             <Head title={`Schullaufbahn ${learner.name}`} />
-            <PageBand
-                title={learner.name}
+            <PictureHero
+                title={
+                    classic
+                        ? learner.name
+                        : `${learner.given_name} ${learner.family_name}`
+                }
+                page="career_person"
                 back={{
                     href: '/verwaltung/schullaufbahn',
                     label: 'Zurück zur Schullaufbahn',
@@ -209,13 +234,16 @@ export default function CareerShow({
                 badges={
                     <>
                         <Badge variant="outline">
-                            geboren {formatDate(learner.born_on)}
+                            Geboren am {formatDate(learner.born_on)}
                         </Badge>
-                        <Badge variant={learner.active ? 'success' : 'outline'}>
-                            {learner.active
-                                ? `aktiv${learner.placement ? `, ${learner.placement}` : ''}`
-                                : 'ausgetreten'}
-                        </Badge>
+                        <CareerStateBadge active={learner.active} />
+                        {classic
+                            ? facts.map((fact) => (
+                                  <Badge key={fact} variant="outline">
+                                      {fact}
+                                  </Badge>
+                              ))
+                            : null}
                         {learner.linked ? (
                             <Badge variant="outline">
                                 mit connect verknüpft
@@ -223,22 +251,25 @@ export default function CareerShow({
                         ) : null}
                     </>
                 }
-                actions={
-                    canWrite ? (
+                action={
+                    classic && (canWrite || dossierLink) ? (
                         <>
-                            <Button
-                                variant="outline"
-                                onClick={() => {
-                                    person.setData(learnerValues);
-                                    person.clearErrors();
-                                    setPersonOpen(true);
-                                }}
-                            >
-                                Personalien bearbeiten
-                            </Button>
-                            <Button onClick={openNew}>Ereignis erfassen</Button>
+                            {dossierLink}
+                            {canWrite ? (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        onClick={openPerson}
+                                    >
+                                        Personalien bearbeiten
+                                    </Button>
+                                    <Button onClick={openNew}>
+                                        Ereignis erfassen
+                                    </Button>
+                                </>
+                            ) : null}
                         </>
-                    ) : null
+                    ) : undefined
                 }
             />
             {deleteError && editing === null ? (
@@ -246,230 +277,151 @@ export default function CareerShow({
                     {deleteError}
                 </Alert>
             ) : null}
-            <PageSection
-                number={1}
-                title="Ereignisse"
-                description={
-                    <>
-                        <p>Ereignisse in zeitlicher Folge.</p>
+            {classic ? (
+                <CareerShowClassic
+                    events={events}
+                    assignments={class_assignments}
+                    showHouses={showHouses}
+                    sensitive={sensitive}
+                    onEdit={canWrite ? openEdit : null}
+                    onDelete={canDelete ? setDeleting : null}
+                    onAssign={
+                        house_choices !== null ? () => setHouse('new') : null
+                    }
+                    onCorrect={house_choices !== null ? setHouse : null}
+                />
+            ) : (
+                <>
+                    <Card className="flex-row flex-wrap items-center gap-4 p-4 sm:p-5">
+                        <span
+                            aria-hidden
+                            className={cn(
+                                'flex size-14 shrink-0 items-center justify-center rounded-xl',
+                                ICON_TONES.sky,
+                            )}
+                        >
+                            <School className="size-7" />
+                        </span>
+                        <div className="min-w-0 flex-1 basis-60">
+                            <h2 className="font-title text-xl font-bold wrap-anywhere">
+                                {learner.active
+                                    ? houseNow
+                                        ? `Schulhaus ${houseNow.school_house_name}`.replace(
+                                              /^Schulhaus (?=Schulhaus)/,
+                                              '',
+                                          )
+                                        : showHouses
+                                          ? 'Zurzeit kein Schulhaus erfasst'
+                                          : 'Aktueller Stand'
+                                    : 'Ausgetreten'}
+                            </h2>
+                            <p className="text-muted-foreground">
+                                {learner.active
+                                    ? facts.join(' · ') || 'Noch keine Stufe'
+                                    : 'Die Schullaufbahn ist abgeschlossen.'}
+                            </p>
+                        </div>
+                        {dossierLink || canWrite ? (
+                            <ButtonRow className="max-sm:w-full max-sm:flex-col sm:w-fit">
+                                {dossierLink}
+                                {canWrite ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={openPerson}
+                                    >
+                                        <Pencil
+                                            className="size-4"
+                                            aria-hidden
+                                        />
+                                        Personalien bearbeiten
+                                    </Button>
+                                ) : null}
+                            </ButtonRow>
+                        ) : null}
+                    </Card>
+                    <section
+                        aria-labelledby="laufbahn-titel"
+                        className="flex flex-col gap-4"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2
+                                id="laufbahn-titel"
+                                className="font-title text-2xl font-bold"
+                            >
+                                Schullaufbahn
+                            </h2>
+                            {house_choices !== null || canWrite ? (
+                                <ButtonRow className="max-sm:w-full max-sm:flex-col sm:w-fit">
+                                    {house_choices !== null ? (
+                                        <Button
+                                            variant="outline"
+                                            onClick={() => setHouse('new')}
+                                        >
+                                            <House
+                                                className="size-4"
+                                                aria-hidden
+                                            />
+                                            Schulhaus zuordnen
+                                        </Button>
+                                    ) : null}
+                                    {canWrite ? (
+                                        <Button onClick={openNew}>
+                                            <Plus
+                                                className="size-4"
+                                                aria-hidden
+                                            />
+                                            Ereignis erfassen
+                                        </Button>
+                                    ) : null}
+                                </ButtonRow>
+                            ) : null}
+                        </div>
                         {!sensitive ? (
-                            <p>
+                            <p className="text-sm text-muted-foreground">
                                 Abteilung und Bemerkungen sehen nur Schulleitung
                                 und Administration.
                             </p>
                         ) : null}
-                    </>
-                }
-                panel={false}
-            >
-                <TablePanel>
-                    <Table scrollLabel="Ereignisse der Schullaufbahn">
-                        <TableCaption>
-                            Ereignisse in zeitlicher Folge
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Datum</TableHead>
-                                <TableHead>Schuljahr</TableHead>
-                                <TableHead>Ereignis</TableHead>
-                                <TableHead>Stufe danach</TableHead>
-                                {sensitive ? (
-                                    <TableHead>
-                                        {events.some((e) => e.levels)
-                                            ? 'Abteilung und Anforderungsstufen'
-                                            : 'Abteilung'}
-                                    </TableHead>
-                                ) : null}
-                                <TableHead>Herkunft</TableHead>
-                                <TableHead>Ziel</TableHead>
-                                {sensitive ? (
-                                    <TableHead>Bemerkung</TableHead>
-                                ) : null}
-                                {canWrite || canDelete ? (
-                                    <TableHead>
-                                        <span className="sr-only">
-                                            Aktionen
-                                        </span>
-                                    </TableHead>
-                                ) : null}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {events.length === 0 ? (
-                                <TableEmpty colSpan={9}>
-                                    Keine Ereignisse.
-                                </TableEmpty>
-                            ) : (
-                                events.map((event) => (
-                                    <TableRow key={event.id}>
-                                        <TableCell>
-                                            {formatDate(event.occurred_on)}
-                                        </TableCell>
-                                        <TableCell>
-                                            {event.school_year}
-                                        </TableCell>
-                                        <TableCell>
-                                            {event.type_label}
-                                        </TableCell>
-                                        <TableCell>
-                                            {event.placement ?? '–'}
-                                        </TableCell>
-                                        {sensitive ? (
-                                            <TableCell>
-                                                {event.division ?? '–'}
-                                                {event.levels ? (
-                                                    <span className="block text-sm text-muted-foreground">
-                                                        {event.levels}
-                                                    </span>
-                                                ) : null}
-                                            </TableCell>
-                                        ) : null}
-                                        <TableCell>
-                                            {event.origin_school ?? '–'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {event.destination_school ?? '–'}
-                                        </TableCell>
-                                        {sensitive ? (
-                                            <TableCell className="whitespace-pre-line">
-                                                {event.note ?? '–'}
-                                            </TableCell>
-                                        ) : null}
-                                        {canWrite || canDelete ? (
-                                            <TableCell>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {canWrite ? (
-                                                        <Button
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                openEdit(event)
-                                                            }
-                                                            aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} bearbeiten`}
-                                                        >
-                                                            Bearbeiten
-                                                        </Button>
-                                                    ) : null}
-                                                    {canDelete ? (
-                                                        <Button
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                setDeleting(
-                                                                    event,
-                                                                )
-                                                            }
-                                                            aria-label={`${event.type_label} vom ${formatDate(event.occurred_on)} löschen`}
-                                                        >
-                                                            Löschen
-                                                        </Button>
-                                                    ) : null}
-                                                </div>
-                                            </TableCell>
-                                        ) : null}
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
-            {showHouses ? (
-                <PageSection
-                    number={2}
-                    id="klassen-titel"
-                    title="Schulhaus und Klasse"
-                    description={
-                        <>
-                            <p>Klassenzuteilungen, neueste zuerst.</p>
-                            {house_choices !== null &&
-                            class_assignments.length === 0 ? (
-                                <p>
-                                    Ohne Eintrag gilt das Schulhaus aus dem
-                                    Übertritt. Fehlt es auch dort, sehen alle
-                                    Schulleitungen die Person.
-                                </p>
-                            ) : null}
-                            {house_choices !== null ? (
-                                <Button
-                                    variant="outline"
-                                    className="mt-3 w-fit"
-                                    onClick={() => setHouse('new')}
-                                >
-                                    Schulhaus zuordnen
-                                </Button>
-                            ) : null}
-                        </>
-                    }
-                    panel={false}
-                >
-                    <TablePanel>
-                        <Table scrollLabel="Schulhaus und Klasse">
-                            <TableCaption>
-                                Klassenzuteilungen, neueste zuerst
-                            </TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Schuljahr</TableHead>
-                                    <TableHead>Zeitraum</TableHead>
-                                    <TableHead>Schulhaus</TableHead>
-                                    <TableHead>Klasse</TableHead>
-                                    {house_choices !== null ? (
-                                        <TableHead>
-                                            <span className="sr-only">
-                                                Aktionen
-                                            </span>
-                                        </TableHead>
-                                    ) : null}
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {class_assignments.length === 0 ? (
-                                    <TableEmpty colSpan={5}>
-                                        Noch kein Schulhaus erfasst.
-                                    </TableEmpty>
-                                ) : null}
-                                {class_assignments.map((a) => (
-                                    <TableRow key={a.id}>
-                                        <TableCell>{a.school_year}</TableCell>
-                                        <TableCell>
-                                            ab {formatDate(a.starts_on)}
-                                            {a.ends_on
-                                                ? ` bis ${formatDate(a.ends_on)}`
-                                                : ''}
-                                        </TableCell>
-                                        <TableCell>
-                                            <HouseLabel
-                                                name={a.school_house_name}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            {a.class_name ??
-                                                'Klasse noch offen'}
-                                        </TableCell>
-                                        {house_choices !== null ? (
-                                            <TableCell>
-                                                <Button
-                                                    variant="outline"
-                                                    onClick={() => setHouse(a)}
-                                                    aria-label={`Schulhaus ab ${formatDate(a.starts_on)} korrigieren`}
-                                                >
-                                                    Korrigieren
-                                                </Button>
-                                            </TableCell>
-                                        ) : null}
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TablePanel>
-                </PageSection>
-            ) : null}
+                        {house_choices !== null &&
+                        class_assignments.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Ohne Eintrag gilt das Schulhaus aus dem
+                                Übertritt. Fehlt es auch dort, sehen alle
+                                Schulleitungen die Person.
+                            </p>
+                        ) : null}
+                        {events.length + class_assignments.length === 0 ? (
+                            <div className="rounded-xl border border-border bg-card text-card-foreground shadow-card">
+                                <CareerEmpty
+                                    icon={GraduationCap}
+                                    tone="sky"
+                                    title="Noch keine Ereignisse"
+                                    text="Die Schullaufbahn beginnt mit dem Eintritt."
+                                />
+                            </div>
+                        ) : (
+                            <CareerTimeline
+                                rows={careerRows(events, class_assignments)}
+                                today={today}
+                                active={learner.active}
+                                showHouses={showHouses}
+                                onEdit={canWrite ? openEdit : null}
+                                onDelete={canDelete ? setDeleting : null}
+                                onCorrect={
+                                    house_choices !== null ? setHouse : null
+                                }
+                            />
+                        )}
+                    </section>
+                </>
+            )}
             {measures ? (
                 <CareerMeasures
                     base={base}
                     measures={measures}
                     canWrite={canWriteMeasures}
                     today={today}
-                    number={showHouses ? 3 : 2}
+                    number={number(showHouses ? 3 : 2)}
                 />
             ) : null}
             {measures_hidden ? (
@@ -484,7 +436,7 @@ export default function CareerShow({
             {subject_access ? (
                 <PageSection
                     id="subject-access-heading"
-                    number={sections + 1}
+                    number={number(sections + 1)}
                     title="Auskunft nach § 20 IDG"
                     description="Auf schriftliches Gesuch der Person oder ihrer gesetzlichen Vertretung: die Daten der Schullaufbahn als Datei (PDF oder JSON). Verlangt die Bestätigung des zweiten Faktors."
                     columns={1}
@@ -501,7 +453,7 @@ export default function CareerShow({
             ) : null}
             {deletion ? (
                 <PageSection
-                    number={sections + (subject_access ? 2 : 1)}
+                    number={number(sections + (subject_access ? 2 : 1))}
                     title="Löschvorschlag"
                     panel={false}
                     description={

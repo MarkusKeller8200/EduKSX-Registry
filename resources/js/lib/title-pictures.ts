@@ -121,6 +121,10 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         layers: layers('sekundarschule', winterly('ordner')),
     },
+    columns: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('tabelle')),
+    },
     bridge: {
         ...LANDSCAPE,
         sun: [350, 36],
@@ -131,5 +135,21 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         treeAt: 98,
         layers: layers('schulgemeinde'),
+    },
+    career: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('laufbahn')),
+    },
+    takeover: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('uebernahme')),
+    },
+    archive: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('archiv')),
+    },
+    dossier: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('dossier')),
     },
 } satisfies Record<TitlePictureKey, TitlePicture>;

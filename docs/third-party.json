@@ -1590,6 +1590,18 @@
         "stufe": "klaeren",
         "hinweis": "Gehört der Sek Bülach; die Vorlage enthält seit #612 weder Anschrift noch Logo noch Namen, das Layout des Formulars bleibt das der Sek Bülach"
       }
+    },
+    {
+      "id": "vorlage:gebietsstammdaten-zh",
+      "group": "vorlage",
+      "name": "Gebietsstammdaten Kanton Zürich (Statistisches Amt)",
+      "use": "Gemeindeverzeichnis: Nummer, Name und Bezirk (resources/lists/gemeinden.csv, #967)",
+      "license": "Freie Nutzung (opendata.swiss, terms_open)",
+      "url": "https://opendata.swiss/de/dataset/gebietsstammdaten-kanton-zurich",
+      "vermarkten": {
+        "stufe": "frei",
+        "hinweis": "Kommerzielle Nutzung erlaubt, Quellenangabe nicht verlangt; die Quelle steht trotzdem auf der Seite"
+      }
     }
   ]
 }

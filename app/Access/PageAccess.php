@@ -72,7 +72,7 @@ final class PageAccess
                 ],
                 'Schulgemeinde' => [
                     'read' => ['verwaltung.schulen.index', 'verwaltung.schulen.show'],
-                    'create' => ['verwaltung.schulen.store', 'verwaltung.schulen.klassen.store', 'verwaltung.schulen.klassen.school.store', 'verwaltung.schulen.personen.*.store', 'verwaltung.schulen.konten.store', 'verwaltung.lieferungen.invite'],
+                    'create' => ['verwaltung.schulen.store', 'verwaltung.schulen.directory.store', 'verwaltung.schulen.klassen.store', 'verwaltung.schulen.klassen.school.store', 'verwaltung.schulen.personen.*.store', 'verwaltung.schulen.konten.store', 'verwaltung.lieferungen.invite'],
                     'update' => ['verwaltung.schulen.update', 'verwaltung.schulen.*.update', 'verwaltung.schulen.profile', 'verwaltung.schulen.agreement.send', 'verwaltung.schulen.konten.reject', 'verwaltung.schulen.konten.admin', 'verwaltung.schulen.konten.confirm', 'verwaltung.schulen.konten.confirmation', 'verwaltung.lieferungen.remind', 'verwaltung.lieferungen.due'],
                     'delete' => ['verwaltung.schulen.destroy', 'verwaltung.schulen.*.destroy'],
                 ],

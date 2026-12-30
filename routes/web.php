@@ -659,6 +659,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             // Domain bestimmt, wer ein Konto erhält; Archivieren sperrt Konten: frischer zweiter Faktor (Auflage 423)
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/', [OrganizationController::class, 'store'])->name('store');
+                // aus dem Gemeindeverzeichnis (#967)
+                Route::post('/verzeichnis', [OrganizationController::class, 'storeFromDirectory'])->middleware('throttle:20,1')->name('directory.store');
                 Route::delete('/{municipality}', [OrganizationController::class, 'destroy'])->whereUuid('municipality')->name('destroy');
             });
         });

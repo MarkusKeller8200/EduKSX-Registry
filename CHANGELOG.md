@@ -31,7 +31,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Einträge und Schreibweisen, damit der Import mehr Angaben erkennt, und blendet Nichtgebrauchtes aus. Import, Eingabe und Blätter verwenden neu dieselbe Liste.
 - **Ferien je Schuljahr (#966):** Administration › Ferien enthält die Ferien der Schuljahre 2026/27 bis 2032/33 nach dem Ferienkalender des Kantons Zürich,
   mit Feldern statt Text. Die Sportferien trägt die Schule selbst ein. Terminplan und Kalender zeigen nur die Ferien rund um die Einschulung. **Nach dem
-  Update:** Ferien prüfen und Sportferien ergänzen. Bisher erfasste Ferien bleiben; Über «Mit Standard vergleichen» lassen sich die weiteren Schuljahre einzeln übernehmen, eigene Sportferien bleiben.
+  Update:** Ferien prüfen und Sportferien ergänzen. Bisher erfasste Ferien bleiben. Über «Mit Standard vergleichen» lassen sich die weiteren Schuljahre einzeln übernehmen, eigene Sportferien bleiben.
+- **Schulgemeinden aus dem Verzeichnis wählen (#967):** «Übertritt › Schulgemeinden › Aus Verzeichnis» listet die 160 Gemeinden des Kantons Zürich. Gewählte
+  werden mit dem richtig geschriebenen Namen angelegt, schon erfasste erkannt und andere Schreibweisen angezeigt. Domain und Kontakt erfasst die Schule.
 - **Titelbilder in den Standardwerten (#964):** Titelbilder lassen sich je Seite oder alle zusammen auf den Standard zurückstellen und vergleichen. Eigene Bilder
   gehen einzeln und mit Bestätigung in die Datei für eine andere Installation. **Vor dem Update:** eine Migration.
 

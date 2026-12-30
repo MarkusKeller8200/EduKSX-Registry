@@ -16,6 +16,7 @@ use App\Models\SendingMunicipalityImage;
 use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
 use App\Support\Features;
+use App\Support\MunicipalityDirectory;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
@@ -54,6 +55,22 @@ class OrganizationController extends Controller
         $municipality = SendingMunicipality::query()->create(['name' => trim((string) $data['name'])]);
 
         return redirect()->route('verwaltung.schulen.show', $municipality)->with('status', 'Schulgemeinde angelegt.');
+    }
+
+    /** Aus dem Gemeindeverzeichnis anlegen (#967): nur die gewählten, nur mit dem Namen */
+    public function storeFromDirectory(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'numbers' => ['required', 'array', 'list', 'max:'.count(MunicipalityDirectory::all())],
+            'numbers.*' => ['required', 'integer', Rule::in(array_keys(MunicipalityDirectory::all()))],
+        ], ['numbers' => 'Bitte mindestens eine Gemeinde aus dem Verzeichnis wählen.', 'numbers.*' => 'Diese Gemeinde steht nicht im Verzeichnis.']);
+        $added = MunicipalityDirectory::add(array_map(intval(...), $data['numbers']));
+
+        return back()->with('status', match ($added) {
+            0 => 'Diese Schulgemeinden sind schon erfasst.',
+            1 => '1 Schulgemeinde angelegt.',
+            default => "{$added} Schulgemeinden angelegt.",
+        });
     }
 
     public function show(Request $request, SendingMunicipality $municipality, MunicipalityClasses $classes, MunicipalityPeople $people): Response

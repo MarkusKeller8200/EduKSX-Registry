@@ -16,6 +16,7 @@ use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Support\MunicipalityDirectory;
 use App\Transition\CurrentRound;
 use App\Transition\Delivery\DeliveryState;
 use App\Transition\Delivery\InvitationText;
@@ -112,6 +113,8 @@ class PrimaryOfficeController extends Controller
                 'default_due' => MunicipalityDeliveries::defaultDue($round)->toDateString(),
             ] : null,
             'municipalities' => $municipalities,
+            // Gemeindeverzeichnis (#967), erst beim Öffnen des Fensters geladen
+            'directory' => Inertia::optional(MunicipalityDirectory::compare(...)),
             'template' => ['subject' => $subject, 'text' => $text],
             'values' => [
                 ...MailTemplates::schoolValues(),

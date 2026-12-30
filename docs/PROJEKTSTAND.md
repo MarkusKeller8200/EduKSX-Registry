@@ -9,6 +9,8 @@
 
 > 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Neue Ausgaben der Standardformulare als Entwurf übernehmen (#962, Auflage 2357, `StandardForms`). Als Datei ausgeben und einlesen (#963, Auflagen 2358–2361, `StandardTransfer`). Signierte Eildatei zwischen zwei Updates (#969, Auflagen 2362–2365, `StandardPackages`, `EILDATEI.md`). Drei Migrationen (`2026_12_30_100000`, `100100`, `100200`). Status: Im Test.
 >
+> 2026-12-30: Gemeindeverzeichnis (#967): Übertritt › Schulgemeinden › «Aus Verzeichnis», 160 Gemeinden des Kantons Zürich (`MunicipalityDirectory`), legt nur gewählte Gemeinden mit dem Namen an.
+>
 > 2026-12-30: Standardwerte erweitert: Administration › Länder und Sprachen (#965, `CodeList`), Administration › Ferien je Schuljahr bis 2032/33 (#966, `SchoolHolidays`), Titelbilder und eigene Bilder in Zurückstellen, Vergleich und Datei (#964). Auflagen 2366–2368. Eine Migration (`2026_12_30_100300`), Tabelle `title_picture_choices` eine Version später entfernen. Status: Im Test.
 >
 > 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Erledigt.

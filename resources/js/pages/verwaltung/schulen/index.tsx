@@ -16,6 +16,7 @@ import {
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
+    BookOpen,
     CalendarDays,
     Landmark,
     LayoutGrid,
@@ -25,6 +26,10 @@ import {
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
 import { DirectPrimaryAccount } from '@/components/direct-primary-account';
+import {
+    MunicipalityDirectoryWindow,
+    type Directory,
+} from '@/components/municipality-directory';
 import { MunicipalityAccountsSheet } from '@/components/municipality-accounts';
 import {
     useDeliveryDialogs,
@@ -67,6 +72,7 @@ export default function PrimaryOffices({
     values,
     limits,
     lists,
+    directory,
 }: {
     /** Rechte geben nur noch die Zuweisungen (#322) */
     assignmentsOnly: boolean;
@@ -85,6 +91,8 @@ export default function PrimaryOffices({
         accessible: boolean;
         municipalities: DeliveryMunicipality[];
     } | null;
+    /** Gemeindeverzeichnis (#967), erst beim Öffnen geladen */
+    directory?: Directory;
 }) {
     const { auth, errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -93,6 +101,7 @@ export default function PrimaryOffices({
     const classic = useStil() === 'klassisch';
     const [inviting, setInviting] = useState<Municipality | null>(null);
     const [creating, setCreating] = useState(false);
+    const [choosing, setChoosing] = useState(false);
     // geschlossen bleibt die letzte Schulgemeinde stehen: Der Fokus geht an den Knopf zurück, nichts fährt leer aus
     const [direct, setDirect] = useState<{
         municipality: Municipality | null;
@@ -236,18 +245,28 @@ export default function PrimaryOffices({
             : undefined;
 
     const createButton = (
-        <Button
-            className={classic ? undefined : 'sm:ml-auto'}
-            onClick={() => {
-                // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
-                create.setData({ name: '' });
-                create.clearErrors();
-                setCreating(true);
-            }}
+        <span
+            className={cn(
+                'grid w-full gap-2 sm:w-auto sm:auto-cols-fr sm:grid-flow-col',
+                classic ? undefined : 'sm:ml-auto',
+            )}
         >
-            <Plus aria-hidden />
-            Neue Schulgemeinde
-        </Button>
+            <Button variant="outline" onClick={() => setChoosing(true)}>
+                <BookOpen aria-hidden />
+                Aus Verzeichnis
+            </Button>
+            <Button
+                onClick={() => {
+                    // nicht reset(): Nach dem Anlegen ist der letzte Name die Vorgabe
+                    create.setData({ name: '' });
+                    create.clearErrors();
+                    setCreating(true);
+                }}
+            >
+                <Plus aria-hidden />
+                Neue Schulgemeinde
+            </Button>
+        </span>
     );
     const toolbar = (
         <div
@@ -402,7 +421,7 @@ export default function PrimaryOffices({
                             <EmptyState
                                 icon={<Landmark />}
                                 title="Noch keine Schulgemeinde"
-                                description="Legen Sie die Primarschulgemeinden mit «Neue Schulgemeinde» an."
+                                description="Wählen Sie die Primarschulgemeinden aus dem Verzeichnis oder legen Sie sie mit «Neue Schulgemeinde» an."
                             />
                         ) : found.length === 0 ? null : view === 'compact' &&
                           municipalities.length > 1 ? (
@@ -428,6 +447,12 @@ export default function PrimaryOffices({
                 </>
             )}
 
+            {choosing ? (
+                <MunicipalityDirectoryWindow
+                    directory={directory}
+                    onClose={() => setChoosing(false)}
+                />
+            ) : null}
             <Dialog
                 open={creating}
                 onOpenChange={setCreating}

@@ -7,6 +7,15 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- **Dossier der Lernenden (#999):** Die Seite eines Kindes in der Schulverwaltung hat neu sechs Register: Übersicht, Personalien, Erziehungsberechtigte, Zuteilung,
+  Dokumente & Unterschriften und Verwaltung. Die Übersicht zeigt das Wichtigste und zuoberst farbig, was offen ist. Einwilligungen zur Bildverwendung stehen
+  für sich. Der Stil «Klassisch» behält die bisherige Seite mit denselben Funktionen.
+- **Geschützte Kontaktangaben (#999):** Adresse, Telefon und E-Mail eines geschützten Kindes sehen im Dossier nur noch Schulverwaltung und Administration. Das gilt auch
+  für gespeicherte Blätter und die Auskunft.
+- **«Nicht eintretend» doppelt gesichert (#999):** Der Dialog nennt alles, was endgültig gelöscht wird, und verlangt zusätzlich den Nachnamen.
+
 ## [0.9.0] – 2026-12-30
 
 **In Kürze**

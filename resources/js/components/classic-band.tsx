@@ -19,7 +19,7 @@ export function ClassicBand({
     tools,
 }: {
     eyebrow?: string;
-    title: string;
+    title: ReactNode;
     back?: { href: string; label: string };
     badges?: ReactNode;
     action?: ReactNode;

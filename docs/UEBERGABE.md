@@ -8,6 +8,15 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Dossier der Lernenden
+
+| Punkt | Status |
+| --- | --- |
+| Seite des Kindes als Dossier mit sechs Registern (#999, U168, Auflagen 2520–2525, keine Migration). Register über `?reiter=uebersicht`, `personalien`, `eltern`, `zuteilung`, `dokumente`, `verwaltung` | Im Test |
+| Neue Ausgabe mit Adresse, Telefon oder E-Mail für die Verwaltung: `StudentView::contactsHidden()` prüfen, gespeichertes Blatt `sheetHidden()` | – |
+| Neue Funktion auf der Seite: Zeile oder Abschnitt einmal anlegen und in beiden Stilen einsetzen; neue Aufgabe in `lib/dossier-tasks.ts`, nur mit dem Recht dazu | – |
+| Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, triage, 0.10.0), der Export der unterschriebenen Entscheide vor dem Echtbetrieb | Offen |
+
 ## Nachtrag 2026-12-30: Release 0.9.0
 
 | Punkt | Status |

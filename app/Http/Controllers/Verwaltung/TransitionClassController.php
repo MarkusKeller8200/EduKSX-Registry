@@ -406,7 +406,8 @@ class TransitionClassController extends Controller
             // «Kontaktangaben geschützt» (#841): nur mit Personalien
             'contact_protected' => isset($view['personal']) ? $student->contact_protected_at !== null : null,
             // vermutlich gleiche Adresse mit Tippfehler (#874): Der Elternzugang zeigt dann nichts, die Verwaltung prüft
-            'similar_addresses' => ! isset($view['personal']) ? [] : $student->guardians->filter(fn (TransitionGuardian $g): bool => ChildAddress::similar($g, $student))
+            // bei Schutz verriete der Name, wer beim Kind wohnt (#999, Auflage 2520)
+            'similar_addresses' => ! isset($view['personal']) || StudentView::contactsHidden($user, $student) ? [] : $student->guardians->filter(fn (TransitionGuardian $g): bool => ChildAddress::similar($g, $student))
                 ->map(fn (TransitionGuardian $g): string => trim($g->first_name.' '.$g->last_name))->values()->all(),
             // AHV-Nummer erfassen, korrigieren, löschen (RS11): nur mit Schreibrecht; Hinweise nur mit Leserecht
             'social_security_number' => SocialSecurityNumberController::props($user, $student, isset($view['social_security_number'])),
@@ -448,8 +449,9 @@ class TransitionClassController extends Controller
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => self::signatureSummary($student, $specialNeeds, $sensitive),
             'signature_downloads' => [
-                'form' => $sensitive,
-                'ze2' => $sensitive,
+                // die signierten Blätter zeigen die Kontaktangaben (#999, Auflage 2520)
+                'form' => $sensitive && ! StudentView::contactsHidden($user, $student),
+                'ze2' => $sensitive && ! StudentView::contactsHidden($user, $student),
                 'special_needs' => $specialNeeds,
             ],
             // Zurückziehen, erneut senden, Papier bestätigen je Dokument (Z7, #202, Auflage 650): Rückseite auch mit
@@ -481,6 +483,7 @@ class TransitionClassController extends Controller
             // abgeschlossene Formulare sind nicht mehr fällig
             'deadline_passed' => $student->form?->submitted_at === null && Deadline::passed($deadline),
             'round_id' => $student->transition_round_id,
+            'school_year' => $student->round->schoolYearLabel(),
             'class_id' => $student->transition_class_id,
             // «nicht eintretend» (#67, U31): Stand, und für Berechtigte die Zahlen für den Dialog bzw. was noch offen ist
             'not_entering' => $this->notEnteringProps($user, $student, $notEntering),
@@ -498,7 +501,8 @@ class TransitionClassController extends Controller
             // Klasseneinteilung (#31): nur mit class_assignments.write und read_sensitive (Auflagen 522, 525)
             'class_assignment' => $this->classAssignmentProps($user, $student),
             // Auskunft nach § 20 IDG (#23): Abschnitt nur mit der Zusatzrolle «Auskunft» (Auflage 949)
-            'subject_access' => HouseScope::has($user, $student, 'subject_access.export'),
+            // bei geschützten Kontaktangaben nur, wer sie sieht (#999, Auflage 2522)
+            'subject_access' => HouseScope::has($user, $student, 'subject_access.export') && ! StudentView::contactsHidden($user, $student),
         ]);
     }
 
@@ -689,6 +693,8 @@ class TransitionClassController extends Controller
     {
         abort_unless(SchoolModel::v8For($student) && $student->not_entering_at === null, 404);
         $user = $this->user($request);
+        // das Blatt besteht aus den Kontaktangaben: bei Schutz nur für die Rollen, die sie sehen (#999, Auflage 2520)
+        abort_if(StudentView::contactsHidden($user, $student), 403);
         abort_unless(HouseScope::granted($user, $student, 'transition_students.read_personal'), 403);
         $guardian = FormPdf::guardianPosition($request, $student);
         // ohne Angaben kein Zugriff, also auch kein Eintrag (#322)

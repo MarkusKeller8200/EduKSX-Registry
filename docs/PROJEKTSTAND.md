@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-30: Dossier der Lernenden in sechs Registern mit Übersicht und offenen Aufgaben (#999, U168, Auflagen 2520–2525, `lib/dossier-tasks.ts`, `StudentView::contactsHidden`). Keine Migration. Status: Im Test.
+>
 > 2026-12-30: «Beigezogene Dritte» und «Zuständiger Bezirksrat» stehen in der Änderungshistorie nur noch als «geändert» (#983, Auflage 2404, `RegistrySettings::FREE_TEXTS`); der Lösch-Job leert frühere Einträge nach 30 Tagen. Keine Migration. Status: Erledigt.
 >
 > 2026-12-30: Korrekturen für 0.9.0: deutsche Fehlertexte (#922, `lang/de/validation.php`), Rückfrage bei der Zurück-Taste (#929, `back-guard.ts`), Importprotokoll und Seite des Kindes für die Primar neutral (#908, #905, `delivery_withheld`), Texte nicht in der Historie (#971), Verlauf der Schulgemeinde (#918, `MunicipalityHistory`). Auflagen 2401–2403, eine Migration (`2026_12_30_110000`). Status: Erledigt.

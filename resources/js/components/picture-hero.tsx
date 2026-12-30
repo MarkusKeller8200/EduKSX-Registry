@@ -42,7 +42,7 @@ export function PictureHero(props: PictureHeroProps) {
 type PictureHeroProps = {
     /** Überzeile, z. B. «Primarschulgemeinde» */
     eyebrow?: string;
-    title: string;
+    title: ReactNode;
     /** Seite aus `resources/title-pages.json`; ihr Bild wählt die Administration (#932) */
     page: TitlePageKey;
     /** Adresse des eigenen Bildes einer Schulgemeinde; geht dem Bild der Seite vor. Am besten 5:2 mit dem Motiv rechts */

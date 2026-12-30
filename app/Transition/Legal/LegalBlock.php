@@ -42,8 +42,8 @@ final class LegalBlock
 
     private const BLUE = [0, 88, 130];
 
-    /** «3 Text», «3bis Text», «3. Text» */
-    private const NUMBER = '/^(\d{1,2}(?:bis|ter|quater|[a-z])?)\.?\s+(.+)$/su';
+    /** «3 Text», «3bis Text»; mit Punkt gehört die Zahl zum Satz («28. Juni 2027 …») */
+    private const NUMBER = '/^(\d{1,2}(?:bis|ter|quater|[a-z])?)\s+(.+)$/su';
 
     private const SIZES = [7.5, 7.0, 6.5, 6.0];
 
@@ -115,6 +115,9 @@ final class LegalBlock
             $values[$key] = $text;
             $y += $height + $gap;
         };
+        // Einzug nach der längsten Absatznummer, damit auch «3quater» auf einer Zeile steht
+        $longest = max([1, ...array_map(fn (string $text): int => preg_match(self::NUMBER, $text, $parts) === 1 ? strlen($parts[1]) : 0, array_merge(...array_column($content['laws'], 'paragraphs')))]);
+        $indent = max(self::INDENT, 1.2 + $longest * 0.6 * $size * 25.4 / 72);
         foreach ($content['laws'] as $i => $law) {
             $add("legal_{$i}", $law['heading'], self::LEFT, self::WIDTH, $size + 1, 'B', 0.4);
             foreach ($law['paragraphs'] as $j => $text) {
@@ -124,9 +127,9 @@ final class LegalBlock
 
                     continue;
                 }
-                $fields["legal_{$i}_{$j}_number"] = ['type' => 'area', 'x' => self::LEFT, 'y' => $y, 'w' => self::INDENT, 'h' => 5.0, 'size' => $size, 'style' => 'B', 'font' => 'helvetica'];
+                $fields["legal_{$i}_{$j}_number"] = ['type' => 'area', 'x' => self::LEFT, 'y' => $y, 'w' => $indent, 'h' => 5.0, 'size' => $size, 'style' => 'B', 'font' => 'helvetica'];
                 $values["legal_{$i}_{$j}_number"] = $parts[1];
-                $add("legal_{$i}_{$j}", $parts[2], self::LEFT + self::INDENT, self::WIDTH - self::INDENT, $size, '', 0.4);
+                $add("legal_{$i}_{$j}", $parts[2], self::LEFT + $indent, self::WIDTH - $indent, $size, '', 0.4);
             }
             $y += 0.8;
         }

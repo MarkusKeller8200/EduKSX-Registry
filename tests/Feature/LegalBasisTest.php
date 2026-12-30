@@ -16,9 +16,11 @@ use App\Retention\Categories\RoundWorkCategory;
 use App\Retention\RetentionDates;
 use App\Signature\OnsiteSignatures;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
+use App\Transition\Form\OverlayPdf;
 use App\Transition\Form\Templates\FormTemplates;
 use App\Transition\Legal\LegalBases;
 use App\Transition\Legal\LegalBlock;
@@ -417,5 +419,128 @@ final class LegalBasisTest extends TestCase
         $this->release('own', $basis->id, '2027-02-01', ['lock_version' => 0])->assertSessionHasErrors('key');
         // Zahl statt Kennung: nicht gefunden statt Datenbankfehler
         $this->get(self::URL.'/vorschau/own/5/zuteilungsentscheid-1.pdf')->assertNotFound();
+    }
+
+    public function test_sammeldruck_mischt_rechtsstaende_je_blatt(): void
+    {
+        $first = $this->prepared();
+        $second = $this->prepared(TransitionStudent::query()->where('family_name', 'Testerin')->where('transition_round_id', $this->round->id)->sole());
+        $this->edition(2, 'FASSUNGZWEI');
+        $this->edition(3, 'FASSUNGDREI');
+        $this->signIn('secretariat');
+        $this->release('eduksx', 2, '2027-02-01')->assertSessionHasNoErrors();
+        self::sheet($first);
+        $this->release('eduksx', 3, '2027-02-02')->assertSessionHasNoErrors();
+        Carbon::setTestNow(Carbon::parse('2027-02-02 08:00', 'Europe/Zurich'));
+
+        $print = fn (TransitionStudent ...$students): string => self::text((string) app(FormPdf::class)
+            ->signatureSheets(array_map(fn (TransitionStudent $s): TransitionStudent => $s->fresh() ?? $s, $students), fn (): bool => true)->getContent());
+        $text = $print($first, $second);
+        $this->assertSame([1, 1], [substr_count($text, 'FASSUNGZWEI'), substr_count($text, 'FASSUNGDREI')]);
+        // das schon gedruckte Blatt zuerst, das neue danach
+        $this->assertLessThan(strpos($text, 'FASSUNGDREI'), strpos($text, 'FASSUNGZWEI'));
+        $this->assertSame([2, 3], [app(FormsV8::class)->legal($first, self::ZE1)?->edition, app(FormsV8::class)->legal($second, self::ZE1)?->edition]);
+    }
+
+    public function test_papierbestaetigung_haelt_den_rechtsstand_des_zugeordneten_blatts_fest(): void
+    {
+        $student = $this->prepared();
+        $this->edition(2, 'FASSUNGZWEI');
+        $this->edition(3, 'FASSUNGDREI');
+        $this->signIn('secretariat');
+        $this->release('eduksx', 2, '2027-02-01')->assertSessionHasNoErrors();
+        self::sheet($student);
+        $paper = DocumentCode::query()->where('document', self::ZE1)->sole();
+        $this->release('eduksx', 3, '2027-02-02')->assertSessionHasNoErrors();
+        Carbon::setTestNow(Carbon::parse('2027-02-03 12:00', 'Europe/Zurich'));
+        // Schreibweise berichtigt und neu gedruckt; unterschrieben zurück kommt das alte Blatt
+        $student->forceFill(['given_name' => 'Zora'])->save();
+        $this->assertStringContainsString('FASSUNGDREI', self::sheet($student));
+        (new FormsV8)->pinPaper($student->fresh() ?? $student, self::ZE1, $paper);
+        PlacementDecision::query()->where('transition_student_id', $student->id)->where('stage', 1)->firstOrFail()->forceFill(['signed_form_received_on' => '2027-02-03'])->save();
+
+        $text = self::sheet($student);
+        $this->assertStringContainsString('FASSUNGZWEI', $text);
+        $this->assertStringNotContainsString('FASSUNGDREI', $text);
+        $this->assertSame($paper->round_legal_basis_id, DocumentCode::query()->whereNotNull('signed_at')->sole()->round_legal_basis_id);
+    }
+
+    public function test_zuteilungsentscheid_2_waehlt_seinen_rechtsstand_unabhaengig_vom_ersten(): void
+    {
+        $student = $this->prepared();
+        $this->edition(2, 'FASSUNGZWEI');
+        $this->edition(3, 'FASSUNGDREI');
+        $this->signIn('secretariat');
+        $this->release('eduksx', 2, '2027-02-01')->assertSessionHasNoErrors();
+        self::sheet($student);
+        $this->release('eduksx', 3, '2027-02-20')->assertSessionHasNoErrors();
+        Carbon::setTestNow(Carbon::parse('2027-02-20 08:00', 'Europe/Zurich'));
+        PlacementDecision::factory()->create(['transition_student_id' => $student->id, 'stage' => 2, 'status' => 'submitted', 'division' => 'A']);
+
+        $second = self::sheet($student, DocumentCodes::SECOND_DECISION);
+        $this->assertStringContainsString('FASSUNGDREI', $second);
+        $this->assertStringContainsString('am 15. Januar 2027', $second);
+        foreach (['FASSUNGZWEI', 'Promotion', bin2hex('Promotion'), 'Dezember 2026'] as $old) {
+            $this->assertStringNotContainsStringIgnoringCase($old, $second);
+        }
+        $this->assertStringContainsString('FASSUNGZWEI', self::sheet($student));
+    }
+
+    public function test_absatznummern_stehen_auf_einer_zeile_und_lange_texte_ungekuerzt_im_block(): void
+    {
+        $overlay = new OverlayPdf;
+        foreach (['kurz' => 1, 'mittel' => 3, 'lang' => 5, 'sehr lang' => 7, 'fast voll' => 8] as $name => $repeat) {
+            $input = self::input();
+            $input['laws'][0]['paragraphs'] = array_map(
+                fn (string $number): string => $number.' '.trim(str_repeat('Erfundener Wortlaut mit Umlauten äöü und «Guillemets». ', $repeat)).' ENDE'.$number,
+                ['1', '3bis', '3ter', '3quater', '10', '10bis'],
+            );
+            $content = LegalBases::content($input);
+            $this->assertTrue(LegalBlock::fits($content), $name);
+            [$layout, $values] = LegalBlock::apply(OverlayPdf::layout('v8-ze1-2'), [], $content, Carbon::parse('2027-01-15'));
+            foreach ($layout['fields'] as $key => $field) {
+                if (! str_starts_with($key, 'legal_') || $field['type'] !== 'area') {
+                    continue;
+                }
+                $fit = $overlay->fitArea($field, (string) $values[$key]);
+                $this->assertSame($values[$key], $fit['text'], "{$name}: {$key} ist gekürzt");
+                if (str_ends_with($key, '_number')) {
+                    // eine Zeile: 1,15 × Schriftgrad
+                    $this->assertLessThan(1.5 * $fit['size'] * 25.4 / 72, $fit['height'], "{$name}: Nummer «{$values[$key]}» bricht um");
+                }
+            }
+        }
+    }
+
+    public function test_unterschrift_nach_mitternacht_verlangt_den_neuen_rechtsstand(): void
+    {
+        $student = $this->prepared();
+        foreach ([[2, '2027-02-01'], [3, '2027-02-02']] as [$number, $from]) {
+            $this->edition($number, 'FASSUNG'.$number);
+            RoundLegalBasis::query()->create(['transition_round_id' => $this->round->id, 'source' => 'eduksx', 'edition' => $number, 'valid_from' => $from,
+                'label' => 'Test', 'content' => LegalBases::edition($number)['content'], 'checked_on' => '2027-01-15', 'released_at' => now()]);
+        }
+        Carbon::setTestNow(Carbon::parse('2027-02-01 23:55', 'Europe/Zurich'));
+        $this->signInTeacher();
+        $url = '/uebertritt/kinder/'.$student->id;
+        $sign = fn (string $version): TestResponse => $this->from($url)->post($url.'/unterschrift-vor-ort', [
+            'document' => self::ZE1, 'role' => 'guardian_1', 'method' => 'typed', 'typed_name' => 'Eva Muster', 'form_version' => $version]);
+        $before = (new FormsV8)->shown($student, self::ZE1);
+        Carbon::setTestNow(Carbon::parse('2027-02-02 00:05', 'Europe/Zurich'));
+        $sign($before)->assertSessionHasErrors(['onsite' => OnsiteSignatures::OTHER_VERSION]);
+        // abgelehnt heisst: weder Unterschrift noch Blatt
+        $this->assertSame([0, 0], [OnsiteSignature::query()->count(), DocumentCode::query()->count()]);
+        $sign((new FormsV8)->shown($student->fresh() ?? $student, self::ZE1))->assertSessionHasNoErrors();
+        $this->assertSame(3, RoundLegalBasis::query()->findOrFail(DocumentCode::query()->sole()->round_legal_basis_id)->edition);
+    }
+
+    public function test_datum_am_anfang_ist_keine_absatznummer(): void
+    {
+        $input = self::input();
+        $input['laws'][0]['paragraphs'] = ['28. Juni 2027 tritt dies in Kraft.', '2 Zweiter Absatz.'];
+        [$layout, $values] = LegalBlock::apply(OverlayPdf::layout('v8-ze1-2'), [], LegalBases::content($input), Carbon::parse('2027-01-15'));
+        $this->assertSame('28. Juni 2027 tritt dies in Kraft.', $values['legal_0_0']);
+        $this->assertArrayNotHasKey('legal_0_0_number', $layout['fields']);
+        $this->assertSame(['2', 'Zweiter Absatz.'], [$values['legal_0_1_number'], $values['legal_0_1']]);
     }
 }

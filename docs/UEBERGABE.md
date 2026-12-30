@@ -99,7 +99,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Mit der Schulpflege klären, ob der Verzicht zulässig ist, erst dann einschalten (#45) | Offen |
 | Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Erledigt |
 | Dieselbe Seite mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Bei geändertem Text von `/datenschutz` `PrivacyNotice::VERSION` und `UPDATED` anpassen, sonst scheitert `PublicPagesTest`. | Erledigt |
-| Neue Übersetzungen seit 0.7.1 vor dem Release als Stichprobe prüfen (`--seit`, #957) | Offen |
+| Stichprobe der neuen Übersetzungen seit 0.7.1 (#957): am 30.12.2026 auf Entscheid Projektverantwortliche:r ohne weitere Prüfung geschlossen | Erledigt |
 | Stichprobe der neuen Übersetzungen (Auflage 2260): Texte seit 0.7.1 am 29.12.2026 geprüft (jeder fünfte gelesen, Platzhalter und Zahlen aller Texte verglichen), keine Abweichung. Kommen bis zum Release Texte dazu, mit `--seit v0.7.1` ergänzen | Erledigt |
 | Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Erledigt |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |

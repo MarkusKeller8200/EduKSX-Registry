@@ -100,7 +100,7 @@ final class FormTemplates
      */
     public function upload(string $document, string $background, array $placement, ?int $lock, ?string $draft = null): FormTemplate
     {
-        return $this->locked($document, fn (): FormTemplate => $this->write($document, $placement, $lock, $draft, ['content' => base64_encode($background), 'sha256' => hash('sha256', $background), 'edition' => null, 'adapted' => false]));
+        return $this->locked($document, fn (): FormTemplate => $this->write($document, self::keepLabels(self::keepAdded($document, $placement, self::draft($document) ?? self::current($document)), null), $lock, $draft, ['content' => base64_encode($background), 'sha256' => hash('sha256', $background), 'edition' => null, 'adapted' => false]));
     }
 
     /** Neue Ausgabe des Standards als Entwurf übernehmen (#962); sie gilt erst mit der Freigabe. Nie über einen bestehenden Entwurf. */
@@ -128,6 +128,10 @@ final class FormTemplates
             throw ValidationException::withMessages(['layout' => 'Es gibt schon einen Entwurf. Geben Sie ihn frei oder verwerfen Sie ihn zuerst.']);
         }
 
+        if ($background === null) {
+            unset($placement['labels']);
+        }
+
         return FormTemplate::query()->create([
             'document' => $document, 'layout' => $placement, 'edition' => $edition,
             'content' => $background === null ? null : base64_encode($background), 'sha256' => $background === null ? null : hash('sha256', $background),
@@ -149,9 +153,44 @@ final class FormTemplates
             if ($new && $current?->id !== $basis) {
                 throw self::stale();
             }
+            $before = $current ?? self::draft($document);
+            $placement = self::keepLabels(self::keepAdded($document, $placement, $before), $before);
 
             return $this->write($document, $placement, $lock, $draft, $current === null ? [] : ['content' => $current->ownBackground() ? base64_encode($current->background()) : null, 'sha256' => $current->sha256, 'edition' => $current->edition, 'adapted' => $current->edition !== null && ($current->adapted || $current->layout != $placement)]);
         });
+    }
+
+    /**
+     * Felder neuer Ausgaben, für die sich keine Stelle mehr findet, gelten als weggelassen: So nennt sie der Editor weiterhin (#977).
+     *
+     * @param  Placement  $placement
+     * @return Placement
+     */
+    private static function keepAdded(string $document, array $placement, ?FormTemplate $before): array
+    {
+        $added = array_keys(array_diff_key(FormCatalog::all($document, false), FormCatalog::entries($document, false)));
+        $known = [...array_keys($before->layout['fields'] ?? []), ...$before->layout['omitted'] ?? []];
+        foreach (array_intersect($added, $known) as $id) {
+            if (! isset($placement['fields'][$id]) && ! in_array($id, $placement['omitted'], true)) {
+                $placement['omitted'][] = $id;
+            }
+        }
+
+        return $placement;
+    }
+
+    /**
+     * Die Beschriftungen gehören zum Hintergrund, nie zur Eingabe des Browsers (#977).
+     *
+     * @param  Placement  $placement
+     * @return Placement
+     */
+    public static function keepLabels(array $placement, ?FormTemplate $background): array
+    {
+        unset($placement['labels']);
+        $labels = $background?->ownBackground() ? $background->layout['labels'] ?? [] : [];
+
+        return $labels === [] ? $placement : $placement + ['labels' => $labels];
     }
 
     /** Entwurf freigeben: gilt ab sofort für alles, was noch nicht gedruckt oder unterschrieben ist. */

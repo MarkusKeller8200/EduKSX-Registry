@@ -7,9 +7,15 @@ use App\Models\DocumentCode;
 use App\Models\FormTemplate;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Signature\PaperCodeState;
+use App\Standards\StandardPackages;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormsV8;
+use App\Transition\Form\FormView;
+use App\Transition\Form\Templates\AddedFields;
 use App\Transition\Form\Templates\FormBackground;
 use App\Transition\Form\Templates\FormLayout;
 use App\Transition\Form\Templates\FormTemplates;
@@ -17,10 +23,13 @@ use App\Transition\Form\Templates\PdfMetadata;
 use App\Transition\Form\Templates\PdfText;
 use App\Transition\Form\Templates\StandardForms;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use TCPDF;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -62,7 +71,8 @@ final class StandardFormTest extends TestCase
         parent::tearDown();
     }
 
-    private function publish(int $edition, string $text): void
+    /** @param  array<string, array<string, float|int>>  $added */
+    private function publish(int $edition, string $text, array $added = []): void
     {
         $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
         $pdf->setPrintHeader(false);
@@ -74,6 +84,11 @@ final class StandardFormTest extends TestCase
         }
         $layout = FormLayout::standard(self::ZE1);
         $layout['fields']['1.family_name']['x'] = 21.0;
+        $layout['fields'] += $added;
+        // jede Beschriftung auf einem eigenen, erkennbaren Fleck
+        foreach (FormLayout::labels() as $index => $for) {
+            $layout['labels'][] = ['for' => $for, 'page' => 1, 'x' => 100.0, 'y' => 1.0 + $index, 'w' => 10.0, 'h' => 0.5];
+        }
         file_put_contents("{$this->folder}/ze1-{$edition}.pdf", FormBackground::normalize($pdf->Output('', 'S')));
         file_put_contents("{$this->folder}/ze1-{$edition}.json", json_encode($layout, JSON_THROW_ON_ERROR));
     }
@@ -121,6 +136,7 @@ final class StandardFormTest extends TestCase
     private function assertComplete(string $document, array $edition): void
     {
         $this->assertSame([], FormLayout::problems($document, $edition['placement']));
+        $this->assertSame([], FormLayout::missingLabels($document, $edition['placement']), 'Beschriftungen nennen, siehe LIESMICH.');
         FormBackground::normalize($edition['background']);
         $this->assertSame($edition['background'], PdfMetadata::strip($edition['background']), 'Metadaten im PDF: mit FormBackground::normalize bereinigen.');
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $edition['background']));
@@ -244,5 +260,157 @@ final class StandardFormTest extends TestCase
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
         $this->post(self::URL.'/standard/2');
         $this->assertSame(0, FormTemplate::query()->count());
+    }
+
+    private function addFields(string $definition): void
+    {
+        file_put_contents($this->folder.'/felder.php', "<?php return ['ze1' => [{$definition}]];");
+    }
+
+    /** @return list<string> abgedeckte Beschriftungen */
+    private static function covered(TransitionStudent $student): array
+    {
+        $layout = (new FormsV8)->pages($student->fresh() ?? $student, self::ZE1, new FormView)[0][0];
+        $names = FormLayout::labels();
+
+        return array_values(array_map(fn (array $field): string => $names[(int) round($field['y'] - 1.0)], array_filter($layout['fields'], fn (array $field): bool => $field['type'] === 'blank')));
+    }
+
+    public function test_beschriftungen_die_die_schule_nicht_fuehrt_sind_abgedeckt(): void
+    {
+        $this->signIn('admin');
+        $student = $this->student();
+        $this->publish(2, 'ZWEI');
+        $templates = new FormTemplates;
+        $draft = $templates->take(self::ZE1, 2);
+        // die Stellen kommen vom Browser ohne Beschriftungen, sie bleiben trotzdem beim Hintergrund
+        $draft = $templates->save(self::ZE1, Arr::except(FormTemplates::placement($draft), 'labels'), $draft->lock_version, $draft->id);
+        $this->assertFalse($draft->adapted);
+        $templates->release(self::ZE1, $draft->lock_version, $draft->id);
+        TransitionRound::query()->whereKey($student->transition_round_id)->update(['level_subjects' => 'mathematics,german,french,english']);
+        $this->assertSame([], self::covered($student));
+
+        TransitionRound::query()->whereKey($student->transition_round_id)->update(['divisions' => 'A,B', 'level_subjects' => 'mathematics,german', 'levels' => 'I,II']);
+        $covered = self::covered($student);
+        $this->assertEqualsCanonicalizing(['division_c', 'french', 'english', 'iii', 'level_mathematics_iii', 'level_german_iii', 'level_french_i', 'level_french_ii', 'level_french_iii', 'level_english_i', 'level_english_ii', 'level_english_iii'], $covered);
+        // ein gesetztes Kreuz bleibt mit seiner Beschriftung lesbar
+        PlacementDecision::query()->where('transition_student_id', $student->id)->firstOrFail()->forceFill(['division' => 'C'])->save();
+        $this->assertNotContains('division_c', self::covered($student));
+    }
+
+    public function test_ausgabe_mit_neuem_feld(): void
+    {
+        $this->signIn('admin');
+        $student = $this->student();
+        $this->addFields("'hobby' => ['type' => 'text', 'label' => 'Kind: Hobby', 'group' => 'Kind', 'needs' => ['personal', 'guardian'], 'example' => 'Beispielhobby', 'value' => fn (\\App\\Models\\TransitionStudent \$s) => 'HOBBY '.\$s->street_address]");
+        $student->update(['street_address' => 'EINS']);
+        // V8 kennt das Feld nicht: kein Hinweis, gleicher Code
+        $this->assertStringNotContainsString('HOBBY', self::printed($student));
+        $v8 = DocumentCode::query()->where('document', self::ZE1)->sole();
+        $this->assertSame($v8->state_hash, DocumentCodes::stateHash((new FormsV8)->values($student->refresh(), self::ZE1), self::ZE1));
+        $this->assertNotContains('1.hobby', FormLayout::open(self::ZE1, FormLayout::standard(self::ZE1)));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries', fn ($entries) => ! collect($entries)->contains('key', 'hobby')));
+
+        $this->publish(2, 'ZWEI', ['1.hobby' => ['page' => 1, 'x' => 20.0, 'y' => 75.0, 'w' => 60.0, 'h' => 5.0]]);
+        $this->assertComplete(self::ZE1, StandardForms::edition(self::ZE1, 2));
+        $this->assertStringContainsString('Beispielhobby', PdfText::of((string) $this->get(self::URL.'/standard/2.pdf')->assertOk()->getContent()) ?? '');
+        $templates = new FormTemplates;
+        $draft = $templates->take(self::ZE1, 2);
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries', fn ($entries) => collect($entries)->contains('label', 'Kind: Hobby')));
+        $templates->release(self::ZE1, $draft->lock_version, $draft->id);
+
+        // das gedruckte Blatt bleibt beim V8, ein neues zeigt das Feld
+        $this->assertStringNotContainsString('HOBBY', self::printed($student));
+        DocumentCode::query()->delete();
+        $this->assertStringContainsString('HOBBY EINS', self::printed($student));
+        $sheet = DocumentCode::query()->where('document', self::ZE1)->sole();
+        $this->assertStringContainsString('HOBBY EINS', self::printed($student));
+        $this->assertSame(1, DocumentCode::query()->where('document', self::ZE1)->count());
+        $this->assertTrue(app(PaperCodeState::class)->isCurrent($sheet->fresh() ?? $sheet));
+        // ändert sich die Angabe, ist es ein anderes Blatt
+        $student->update(['street_address' => 'ZWEI']);
+        $this->assertFalse(app(PaperCodeState::class)->isCurrent($sheet->fresh() ?? $sheet));
+        $this->assertStringContainsString('HOBBY ZWEI', self::printed($student));
+        $this->assertSame(2, DocumentCode::query()->where('document', self::ZE1)->count());
+        // ohne das Recht auf Personalien leer
+        $this->assertStringNotContainsString('HOBBY', PdfText::of((new FormsV8)->bytes($student->refresh(), self::ZE1, new FormView(personal: false))) ?? '');
+    }
+
+    public function test_neues_feld_nur_mit_den_genannten_rechten(): void
+    {
+        $student = $this->student();
+        $person = DocumentCodes::PERSONAL_DATA;
+        $field = fn (string $needs): int|false => file_put_contents($this->folder.'/felder.php', "<?php return ['{$person}' => ['hobby' => ['type' => 'text', 'label' => 'Hobby', 'group' => 'Kind', 'needs' => [{$needs}]]]];");
+        $limit = fn (FormView $view): array => AddedFields::limit($student->refresh()->load('guardians'), $person, ['hobby' => 'x'], $view);
+        $field("'personal', 'remarks', 'nationality', 'language', 'office'");
+        $this->assertSame(['hobby' => 'x'], $limit(new FormView(office: true)));
+        foreach ([new FormView, new FormView(personal: false, office: true), new FormView(remarks: false, office: true), new FormView(nationality: false, office: true), new FormView(language: false, office: true), new FormView(office: true, guardian: 1)] as $view) {
+            $this->assertSame([], $limit($view));
+        }
+
+        // wo das Kind lebt: für Eltern nur bei gleicher Adresse, bei geschützten Kontaktangaben nie
+        $field("'guardian', 'location'");
+        $student->update(['street_address' => 'Musterweg 1', 'postal_code' => '8888']);
+        TransitionGuardian::factory()->create(['transition_student_id' => $student->id, 'position' => 1, 'details' => ['street_address' => 'Musterweg 1', 'postal_code' => '8888']]);
+        $this->assertSame(['hobby' => 'x'], $limit(new FormView(office: true, guardian: 1)));
+        $student->guardians()->where('position', 1)->firstOrFail()->update(['details' => ['street_address' => 'Anderweg 2', 'postal_code' => '8888']]);
+        $this->assertSame([], $limit(new FormView(office: true, guardian: 1)));
+        $this->assertSame(['hobby' => 'x'], $limit(new FormView(office: true)));
+        $student->forceFill(['contact_protected_at' => now()])->save();
+        $this->assertSame([], $limit(new FormView(office: true)));
+    }
+
+    public function test_weggelassenes_neues_feld_bleibt_im_editor(): void
+    {
+        $this->signIn('admin');
+        $this->addFields("'hobby' => ['type' => 'text', 'label' => 'Hobby', 'group' => 'Kind', 'needs' => ['guardian']]");
+        $this->publish(2, 'ZWEI', ['1.hobby' => ['page' => 1, 'x' => 20.0, 'y' => 75.0, 'w' => 60.0, 'h' => 5.0]]);
+        $draft = (new FormTemplates)->take(self::ZE1, 2);
+        $layout = FormTemplates::placement($draft);
+        unset($layout['fields']['1.hobby']);
+        $this->put(self::URL.'/entwurf', ['layout' => $layout, 'lock' => $draft->lock_version, 'draft' => $draft->id])->assertSessionHasNoErrors();
+        $this->assertSame(['1.hobby'], FormTemplates::draft(self::ZE1)?->layout['omitted']);
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('entries', fn ($entries) => collect($entries)->contains('key', 'hobby'))
+            ->where('standard.fields', fn ($fields) => collect($fields)->get('1.hobby')['w'] == 60));
+    }
+
+    public function test_signiert_wird_nur_mit_allen_beschriftungen(): void
+    {
+        $this->publish(2, 'ZWEI');
+        $this->assertArrayHasKey('form:ze1', app(StandardPackages::class)->shippedItems(['form:ze1']));
+        $file = $this->folder.'/ze1-2.json';
+        $layout = json_decode((string) file_get_contents($file), true);
+        file_put_contents($file, json_encode(['labels' => []] + $layout));
+        $this->expectExceptionMessage('nennt nicht alle Beschriftungen: ');
+        app(StandardPackages::class)->shippedItems(['form:ze1']);
+    }
+
+    public function test_ungueltige_felder_und_beschriftungen(): void
+    {
+        foreach (["'family_name' => ['type' => 'text', 'label' => 'x', 'group' => 'Kind', 'needs' => ['guardian']]", "'social_security_number' => ['type' => 'text', 'label' => 'x', 'group' => 'Kind', 'needs' => ['guardian']]",
+            "'level_german_i' => ['type' => 'box', 'label' => 'x', 'group' => 'Zuteilung', 'needs' => ['guardian']]", "'neu' => ['type' => 'image', 'label' => 'x', 'group' => 'Kind', 'needs' => ['guardian']]", "'neu' => ['type' => 'text', 'label' => 'x', 'group' => 'Kind', 'needs' => ['guardian', 'alle']]",
+            "'neu' => ['type' => 'text', 'label' => 'x', 'group' => 'Kind']", "'neu' => ['type' => 'text', 'label' => 'x', 'group' => 'Kind', 'needs' => []]", "'neu' => ['type' => 'text', 'label' => 'x', 'group' => 'Kind', 'needs' => ['guardian', 'language']]"] as $index => $definition) {
+            $this->addFields($definition);
+            try {
+                AddedFields::of(self::ZE1);
+                $this->fail($definition);
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('felder.php', $e->getMessage());
+            }
+        }
+        unlink($this->folder.'/felder.php');
+        $this->assertContains('division_a', FormLayout::missingLabels(self::ZE1, FormLayout::standard(self::ZE1)));
+        $this->expectException(ValidationException::class);
+        FormLayout::clean(self::ZE1, ['labels' => [['for' => 'family_name', 'page' => 1, 'x' => 1, 'y' => 1, 'w' => 1, 'h' => 1]]] + FormLayout::standard(self::ZE1));
+    }
+
+    public function test_mitgelieferte_felder_sind_gueltig(): void
+    {
+        config()->offsetUnset('registry.standard_forms_path');
+        $this->assertFileExists(StandardForms::folder().'/felder.php');
+        foreach (StandardForms::DOCUMENTS as $document) {
+            // of() lehnt ungültige Felder ab; heute gibt es keines (Auflage 2372)
+            $this->assertSame([], array_keys(AddedFields::of($document)));
+        }
     }
 }

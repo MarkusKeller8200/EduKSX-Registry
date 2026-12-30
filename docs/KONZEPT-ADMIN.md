@@ -339,6 +339,7 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-30: AD95 Standardwerte (#960); Datenschutz-Auflagen 2350–2353.
 - 2026-12-30: AD95 ergänzt um Vergleich und gehaltene Schreiben (#961); Auflagen 2354–2356.
 - 2026-12-30: AD95 ergänzt um neue Ausgaben der Standardformulare (#962); Auflage 2357.
+- 2026-12-30: AD95: Neue Ausgaben der Standardformulare dürfen eigene Felder enthalten und decken Beschriftungen ab, welche die Schule nicht führt (#977); Auflagen 2372, 2373.
 - 2026-12-30: AD95 ergänzt um Ausgeben und Einlesen als Datei (#963); Auflagen 2358–2361.
 - 2026-12-30: AD95 ergänzt um Titelbilder (#964), Länder und Sprachen (#965) und Ferien (#966); Auflagen 2366–2368.
 - 2026-12-30: AD95 ergänzt um Übersetzungen des Elternzugangs (#968) und Gemeindeverzeichnis (#967); Auflagen 2369–2371.

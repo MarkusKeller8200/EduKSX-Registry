@@ -63,7 +63,15 @@ class FormTemplateController extends Controller
         $shown = $draft ?? $current;
         $placement = FormTemplates::placement($shown, $document);
         $entries = [];
-        foreach (FormCatalog::entries($document) as $id => $entry) {
+        $standard = FormCatalog::entries($document);
+        $spots = FormLayout::standard($document);
+        foreach (FormCatalog::all($document) as $id => $entry) {
+            // Felder neuer Ausgaben nur auf einem Formular, das sie kennt (#977)
+            if (! isset($standard[$id]) && ! isset($placement['fields'][$id]) && ! in_array($id, $placement['omitted'], true)) {
+                continue;
+            }
+            // das V8 hat dafür keine Stelle: oben links, zum Verschieben
+            $spots['fields'][$id] ??= ['page' => $entry['page'], 'x' => 20.0, 'y' => 20.0, 'w' => $entry['kind'] === 'box' ? 3.7 : 60.0, 'h' => $entry['kind'] === 'box' ? 3.7 : 5.0];
             $entries[] = ['id' => (string) $id] + array_intersect_key($entry, array_flip(['key', 'page', 'kind', 'label', 'group', 'required']));
         }
         $signatures = [];
@@ -80,7 +88,7 @@ class FormTemplateController extends Controller
             'entries' => $entries,
             'signatures' => $signatures,
             'placement' => self::json($placement),
-            'standard' => self::json(FormLayout::standard($document)),
+            'standard' => self::json($spots),
             'code_size' => ['w' => FormLayout::CODE_WIDTH, 'h' => FormLayout::CODE_HEIGHT],
             'minimum' => FormLayout::MIN,
             'current' => self::version($current),
@@ -168,7 +176,7 @@ class FormTemplateController extends Controller
     {
         $document = self::document($form);
         $shown = FormTemplates::draft($document) ?? FormTemplates::current($document);
-        $layouts = FormLayout::layouts($document, FormLayout::clean($document, $request->input('layout')));
+        $layouts = FormLayout::layouts($document, FormTemplates::keepLabels(FormLayout::clean($document, $request->input('layout')), $shown));
         if ($shown?->ownBackground()) {
             $layouts = FormTemplates::onBackground($layouts, $shown->background(...));
         }

@@ -14,6 +14,7 @@ Freigabe Projektverantwortliche:r am 30.12.2026 («Alles, dazu Eildatei von EduK
 | Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966) | Im Test |
 | Gemeinden (#967) | Im Test |
 | Übersetzungen (#968) | Im Test |
+| Neue Felder und abgedeckte Beschriftungen in neuen Standardformularen (#977) | Im Test |
 
 ## Grundsatz
 

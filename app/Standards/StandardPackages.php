@@ -264,6 +264,14 @@ final class StandardPackages
                     throw new InvalidArgumentException("«{$id}» gibt es im Standard nicht.");
                 }
                 [$background, $layout] = StandardForms::files($document, $edition) ?? throw new InvalidArgumentException("«{$id}» ist unvollständig.");
+                try {
+                    $missing = FormLayout::missingLabels($document, FormLayout::clean($document, json_decode($layout, true)));
+                } catch (ValidationException $e) {
+                    throw new InvalidArgumentException("«{$id}»: {$e->getMessage()}");
+                }
+                if ($missing !== []) {
+                    throw new InvalidArgumentException("«{$id}» nennt nicht alle Beschriftungen: ".implode(', ', $missing).'.');
+                }
                 $items[$id] = ['edition' => $edition, 'background' => base64_encode($background), 'layout' => $layout];
             }
 

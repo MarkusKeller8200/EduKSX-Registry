@@ -37,7 +37,7 @@ final class Standards
         private readonly TemplateStore $documents,
     ) {}
 
-    /** @return list<array{key: string, label: string, hint: string, items: list<array{id: string, group: string, label: string, href: string, state: string, news: bool, held: bool, approval: bool, standard: string|null, own: string|null}>}> */
+    /** @return list<array{key: string, label: string, hint: string, items: list<array{id: string, group: string, label: string, href: string, state: string, news: bool, held: bool, stamp: string|null, approval: bool, standard: string|null, own: string|null}>}> */
     public function overview(): array
     {
         $items = [];
@@ -47,7 +47,8 @@ final class Standards
             $key = $item['keys'][0];
             $items[$item['section']][] = [
                 'id' => $item['id'], 'group' => $item['group'], 'label' => $item['label'], 'href' => $item['href'], 'state' => $state,
-                'news' => $state === self::CUSTOMIZED && $this->news($item, $bases),
+                'news' => $news = $state === self::CUSTOMIZED && $this->news($item, $bases),
+                'stamp' => $news ? $this->stamp($item, $bases) : null,
                 // Dokument mit dem bisherigen Standard, nicht mit eigenem Text
                 'held' => $state === self::CUSTOMIZED && $item['held'] && StandardSettings::baseValue($bases[$key] ?? null) === $this->settings->get($key),
                 'approval' => $item['approval'],
@@ -101,12 +102,10 @@ final class Standards
     {
         $bases = StandardSettings::bases();
         $fields = [];
-        $values = [];
         foreach ($item['keys'] as $key) {
             $definition = $this->settings->definition($key);
             $base = StandardSettings::baseValue($bases[$key] ?? null);
             [$standard, $own] = [$definition->defaultValue(), $this->settings->get($key)];
-            $values[$key] = [$base, $standard, $own];
             $text = self::isText($key, $definition->type);
             $show = fn (mixed $value): string => $text ? (string) $value : (string) $this->display($key, $value);
             // ohne eigene Fassung gibt es nichts zu vergleichen
@@ -121,7 +120,7 @@ final class Standards
 
         return [
             'state' => $state, 'news' => $state === self::CUSTOMIZED && $this->news($item, $bases),
-            'stamp' => StandardSettings::hash($values), 'fields' => $fields,
+            'stamp' => $this->stamp($item, $bases), 'fields' => $fields,
         ];
     }
 
@@ -138,12 +137,15 @@ final class Standards
     {
         $comparison = $this->compare($item);
         if ($comparison['state'] !== self::CUSTOMIZED || ! hash_equals($comparison['stamp'], $stamp)) {
-            throw ValidationException::withMessages(['stamp' => 'Der Wert hat sich inzwischen geändert. Bitte die Seite neu laden und nochmals vergleichen.']);
+            throw self::changed();
         }
         $values = [];
         foreach ($comparison['fields'] as $field) {
             $key = $field['key'];
             $different = array_keys(array_filter($field['chunks'], fn (array $chunk): bool => $chunk['kind'] !== ThreeWay::SAME));
+            if (array_diff($take[$key] ?? [], $different) !== []) {
+                throw self::changed();
+            }
             $taken = array_values(array_intersect($different, $take[$key] ?? []));
             if ($taken === []) {
                 continue;
@@ -151,7 +153,7 @@ final class Standards
             $value = $taken === $different ? $this->settings->definition($key)->defaultValue() : ThreeWay::merge($field['chunks'], $taken);
             $values[$key] = $this->checked($item, $key, $value);
         }
-        $changed = $values === [] ? [] : $this->save([$item], $values, $actorId, 'standard_merged');
+        $changed = $values === [] ? [] : $this->save([$item], $values, $actorId, 'standard_merged', array_combine($item['keys'], array_map($this->settings->get(...), $item['keys'])));
         $this->standards->seen($item['keys']);
         if ($changed === []) {
             self::reportKept($item['keys']);
@@ -163,13 +165,20 @@ final class Standards
     /**
      * Eigene Fassungen behalten: Der Hinweis auf den neuen Standard verschwindet bis zur nächsten Änderung.
      *
-     * @param  list<string>  $ids  bekannte IDs aus `StandardCatalog::items()`
+     * @param  array<string, string>  $stamps  Prüfwert, den die Seite gezeigt hat, je bekannter ID
      * @return int Anzahl Werte mit einem neuen Standard
+     *
+     * @throws ValidationException
      */
-    public function keep(array $ids): int
+    public function keep(array $stamps): int
     {
         $bases = StandardSettings::bases();
-        $items = array_filter(array_intersect_key(StandardCatalog::items(), array_flip($ids)), fn (array $item): bool => $this->state($item) === self::CUSTOMIZED && $this->news($item, $bases));
+        $items = array_filter(array_intersect_key(StandardCatalog::items(), $stamps), fn (array $item): bool => $this->state($item) === self::CUSTOMIZED && $this->news($item, $bases));
+        foreach ($items as $id => $item) {
+            if (! hash_equals($this->stamp($item, $bases), $stamps[$id])) {
+                throw self::changed();
+            }
+        }
         $keys = array_merge(...array_column($items, 'keys'));
         if ($keys !== []) {
             $this->standards->seen($keys);
@@ -206,9 +215,10 @@ final class Standards
      *
      * @param  array<array-key, StandardItem>  $items
      * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>|null  $expected  verglichene eigene Fassung je Schlüssel; gilt sie nicht mehr, wird nichts gespeichert
      * @return list<string> geänderte Schlüssel
      */
-    private function save(array $items, array $values, ?string $actorId, string $event): array
+    private function save(array $items, array $values, ?string $actorId, string $event, ?array $expected = null): array
     {
         $documents = [];
         foreach ($items as $item) {
@@ -220,7 +230,14 @@ final class Standards
         }
         $changed = [];
         try {
-            $changed = DB::transaction(function () use ($values, $actorId): array {
+            $changed = DB::transaction(function () use ($values, $actorId, $expected): array {
+                if ($expected !== null && $values !== []) {
+                    DB::table('settings')->whereIn('key', array_keys($expected))->lockForUpdate()->get();
+                    $this->settings->flush();
+                    if (array_any($expected, fn (mixed $value, string $key): bool => $this->settings->get($key) !== $value)) {
+                        throw self::changed();
+                    }
+                }
                 $changed = $this->standards->set($values, $actorId);
                 foreach ($changed as $key) {
                     if (self::isText($key, $this->settings->definition($key)->type)) {
@@ -231,7 +248,7 @@ final class Standards
                 return $changed;
             });
             foreach ($documents as $document => $text) {
-                if ($this->documents->save($document, $text, null, $actorId)) {
+                if ($this->documents->save($document, $text, $expected === null ? null : TemplateStore::stamp((string) $expected[DocumentTemplates::key($document)]), $actorId)) {
                     $changed[] = DocumentTemplates::key($document);
                 }
             }
@@ -253,6 +270,24 @@ final class Standards
         if (array_any($changed, fn (string $key): bool => preg_match('/^(mail|document|invitation)\./', $key) === 1)) {
             MailSettingsChangedMail::notify();
         }
+    }
+
+    private static function changed(): ValidationException
+    {
+        return ValidationException::withMessages(['stamp' => 'Der Wert hat sich inzwischen geändert. Hier steht der neue Stand, bitte nochmals vergleichen.']);
+    }
+
+    /**
+     * Prüfwert dessen, was der Vergleich zeigt
+     *
+     * @param  StandardItem  $item
+     * @param  array<string, StandardBase>  $bases
+     */
+    private function stamp(array $item, array $bases): string
+    {
+        return StandardSettings::hash(array_map(fn (string $key): array => [
+            StandardSettings::baseValue($bases[$key] ?? null), $this->settings->definition($key)->defaultValue(), $this->settings->get($key),
+        ], $item['keys']));
     }
 
     /** @param  list<string>  $keys */

@@ -48,6 +48,9 @@ final class StandardCatalog
         DocumentTemplateCatalog::BOARD_DECISION, DocumentTemplateCatalog::CLASS_ASSIGNMENT, DocumentTemplateCatalog::AGREEMENT, 'vorinformation-primar',
     ];
 
+    /** Dokumente, die einem neuen Standard ohne Weiteres folgen; jedes mitgelieferte steht hier oder in `HELD` (Test) */
+    public const FOLLOWING = ['vorinformation-lehrpersonen', 'terminplan'];
+
     /** Texte, die Änderungen und Anmeldungen melden und fest sind */
     public const FIXED_MAILS = [MailSettingsChangedMail::TEMPLATE, RoleModelMail::TEMPLATE, IdentHandoverMail::TEMPLATE];
 

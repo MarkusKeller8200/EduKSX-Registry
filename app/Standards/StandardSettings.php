@@ -63,10 +63,12 @@ final class StandardSettings
     {
         $this->settings->flush();
 
-        return DB::transaction(function (): int {
-            $keys = array_values(array_filter(StandardCatalog::keys(), fn (string $key): bool => $this->settings->locked($key) === null));
-            $held = array_values(array_filter($keys, StandardCatalog::held(...)));
-            $this->hold($held);
+        $keys = array_values(array_filter(StandardCatalog::keys(), fn (string $key): bool => $this->settings->locked($key) === null));
+        $held = array_values(array_filter($keys, StandardCatalog::held(...)));
+        // für sich: ein Fehler beim Rest macht das Festhalten nicht rückgängig
+        DB::transaction(fn () => $this->hold($held));
+
+        return DB::transaction(function () use ($keys, $held): int {
             $standard = array_values(array_filter($keys, fn (string $key): bool => ! $this->customized($key)));
             // der geltende Wert ändert sich nicht, darum ohne Eintrag in der Historie
             DB::table('settings')->whereIn('key', $standard)->delete();
@@ -155,11 +157,29 @@ final class StandardSettings
         $standard = $this->settings->definition($key)->defaultValue();
         $hash = self::hash($standard);
         $values = ['base_sha256' => $hash, 'base_value' => self::encode($standard), 'seen_sha256' => $hash];
+        if (StandardCatalog::held($key) && ! $this->customized($key)) {
+            // Einstellungen gelten für die ganze Installation: Die Übernahme gilt für alle Schulen, sonst hielte eine andere sie zurück
+            StandardBase::query()->acrossOrganizations()->where($item)->update($values);
+        }
         if ($create) {
             StandardBase::query()->updateOrCreate($item, $values);
         } else {
             StandardBase::query()->where($item)->first()?->fill($values)->save();
         }
+    }
+
+    /**
+     * Bisheriger Standard eines Dokuments aus `StandardCatalog::HELD`, solange ihn nach einem Update noch niemand festgeschrieben hat,
+     * z. B. weil das Nachtragen gescheitert ist (Auflage 2354); sonst null.
+     */
+    public function pendingHold(string $key): ?string
+    {
+        if (! StandardCatalog::held($key) || $this->settings->source($key) !== SettingSource::Default) {
+            return null;
+        }
+        $previous = self::baseValue(StandardBase::query()->where('kind', StandardBase::SETTING)->where('item_key', $key)->first());
+
+        return is_string($previous) && $previous !== $this->settings->definition($key)->defaultValue() ? $previous : null;
     }
 
     /**
@@ -169,11 +189,10 @@ final class StandardSettings
      */
     private function hold(array $keys): void
     {
-        $bases = self::bases();
         $held = [];
         foreach ($keys as $key) {
-            $previous = self::baseValue($bases[$key] ?? null);
-            if ($previous !== null && $this->settings->source($key) === SettingSource::Default && $previous !== $this->settings->definition($key)->defaultValue()) {
+            $previous = $this->pendingHold($key);
+            if ($previous !== null) {
                 $this->settings->set([$key => $previous]);
                 TemplateStore::withoutText($key);
                 $held[] = $key;

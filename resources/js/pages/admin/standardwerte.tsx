@@ -35,6 +35,8 @@ type StandardItem = {
     state: 'standard' | 'customized' | 'locked';
     /** EduKSX hat den Standard geändert, seit die Schule ihn zuletzt gesehen hat */
     news: boolean;
+    /** Prüfwert des gezeigten Stands, nur bei einem neuen Standard */
+    stamp: string | null;
     /** Dokument mit dem bisherigen Standard, nicht mit eigenem Text */
     held: boolean;
     /** Brief, der nach einer Änderung eine neue Bestätigung der Schule braucht */
@@ -141,10 +143,12 @@ export default function Standards({ sections }: { sections: Section[] }) {
         );
     };
 
+    // Schreiben mit dem bisherigen Standard nur aus dem Vergleich behalten
+    const keepable = selected.filter((item) => item.news && !item.held);
     const keep = () =>
         router.post(
             '/admin/standardwerte/behalten',
-            { items: selected.filter(VIEWS.news).map((item) => item.id) },
+            { items: keepable.map(({ id, stamp }) => ({ id, stamp })) },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -394,7 +398,7 @@ export default function Standards({ sections }: { sections: Section[] }) {
                         <Button variant="outline" onClick={() => setChosen([])}>
                             Auswahl aufheben
                         </Button>
-                        {selected.some(VIEWS.news) ? (
+                        {keepable.length > 0 ? (
                             <Button
                                 variant="outline"
                                 disabled={resetting}

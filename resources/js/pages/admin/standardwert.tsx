@@ -11,9 +11,7 @@ import { Eye, EyeOff } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { PageBand, PageSection } from '@/components/page-layout';
 import { StickyActions } from '@/components/sticky-actions';
-import TemplateBlocks, {
-    useTemplatePreview,
-} from '@/components/template-preview';
+import TemplateBlocks, { usePreviewState } from '@/components/template-preview';
 import type { Block } from '@/components/template-preview';
 import AdministrationLayout from '@/layouts/administration-layout';
 import { wordDiff } from '@/lib/word-diff';
@@ -47,6 +45,16 @@ type Item = {
     approval: boolean;
     /** Adresse der Vorschau und Feld je Schlüssel */
     preview: { url: string; fields: Record<string, string> } | null;
+};
+
+type ComparisonProps = {
+    item: Item;
+    comparison: {
+        state: 'standard' | 'customized' | 'locked';
+        news: boolean;
+        stamp: string;
+        fields: Field[];
+    };
 };
 
 type Choice = 'own' | 'standard';
@@ -118,7 +126,9 @@ function Version({
                                 key={index}
                                 className="rounded-sm bg-info-soft text-foreground underline decoration-info decoration-2 underline-offset-4"
                             >
+                                <span className="sr-only">[anders: </span>
                                 {part.text}
+                                <span className="sr-only">]</span>
                             </mark>
                         ) : (
                             <span key={index}>{part.text}</span>
@@ -214,10 +224,10 @@ function Preview({
     url: string;
     values: Record<string, string>;
 }) {
-    const preview = useTemplatePreview<{ subject?: string; blocks: Block[] }>(
-        url,
-        values,
-    );
+    const { preview, failed } = usePreviewState<{
+        subject?: string;
+        blocks: Block[];
+    }>(url, values);
 
     return (
         <PageSection
@@ -227,7 +237,12 @@ function Preview({
                 <p>So sieht das Ergebnis aus, mit erfundenen Werten.</p>
             }
         >
-            {preview === null ? (
+            {failed ? (
+                <Alert variant="destructive">
+                    Die Vorschau ist zurzeit nicht erreichbar. Schliessen und
+                    öffnen Sie sie erneut.
+                </Alert>
+            ) : preview === null ? (
                 <p role="status">Vorschau wird geladen.</p>
             ) : (
                 <div className="flex max-w-3xl flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4">
@@ -245,18 +260,12 @@ function Preview({
 }
 
 /** Administration › Standardwerte › Vergleich (#961): eigene Fassung und aktueller Standard, stellenweise übernehmen. */
-export default function StandardComparison({
-    item,
-    comparison,
-}: {
-    item: Item;
-    comparison: {
-        state: 'standard' | 'customized' | 'locked';
-        news: boolean;
-        stamp: string;
-        fields: Field[];
-    };
-}) {
+export default function StandardComparison(props: ComparisonProps) {
+    // anderer Stand: Auswahl neu beginnen, die Stellen sind nicht mehr dieselben
+    return <Comparison key={props.comparison.stamp} {...props} />;
+}
+
+function Comparison({ item, comparison }: ComparisonProps) {
     const { errors } = usePage<SharedProps>().props;
     const { fields, news } = comparison;
     const open = comparison.state === 'customized';
@@ -294,7 +303,7 @@ export default function StandardComparison({
         taken.length === 0
             ? router.post(
                   '/admin/standardwerte/behalten',
-                  { items: [item.id] },
+                  { items: [{ id: item.id, stamp: comparison.stamp }] },
                   visit,
               )
             : router.post(

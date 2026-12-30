@@ -4,6 +4,7 @@ namespace App\Documents;
 
 use App\Mail\Templates\MailTemplates;
 use App\Models\LetterTemplate;
+use App\Standards\StandardSettings;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
 use Illuminate\Support\Facades\Log;
@@ -49,7 +50,7 @@ final class DocumentTemplates
             return $template['body'];
         }
         try {
-            $text = trim(app(Settings::class)->string(self::key($key)));
+            $text = trim(app(StandardSettings::class)->pendingHold(self::key($key)) ?? app(Settings::class)->string(self::key($key)));
         } catch (Throwable $e) {
             Log::warning('Dokumentvorlage nicht lesbar, Vorgabe verwendet', ['template' => $key, 'exception' => $e::class]);
             $text = '';

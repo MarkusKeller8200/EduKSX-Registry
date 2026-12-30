@@ -15,10 +15,14 @@ use App\Models\StandardBase;
 use App\Standards\StandardCatalog;
 use App\Standards\Standards;
 use App\Standards\StandardSettings;
+use App\Support\Organization;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Symfony\Component\Finder\Finder;
@@ -298,7 +302,7 @@ final class StandardsTest extends TestCase
         [$id, $body] = $this->customizedMail();
         $standards = app(Standards::class);
         $comparison = $standards->compare(StandardCatalog::items()[$id]);
-        $this->assertSame([$body], $standards->take(StandardCatalog::items()[$id], [$body => array_keys($comparison['fields'][1]['chunks'])], $comparison['stamp'], null));
+        $this->assertSame([$body], $standards->take(StandardCatalog::items()[$id], [$body => array_keys(array_filter($comparison['fields'][1]['chunks'], fn (array $chunk): bool => $chunk['kind'] !== 'same'))], $comparison['stamp'], null));
         $this->assertSame(Standards::STANDARD, $this->item($id)['state']);
         $this->assertSame(0, StandardBase::query()->count());
     }
@@ -309,13 +313,16 @@ final class StandardsTest extends TestCase
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
         app(StandardSettings::class)->set(['rounds.info_event' => '01-30']);
         $keep = '/admin/standardwerte/behalten';
-        $this->post($keep, ['items' => ['rounds.info_event']])->assertSessionHas('status', 'Keine Änderung.');
+        $items = fn (string $stamp): array => ['items' => [['id' => 'rounds.info_event', 'stamp' => $stamp]]];
+        $this->post($keep, $items(str_repeat('0', 64)))->assertSessionHas('status', 'Keine Änderung.');
         $this->newStandard('01-25');
         $this->assertTrue($this->item('rounds.info_event')['news']);
         $chunk = app(Standards::class)->compare(StandardCatalog::items()['rounds.info_event'])['fields'][0]['chunks'][0];
         $this->assertSame(['both', ['21.01.'], ['25.01.'], ['30.01.']], [$chunk['kind'], $chunk['base'], $chunk['standard'], $chunk['own']]);
 
-        $this->post($keep, ['items' => ['rounds.info_event']])->assertRedirect(self::URL.'?reiter=dates');
+        $this->post($keep, $items(str_repeat('0', 64)))->assertSessionHasErrors('stamp');
+        $this->assertTrue($this->item('rounds.info_event')['news']);
+        $this->post($keep, $items($this->item('rounds.info_event')['stamp']))->assertRedirect(self::URL.'?reiter=dates');
         $this->assertSame('01-30', app(Settings::class)->get('rounds.info_event'));
         $this->assertFalse($this->item('rounds.info_event')['news']);
         $this->assertSame('"01-25"', StandardBase::query()->sole()->base_value);
@@ -374,13 +381,91 @@ final class StandardsTest extends TestCase
         $this->assertSame(Standards::STANDARD, $this->item('document:'.DocumentTemplateCatalog::CLASS_ASSIGNMENT)['state']);
     }
 
-    public function test_schreiben_mit_rechtlichem_inhalt_sind_gehalten(): void
+    public function test_jedes_dokument_ist_als_gehalten_oder_folgend_eingeordnet(): void
     {
-        foreach (DocumentTemplateCatalog::all() as $key => $template) {
-            if (SchoolApprovals::needsApproval($key) || preg_match('/Rekurs|Rechtsmittel|Datenschutz|IDG|ihre dienstliche E-Mail/iu', $template['body']) === 1) {
-                $this->assertContains($key, StandardCatalog::HELD, "«{$key}» in StandardCatalog::HELD aufnehmen.");
+        $this->assertEqualsCanonicalizing(array_keys(DocumentTemplateCatalog::all()), [...StandardCatalog::HELD, ...StandardCatalog::FOLLOWING]);
+        foreach (StandardCatalog::FOLLOWING as $key) {
+            $this->assertFalse(SchoolApprovals::needsApproval($key), $key);
+            $this->assertDoesNotMatchRegularExpression('/Rekurs|Rechtsmittel|Einsprache|Datenschutz|IDG/u', DocumentTemplateCatalog::all()[$key]['body'], $key);
+        }
+    }
+
+    public function test_gehalten_auch_wenn_das_nachtragen_scheitert(): void
+    {
+        $agreement = DocumentTemplateCatalog::AGREEMENT;
+        $before = DocumentTemplates::text($agreement);
+        app(StandardSettings::class)->adopt();
+        $this->newText(DocumentTemplates::key($agreement), 'Neue Vereinbarung');
+        $this->assertSame($before, DocumentTemplates::text($agreement));
+    }
+
+    public function test_uebernahme_gilt_fuer_alle_schulen_der_installation(): void
+    {
+        config(['registry.tenants' => ['a.example' => Organization::instanceId(), 'b.example' => '01937a00-0000-7000-8000-0000000000bb']]);
+        $key = DocumentTemplates::key(DocumentTemplateCatalog::BOARD_DECISION);
+        $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
+        $this->newText($key, 'Neuer Entscheid');
+        $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
+        app(Standards::class)->reset(['document:'.DocumentTemplateCatalog::BOARD_DECISION], null);
+        $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
+        $this->assertSame('Neuer Entscheid', DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION));
+    }
+
+    public function test_inzwischen_geaendert_speichert_nichts(): void
+    {
+        [$id, $body] = $this->customizedMail();
+        $item = StandardCatalog::items()[$id];
+        $standards = app(Standards::class);
+        $stamp = $standards->compare($item)['stamp'];
+        foreach ([99, 1] as $place) {   // gibt es nicht bzw. ist gleich
+            try {
+                $standards->take($item, [$body => [$place]], $stamp, null);
+                $this->fail('Ausnahme erwartet.');
+            } catch (ValidationException) {
+                $this->assertTrue($this->item($id)['news']);
             }
         }
+        // jemand speichert zwischen Vergleich und Sperre, hier beim Beginn der Transaktion
+        $done = false;
+        Event::listen(TransactionBeginning::class, function () use (&$done, $body): void {
+            if (! $done) {
+                $done = true;
+                DB::table('settings')->where('key', $body)->update(['value' => json_encode('Andere Person')]);
+            }
+        });
+        try {
+            $standards->take($item, [$body => [0]], $stamp, null);
+            $this->fail('Ausnahme erwartet.');
+        } catch (ValidationException) {
+            app(Settings::class)->flush();
+            $this->assertStringNotContainsString('Neuer Gruss', app(Settings::class)->string($body));
+        }
+    }
+
+    public function test_brief_uebernehmen_verlangt_neue_bestaetigung_und_gueltigen_text(): void
+    {
+        $document = DocumentTemplateCatalog::CLASS_ASSIGNMENT;
+        $item = StandardCatalog::items()['document:'.$document];
+        $key = $item['keys'][0];
+        app(TemplateStore::class)->save($document, "Erster\n\nEigener", null, null);
+        $hash = array_column(SchoolApprovals::overview(), 'text_hash', 'subject')[SchoolApprovals::CLASS_LETTER];
+        SchoolApprovals::record(SchoolApprovals::CLASS_LETTER, SchoolApprovals::SCHOOL_HEAD, now(), 'Beschluss 1', null, $hash, null);
+        $this->assertTrue(SchoolApprovals::templateApproved($document));
+        $standards = app(Standards::class);
+        $places = fn (): array => array_keys(array_filter($standards->compare($item)['fields'][0]['chunks'], fn (array $chunk): bool => $chunk['kind'] !== 'same'));
+
+        $this->newText($key, "Erster {unbekannt}\n\nZweiter");
+        try {
+            $standards->take($item, [$key => $places()], $standards->compare($item)['stamp'], null);
+            $this->fail('Ausnahme erwartet.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('take', $e->errors());
+        }
+        $this->newText($key, "Erster\n\nZweiter");
+        $this->assertTrue(SchoolApprovals::templateApproved($document));
+        $standards->take($item, [$key => $places()], $standards->compare($item)['stamp'], null);
+        $this->assertSame("Erster\n\nZweiter", DocumentTemplates::text($document));
+        $this->assertFalse(SchoolApprovals::templateApproved($document));
     }
 
     public function test_uebernehmen_nur_mit_recht_und_zweitem_faktor(): void

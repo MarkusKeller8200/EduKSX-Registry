@@ -20,6 +20,15 @@ export function useTemplatePreview<T>(
     url: string,
     body: Record<string, string>,
 ): T | null {
+    return usePreviewState<T>(url, body).preview;
+}
+
+/** Wie `useTemplatePreview`; `failed`: die letzte Anfrage ist gescheitert. */
+export function usePreviewState<T>(
+    url: string,
+    body: Record<string, string>,
+): { preview: T | null; failed: boolean } {
+    const [failed, setFailed] = useState(false);
     const [preview, setPreview] = useState<T | null>(null);
     const payload = JSON.stringify(body);
 
@@ -29,11 +38,17 @@ export function useTemplatePreview<T>(
             void postJson<T>(
                 url,
                 JSON.parse(payload) as Record<string, unknown>,
-            ).then((result) => {
-                if (current && result.ok && result.data !== null) {
-                    setPreview(result.data);
-                }
-            });
+            )
+                .catch(() => null)
+                .then((result) => {
+                    if (!current) {
+                        return;
+                    }
+                    setFailed(!result?.ok || result.data === null);
+                    if (result?.ok && result.data !== null) {
+                        setPreview(result.data);
+                    }
+                });
         }, 400);
 
         return () => {
@@ -42,7 +57,7 @@ export function useTemplatePreview<T>(
         };
     }, [url, payload]);
 
-    return preview;
+    return { preview, failed };
 }
 
 /** Stücke als Text setzen: nie als HTML; ein Link ist nur gekennzeichnet, nicht anklickbar. */

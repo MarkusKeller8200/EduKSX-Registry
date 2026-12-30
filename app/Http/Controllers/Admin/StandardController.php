@@ -35,10 +35,15 @@ class StandardController extends Controller
     /** Eigene Fassungen behalten; ändert keinen Wert, darum ohne zweiten Faktor. */
     public function keep(Request $request, Standards $standards): RedirectResponse
     {
-        $items = self::items($request);
-        $count = $standards->keep($items);
+        /** @var array{items: list<array{id: string, stamp: string}>} $data */
+        $data = $request->validate([
+            'items' => ['required', 'array', 'list'],
+            'items.*.id' => ['required', 'string', 'distinct', Rule::in(array_keys(StandardCatalog::items()))],
+            'items.*.stamp' => ['required', 'string', 'size:64'],
+        ], ['items' => 'Bitte mindestens einen Wert wählen.', 'items.*' => 'Diesen Wert gibt es nicht mehr. Bitte die Seite neu laden.']);
+        $count = $standards->keep(array_column($data['items'], 'stamp', 'id'));
 
-        return redirect()->route('admin.standardwerte', ['reiter' => StandardCatalog::items()[$items[0]]['section']])->with('status', $count === 0 ? 'Keine Änderung.' : 'Eigene Fassung behalten. Der Hinweis erscheint erst wieder, wenn EduKSX den Standard erneut ändert.');
+        return redirect()->route('admin.standardwerte', ['reiter' => StandardCatalog::items()[$data['items'][0]['id']]['section']])->with('status', $count === 0 ? 'Keine Änderung.' : 'Eigene Fassung behalten. Der Hinweis erscheint erst wieder, wenn EduKSX den Standard erneut ändert.');
     }
 
     public function compare(Standards $standards, string $item): Response

@@ -45,6 +45,7 @@ final class OrganizationScopeTest extends TestCase
         'Http/Controllers/Webhooks/DeepsignWebhookController.php' => 'Suche über das geheime Webhook-Token; die Organisation geht erst daraus hervor',
         'Mail/Templates/MailSignatures.php' => 'Nachschlagen der Gemeinde über die ID aus dem bereits gefilterten Datensatz der Mail; gelesen werden Signatur, Name und Organisation, das Logo danach über inOrganization(). Soll auf inOrganization() wechseln, sobald die Mail die Organisation mitgibt',
         'Models/Concerns/BelongsToOrganization.php' => 'Definition',
+        'Standards/StandardSettings.php' => 'Grundlage gehaltener Dokumente: Einstellungen gelten für die ganze Installation; nur Texte von EduKSX, keine Personendaten',
     ];
 
     protected function setUp(): void

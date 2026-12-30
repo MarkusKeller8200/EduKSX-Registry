@@ -70,7 +70,7 @@ export function ContactProtectionToggle({
                 description={
                     active
                         ? 'Erziehungsberechtigte an der gleichen Anschrift sehen danach im Elternzugang wieder Anschrift, Telefon und Notfallkontakte des Kindes und die andere Person.'
-                        : 'Im Elternzugang sieht danach niemand mehr Anschrift, Telefon und Notfallkontakte des Kindes, die Klassenlehrperson, den Ort des Gesprächs oder Angaben der anderen erziehungsberechtigten Person. Auf Zuteilungsentscheiden und Fördermassnahmen fehlen Schule, Klasse und Klassenlehrperson; schon gedruckte oder versendete Blätter ändern sich nicht. Den Ort des Gesprächs bitte persönlich mitteilen. Bitte keinen Grund notieren.'
+                        : 'Im Elternzugang sieht danach niemand mehr Anschrift, Telefon und Notfallkontakte des Kindes, die Klassenlehrperson, den Ort des Gesprächs oder Angaben der anderen erziehungsberechtigten Person. Auf Zuteilungsentscheiden und Fördermassnahmen fehlen Schule, Klasse und Klassenlehrperson; schon gedruckte oder versendete Blätter ändern sich nicht. Den Ort des Gesprächs bitte persönlich mitteilen. In der Verwaltung sehen Anschrift, Telefon und E-Mail auf dieser Seite nur noch Schulverwaltung und Administration; Exporte und Briefe der Schulleitung sind davon noch nicht erfasst. Bitte keinen Grund notieren.'
                 }
                 confirmLabel={active ? 'Schutz aufheben' : 'Schützen'}
                 onConfirm={submit}

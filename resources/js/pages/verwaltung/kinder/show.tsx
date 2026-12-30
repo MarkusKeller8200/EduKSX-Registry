@@ -1747,6 +1747,14 @@ function StudentPage(props: DossierProps) {
                                 Zuteilungsentscheid 2
                             </li>
                             <li>
+                                Aktennotiz, Anwesenheit und Art der Gespräche,
+                                Angaben zur Überweisung an die Schulpflege
+                            </li>
+                            <li>
+                                Anmeldung an Gymnasium, Sport- oder Privatschule
+                                und Resultat nach dem Abschluss
+                            </li>
+                            <li>
                                 Termine der Gespräche und der Anhörung,
                                 Zuteilungswünsche
                             </li>

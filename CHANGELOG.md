@@ -14,7 +14,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   für sich. Der Stil «Klassisch» behält die bisherige Seite mit denselben Funktionen.
 - **Geschützte Kontaktangaben (#999):** Adresse, Telefon und E-Mail eines geschützten Kindes sehen im Dossier nur noch Schulverwaltung und Administration. Das gilt auch
   für gespeicherte Blätter und die Auskunft.
-- **«Nicht eintretend» doppelt gesichert (#999):** Der Dialog nennt alles, was endgültig gelöscht wird, und verlangt zusätzlich den Nachnamen.
+- **«Nicht eintretend» doppelt gesichert (#999):** Der Dialog nennt, welche Angaben endgültig gelöscht werden, und verlangt zusätzlich den Nachnamen.
 
 ## [0.9.0] – 2026-12-30
 

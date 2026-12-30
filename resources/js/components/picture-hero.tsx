@@ -43,6 +43,8 @@ type PictureHeroProps = {
     /** Überzeile, z. B. «Primarschulgemeinde» */
     eyebrow?: string;
     title: string;
+    /** Zeile unter dem Titel statt der Überzeile, z. B. Schulhaus und Einschulung */
+    subtitle?: ReactNode;
     /** Seite aus `resources/title-pages.json`; ihr Bild wählt die Administration (#932) */
     page: TitlePageKey;
     /** Adresse des eigenen Bildes einer Schulgemeinde; geht dem Bild der Seite vor. Am besten 5:2 mit dem Motiv rechts */
@@ -59,6 +61,7 @@ type PictureHeroProps = {
 function PictureHeader({
     eyebrow,
     title,
+    subtitle,
     page,
     image = null,
     back,
@@ -122,7 +125,7 @@ function PictureHeader({
                                 <p className="text-sm font-semibold tracking-widest text-link uppercase">
                                     {eyebrow}
                                 </p>
-                            ) : (
+                            ) : subtitle ? null : (
                                 <div aria-hidden className="h-5" />
                             )}
                             <h1
@@ -133,6 +136,9 @@ function PictureHeader({
                             >
                                 {title}
                             </h1>
+                            {subtitle ? (
+                                <p className="wrap-anywhere">{subtitle}</p>
+                            ) : null}
                         </div>
                         {badges || action ? (
                             <div className="flex min-h-9 flex-wrap items-center gap-2">

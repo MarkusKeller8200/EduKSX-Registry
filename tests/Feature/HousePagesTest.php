@@ -29,6 +29,7 @@ use App\Transition\Process\WishKind;
 use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
@@ -355,7 +356,10 @@ final class HousePagesTest extends TestCase
             ->where('totals.with_class', 1)->where('totals.entering', 7)->where('houses.0.with_class', 1)->where('houses.0.can_list', true)
             ->where('houses.1.elsewhere', 1)->where('houses.1.classes', [])->where('houses.1.with_class', 0)->where('houses.1.by_division', null)->where('houses.1.can_list', false));
         $this->assertStringNotContainsString($this->class2a->id, (string) $overview->getContent());
-        $this->get('/verwaltung/sek-klassen/'.$this->class1a->id.'/liste')->assertInertia(fn (AssertableInertia $page) => $page->has('students', 1));
+        // Der Klassenwechsler nennt keine Klasse eines anderen Schulhauses (#1000, Auflage 2550)
+        $list = $this->get('/verwaltung/sek-klassen/'.$this->class1a->id.'/liste')->assertInertia(fn (AssertableInertia $page) => $page->has('students', 1)
+            ->where('classes', fn (Collection $classes): bool => $classes->pluck('house')->unique()->all() === [$this->houseA->name] && $classes->contains('id', $this->class1a->id)));
+        $this->assertStringNotContainsString($this->class2a->id, (string) $list->getContent());
         $this->get('/verwaltung/sek-klassen/'.$this->class2a->id.'/liste')->assertNotFound();
         $this->assertSame(1, DB::table('security_events')->where('action', 'access.foreign_house')->where('details->class_id', $this->class2a->id)->count());
 

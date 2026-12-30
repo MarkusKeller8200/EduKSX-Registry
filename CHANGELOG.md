@@ -19,6 +19,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   zum Aufklappen. Die Übersicht zeigt den Fortschritt je Einschulung, die drei Schritte und je Person den Stand in Farbe: übertragen, ausstehend,
   fehlgeschlagen. Der Sammellauf führt in drei Schritten von der Anmeldung über den Probelauf zur Übertragung, zeigt die verbleibende Zeit und am Ende ein
   Ergebnisprotokoll. Wer im Probelauf scheitert, steht dort mit Grund.
+- **Klassenliste der Sekundarschule neu gestaltet (#1000):** Kopf mit Schulhaus, Einschulung, Abteilung und Anzahl Lernende, Tabelle mit Initialen und
+  farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
+  gewählten Klasse, ohne Umweg über die Übersicht.
 
 ## [0.9.0] – 2026-12-30
 

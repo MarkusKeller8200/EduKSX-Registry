@@ -486,7 +486,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'class_assignment_variants' => [
-                'purpose' => 'Varianten der Klasseneinteilung (#757): Entwürfe zum Vergleichen, von Hand oder als automatischer Vorschlag (#742), ohne Wirkung bis zur Übernahme durch eine berechtigte Person',
+                'purpose' => 'Varianten der Klasseneinteilung (#757): Entwürfe zum Vergleichen, von Hand oder als automatischer Vorschlag (#742), ohne Wirkung bis zur Übernahme durch eine berechtigte Person; für die ganze Schule oder für ein Schulhaus (#801)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 537, 2066)',
                 'retention' => 'mit «Einteilung abschliessen», spätestens Stichtag + 30 Tage (registry:loeschfristen; Vorschlag, Auflage 2056); früher mit «Übertrittsdaten löschen»',
                 'proposal' => true,
@@ -494,7 +494,7 @@ final class Purposes
             'class_assignment_variant_places' => [
                 'purpose' => 'Schulhaus oder Klasse je Kind in einer Variante der Klasseneinteilung (#757)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 537, 2066)',
-                'retention' => 'mit der Variante (registry:loeschfristen); mit dem Kind; sofort bei «nicht eintretend» und bei Eintritt an eine andere Schule (Auflage 2054)',
+                'retention' => 'mit der Variante (registry:loeschfristen); mit dem Kind; sofort bei «nicht eintretend», bei Eintritt an eine andere Schule (Auflage 2054) und aus der Variante eines Schulhauses beim Wechsel in ein anderes (Auflage 2469)',
                 'proposal' => true,
             ],
             // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
@@ -607,7 +607,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'career_class_assignments' => [
-                'purpose' => 'Klassenzuteilung mit Zeitraum in der Schullaufbahn (#31, K8, R6)',
+                'purpose' => 'Schulhaus und Klasse mit Zeitraum in der Schullaufbahn (#31, K8, R6), aus der Klasseneinteilung oder von Hand erfasst (#805); bestimmt, welche Schulleitung die Person sieht (#439)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 537)',
                 'retention' => 'mit der lernenden Person (Löschvorschlag R9, #256; Lösch-Job registry:loeschfristen zählt nur); archiviert in der Schulverwaltungsanwendung, nicht in der Registry (Auflage 977)',
                 'proposal' => true,

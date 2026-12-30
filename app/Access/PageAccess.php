@@ -162,7 +162,7 @@ final class PageAccess
                     'create' => ['verwaltung.klasseneinteilung.variants.store'],
                     'update' => ['verwaltung.klasseneinteilung.assign', 'verwaltung.klasseneinteilung.move', 'verwaltung.klasseneinteilung.remove', 'verwaltung.klasseneinteilung.complete', 'verwaltung.klasseneinteilung.variants.adopt', 'verwaltung.klasseneinteilung.variants.move'],
                     'delete' => ['verwaltung.klasseneinteilung.variants.destroy'],
-                    'house' => true, 'whole' => ['create', 'delete'],   // Varianten: ClassAssignmentController::authorizeVariants()
+                    'house' => true,
                 ],
                 'Mitteilung der Einteilung' => ['read' => ['verwaltung.klasseneinteilung.letters', 'verwaltung.klasseneinteilung.announcement'], 'create' => ['verwaltung.klasseneinteilung.letters.download'], 'update' => ['verwaltung.klasseneinteilung.announcement.*'], 'house' => true, 'sub' => true],
                 'Stand der Einteilung' => ['read' => ['verwaltung.klasseneinteilung.overview'], 'house' => true],

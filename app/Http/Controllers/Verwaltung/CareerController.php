@@ -130,7 +130,7 @@ class CareerController extends Controller
         $learner = DB::transaction(function () use ($person, $event, $house, $user, $request): Learner {
             $learner = Learner::query()->create($person);
             if ($house !== null) {
-                LearnerHouses::assign($learner, $house, (string) $event['occurred_on'], $user);
+                LearnerHouses::assign($learner, $house, (string) $event['occurred_on'], $user, true);
             }
             $entry = $learner->events()->create($event + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
             Outbox::careerEvent('registry.learner.enrolled', $learner, $entry);

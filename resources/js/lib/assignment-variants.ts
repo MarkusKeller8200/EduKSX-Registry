@@ -16,6 +16,13 @@ export const ORIGINS: Record<Variant['origin'], string> = {
     suggestion: 'automatischer Vorschlag',
 };
 
+/** «Variante A» oder «Variante A, Schulhaus Muster» */
+export const variantName = ({
+    label,
+    house,
+}: Pick<Variant, 'label' | 'house'>): string =>
+    `Variante ${label}${house ? `, ${house.name}` : ''}`;
+
 export type Plan = {
     id: string;
     /** null = gültige Einteilung */

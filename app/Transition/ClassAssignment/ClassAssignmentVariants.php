@@ -17,6 +17,8 @@ use App\Transition\Process\EffectivePlacement;
 use Closure;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -29,40 +31,70 @@ use Illuminate\Validation\ValidationException;
  * - Der Stand (lock_version) steigt mit jeder Änderung eines Platzes, auch wenn eine Klasse oder ein Kind wegfällt. Eine Seite mit altem
  *   Stand kann darum nichts übernehmen.
  * - Übernehmen macht die gültige Einteilung gleich der Variante, auch «nicht eingeteilt». Kinder ohne massgebende Zuteilung bleiben unberührt.
+ * - Eine Variante gilt für die ganze Schule oder für genau ein Schulhaus (#801, U164, Auflagen 2464–2469). Für ein Schulhaus gilt, wer
+ *   auch immer sie bearbeitet: nur seine Kinder ({@see self::learners()}), nur seine Klassen als Ziel, und die Übernahme entfernt nie
+ *   eine Einteilung. Wer das Schulhaus wechselt, fällt heraus ({@see self::releaseMoved()}).
  * - Sicherheitsprotokoll nur mit IDs und Anzahl.
  */
 final class ClassAssignmentVariants
 {
     public const STALE = 'Die Variante wurde inzwischen geändert. Bitte die Seite neu laden.';
 
+    public const ELSEWHERE = 'In einer Variante eines Schulhauses sind nur dieses Schulhaus und seine Klassen möglich.';
+
     public function __construct(private readonly ClassAssignmentService $service) {}
 
-    /** @throws ValidationException */
-    public function create(TransitionRound $round, string $origin, User $user): ClassAssignmentVariant
+    /** Kinder, die eine Variante umfasst; null = ganze Schule */
+    public static function sight(?string $houseId, bool $remember = false): HouseSight
     {
-        return DB::transaction(function () use ($round, $origin, $user): ClassAssignmentVariant {
+        return $houseId === null ? HouseSight::everyone() : new HouseSight([$houseId], $remember);
+    }
+
+    /**
+     * Kinder einer Variante: für ein Schulhaus ohne jene, die in ein anderes eingeteilt sind (möglich, wenn die Schullaufbahn schon
+     * weiter ist als die Einteilung).
+     *
+     * @param  array<int|string, mixed>  $with
+     * @return Collection<int, TransitionStudent>
+     */
+    public static function learners(TransitionRound $round, ?string $houseId, array $with = []): Collection
+    {
+        $students = ClassAssignmentOverview::students($round, self::sight($houseId), $with);
+
+        return $houseId === null ? $students : $students->filter(fn (TransitionStudent $s): bool => self::belongs($s->classAssignment, $houseId))->values();
+    }
+
+    private static function belongs(?SecondaryClassAssignment $assignment, string $houseId): bool
+    {
+        return $assignment === null || $assignment->secondary_school_house_id === $houseId;
+    }
+
+    /** @throws ValidationException */
+    public function create(TransitionRound $round, string $origin, User $user, ?string $houseId = null): ClassAssignmentVariant
+    {
+        return DB::transaction(function () use ($round, $origin, $user, $houseId): ClassAssignmentVariant {
             $fresh = $this->lockRound($round);
-            $used = ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->pluck('label')->all();
+            $used = ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->where('secondary_school_house_id', $houseId)->pluck('label')->all();
             $label = array_values(array_diff(ClassAssignmentVariant::LABELS, $used))[0] ?? null;
             if ($label === null) {
                 throw ValidationException::withMessages(['variant' => 'Es gibt schon fünf Varianten. Bitte zuerst eine löschen.']);
             }
             $variant = new ClassAssignmentVariant;
-            $variant->forceFill(['transition_round_id' => $round->id, 'label' => $label, 'origin' => $origin, 'created_by_id' => $user->id])->save();
+            $variant->forceFill(['transition_round_id' => $round->id, 'label' => $label, 'origin' => $origin, 'created_by_id' => $user->id, 'secondary_school_house_id' => $houseId])->save();
             // kein Platz für ein Kind, das gleichzeitig als «nicht eintretend» vermerkt wird (Auflage 2054)
             self::lockStudents($round);
             self::lockTargets($round);
             $details = [];
             if ($origin === ClassAssignmentVariant::FROM_SUGGESTION) {
-                $suggestion = AssignmentSuggestion::for($fresh);
+                $suggestion = AssignmentSuggestion::for($fresh, $houseId);
                 $places = $suggestion['places'];
                 $details = ['suggested' => $suggestion['suggested'], 'gender_used' => $suggestion['gender_used']];
             } else {
-                $places = $origin === ClassAssignmentVariant::FROM_CURRENT ? $this->currentPlaces($round) : [];
+                $places = $origin === ClassAssignmentVariant::FROM_CURRENT ? $this->currentPlaces($round, $houseId) : [];
             }
             $this->insert($variant, $places);
             SecurityLog::record('class_assignment.variant_created', Organization::id(), [
-                'round_id' => $round->id, 'variant_id' => $variant->id, 'origin' => $origin, 'count' => count($places),
+                'round_id' => $round->id, 'variant_id' => $variant->id, 'house_id' => $houseId, 'origin' => $origin, 'count' => count($places),
             ] + $details);
 
             return $variant;
@@ -79,7 +111,8 @@ final class ClassAssignmentVariants
         return $this->guarded(function () use ($variant, $lockVersion, $targets): int {
             $round = $this->lockRound($variant->round);
             $placing = array_filter($targets, fn (array $t): bool => $t['house_id'] !== null);
-            $this->service->lockStudents($round, array_keys($targets), array_keys($placing), HouseSight::everyone());
+            $students = $this->service->lockStudents($round, array_keys($targets), array_keys($placing), self::sight($variant->secondary_school_house_id));
+            $this->assertInHouse($variant, $students, $placing);
             foreach (array_unique($placing, SORT_REGULAR) as $target) {
                 $this->service->target($round, (string) $target['house_id'], $target['class_id']);
             }
@@ -87,9 +120,12 @@ final class ClassAssignmentVariants
             ClassAssignmentVariantPlace::query()->where('class_assignment_variant_id', $fresh->id)
                 ->whereIn('transition_student_id', array_keys($targets))->delete();
             $this->insert($fresh, $placing);
+            // gespeichert ist der Hinweis auf Wechsel gesehen; was noch dasteht, geht mit
+            self::prune($fresh);
+            $fresh->newQuery()->whereKey($fresh->id)->update(['left_count' => 0]);
             self::touch($fresh);
             SecurityLog::record('class_assignment.variant_changed', Organization::id(), [
-                'round_id' => $round->id, 'variant_id' => $fresh->id, 'count' => count($targets),
+                'round_id' => $round->id, 'variant_id' => $fresh->id, 'house_id' => $fresh->secondary_school_house_id, 'count' => count($targets),
             ]);
 
             return count($targets);
@@ -114,7 +150,8 @@ final class ClassAssignmentVariants
             $fresh = $this->lock($variant, $lockVersion);
             $places = self::places($fresh);
             $targets = [];
-            $students = ClassAssignmentOverview::students($round, HouseSight::everyone())->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null);
+            $house = $fresh->secondary_school_house_id;
+            $students = self::learners($round, $house)->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null);
             // Seit der Vorschau ist eine Zuteilung massgebend geworden oder weggefallen: Bestätigt ist nur, was die Seite gezeigt hat
             $now = $students->modelKeys();
             if (array_diff($now, $eligible) !== [] || array_diff($eligible, $now) !== []) {
@@ -122,7 +159,7 @@ final class ClassAssignmentVariants
             }
             foreach ($students as $student) {
                 $current = $student->classAssignment;
-                $target = $places[$student->id] ?? ['house_id' => null, 'class_id' => null];
+                $target = $places[$student->id] ?? self::withoutPlace($current, $house);
                 if ($current?->secondary_school_house_id !== $target['house_id'] || $current?->secondary_class_id !== $target['class_id']) {
                     $targets[$student->id] = $target;
                 }
@@ -132,7 +169,7 @@ final class ClassAssignmentVariants
                 $result = $this->service->apply($round, $targets, $versions, $user);
             }
             SecurityLog::record('class_assignment.variant_adopted', Organization::id(), [
-                'round_id' => $round->id, 'variant_id' => $fresh->id, 'count' => $result['changed'], 'removed' => $result['removed'],
+                'round_id' => $round->id, 'variant_id' => $fresh->id, 'house_id' => $house, 'count' => $result['changed'], 'removed' => $result['removed'],
             ]);
 
             return $result;
@@ -142,7 +179,7 @@ final class ClassAssignmentVariants
     public function delete(ClassAssignmentVariant $variant): void
     {
         $variant->delete();
-        SecurityLog::record('class_assignment.variant_deleted', Organization::id(), ['round_id' => $variant->transition_round_id, 'variant_id' => $variant->id]);
+        SecurityLog::record('class_assignment.variant_deleted', Organization::id(), ['round_id' => $variant->transition_round_id, 'variant_id' => $variant->id, 'house_id' => $variant->secondary_school_house_id]);
     }
 
     /**
@@ -193,25 +230,97 @@ final class ClassAssignmentVariants
         return $removed;
     }
 
+    /**
+     * Ohne Platz in der Variante: nicht eingeteilt. In der Variante eines Schulhauses bleibt, wer dort eingeteilt ist, im Schulhaus und
+     * verliert nur die Klasse (Auflage 2466).
+     *
+     * @return array{house_id: string|null, class_id: null}
+     */
+    public static function withoutPlace(?SecondaryClassAssignment $assignment, ?string $houseId): array
+    {
+        return ['house_id' => $houseId !== null && $assignment?->secondary_school_house_id === $houseId ? $houseId : null, 'class_id' => null];
+    }
+
+    /**
+     * Kinder aus den Varianten der Schulhäuser nehmen, zu denen sie nicht mehr gehören: in der Transaktion, die Einteilung oder Regel
+     * ändert (Auflage 2469). Die Variante merkt sich nur die Anzahl.
+     */
+    public static function releaseMoved(TransitionRound $round): void
+    {
+        $variants = ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->whereNotNull('secondary_school_house_id')->orderBy('id')->lockForUpdate()->get();
+        foreach ($variants as $variant) {
+            $left = self::prune($variant);
+            if ($left > 0) {
+                ClassAssignmentVariant::query()->whereKey($variant->id)->increment('left_count', $left);
+                self::touch($variant);
+            }
+        }
+    }
+
+    /** Wechsel, die noch nicht aus der Variante genommen sind (z. B. über die Schullaufbahn), und jene seit dem letzten Speichern */
+    public static function left(ClassAssignmentVariant $variant): int
+    {
+        return $variant->left_count + (self::outside($variant)?->count() ?? 0);
+    }
+
+    private static function prune(ClassAssignmentVariant $variant): int
+    {
+        return (int) self::outside($variant)?->delete();
+    }
+
+    /** @return Builder<ClassAssignmentVariantPlace>|null Plätze von Kindern, die nicht mehr zum Schulhaus der Variante gehören */
+    private static function outside(ClassAssignmentVariant $variant): ?Builder
+    {
+        $house = $variant->secondary_school_house_id;
+
+        return $house === null ? null : ClassAssignmentVariantPlace::query()->where('class_assignment_variant_id', $variant->id)
+            ->where(fn (Builder $q) => $q->whereNotIn('transition_student_id', self::sight($house)->idsIn($variant->transition_round_id))
+                ->orWhereIn('transition_student_id', SecondaryClassAssignment::query()->where('transition_round_id', $variant->transition_round_id)
+                    ->where('secondary_school_house_id', '<>', $house)->select('transition_student_id')));
+    }
+
+    /**
+     * @param  Collection<int, TransitionStudent>  $students
+     * @param  array<string, array{house_id: string|null, class_id: string|null}>  $placing
+     *
+     * @throws ValidationException
+     */
+    private function assertInHouse(ClassAssignmentVariant $variant, Collection $students, array $placing): void
+    {
+        $house = $variant->secondary_school_house_id;
+        if ($house === null) {
+            return;
+        }
+        foreach ($students as $student) {
+            if (! self::belongs($student->classAssignment, $house)) {
+                throw ValidationException::withMessages(['student_ids' => 'Eine gewählte Person gehört nicht mehr zu diesem Schulhaus. Bitte die Seite neu laden.']);
+            }
+        }
+        if (array_any($placing, fn (array $target): bool => $target['house_id'] !== $house)) {
+            throw ValidationException::withMessages(['house_id' => self::ELSEWHERE]);
+        }
+    }
+
     /** @return array<string, array{house_id: string, class_id: string|null}> Kind-ID → Platz */
     public static function places(ClassAssignmentVariant $variant): array
     {
         $places = [];
         foreach (ClassAssignmentVariantPlace::query()->where('class_assignment_variant_id', $variant->id)->with('secondaryClass')->get() as $place) {
-            $places[$place->transition_student_id] = [
-                'house_id' => (string) ($place->secondaryClass->secondary_school_house_id ?? $place->secondary_school_house_id),
-                'class_id' => $place->secondary_class_id,
-            ];
+            $house = (string) ($place->secondaryClass->secondary_school_house_id ?? $place->secondary_school_house_id);
+            if ($variant->secondary_school_house_id === null || $variant->secondary_school_house_id === $house) {
+                $places[$place->transition_student_id] = ['house_id' => $house, 'class_id' => $place->secondary_class_id];
+            }
         }
 
         return $places;
     }
 
     /** @return array<string, array{house_id: string, class_id: string|null}> */
-    private function currentPlaces(TransitionRound $round): array
+    private function currentPlaces(TransitionRound $round, ?string $houseId): array
     {
         $places = [];
-        $assignments = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereHas('student', fn ($q) => $q->placeable())->get();
+        $assignments = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereHas('student', fn ($q) => $q->placeable())
+            ->when($houseId !== null, fn ($q) => $q->where('secondary_school_house_id', $houseId)->whereIn('transition_student_id', self::sight($houseId)->idsIn($round->id)))->get();
         foreach ($assignments as $assignment) {
             $places[$assignment->transition_student_id] = ['house_id' => $assignment->secondary_school_house_id, 'class_id' => $assignment->secondary_class_id];
         }

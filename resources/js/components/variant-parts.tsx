@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { assignmentPath } from '@/components/assignment-parts';
 import { ButtonRow } from '@/components/button-row';
 import { CheckList } from '@/components/check-list';
-import { planChanges } from '@/lib/assignment-variants';
+import { planChanges, variantName } from '@/lib/assignment-variants';
 import type { Plan, PlanChange } from '@/lib/assignment-variants';
+import { learners } from '@/lib/learners';
 import {
     NO_PLACE,
     fullName,
@@ -52,9 +53,12 @@ const CREATE: {
 /** Neue Variante anlegen (#757) und erklären, wie der Vorschlag rechnet (#742, Auflage 2059) */
 export function CreateVariant({
     roundId,
+    house,
     full,
 }: {
     roundId: string;
+    /** Schulhaus der Variante (#801); null = ganze Schule */
+    house: { id: string | null; name: string } | null;
     /** schon fünf Varianten */
     full: boolean;
 }) {
@@ -62,7 +66,11 @@ export function CreateVariant({
 
     return (
         <Card className="flex flex-col gap-4 p-4 sm:p-5">
-            <h2 className="font-title text-xl font-bold">Variante anlegen</h2>
+            <h2 className="font-title text-xl font-bold">
+                {house
+                    ? `Variante für ${house.name} anlegen`
+                    : 'Variante anlegen'}
+            </h2>
             {full ? (
                 <p id="varianten-voll">
                     Es gibt schon fünf Varianten. Bitte zuerst eine löschen.
@@ -94,7 +102,7 @@ export function CreateVariant({
                             onClick={() =>
                                 router.post(
                                     `${assignmentPath(roundId)}/varianten`,
-                                    { origin },
+                                    { origin, house_id: house?.id ?? null },
                                     {
                                         onStart: () => setCreating(origin),
                                         onFinish: () => setCreating(null),
@@ -134,6 +142,11 @@ export function CreateVariant({
                             gemischt, soweit das Geschlecht erfasst ist.
                         </li>
                     </ol>
+                    {house ? (
+                        <p>
+                            {`Verteilt wird nur in Klassen von ${house.name}, und nur, wer dort eingeteilt ist oder nach Schulhausregel oder berücksichtigtem Schulhauswunsch dorthin gehört. Alle anderen bleiben offen.`}
+                        </p>
+                    ) : null}
                     <p>
                         Bemerkungen, besondere Angaben und offene Verfahren
                         berücksichtigt der Vorschlag nicht. Passt keine Klasse,
@@ -201,11 +214,11 @@ export function AdoptDialog({
             open
             onOpenChange={(open) => (open || saving ? undefined : onClose())}
             size="lg"
-            title={`${plan.title} verbindlich übernehmen?`}
+            title={`${variant ? variantName(variant) : plan.title} verbindlich übernehmen?`}
             description={
                 total === 0
                     ? 'Die Variante entspricht der aktuellen Einteilung. Es ändert sich nichts.'
-                    : `Danach gilt genau diese Variante. ${changes.added.length} neu eingeteilt, ${changes.moved.length} umgeteilt, ${changes.removed.length} nicht mehr eingeteilt.`
+                    : `Danach gilt genau diese Variante${variant?.house ? `, aber nur für ${variant.house.name}. Andere Schulhäuser ändern sich nicht` : ''}. ${changes.added.length} neu eingeteilt, ${changes.moved.length} umgeteilt, ${changes.removed.length} nicht mehr eingeteilt.`
             }
             footer={
                 <ButtonRow>
@@ -303,6 +316,15 @@ export function AdoptDialog({
                 ) : null}
             </div>
         </Dialog>
+    );
+}
+
+/** Wechsel in ein anderes Schulhaus: nur die Anzahl (Auflage 2469) */
+export function LeftHouse({ variant }: { variant: Variant }) {
+    return variant.left === 0 ? null : (
+        <Alert variant="warning">
+            {`${variantName(variant)}: ${learners(variant.left)} ${variant.left === 1 ? 'gehört' : 'gehören'} inzwischen zu einem anderen Schulhaus und ${variant.left === 1 ? 'ist' : 'sind'} nicht mehr in der Variante.`}
+        </Alert>
     );
 }
 

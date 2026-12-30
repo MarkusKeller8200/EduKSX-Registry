@@ -2,21 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Access\HouseScope;
+use App\Access\HouseSight;
+use App\Career\LearnerHouses;
+use App\Career\TransitionTakeover;
 use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\Learner;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
+use App\Models\TransitionClass;
+use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 
 /** Schulhaus einer Person der Schullaufbahn von Hand (#805, Auflagen 2460–2463). Nur erfundene Daten. */
 final class LearnerHouseTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RoleModelFixtures;
 
     private SecondarySchoolHouse $houseA;
 
@@ -187,5 +197,68 @@ final class LearnerHouseTest extends TestCase
         $this->post('/verwaltung/schullaufbahn', $this->newPerson())->assertSessionHasNoErrors();
         $this->post($this->url.'/schulhaus', ['house_id' => $this->houseA->id, 'starts_on' => '2027-08-16'])->assertNotFound();
         $this->assertSame(0, CareerClassAssignment::query()->count());
+    }
+
+    /** Schulleitung mit zweiter Rolle Sekretariat: öffnet sich die Massnahmen nicht selbst (Auflage 2460) */
+    public function test_niemand_ordnet_dem_eigenen_schulhaus_zu(): void
+    {
+        $this->switchOn();
+        $user = $this->login($this->account('administration.pupils', 'pedagogy.principal'));
+        (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $this->houseA->id, 'user_id' => $user->id])->save();
+        $this->post($this->url.'/schulhaus', ['house_id' => $this->houseA->id, 'starts_on' => '2027-08-16'])->assertSessionHasErrors(['house_id' => LearnerHouses::OWN]);
+        $period = $this->period($this->houseB, '2027-08-01');
+        $this->put($this->url.'/schulhaus/'.$period->id, ['house_id' => $this->houseA->id, 'starts_on' => '2027-08-01', 'lock_version' => 0])->assertSessionHasErrors(['house_id' => LearnerHouses::OWN]);
+        $this->assertFalse(HouseScope::hasLearner($user, $this->learner, 'career_measures.read'));
+        // beim Erfassen gibt es noch keine Angaben
+        $this->post('/verwaltung/schullaufbahn', $this->newPerson($this->houseA->id))->assertSessionHasNoErrors();
+    }
+
+    public function test_kuenftiger_wechsel_gilt_erst_ab_beginn(): void
+    {
+        $this->signIn('editor');
+        $future = ['house_id' => $this->houseB->id, 'starts_on' => '2028-08-01'];
+        $this->post($this->url.'/schulhaus', $future)->assertSessionHasErrors('starts_on');
+        $period = $this->period($this->houseA, '2027-08-01');
+        $this->put($this->url.'/schulhaus/'.$period->id, ['house_id' => $this->houseA->id, 'starts_on' => '2028-08-01', 'lock_version' => 0])->assertSessionHasErrors('starts_on');
+        $this->post($this->url.'/schulhaus', $future)->assertSessionHasNoErrors();
+        $this->assertTrue((new HouseSight([$this->houseA->id]))->includesLearner($this->learner));
+        $this->assertFalse((new HouseSight([$this->houseB->id]))->includesLearner($this->learner));
+        $this->travelTo('2028-08-01 10:00:00');
+        $this->assertFalse((new HouseSight([$this->houseA->id]))->includesLearner($this->learner));
+        $this->assertTrue((new HouseSight([$this->houseB->id]))->includesLearner($this->learner));
+    }
+
+    private function linkedChild(): TransitionStudent
+    {
+        $round = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id]);
+        $child = TransitionStudent::factory()->create(['transition_class_id' => $class->id]);
+        $child->forceFill(['learner_id' => $this->learner->id])->save();
+
+        return $child;
+    }
+
+    public function test_schulhaus_aus_der_regel_bleibt_als_frueherer_zeitraum(): void
+    {
+        $child = $this->linkedChild();
+        (new SecondaryHouseRule)->forceFill(['transition_round_id' => $child->transition_round_id, 'sending_school_id' => $child->transitionClass?->sending_school_id, 'secondary_school_house_id' => $this->houseA->id])->save();
+        $begin = TransitionTakeover::schoolYearBegin($child->round)->toDateString();
+        $this->signIn('editor');
+        $this->post($this->url.'/schulhaus', ['house_id' => $this->houseB->id, 'starts_on' => '2028-02-01'])->assertSessionHasNoErrors();
+        $this->assertSame([[$this->houseA->id, $begin, '2028-01-31', null], [$this->houseB->id, '2028-02-01', null, null]], $this->periods());
+        $this->assertTrue((new HouseSight([$this->houseA->id]))->includesLearner($this->learner));
+        $this->assertSame($this->houseA->id, json_decode((string) DB::table('security_events')->where('action', 'career.house_changed')->value('details'), true)['from']);
+    }
+
+    public function test_was_die_klasseneinteilung_fuehrt_nur_dort_aendern(): void
+    {
+        $child = $this->linkedChild();
+        (new SecondaryClassAssignment)->forceFill(['transition_round_id' => $child->transition_round_id, 'transition_student_id' => $child->id, 'secondary_school_house_id' => $this->houseA->id, 'assigned_at' => now()])->save();
+        $begin = TransitionTakeover::schoolYearBegin($child->round)->toDateString();
+        $this->signIn('editor');
+        $this->post($this->url.'/schulhaus', ['house_id' => $this->houseB->id, 'starts_on' => $begin])->assertSessionHasErrors(['house_id' => LearnerHouses::ASSIGNED]);
+        $period = $this->period($this->houseA, $begin);
+        $this->put($this->url.'/schulhaus/'.$period->id, ['house_id' => $this->houseB->id, 'starts_on' => $begin, 'lock_version' => 0])->assertSessionHasErrors(['house_id' => LearnerHouses::ASSIGNED]);
+        $this->assertSame([[$this->houseA->id, $begin, null, null]], $this->periods());
     }
 }

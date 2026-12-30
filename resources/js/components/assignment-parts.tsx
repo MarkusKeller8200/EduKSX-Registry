@@ -191,8 +191,11 @@ export function AssignmentViews({
     roundId,
     current,
     variants,
+    houseId,
 }: {
     roundId: string;
+    /** «Varianten» öffnet jene dieses Schulhauses (#801) */
+    houseId?: string;
     /** ohne Zugang zu den Varianten fehlt der Verweis */
     variants: boolean;
     current: (typeof VIEWS)[number]['id'];
@@ -204,7 +207,7 @@ export function AssignmentViews({
                     ({ id, label, icon: Icon, suffix }) => (
                         <li key={id}>
                             <Link
-                                href={`${assignmentPath(roundId)}${suffix}`}
+                                href={`${assignmentPath(roundId)}${suffix}${id === 'variants' && houseId ? `?schulhaus=${houseId}` : ''}`}
                                 aria-current={
                                     id === current ? 'page' : undefined
                                 }

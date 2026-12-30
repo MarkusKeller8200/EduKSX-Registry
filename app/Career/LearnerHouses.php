@@ -7,9 +7,11 @@ use App\Access\HouseScope;
 use App\Models\CareerClassAssignment;
 use App\Models\Learner;
 use App\Models\SecondarySchoolHouse;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\SchoolYear;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -20,11 +22,19 @@ use Illuminate\Validation\ValidationException;
  * Schulhaus einer Person der Schullaufbahn von Hand (#805, U160, Auflagen 2460–2463): ab einem Datum setzen und korrigieren.
  *
  * - Nur, wer Personen der ganzen Schule erfasst (career_events.write); nie eine Schulleitung ({@see self::mayAssign()}).
+ * - Niemand ordnet eine bestehende Person dem eigenen Schulhaus zu, auch nicht mit einer zweiten Rolle: Sonst öffnete sich, wer
+ *   zugleich Schulleitung ist, selbst die sonderpädagogischen Massnahmen (H5, wie bei den Schulleitungen, Auflage 1552).
+ * - Ein künftiger Wechsel gilt erst ab seinem Beginn: Das Schulhaus davor muss erfasst sein, jenes aus dem Übertritt hält die Zuordnung
+ *   selbst fest. Was die Klasseneinteilung führt, lässt sich nur dort ändern, sonst überschriebe sie die Korrektur.
  * - Es gibt kein Löschen: Eine Person mit bestimmtem Schulhaus wird nie wieder für alle Schulleitungen sichtbar (Auflage 2172).
  * - Sicherheitsprotokoll nur mit Kennungen.
  */
 final class LearnerHouses
 {
+    public const OWN = 'Dem eigenen Schulhaus können Sie niemanden zuordnen. Das macht eine andere Person der Schulverwaltung.';
+
+    public const ASSIGNED = 'Dieses Schulhaus kommt aus der Klasseneinteilung. Bitte dort ändern oder einen späteren Beginn wählen.';
+
     /** Schulhäuser von Hand zuordnen? Mit einem einzigen Schulhaus gibt es nichts zuzuordnen. */
     public static function mayAssign(User $user): bool
     {
@@ -45,21 +55,34 @@ final class LearnerHouses
     /**
      * Schulhaus ab $begin. Der Zeitraum davor endet am Vortag, ein späterer begrenzt den neuen.
      *
+     * @param  bool  $new  Person wird gerade erfasst: Es gibt noch keine Angaben, die sich jemand öffnen könnte
+     *
      * @throws ValidationException
      */
-    public static function assign(Learner $learner, string $houseId, string $begin, User $user): CareerClassAssignment
+    public static function assign(Learner $learner, string $houseId, string $begin, User $user, bool $new = false): CareerClassAssignment
     {
-        return DB::transaction(function () use ($learner, $houseId, $begin, $user): CareerClassAssignment {
+        return DB::transaction(function () use ($learner, $houseId, $begin, $user, $new): CareerClassAssignment {
             self::lock($learner);
             $house = self::house($houseId);
             self::assertBegin($learner, $begin);
+            if (! $new) {
+                self::assertNotOwn($user, $house);
+                self::assertNotAssigned($learner, $begin);
+            }
+            $origin = CareerClassAssignment::query()->where('learner_id', $learner->id)->exists() ? null : ClassAssignmentService::houseOfTransition($learner->id);
+            if ($origin !== null && $origin['begin'] < $begin) {
+                ClassAssignmentService::writeCareer($learner->id, $origin['begin'], $origin['house'], $origin['class'], null);
+            }
             $before = self::neighbour($learner, $begin, true);
             $after = self::neighbour($learner, $begin, false);
+            if (! $new && $before === null) {
+                self::assertStarted($begin);
+            }
             self::endBefore($before, $begin);
             $period = new CareerClassAssignment;
             $period->forceFill(['learner_id' => $learner->id, 'ends_on' => $after?->starts_on->copy()->subDay()->toDateString()]);
             self::write($period, $house, $begin, $user);
-            self::log($learner, $period, $before?->secondary_school_house_id);
+            self::log($learner, $period, $before->secondary_school_house_id ?? $origin['house']->id ?? null);
 
             return $period;
         }, 3);
@@ -79,6 +102,10 @@ final class LearnerHouses
             // das bisherige bleibt wählbar, auch wenn es archiviert ist: Nur der Beginn ändert sich
             $house = self::house($houseId, $old);
             $start = $period->starts_on->toDateString();
+            if ($old !== $house->id) {
+                self::assertNotOwn($user, $house);
+            }
+            self::assertNotAssigned($learner, $start);
             if ($begin !== $start) {
                 self::assertBegin($learner, $begin, $period->id);
                 $before = self::neighbour($learner, $start, true);
@@ -86,6 +113,9 @@ final class LearnerHouses
                 if (($before !== null && $begin <= $before->starts_on->toDateString()) || ($after !== null && $begin >= $after->starts_on->toDateString())
                     || ($period->ends_on !== null && $begin > $period->ends_on->toDateString())) {
                     throw ValidationException::withMessages(['starts_on' => 'Der Beginn liegt im Zeitraum eines anderen Eintrags. Bitte zuerst jenen korrigieren.']);
+                }
+                if ($before === null && $start <= self::today()) {
+                    self::assertStarted($begin);
                 }
                 // schliesst der frühere Zeitraum an, bleibt er ohne Lücke und ohne Überschneidung
                 if ($before?->ends_on !== null && $before->ends_on->copy()->addDay()->toDateString() === $start) {
@@ -148,6 +178,37 @@ final class LearnerHouses
         if (CareerClassAssignment::query()->where('learner_id', $learner->id)->whereDate('starts_on', $begin)->when($except !== null, fn ($q) => $q->whereKeyNot($except))->exists()) {
             throw ValidationException::withMessages(['starts_on' => 'Ab diesem Datum ist schon ein Schulhaus erfasst. Bitte jenen Eintrag korrigieren.']);
         }
+    }
+
+    /** @throws ValidationException */
+    private static function assertNotOwn(User $user, SecondarySchoolHouse $house): void
+    {
+        if (in_array($house->id, HouseScope::housesOf($user), true)) {
+            throw ValidationException::withMessages(['house_id' => self::OWN]);
+        }
+    }
+
+    /** @throws ValidationException die Klasseneinteilung führt das Schulhaus ab diesem Datum */
+    private static function assertNotAssigned(Learner $learner, string $begin): void
+    {
+        $assigned = TransitionStudent::query()->where('learner_id', $learner->id)->whereHas('classAssignment')->with('round')->get()
+            ->contains(fn (TransitionStudent $s): bool => TransitionTakeover::schoolYearBegin($s->round)->toDateString() === $begin);
+        if ($assigned) {
+            throw ValidationException::withMessages(['house_id' => self::ASSIGNED]);
+        }
+    }
+
+    /** @throws ValidationException ein künftiger Beginn ohne Schulhaus davor gälte sofort */
+    private static function assertStarted(string $begin): void
+    {
+        if ($begin > self::today()) {
+            throw ValidationException::withMessages(['starts_on' => 'Bis zu diesem Datum fehlt ein Schulhaus. Bitte zuerst das heutige Schulhaus zuordnen.']);
+        }
+    }
+
+    private static function today(): string
+    {
+        return CarbonImmutable::now('Europe/Zurich')->toDateString();
     }
 
     private static function neighbour(Learner $learner, string $begin, bool $before): ?CareerClassAssignment

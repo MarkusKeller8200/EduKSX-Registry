@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Access\HouseScope;
 use App\Access\HouseSight;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\OwnSchoolHouse;
 use App\Models\ClassAssignmentVariant;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
@@ -34,6 +35,7 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -55,7 +57,7 @@ use Inertia\Response;
  *   (Auflage 523). Ob ein Wunsch erfüllt ist, prüft die Seite schon beim Wählen (resources/js/lib/wish-check.ts, #705).
  * - Visuelle Einteilung und Varianten (#756, #757, U98) mit denselben Rechten; Varianten sind Entwürfe ohne Wirkung.
  * - Eine Schulleitung sieht nur Kinder, Klassen und Klassenlisten ihres Schulhauses, von den anderen nur die Gesamtzahl (#439).
- *   Varianten betreffen die ganze Einschulung und stehen ihr darum nicht offen.
+ *   Varianten hat sie nur für ihr Schulhaus (#801); jene der ganzen Schule antworten wie unbekannte (OwnSchoolHouse).
  * - Verfahren der Schulpflege als eigenes Kennzeichen, getrennt von den Wünschen (ProceedingMark, #705).
  */
 class ClassAssignmentController extends Controller
@@ -76,14 +78,20 @@ class ClassAssignmentController extends Controller
         $variant = null;
         if (is_string($id) && $id !== '') {
             abort_unless(Str::isUuid($id), 404);
-            $this->authorizeVariants($request);
             /** @var ClassAssignmentVariant $variant */
             $variant = ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->findOrFail($id);
+            $route = $request->route();
+            if ($route instanceof Route && ! ClassAssignmentService::reaches($this->user($request), $variant)) {
+                OwnSchoolHouse::deny($route, $variant, 'variant_id');
+            }
         }
 
         return Inertia::render('verwaltung/runden/klasseneinteilung-planer', self::withoutPrimary($this->board($request, $round, $variant)) + [
             'variant' => $variant === null ? null : self::variantProps($variant),
-            'variants' => ClassAssignmentService::sight($this->user($request))->limited() ? [] : array_values(ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get()
+            'variants' => array_values(ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->with('house')->orderBy('label')->get()
+                ->filter(fn (ClassAssignmentVariant $v): bool => ClassAssignmentService::reaches($this->user($request), $v))
+                // zuerst die ganze Schule, dann je Schulhaus
+                ->sortBy(fn (ClassAssignmentVariant $v): string => ($v->house !== null ? '1'.str_pad((string) $v->house->sort_order, 6, '0', STR_PAD_LEFT).$v->house->name : '0').'|'.$v->label)
                 ->map(self::variantProps(...))->all()),
         ]);
     }
@@ -91,28 +99,58 @@ class ClassAssignmentController extends Controller
     /** Varianten vergleichen (#757): gültige Einteilung und alle Entwürfe nebeneinander; gezählt wird auf der Seite. */
     public function variants(Request $request, TransitionRound $round): Response
     {
-        $this->authorizeVariants($request);
-        $board = self::withoutPrimary($this->board($request, $round));
+        ['house' => $houseId, 'scopes' => $scopes] = $this->variantScope($request, $round);
+        $board = self::withoutPrimary($this->board($request, $round, null, $houseId));
         unset($board['not_placed']);
         /** @var list<string> $shown */
         $shown = array_column($board['students'], 'id');
+        $sight = ClassAssignmentVariants::sight($houseId);
         $variants = [];
-        foreach (ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->orderBy('label')->get() as $variant) {
+        foreach (ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->where('secondary_school_house_id', $houseId)->with('house')->orderBy('label')->get() as $variant) {
             $places = ClassAssignmentVariants::places($variant);
             $dropped = array_values(array_diff(array_keys($places), $shown));
+            if ($houseId !== null) {
+                // Wer das Schulhaus wechselte, erscheint nur in der Zahl «left» (Auflage 2469)
+                $dropped = array_values(array_intersect($dropped, $sight->idsIn($round->id)->pluck('id')->all()));
+                foreach ($board['students'] as $row) {
+                    if (! isset($places[$row['id']]) && $row['in_house']) {
+                        $places[$row['id']] = ['house_id' => $houseId, 'class_id' => null];
+                    }
+                }
+            }
             $variants[] = self::variantProps($variant) + [
-                'places' => (object) array_diff_key($places, array_flip($dropped)),
+                'places' => (object) array_intersect_key($places, array_flip($shown)),
                 'dropped' => self::dropped($round, $dropped),
             ];
         }
 
-        return Inertia::render('verwaltung/runden/klasseneinteilung-varianten', $board + ['variants' => $variants]);
+        return Inertia::render('verwaltung/runden/klasseneinteilung-varianten', $board + ['variants' => $variants, 'scope' => $houseId, 'scopes' => $scopes]);
     }
 
-    /** Eine Variante teilt alle Kinder der Einschulung ein (#439). */
-    private function authorizeVariants(Request $request): void
+    /**
+     * Welche Varianten zeigt der Vergleich (#801)? Ohne Beschränkung die der ganzen Schule, mit ?schulhaus= die eines Schulhauses; eine
+     * Schulleitung nur die ihrer Schulhäuser. `scopes` sind die Möglichkeiten zur Wahl.
+     *
+     * @return array{house: string|null, scopes: list<array{id: string|null, name: string}>}
+     */
+    private function variantScope(Request $request, TransitionRound $round): array
     {
-        abort_if(ClassAssignmentService::sight($this->user($request))->limited(), 403, 'Varianten umfassen alle Schulhäuser. Damit arbeitet nur die Administration.');
+        $sight = ClassAssignmentService::sight($this->user($request));
+        $houses = SecondarySchoolHouse::query()->ordered()
+            ->when($sight->limited(), fn ($q) => $q->whereKey($sight->houses), fn ($q) => $q->whereIn('id', ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->whereNotNull('secondary_school_house_id')->select('secondary_school_house_id')))
+            ->get();
+        abort_if($sight->limited() && $houses->isEmpty(), 403, 'Ihrem Konto ist kein Schulhaus zugeordnet.');
+        $scopes = [
+            ...($sight->limited() ? [] : [['id' => null, 'name' => 'Ganze Schule']]),
+            ...array_values($houses->map(fn (SecondarySchoolHouse $h): array => ['id' => $h->id, 'name' => $h->name])->all()),
+        ];
+        $wanted = $request->query('schulhaus');
+        if (! is_string($wanted) || $wanted === '') {
+            return ['house' => $scopes[0]['id'], 'scopes' => $scopes];
+        }
+        abort_unless($houses->contains('id', $wanted), 404);
+
+        return ['house' => $wanted, 'scopes' => $scopes];
     }
 
     /**
@@ -147,7 +185,7 @@ class ClassAssignmentController extends Controller
         return $board;
     }
 
-    /** @return array{id: string, label: string, origin: string, created_at: string|null, lock_version: int} */
+    /** @return array{id: string, label: string, origin: string, created_at: string|null, lock_version: int, house: array{id: string, name: string}|null, left: int} */
     private static function variantProps(ClassAssignmentVariant $variant): array
     {
         return [
@@ -156,26 +194,35 @@ class ClassAssignmentController extends Controller
             'origin' => $variant->origin,
             'created_at' => $variant->created_at?->toIso8601String(),
             'lock_version' => $variant->lock_version,
+            'house' => $variant->house !== null ? ['id' => $variant->house->id, 'name' => $variant->house->name] : null,
+            'left' => ClassAssignmentVariants::left($variant),
         ];
     }
 
     /**
      * Lernende mit Einteilung, Wünschen und Verfahren, gemeinsam für Liste, visuelle Einteilung und Vergleich; jede Auslieferung im
-     * Leseprotokoll (Auflagen 529, 2055). Mit $variant stehen Schulhaus und Klasse aus dem Entwurf in den Zeilen.
+     * Leseprotokoll (Auflagen 529, 2055). Mit $variant stehen Schulhaus und Klasse aus dem Entwurf in den Zeilen. Mit $houseId (Variante
+     * eines Schulhauses, #801) für alle Rollen nur dessen Kinder und Klassen, ohne Angaben zu anderen Schulhäusern (Auflage 2465).
      *
      * @return array<string, mixed>
      */
-    private function board(Request $request, TransitionRound $round, ?ClassAssignmentVariant $variant = null): array
+    private function board(Request $request, TransitionRound $round, ?ClassAssignmentVariant $variant = null, ?string $houseId = null): array
     {
+        $houseId ??= $variant?->secondary_school_house_id;
         $user = $this->user($request);
         $sensitive = AccountRights::granted($user, 'placement_decisions.read_sensitive');
-        $sight = ClassAssignmentService::sight($user);
-        $students = ClassAssignmentOverview::students($round, $sight, [
+        $own = ClassAssignmentService::sight($user);
+        $sight = $houseId !== null ? ClassAssignmentVariants::sight($houseId, true) : $own;
+        $with = [
             'transitionClass.school', 'municipality',
             'placementWishes' => fn ($q) => $q->visibleTo($sensitive)->with(['house', 'target.transitionClass', 'student']),
-        ]);
+        ];
+        $students = $houseId !== null ? ClassAssignmentVariants::learners($round, $houseId, $with) : ClassAssignmentOverview::students($round, $sight, $with);
         $counts = ClassAssignmentOverview::counts($students);
         $houses = ClassAssignmentOverview::houses($round);
+        if ($houseId !== null) {
+            $houses = $houses->where('id', $houseId)->values();
+        }
         $classNames = [];
         foreach ($houses as $house) {
             foreach ($house->classes as $class) {
@@ -212,11 +259,14 @@ class ClassAssignmentController extends Controller
             $assignment = $student->classAssignment;
             // ohne massgebende Zuteilung bleibt die gültige Einteilung auch bei einer Übernahme
             $place = $variant !== null && $placement !== null
-                ? $drafts[$student->id] ?? ['house_id' => null, 'class_id' => null]
+                ? $drafts[$student->id] ?? ClassAssignmentVariants::withoutPlace($assignment, $houseId)
                 : ['house_id' => $assignment?->secondary_school_house_id, 'class_id' => $assignment?->secondary_class_id];
             $class = $place['class_id'] !== null ? ($classNames[$place['class_id']] ?? null) : null;
             // Regel für alle, damit die Seite Abweichungen zeigen kann (#756)
             $rule = $suggest($student->transitionClass?->sending_school_id);
+            if ($houseId !== null && $rule !== $houseId) {
+                $rule = null;
+            }
             // ein als «Berücksichtigt» vermerkter Schulhauswunsch geht vor, wie im automatischen Vorschlag (#861)
             $granted = $student->placementWishes->first(fn (PlacementWish $w): bool => $w->kind === WishKind::SchoolHouse->value
                 && $w->outcome === WishOutcome::Considered->value && in_array($w->secondary_school_house_id, $openHouses, true))?->secondary_school_house_id;
@@ -238,6 +288,8 @@ class ClassAssignmentController extends Controller
                 'division_mismatch' => $class?->division !== null && $placement !== null && $class->division !== $placement->division->value,
                 'changed_after_completion' => $variant === null && $assignment?->changed_after_completion_at !== null,
                 'eligible' => $placement !== null,
+                // Variante eines Schulhauses: bleibt im Schulhaus, höchstens ohne Klasse (Auflage 2466)
+                'in_house' => $houseId !== null && $assignment !== null,
                 'proceeding' => $proceeding,
                 'wishes' => array_values($student->placementWishes->map(fn (PlacementWish $w): array => [
                     'id' => $w->id,
@@ -248,7 +300,7 @@ class ClassAssignmentController extends Controller
                         $w->content !== null => null,
                         // der Name der Eltern sähe hier aus wie ein zugeordnetes Kind (#746)
                         $w->isUnassigned() => 'Kind noch nicht zugeordnet',
-                        $w->target !== null && ! isset($targets[$w->target->id]) => trim($w->target->given_name.' '.$w->target->family_name),
+                        $w->target !== null && ! isset($targets[$w->target->id]) => $houseId !== null ? 'Kind eines anderen Schulhauses' : trim($w->target->given_name.' '.$w->target->family_name),
                         default => PlacementWishes::detail($w),
                     },
                     'secondary_school_house_id' => $w->secondary_school_house_id,
@@ -273,10 +325,10 @@ class ClassAssignmentController extends Controller
             // offene Verfahren von Kindern ohne massgebende Zuteilung: nur als Zahl (F4)
             'waiting_proceedings' => $waiting,
             // Der Abschluss löscht alle Varianten: Die Rückfrage nennt die Anzahl (Auflage 2057)
-            'variant_count' => $sight->limited() ? 0 : ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count(),
-            'can_variants' => ! $sight->limited(),
+            'variant_count' => $own->limited() ? 0 : ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->count(),
+            'can_variants' => $own->houses !== [],
             // Einteilung entfernen: nur die Verwaltung (Auflage 1559)
-            'can_remove' => ! $sight->limited(),
+            'can_remove' => $houseId !== null || ! $own->limited(),
             'can_complete' => AccountRights::has($user, HouseScope::MANAGE),
             // Briefe an die Eltern (#739): nur anbieten, wenn es sie gibt
             'can_letters' => ClassLetters::refusal($round) === null && AccountRights::granted($user, 'transition_students.read_personal'),
@@ -362,9 +414,18 @@ class ClassAssignmentController extends Controller
 
     public function storeVariant(Request $request, TransitionRound $round): RedirectResponse
     {
-        $this->authorizeVariants($request);
-        $data = $request->validate(['origin' => ['required', Rule::in(ClassAssignmentVariant::ORIGINS)]]);
-        $variant = $this->variants->create($round, (string) $data['origin'], $this->user($request));
+        $data = $request->validate(['origin' => ['required', Rule::in(ClassAssignmentVariant::ORIGINS)], 'house_id' => ['nullable', 'uuid']]);
+        $user = $this->user($request);
+        $sight = ClassAssignmentService::sight($user);
+        $houseId = null;
+        if ($sight->limited()) {
+            // immer für ein eigenes Schulhaus (#801); bei mehreren wählt die Person
+            $houseId = $data['house_id'] ?? (count($sight->houses ?? []) === 1 ? $sight->houses[0] : null);
+            abort_unless($houseId !== null && $sight->includesHouse($houseId), 403, 'Varianten sind nur für das eigene Schulhaus möglich.');
+        } else {
+            abort_if(isset($data['house_id']), 403, 'Varianten eines Schulhauses legt dessen Schulleitung an.');
+        }
+        $variant = $this->variants->create($round, (string) $data['origin'], $user, $houseId);
 
         return redirect('/verwaltung/einschulungen/'.$round->id.'/klasseneinteilung/planer?variante='.$variant->id)
             ->with('status', 'Variante '.$variant->label.' angelegt. Sie ist ein Entwurf: Es gilt weiterhin die aktuelle Einteilung.');
@@ -372,7 +433,6 @@ class ClassAssignmentController extends Controller
 
     public function moveVariant(Request $request, ClassAssignmentVariant $variant): RedirectResponse
     {
-        $this->authorizeVariants($request);
         $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
         $count = $this->variants->move($variant, (int) $data['lock_version'], $this->moves($request));
 
@@ -382,7 +442,6 @@ class ClassAssignmentController extends Controller
     /** Variante verbindlich übernehmen (#757): Danach gilt genau ihr Stand. */
     public function adoptVariant(Request $request, ClassAssignmentVariant $variant): RedirectResponse
     {
-        $this->authorizeVariants($request);
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'versions' => ['present', 'array', 'max:2000'],
@@ -399,10 +458,9 @@ class ClassAssignmentController extends Controller
 
     public function destroyVariant(Request $request, ClassAssignmentVariant $variant): RedirectResponse
     {
-        $this->authorizeVariants($request);
         $this->variants->delete($variant);
 
-        return redirect('/verwaltung/einschulungen/'.$variant->transition_round_id.'/klasseneinteilung/varianten')
+        return redirect('/verwaltung/einschulungen/'.$variant->transition_round_id.'/klasseneinteilung/varianten'.($variant->secondary_school_house_id !== null ? '?schulhaus='.$variant->secondary_school_house_id : ''))
             ->with('status', 'Variante '.$variant->label.' gelöscht.');
     }
 

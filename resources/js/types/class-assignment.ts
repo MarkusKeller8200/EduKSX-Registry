@@ -29,6 +29,8 @@ export type Learner = {
     division_mismatch: boolean;
     changed_after_completion: boolean;
     eligible: boolean;
+    /** Variante eines Schulhauses (#801): dort eingeteilt, bleibt im Schulhaus */
+    in_house: boolean;
     /** Schulpflege und Rekurs, getrennt von den Wünschen (#705); null = nichts offen bzw. Einigung */
     proceeding: { open: string | null; decision: string | null };
     wishes: WishMark[] | null;
@@ -98,7 +100,7 @@ export type AssignmentBoard = {
     show_wishes: boolean;
     /** Varianten, die der Abschluss löscht */
     variant_count: number;
-    /** Varianten umfassen alle Schulhäuser: nur für die Verwaltung (#439) */
+    /** Varianten: Verwaltung für die ganze Schule, Schulleitung für ihr Schulhaus (#801) */
     can_variants: boolean;
     /** Einteilung entfernen nur für die Verwaltung (#439) */
     can_remove: boolean;
@@ -118,6 +120,10 @@ export type Variant = {
     origin: 'current' | 'empty' | 'suggestion';
     created_at: string | null;
     lock_version: number;
+    /** null = ganze Schule */
+    house: { id: string; name: string } | null;
+    /** seit dem letzten Speichern in ein anderes Schulhaus gewechselt */
+    left: number;
 };
 
 export type VariantPlan = Variant & {

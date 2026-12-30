@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 /*
 | Unbenutzte Tabelle entfernen (#978): Die Wahl des Titelbilds je Seite steht seit #964 in den Einstellungen (`title_pictures.<Seite>`),
-| übernommen mit 2026_12_30_100300. Keine Personendaten. Zurück entsteht die Tabelle leer; die Wahl bleibt in den Einstellungen.
+| übernommen mit 2026_12_30_100300. Keine Personendaten. Zurück entsteht die Tabelle leer; die Wahl bleibt beim Rückweg auf 0.9.0
+| in den Einstellungen, weiter zurück ist sie verloren.
 */
 return new class extends Migration
 {

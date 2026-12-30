@@ -42,8 +42,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Sicherheit
 
-- **Excel-Import: Bibliothek aktualisiert (#996):** `openspout/openspout` 5.20.2 und `nette/utils` 4.1.7 schliessen drei bekannte Lücken; präparierte
-  Excel-Dateien können den Speicher nicht mehr überlasten. Der Import der Gemeindelisten bleibt gleich, Namen landen weiterhin nie in Zwischendateien.
+- **Excel-Import: Bibliothek aktualisiert (#996):** `openspout/openspout` 5.20.2 und `nette/utils` 4.1.7 schliessen drei bekannte Lücken, über die
+  präparierte Excel-Dateien viel Speicher belegen konnten. Der Import der Gemeindelisten bleibt gleich, Namen landen weiterhin nie in Zwischendateien.
 
 ### Entfernt
 

@@ -255,6 +255,8 @@ final class ClassAssignmentTest extends TestCase
         $this->get('/verwaltung/sek-klassen/'.$this->class2a->id.'/liste')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('verwaltung/sek-klassen/liste')
             ->where('class.house', 'Schulhaus Birke')
+            // Klassenwechsler (#1000): alle Klassen der Einschulung in fester Reihenfolge, nur Bezeichnung und Schulhaus
+            ->where('classes', array_map(fn (SecondaryClass $c): array => ['id' => $c->id, 'name' => $c->name, 'house' => $c->house->name], [$this->class1a, $this->class1b, $this->class2a]))
             ->has('students', 2)
             ->where('students.0.given_name', 'Ben')->where('students.0.division', 'B')
             ->where('students.1.given_name', 'Elin'));

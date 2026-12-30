@@ -17,6 +17,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Neue Funktion auf der Seite: Zeile oder Abschnitt einmal anlegen und in beiden Stilen einsetzen; neue Aufgabe in `lib/dossier-tasks.ts`, nur mit dem Recht dazu | – |
 | Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, triage, 0.10.0), der Export der unterschriebenen Entscheide vor dem Echtbetrieb | Offen |
 
+## Nachtrag 2026-12-30: Klassenliste der Sekundarschule
+
+| Punkt | Status |
+| --- | --- |
+| Klassenliste neu gestaltet mit Klassenwechsler (#1000, U171, Auflage 2550, keine Migration). Wechsler für Listen gleicher Art: `EntrySwitch`; farbige Abteilung: `DivisionBadge` | Im Test |
+| `PictureHero` und `ClassicBand` kennen neu `subtitle` (Zeile unter dem Titel statt der Überzeile) | – |
+
 ## Nachtrag 2026-12-30: Release 0.9.0
 
 | Punkt | Status |

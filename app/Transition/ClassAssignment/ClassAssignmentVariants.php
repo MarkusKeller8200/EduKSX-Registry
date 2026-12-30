@@ -31,7 +31,7 @@ use Illuminate\Validation\ValidationException;
  * - Der Stand (lock_version) steigt mit jeder Änderung eines Platzes, auch wenn eine Klasse oder ein Kind wegfällt. Eine Seite mit altem
  *   Stand kann darum nichts übernehmen.
  * - Übernehmen macht die gültige Einteilung gleich der Variante, auch «nicht eingeteilt». Kinder ohne massgebende Zuteilung bleiben unberührt.
- * - Eine Variante gilt für die ganze Schule oder für genau ein Schulhaus (#801, U164, Auflagen 2464–2469). Für ein Schulhaus gilt, wer
+ * - Eine Variante gilt für die ganze Schule oder für genau ein Schulhaus (#801, U161, Auflagen 2464–2469). Für ein Schulhaus gilt, wer
  *   auch immer sie bearbeitet: nur seine Kinder ({@see self::learners()}), nur seine Klassen als Ziel, und die Übernahme entfernt nie
  *   eine Einteilung. Wer das Schulhaus wechselt, fällt heraus ({@see self::releaseMoved()}).
  * - Sicherheitsprotokoll nur mit IDs und Anzahl.

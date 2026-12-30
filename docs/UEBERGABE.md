@@ -8,6 +8,15 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Schulhäuser (0.9.0)
+
+| Punkt | Status |
+| --- | --- |
+| Schulhaus einer Person von Hand (#805, U160, Auflagen 2460–2463, keine Migration): nur über `LearnerHouses` | Im Test |
+| Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code das Schulhaus eines Kindes, ruft er `releaseMoved()` in derselben Transaktion auf | Im Test |
+| Entscheide: Schulhaus beim Erfassen Pflicht? Sieht die Verwaltung Varianten der Schulhäuser? Gebaut ist je die Empfehlung (ja) | Offen |
+| Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzen (#821) | Offen |
+
 ## Nachtrag 2026-12-30: Standardwerte
 
 | Punkt | Status |
@@ -44,7 +53,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
 | 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (`triage`) | Offen |
 | 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (`triage`) | Offen |
-| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (`triage`) | Offen |
+| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (freigegeben) | In Arbeit |
 | 0.9.0, nur noch zu prüfen und zu schliessen: #909 (Code mit #950 erledigt), #727 (gebaut mit 0.7.0) | Im Test |
 | 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |
 

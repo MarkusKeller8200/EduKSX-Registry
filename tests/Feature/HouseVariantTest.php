@@ -25,7 +25,7 @@ use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
 
 /**
- * Varianten und Vorschlag je Schulhaus (#801, U164; Auflagen 2464–2469). Nur erfundene Daten.
+ * Varianten und Vorschlag je Schulhaus (#801, U161; Auflagen 2464–2469). Nur erfundene Daten.
  *
  * Anna bis Fynn gehören nach der Regel ins Schulhaus Ahorn (A), Frieda ins Schulhaus Birke (B), Gian in keines.
  */

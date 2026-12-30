@@ -201,6 +201,9 @@ final class PaperConfirmation
             if ($e instanceof StaleModel) {
                 throw ValidationException::withMessages(['form' => SignatureController::STALE]);
             }
+            if ($e instanceof SignedMeanwhile) {
+                throw ValidationException::withMessages(['form' => $e->getMessage()]);
+            }
             throw ValidationException::withMessages(['form' => 'Die laufende digitale Unterschrift liess sich nicht zurückziehen. Bitte später erneut versuchen.']);
         }
     }

@@ -33,7 +33,7 @@ class BoardCaseController extends Controller
         $sight = HouseScope::sight($user, 'placement_decisions.read_sensitive');
         $write = AccountRights::granted($user, 'placement_decisions.board_write');
 
-        $cases = BoardCases::forRound($round, $sight, $write);
+        $cases = BoardCases::forRound($round, $sight, $write, $user);
 
         return Inertia::render('verwaltung/runden/schulpflege', [
             'round' => ['id' => $round->id, 'name' => $round->name],

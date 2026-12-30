@@ -9,8 +9,10 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
+use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Parents\ImageConsent;
+use EduKSX\Core\Security\SecurityLog;
 
 /**
  * Angaben eines Kindes für die Verwaltung Sek nach Kategorie (Datenschutz-Auflagen 33 ff.): K1 Grunddaten immer
@@ -28,6 +30,33 @@ final class StudentView
     public static function contactsHidden(User $user, TransitionStudent $student): bool
     {
         return $student->contact_protected_at !== null && ! HouseScope::has($user, $student, 'transition_rounds.write');
+    }
+
+    /**
+     * Ausgabe mit Kontaktangaben ablehnen und festhalten (#1012, Auflage 2523): im Protokoll nur Kind-ID und Art der Ausgabe.
+     *
+     * @param  string  $output  fester Name der Ausgabe
+     * @param  string  $issuer  wer sie stattdessen erstellt, als ganzer Satz
+     */
+    public static function denyHiddenContacts(User $user, TransitionStudent $student, string $output, string $issuer): void
+    {
+        if (self::contactsHidden($user, $student)) {
+            self::refuse($student, $output, $issuer);
+        }
+    }
+
+    /** Wie {@see denyHiddenContacts()} für ein gespeichertes Blatt. */
+    public static function denyHiddenSheet(User $user, TransitionStudent $student, string $document): void
+    {
+        if (self::sheetHidden($user, $student, $document)) {
+            self::refuse($student, 'sheet', 'Das Blatt öffnet die Schulverwaltung.');
+        }
+    }
+
+    private static function refuse(TransitionStudent $student, string $output, string $issuer): never
+    {
+        SecurityLog::record('protected_contacts.refused', Organization::id(), ['student_id' => $student->id, 'output' => $output]);
+        abort(403, 'Die Kontaktangaben sind geschützt. '.$issuer);
     }
 
     /** Gespeichertes Blatt mit Kontaktangaben (Auflage 2521). Auf der Beilage «Fördermassnahmen» stehen keine. */

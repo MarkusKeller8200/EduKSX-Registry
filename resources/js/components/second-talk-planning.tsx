@@ -12,6 +12,7 @@ import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
 import { Clock } from '@eduksx/ui/lucide';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
+import { CONTACTS_HIDDEN_LETTER } from '@/lib/dossier-text';
 import { EmptyResult } from '@/components/empty-result';
 import { SaveButton } from '@/components/save-button';
 import {
@@ -136,7 +137,7 @@ function CaseActions({
                         : 'Mitteilung senden'}
                 </Button>
             ) : null}
-            {invite ? (
+            {invite && !row.contacts_hidden ? (
                 <a
                     href={`/verwaltung/kinder/${row.id}/gespraech/einladung.pdf`}
                     target="_blank"
@@ -160,13 +161,20 @@ function CaseActions({
         </ButtonRow>
     );
 
-    return unsaved ? (
+    const letterHidden = invite && row.contacts_hidden;
+
+    return unsaved || letterHidden ? (
         <div className="flex flex-col gap-2">
             {buttons}
-            <p className="text-sm">
-                Speichern Sie zuerst die Planung. Vorher lässt sich nichts
-                senden.
-            </p>
+            {unsaved ? (
+                <p className="text-sm">
+                    Speichern Sie zuerst die Planung. Vorher lässt sich nichts
+                    senden.
+                </p>
+            ) : null}
+            {letterHidden ? (
+                <p className="text-sm">{CONTACTS_HIDDEN_LETTER}</p>
+            ) : null}
         </div>
     ) : (
         buttons

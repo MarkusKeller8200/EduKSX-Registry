@@ -22,6 +22,7 @@ use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Import\ImportFields;
 use App\Transition\Import\ImportProfileAreas;
+use App\Transition\Import\ImportStarter;
 use App\Transition\Manual\MunicipalityClasses;
 use App\Transition\Manual\MunicipalityPeople;
 use Closure;
@@ -288,7 +289,12 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'columns' => ['present', 'array'],
-            'columns.*' => ['nullable', 'string', 'max:120'],
+            'columns.*' => ['nullable', 'string', 'max:120', function (string $attribute, mixed $value, Closure $fail): void {
+                // nie eine AHV-Nummer als Spaltenname speichern (#1010, Auflage 2500)
+                if (is_string($value) && ImportStarter::hasAhv($value)) {
+                    $fail('Das ist eine AHV-Nummer. Bitte nur den Namen der Spalte eintragen, nie Angaben zu einer Person.');
+                }
+            }],
             'lock_version' => ['required', 'integer'],
         ]);
         $profile = [];

@@ -10,6 +10,7 @@ use App\Models\AccessLink;
 use App\Models\ClassAssignmentVariant;
 use App\Models\ConversationAppointment;
 use App\Models\EmailDispatch;
+use App\Models\FormTemplate;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
 use App\Models\OneTimeCode;
@@ -428,6 +429,23 @@ final class RetentionTest extends TestCase
         // Historie bestehender Datensätze bleibt
         $this->assertTrue(DB::table('data_changes')->where('subject_type', 'transition_classes')->where('subject_id', $this->class->id)->exists());
         $this->assertGreaterThan(0, $this->event('history')['deleted']);
+    }
+
+    /** #988: Fassungen der Übertrittsformulare */
+    public function test_historie_geloeschter_formularfassungen_nach_dreissig_tagen(): void
+    {
+        $this->at('2027-10-01 10:00:00');
+        [$gone, $kept] = [FormTemplate::query()->create(['document' => 'ze1', 'version' => 1, 'released_at' => now()]), FormTemplate::query()->create(['document' => 'ze1', 'version' => 2, 'released_at' => now()])];
+        $history = fn (FormTemplate $t): bool => DB::table('data_changes')->where('subject_type', 'form_templates')->where('subject_id', $t->id)->exists();
+        $this->assertTrue($history($gone));
+        $gone->delete();
+        $this->at('2027-10-30 10:00:00');
+        $this->run_();
+        $this->assertTrue($history($gone));
+        $this->at('2027-11-01 10:00:00');
+        $this->run_();
+        $this->assertFalse($history($gone));
+        $this->assertTrue($history($kept));
     }
 
     public function test_vorschau_zaehlt_ohne_wirkung_und_ohne_namen(): void

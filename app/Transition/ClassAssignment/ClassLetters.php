@@ -14,6 +14,7 @@ use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\ChildAddress;
@@ -22,6 +23,7 @@ use App\Transition\Process\BoardDecisionLetter;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\ProceedingMark;
 use App\Transition\RoundLock;
+use App\Transition\StudentView;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -59,6 +61,9 @@ final class ClassLetters
 
     public const CLARIFY = 'clarify';
 
+    /** Kontaktangaben geschützt und für dieses Konto verborgen (#1012, Auflage 2523) */
+    public const PROTECTED = 'protected';
+
     public const REPORTED = 'reported';
 
     public const NO_CHILD_ADDRESS = 'no_child_address';
@@ -76,6 +81,7 @@ final class ClassLetters
         self::READY_CHILD => 'Bereit, an die Adresse des Kindes',
         self::PARTLY => 'Für weitere Personen die Zustellung klären',
         self::CLARIFY => 'Zustellung klären',
+        self::PROTECTED => 'Kontaktangaben geschützt: Den Brief druckt die Administration',
         self::REPORTED => 'Adressmeldung der Eltern offen',
         self::NO_CHILD_ADDRESS => 'Adresse des Kindes fehlt',
         self::NO_GUARDIAN_ADDRESS => 'Adresse der Eltern fehlt',
@@ -105,16 +111,17 @@ final class ClassLetters
     /**
      * Klassen mit ihren Kindern, sortiert nach Schulhaus und Klasse, zuletzt die Kinder ohne Klasse.
      *
+     * @param  User|null  $viewer  wer die Briefe druckt; null nur ausserhalb einer Anfrage
      * @return array<string, LetterClass>
      */
-    public static function classes(TransitionRound $round, HouseSight $sight): array
+    public static function classes(TransitionRound $round, HouseSight $sight, ?User $viewer): array
     {
         $students = ClassAssignmentOverview::students($round, $sight, ['guardians', 'round', 'classAssignment.secondaryClass.house']);
         $blocked = BoardDecisionLetter::withoutAccess($students->modelKeys());
         $reported = self::addressReported($students->modelKeys());
         $proceedings = ProceedingMark::for($round);
 
-        return self::group($students, fn (TransitionStudent $student): array => self::entry($student, $blocked, $reported, $proceedings));
+        return self::group($students, fn (TransitionStudent $student): array => self::entry($student, $blocked, $reported, $proceedings, $viewer));
     }
 
     /**
@@ -182,9 +189,10 @@ final class ClassLetters
      * @param  Collection<int, string>  $reported  IDs der Kinder mit offener Meldung zur Adresse
      * @return Entry
      */
-    private static function entry(TransitionStudent $student, Collection $blocked, Collection $reported, ProceedingMark $proceedings): array
+    private static function entry(TransitionStudent $student, Collection $blocked, Collection $reported, ProceedingMark $proceedings, ?User $viewer): array
     {
-        $state = self::excluded($student, $proceedings);
+        $state = self::excluded($student, $proceedings)
+            ?? ($viewer !== null && StudentView::contactsHidden($viewer, $student) ? self::PROTECTED : null);
         if ($state !== null) {
             return ['student' => $student, 'state' => $state, 'letters' => []];
         }

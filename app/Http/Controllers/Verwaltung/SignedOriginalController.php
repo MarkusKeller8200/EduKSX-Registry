@@ -35,7 +35,7 @@ class SignedOriginalController extends Controller
         /** @var User $user */
         $user = $request->user();
         // zeigt die Kontaktangaben (#999, Auflage 2521)
-        abort_if(StudentView::sheetHidden($user, $student, $sheet->document), 403);
+        StudentView::denyHiddenSheet($user, $student, $sheet->document);
         AccountRights::authorizeStudent($user, 'transition_students.read_personal', $student->id);
         if ($sheet->document === DocumentCodes::FORM) {
             AccountRights::authorizeSignedForm($user, $student->id);

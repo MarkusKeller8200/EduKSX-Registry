@@ -25,6 +25,7 @@ use App\Signature\SignatureFields;
 use App\Signature\SignaturePosition;
 use App\Signature\SignatureService;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedMeanwhile;
 use App\Signature\SigneeInput;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
@@ -43,8 +44,10 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -1066,6 +1069,39 @@ final class SignatureTest extends TestCase
         $this->assertTrue($this->fake->exists((string) $form->provider_document_id));
     }
 
+    /** #989: eben fertig unterschrieben, die Registry weiss es noch nicht */
+    #[TestWith(['/zurueckziehen', SignedMeanwhile::MESSAGE])]
+    #[TestWith(['/erneut-senden', 'Formular: '.SignedMeanwhile::MESSAGE])]
+    public function test_fertig_unterschriebenes_dokument_wird_beim_zurueckziehen_uebernommen(string $action, string $message): void
+    {
+        $base = '/verwaltung/kinder/'.$this->student->id.'/unterschrift/formular';
+        $this->sendBoth();
+        $form = $this->request('form');
+        $this->fake->sign((string) $form->provider_document_id);
+        $this->signIn('editor');
+        $this->post($base.$action)->assertSessionHasErrors(['signature' => $message]);
+        $this->assertSame('stored', $form->refresh()->status);
+        $this->assertTrue(SignedDocument::query()->where('signature_request_id', $form->id)->exists());
+        $this->assertFalse(DB::table('security_events')->where('action', 'signatures.withdrawn')->exists());
+        $this->assertSame(1, SignatureRequest::query()->where('transition_student_id', $this->student->id)->where('document_kind', 'form')->count());
+    }
+
+    /** #989: Papier bestätigen, während die letzte Person digital unterschreibt; ohne Recht für die Beilage bleibt die Meldung neutral */
+    public function test_papier_bestaetigen_loescht_kein_fertig_unterschriebenes_dokument(): void
+    {
+        $this->sendBoth();
+        $special = $this->request('special_needs');
+        $this->fake->sign((string) $special->provider_document_id);
+        try {
+            app(PaperConfirmation::class)->confirm(TransitionStudent::query()->findOrFail($this->student->id), $this->signIn('editor'), 'code');
+            $this->fail('Papier bestätigt');
+        } catch (ValidationException $e) {
+            $this->assertStringNotContainsString('Deepsign', $e->getMessage());
+        }
+        $this->assertSame('stored', $special->refresh()->status);
+        $this->assertNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
+    }
+
     /** Gilt das Dokument nicht mehr (neuer Stand des Formulars, von Hand zurückgezogen), wird es gelöscht statt abgeholt. */
     public function test_ueberholtes_dokument_wird_nicht_wieder_aufgenommen(): void
     {
@@ -1073,7 +1109,6 @@ final class SignatureTest extends TestCase
         $form = $this->request('form');
         $special = $this->request('special_needs');
         $this->fake->sign((string) $form->provider_document_id);
-        $this->fake->sign((string) $special->provider_document_id);
         $workflow = app(SignatureWorkflow::class);
         $workflow->withdraw($special, $this->signIn('editor'));
         Queue::fake();

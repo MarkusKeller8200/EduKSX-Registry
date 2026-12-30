@@ -26,6 +26,7 @@ use App\Transition\Process\SecondTalkState;
 use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
+use App\Transition\StudentView;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -136,7 +137,7 @@ class SecondTalkController extends Controller
         $requested = $requests->pluck('transition_student_id')->flip();
 
         return [
-            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $parentMail) + [
+            'students' => $students->map(fn (TransitionStudent $student): array => $this->row($student, $parentMail, StudentView::contactsHidden($user, $student)) + [
                 // Schulleitung des Primarschulhauses (#703): Name und ob eine Mitteilung möglich ist (Auflage 1913)
                 'primary_heads' => $heads[(string) $student->transitionClass?->sending_school_id] ?? [],
                 'state' => SecondTalkState::of($student, $requested->has($student->id))->value,
@@ -232,7 +233,7 @@ class SecondTalkController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function row(TransitionStudent $student, bool $parentMail): array
+    private function row(TransitionStudent $student, bool $parentMail, bool $hidden): array
     {
         // die Liste enthält nur Kinder, die das Konto sieht (Auflage 718)
         $canInvite = $student->not_entering_at === null;
@@ -257,11 +258,14 @@ class SecondTalkController extends Controller
             // Einladung der Eltern (#230): nur für Kinder des eigenen Schulhauses (Schulleitung, wie Auflage 718)
             'can_invite' => $canInvite,
             // Auswahl der Empfänger:innen der Elternmail (Auflage 729): nur mit eingeschalteter Elternmail
+            // Einladungsbrief mit Adresse: bei Schutz erstellt ihn die Administration (#1012)
+            'contacts_hidden' => $hidden,
             'guardians' => $parentMail && $canInvite
                 ? SecondTalkInvitation::recipients($student)->map(fn (TransitionGuardian $g): array => [
                     'id' => $g->id,
                     'name' => trim(($g->first_name ?? '').' '.$g->last_name),
-                    'email' => ParentDecisionMail::maskedAddress((string) $g->email),
+                    // auch gekürzt nicht bei geschützten Kontaktangaben (#1012, Auflage 2523)
+                    'email' => $hidden ? null : ParentDecisionMail::maskedAddress((string) $g->email),
                 ])->values()->all()
                 : [],
             'plan' => $plan === null ? null : [

@@ -200,6 +200,22 @@ final class AdminOrganizationsTest extends TestCase
         $this->assertSame(['family_name' => 'Nachname', 'given_name' => 'Vorname'], $municipality->refresh()->import_column_map);
     }
 
+    /** #1010, Auflage 2500 */
+    public function test_importprofil_lehnt_ahv_nummer_als_spaltennamen_ab(): void
+    {
+        $municipality = SendingMunicipality::factory()->create();
+        $this->signIn('admin');
+        $url = '/verwaltung/schulen/'.$municipality->id.'/import-profil';
+        foreach (['756.0000.0000.34', '7560000000034', 'AHV 756 0000 0000 34'] as $number) {
+            $this->put($url, ['columns' => ['family_name' => $number], 'lock_version' => $municipality->lock_version])->assertSessionHasErrors('columns.family_name');
+            $this->assertStringNotContainsString('0000', (string) json_encode(session()->getOldInput()));
+        }
+        $this->put($url, ['columns' => ['family_name' => ['x']], 'lock_version' => $municipality->lock_version])->assertSessionHasErrors('columns.family_name');
+        $this->assertNull($municipality->refresh()->import_column_map);
+        $this->put($url, ['columns' => ['family_name' => 'Nachname', 'social_security_number' => 'AHV-Nummer'], 'lock_version' => $municipality->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame('AHV-Nummer', $municipality->refresh()->import_column_map['social_security_number']);
+    }
+
     /** #998: sieben Bereiche, jedes Feld genau einmal, Kennzeichen nur für sicher erkannte Spaltennamen; gespeichert bleiben nur Namen. */
     public function test_importprofil_in_sieben_bereichen(): void
     {

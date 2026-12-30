@@ -706,7 +706,7 @@ final class FormTemplateTest extends TestCase
             }
         };
         $state = function () use ($student): string {
-            $class = app(SignedDecisions::class)->classes($this->round->refresh(), SignedDecisions::BY_CLASS, HouseSight::everyone())[$student->transition_class_id];
+            $class = app(SignedDecisions::class)->classes($this->round->refresh(), SignedDecisions::BY_CLASS, HouseSight::everyone(), null)[$student->transition_class_id];
 
             return collect($class['entries'])->first(fn (array $e): bool => $e['student']->id === $student->id)['state'] ?? '';
         };

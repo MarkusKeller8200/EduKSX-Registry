@@ -53,7 +53,7 @@ class SignedDecisionsController extends Controller
     {
         $groupings = self::groupings($request);
         $grouping = in_array($request->query('nach'), $groupings, true) ? (string) $request->query('nach') : SignedDecisions::BY_CLASS;
-        $classes = $decisions->classes($round, $grouping, self::sight($request, $grouping));
+        $classes = $decisions->classes($round, $grouping, self::sight($request, $grouping), self::user($request));
         $id = $request->query('auswahl');
         $selected = is_string($id) ? ($classes[$id] ?? null) : null;
         if ($selected !== null) {
@@ -108,7 +108,7 @@ class SignedDecisionsController extends Controller
             'stand' => ['required', 'string', 'size:64'],
             'teil' => ['required', 'integer', 'min:1'],
         ]);
-        $class = $decisions->classes($round, $data['nach'], self::sight($request, $data['nach']))[$data['auswahl']] ?? null;
+        $class = $decisions->classes($round, $data['nach'], self::sight($request, $data['nach']), self::user($request))[$data['auswahl']] ?? null;
         abort_if($class === null, 404);
         abort_unless(hash_equals(SignedDecisions::version($class['entries']), $data['stand']), 409, 'Der Stand hat sich geändert. Bitte die Liste nochmals prüfen und dann herunterladen.');
         $parts = SignedDecisions::parts($class['entries']);

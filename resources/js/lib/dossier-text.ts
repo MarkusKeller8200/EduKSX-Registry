@@ -7,6 +7,10 @@ export const CONTACTS_HIDDEN_SHEET =
 export const CONTACTS_HIDDEN_DATA_SHEET =
     'Das Blatt «Personaldaten» zeigt geschützte Kontaktangaben. Öffnen kann es die Schulverwaltung.';
 
+/** Briefe mit geschützten Kontaktangaben (#1012, Auflage 2523) */
+export const CONTACTS_HIDDEN_LETTER =
+    'Die Kontaktangaben sind geschützt. Den Brief erstellt die Administration.';
+
 const plain = (name: string) =>
     name
         .normalize('NFC')

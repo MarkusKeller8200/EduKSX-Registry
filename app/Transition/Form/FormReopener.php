@@ -7,6 +7,7 @@ use App\Http\Controllers\Verwaltung\TransitionClassController;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
 use App\Signature\SignedOriginals;
@@ -29,6 +30,9 @@ use InvalidArgumentException;
 final class FormReopener
 {
     public const BOARD_NEUTRAL = 'Dieses Formular lässt sich nicht mehr wieder öffnen. Bitte wenden Sie sich an die Schulleitung.';
+
+    /** Nennt den Grund der Sperre nicht, wie beim Löschen einer einzelnen Fassung */
+    public const SHEETS_HELD = 'Die unterschriebenen Blätter lassen sich zurzeit nicht löschen, weil die Angaben zu diesem Kind vorerst erhalten bleiben müssen. Auch ohne diese Angabe fallen beim Wiederöffnen einzelne Blätter weg. Bitte klären Sie das Vorgehen zuerst mit der Administration.';
 
     public function __construct(
         private readonly TransitionFormService $forms,
@@ -66,6 +70,10 @@ final class FormReopener
                 TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
                 if (! TransitionForm::query()->where('transition_student_id', $student->id)->whereNotNull('submitted_at')->exists()) {
                     throw new StaleModel($student);
+                }
+                // «falsche Person» löscht unterschriebene Blätter: nicht, solange sie erhalten bleiben müssen (#992, Auflage 2437)
+                if (! $keepSheets && RestrictionHold::pending(RestrictionHold::STUDENTS, $student->id, now())) {
+                    throw ValidationException::withMessages(['discard_sheets' => self::SHEETS_HELD]);
                 }
                 if ($keepSheets) {
                     SignedOriginals::settle($student->id);

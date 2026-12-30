@@ -65,6 +65,8 @@ final class ImportPreparer
                     $profile[$field] = $headers[$index];
                 }
             }
+            // Läufe und Profile von vor #1010 können noch eine AHV-Nummer als Spaltennamen tragen (Auflage 2500)
+            $profile = array_filter($profile, fn (string $column): bool => ! ImportStarter::hasAhv($column));
             $run->municipality->forceFill(['import_column_map' => $profile])->save();
         });
     }

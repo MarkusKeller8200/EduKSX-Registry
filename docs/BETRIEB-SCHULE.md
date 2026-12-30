@@ -387,6 +387,10 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
     - **Eigene Vorlagen, Briefpapier, Fassungen (#640–#642):** «Neue Vorlage» und «Briefpapier» stehen unter «Mail - Kommunikation › Dokumente».
       Je Vorlage bleiben die letzten 10 Fassungen; «Ansehen», dann «In den Editor übernehmen» und speichern. Keine Namen von Personen eintragen.
 
+- **Übertragung nach Escola, vor dem Einschalten (#1014):** Übertragen werden alle digital unterschriebenen Dokumente, auch die Beilage «Fördermassnahmen». Wer sie
+  in Escola sieht, bestimmen die Berechtigungen dort. Vor der ersten Übertragung prüfen: Berechtigungen für die Beilage und für Dokumente mit geschützten
+  Kontaktangaben, Löschung der Beilage in Escola bis 31. Oktober. Das Ergebnis bei den Unterlagen der Schule ablegen.
+
 ## 8a. Elternzugang (erst nach Freigabe einschalten)
 
 Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
@@ -418,6 +422,8 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Eine solche Prüfung mit Datum und Namen bei den Unterlagen der Schule ablegen, nicht im Repository.
 - **Kontaktangaben schützen (#841):** Auf der Seite des Kindes setzen, wenn eine erziehungsberechtigte Person Anschrift und Kontakte des Kindes
   oder die andere Person nicht sehen darf, auch wenn die Adressen in den Listen (noch) gleich sind. Der Elternzugang zeigt sie danach niemandem.
+  Die Schulleitung erhält dann keine Briefe und Blätter mit diesen Angaben (#1012): Den Export der Entscheide macht das Sekretariat oder die
+  Administration, die Briefe erstellt die Administration.
   Keinen Grund notieren. «Keine Zustellung» und «kein Elternzugang» wirken gleich. Nach dem Zurückspielen einer Sicherung prüfen.
 - **Anmeldung ohne Brief (#745):** Der Schalter «Anmeldung im Elternzugang ohne Brief erlauben» (Administration › Einstellungen) ist aus und
   bleibt es, bis alle Punkte der Auflage 2184 erledigt sind (Datenschutz-Folgenabschätzung samt Vorabkontrolle, Rechtsgrundlage, Sorgerecht,

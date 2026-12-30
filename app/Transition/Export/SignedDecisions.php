@@ -10,6 +10,7 @@ use App\Models\SignedDocument;
 use App\Models\SignedOriginal;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
@@ -23,6 +24,7 @@ use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormTemplateIncomplete;
 use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\Parents\ContactProtection;
+use App\Transition\StudentView;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -65,6 +67,8 @@ final class SignedDecisions
         'outdated' => 'Unterschrieben ist nur der Stand vor dem Zuteilungsentscheid 2',
         'withdrawn' => 'Unterschrieben, die Fassung des Formulars wurde gelöscht',
         'missing' => 'Unterschrift fehlt',
+        // für die Schulleitung (#1012, Auflage 2523)
+        'protected' => 'Kontaktangaben geschützt: Das Blatt lädt das Sekretariat oder die Administration',
     ];
 
     /** Geschätzte Grösse eines PDF mit Unterschriften vor Ort; es entsteht erst beim Laden. */
@@ -85,9 +89,10 @@ final class SignedDecisions
     /**
      * Klassen der Einschulung mit ihren Einträgen, sortiert nach Schule bzw. Schulhaus und Klasse, zuletzt die Kinder ohne Klasse.
      *
+     * @param  User|null  $viewer  wer die Datei lädt; null nur ausserhalb einer Anfrage
      * @return array<string, array{id: string, name: string, place: string, entries: list<array{student: TransitionStudent, document: string, state: string, source: string|null, bytes: int}>}>
      */
-    public function classes(TransitionRound $round, string $grouping, HouseSight $sight): array
+    public function classes(TransitionRound $round, string $grouping, HouseSight $sight, ?User $viewer): array
     {
         $students = $sight->students(TransitionStudent::query())->where('transition_round_id', $round->id)->entering()
             ->with(['transitionClass.school', 'transitionClass.teachers', 'placementDecisions', 'form', 'guardians', 'round',
@@ -104,7 +109,7 @@ final class SignedDecisions
                 'place' => $grouping === self::BY_SECONDARY_CLASS ? (string) $student->classAssignment?->secondaryClass?->house->name : $student->schoolName(),
                 'entries' => [],
             ];
-            $classes[$id]['entries'][] = ['student' => $student] + self::entry($student, $sources);
+            $classes[$id]['entries'][] = ['student' => $student] + self::shield($student, self::entry($student, $sources), $viewer);
         }
         foreach ($classes as &$class) {
             usort($class['entries'], fn (array $a, array $b): int => self::sortKey($a['student']) <=> self::sortKey($b['student']));
@@ -277,6 +282,20 @@ final class SignedDecisions
             $outdated => 'outdated',
             default => 'missing',
         });
+    }
+
+    /**
+     * Ein Blatt mit geschützten Kontaktangaben kommt nur in die Datei von Konten, die sie sehen dürfen (#1012, Auflage 2523).
+     * Vor Ort Unterschriebenes entsteht bei Schutz neu, ohne Kontaktangaben, und bleibt darum dabei (Auflage 2521).
+     *
+     * @param  array{document: string, state: string, source: string|null, bytes: int}  $entry
+     * @return array{document: string, state: string, source: string|null, bytes: int}
+     */
+    private static function shield(TransitionStudent $student, array $entry, ?User $viewer): array
+    {
+        return $viewer !== null && in_array($entry['state'], [self::SIGNED, self::SCAN, 'single'], true) && StudentView::sheetHidden($viewer, $student, $entry['document'])
+            ? ['document' => $entry['document'], 'state' => 'protected', 'source' => null, 'bytes' => 0]
+            : $entry;
     }
 
     /** @param  array{student: TransitionStudent, document: string, state: string, source: string|null, bytes: int}  $entry */

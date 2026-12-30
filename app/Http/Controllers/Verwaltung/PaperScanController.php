@@ -261,7 +261,7 @@ class PaperScanController extends Controller
             abort(404);
         }
         // zeigt die Kontaktangaben (#999, Auflage 2521)
-        abort_if(StudentView::sheetHidden($user, $student, $document), 403);
+        StudentView::denyHiddenSheet($user, $student, $document);
         // altes Formular: dieselbe Regel wie für die AHV-Nummer selbst (#446, Auflage 1350); zuerst, damit eine Ablehnung nicht als Zugriff zählt
         $socialSecurityNumber = $scan->mayShowSocialSecurityNumber();
         if ($socialSecurityNumber) {

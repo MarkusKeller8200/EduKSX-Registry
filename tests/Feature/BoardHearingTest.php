@@ -666,4 +666,19 @@ final class BoardHearingTest extends TestCase
         $zweitgespraech->up();
         $parentAccess->up();
     }
+
+    /** #1012, Auflage 2523 */
+    public function test_einladungsbrief_bei_geschuetzten_kontaktangaben_nur_fuer_die_administration(): void
+    {
+        $this->referred();
+        $url = $this->url(suffix: '/einladung.pdf');
+        $this->signIn('school_head');
+        $this->put($this->url(), $this->data())->assertSessionHasNoErrors();
+        $this->get($url)->assertOk();
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        $this->get($url)->assertForbidden();
+        $this->assertStringContainsString('hearing_letter', (string) DB::table('security_events')->where('action', 'protected_contacts.refused')->sole()->details);
+        $this->signIn('admin');
+        $this->get($url)->assertOk();
+    }
 }

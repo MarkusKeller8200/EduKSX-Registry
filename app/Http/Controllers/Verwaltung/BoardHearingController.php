@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Support\Quantity;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\HearingAbsence;
 use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
+use App\Transition\StudentView;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,8 +108,12 @@ class BoardHearingController extends Controller
     }
 
     /** Brief «Einladung zur Anhörung» an die Eltern als PDF: Die Eltern erhalten keine E-Mail (Auflage 639), nie gespeichert. */
-    public function letter(TransitionStudent $student, BoardHearings $hearings): Response
+    public function letter(Request $request, TransitionStudent $student, BoardHearings $hearings): Response
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        // der Brief trägt die Adresse des Kindes (#1012, Auflage 2523)
+        StudentView::denyHiddenContacts($user, $student, 'hearing_letter', 'Den Brief erstellt die Administration.');
         try {
             $content = $hearings->letter($student);
         } catch (ValidationException $e) {

@@ -694,7 +694,7 @@ class TransitionClassController extends Controller
         abort_unless(SchoolModel::v8For($student) && $student->not_entering_at === null, 404);
         $user = $this->user($request);
         // das Blatt besteht aus den Kontaktangaben: bei Schutz nur für die Rollen, die sie sehen (#999, Auflage 2520)
-        abort_if(StudentView::contactsHidden($user, $student), 403);
+        StudentView::denyHiddenContacts($user, $student, 'personal_data', 'Das Blatt druckt die Schulverwaltung.');
         abort_unless(HouseScope::granted($user, $student, 'transition_students.read_personal'), 403);
         $guardian = FormPdf::guardianPosition($request, $student);
         // ohne Angaben kein Zugriff, also auch kein Eintrag (#322)

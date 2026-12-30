@@ -40,8 +40,20 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
   gewählten Klasse, ohne Umweg über die Übersicht.
 
+### Behoben
+
+- **Deepsign: fertig Unterschriebenes geht nicht mehr verloren (#989):** Unterschreibt die letzte Person genau dann, wenn die Verwaltung den Auftrag zurückzieht, neu
+  sendet oder das Papier bestätigt, wird das unterschriebene Dokument übernommen. Die Seite meldet es.
+
 ### Sicherheit
 
+- **Geschützte Kontaktangaben auch in Briefen und Exporten (#1012):** Ist ein Kind geschützt, erhält die Schulleitung keinen Brief und kein Blatt mit Adresse,
+  Telefon oder E-Mail mehr. Den Export der unterschriebenen Entscheide macht dann das Sekretariat oder die Administration, die Briefe die Administration. Die
+  Seite sagt, wer zuständig ist. Abgelehnte Zugriffe stehen ohne Namen im Protokoll.
+- **Unterschriebene Blätter bei eingeschränkter Bearbeitung (#992):** «Falsche Person» beim Wiederöffnen löscht keine Blätter, solange die Angaben zum Kind
+  erhalten bleiben müssen.
+- **Importprofil ohne AHV-Nummer (#1010):** Wer eine AHV-Nummer als Spaltennamen einträgt, erhält eine Meldung am Feld. Der Import übernimmt keine ins Profil.
+- **Historie gelöschter Formularfassungen (#988):** Sie wird 30 Tage nach dem Löschen der Fassung ebenfalls gelöscht.
 - **Excel-Import: Bibliothek aktualisiert (#996):** `openspout/openspout` 5.20.2 und `nette/utils` 4.1.7 schliessen drei bekannte Lücken, über die
   präparierte Excel-Dateien viel Speicher belegen konnten. Der Import der Gemeindelisten bleibt gleich, Namen landen weiterhin nie in Zwischendateien.
 

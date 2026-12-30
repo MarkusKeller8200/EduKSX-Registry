@@ -95,6 +95,8 @@ export type BoardCase = HearingCase & {
     letters_access_gone?: boolean;
     /** Entscheid als Word, je erziehungsberechtigte Person (#740); leer ohne Entscheid */
     decision_letters?: DecisionLetter[];
+    /** Kontaktangaben geschützt: ohne Briefe an die Eltern (#1012) */
+    contacts_hidden?: boolean;
 };
 
 export type SchoolModel = {

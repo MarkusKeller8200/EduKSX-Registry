@@ -550,6 +550,7 @@ final class IdentLoginTest extends TestCase
 
     public function test_verwaltung_loest_und_gibt_frei(): void
     {
+        $this->travelTo(now()->startOfMinute());   // die Seite zeigt Minuten
         $lea = $this->person();
         $this->linkIdent($lea);
         $this->signIn('admin');

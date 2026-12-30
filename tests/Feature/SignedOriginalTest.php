@@ -31,6 +31,7 @@ use App\Support\Organization;
 use App\Transition\Export\SignedDecisions;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
+use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\TransitionFormService;
@@ -294,6 +295,24 @@ final class SignedOriginalTest extends TestCase
         $this->assertTrue(DB::table('security_events')->where('action', 'signed_originals.deleted')->exists());
     }
 
+    /** Entscheid Projektverantwortliche:r 30.12.2026 (#992, Auflage 2437) */
+    public function test_falsche_person_gesperrt_bei_eingeschraenkter_bearbeitung(): void
+    {
+        $this->submitted();
+        $sheet = $this->original();
+        DB::table('restriction_periods')->insert(['id' => (string) Str::uuid7(), 'organization_id' => Organization::id(), 'restriction_id' => (string) Str::uuid7(),
+            'resource' => RestrictionHold::STUDENTS, 'record_id' => $this->student->id, 'restricted_at' => now('UTC')->toDateTimeString(), 'lifted_at' => null,
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->signIn('editor');
+        $url = '/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen';
+        $this->post($url, ['reason' => 'incorrect_data', 'discard_sheets' => true])->assertSessionHasErrors(['discard_sheets' => FormReopener::SHEETS_HELD]);
+        $this->assertNull($sheet->refresh()->superseded_at);
+        $this->assertNotNull($this->student->form()->sole()->submitted_at);
+
+        $this->post($url, ['reason' => 'incorrect_data'])->assertSessionHasNoErrors();
+        $this->assertNotNull($sheet->refresh()->superseded_at);
+    }
+
     public function test_rechte_zum_ansehen_und_loeschen(): void
     {
         $this->submitted();
@@ -353,7 +372,7 @@ final class SignedOriginalTest extends TestCase
         $decisions = app(SignedDecisions::class);
         $user = $this->signIn('admin');
         $sight = HouseScope::sight($user, 'signed_decisions.export');
-        $entry = collect($decisions->classes($this->round, SignedDecisions::BY_CLASS, $sight))->pluck('entries')->flatten(1)->first(fn (array $e): bool => $e['student']->id === $this->student->id);
+        $entry = collect($decisions->classes($this->round, SignedDecisions::BY_CLASS, $sight, null))->pluck('entries')->flatten(1)->first(fn (array $e): bool => $e['student']->id === $this->student->id);
         $this->assertIsArray($entry);
         $this->assertSame([SignedDecisions::ONSITE, $current->size_bytes], [$entry['state'], $entry['bytes']]);
         $files = MemoryZipTest::unzip((string) $decisions->zip([$entry], SignedDecisions::names([$entry])));
@@ -739,7 +758,7 @@ final class SignedOriginalTest extends TestCase
         $decisions = app(SignedDecisions::class);
         $sight = HouseScope::sight($this->signIn('admin'), 'signed_decisions.export');
         $entry = function () use ($decisions, $sight): array {
-            $found = collect($decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS, $sight))->pluck('entries')->flatten(1)->first(fn (array $e): bool => $e['student']->id === $this->student->id);
+            $found = collect($decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS, $sight, null))->pluck('entries')->flatten(1)->first(fn (array $e): bool => $e['student']->id === $this->student->id);
             $this->assertIsArray($found);
 
             return $found;

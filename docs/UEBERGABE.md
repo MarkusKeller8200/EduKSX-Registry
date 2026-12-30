@@ -8,13 +8,25 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Datenschutzpunkte für 0.10.0
+
+| Punkt | Status |
+| --- | --- |
+| Datenschutzfragen legt der Agent immer zuerst als Kachel vor (Projektverantwortliche:r, 30.12.2026) | – |
+| Unterschriebene Originale (#992): Einzelunterschriften bleiben bis zum Wiederöffnen (2441), «falsche Person» ist bei eingeschränkter Bearbeitung gesperrt (2437) | Im Test |
+| Geschützte Kontaktangaben in Briefen und Exporten (#1012, 2523), AHV-Nummer als Spaltenname (#1010, 2500), Historie gelöschter Formularfassungen (#988, 905) | Im Test |
+| Deepsign: eben fertig unterschriebenes Dokument übernehmen statt zurückziehen (#989, `SignedMeanwhile`) | Im Test |
+| Gewöhnliches Wiederöffnen bei eingeschränkter Bearbeitung löscht einzelne Blätter (2437, #783) | Offen |
+| Aus #992 zur abschliessenden Prüfung (#45): Information für Deepsign-Dokumente von vor dem Update (2435), Aufbewahrung ersetzter Fassungen in die Datenschutz-Folgenabschätzung | Offen |
+
 ## Nachtrag 2026-12-30: Escola-Übertragung neu gestaltet (0.10.0)
 
 | Punkt | Status |
 | --- | --- |
 | Übersicht (#1001), Personenzuordnung, Übertragungsprotokoll, Schnittstellenstatus (#1002), Sammellauf in drei Schritten (#1007), U177, Auflagen 2580–2584, keine Migration | Im Test |
 | Einrichtung und was fehlt nur über `EscolaSetup::for()`, Stand je Person nur über `EscolaState`; Bausteine der Seiten in `escola-parts.tsx`. Neue Zahlen nie «teilweise übertragen» einzeln nennen (2580) | – |
-| Restschluss auf die Beilage «Fördermassnahmen» vor dem Einschalten von `REGISTRY_ESCOLA_TRANSFER` klären (#1014, Auflage 2584) | Offen |
+| Restschluss auf die Beilage «Fördermassnahmen»: angenommen (Projektverantwortliche:r, 30.12.2026, #1014, Auflage 2584) | Erledigt |
+| Vor dem Einschalten von `REGISTRY_ESCOLA_TRANSFER`: Berechtigungen (Beilage, geschützte Kontaktangaben) und Löschung in Escola prüfen, Restschluss in die Datenschutz-Folgenabschätzung (#45) | Offen |
 
 ## Nachtrag 2026-12-30: Schullaufbahn neu gestaltet (0.10.0)
 
@@ -29,7 +41,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Importprofil der Schulgemeinde in sieben Bereichen mit Suche, Warnung bei doppelten Spaltennamen und fixer Leiste (#998, AD115, Auflage 2500, keine Migration) | Im Test |
-| AHV-Nummer als Spaltenname ablehnen (#1010, triage, 0.10.0) | Offen |
+| AHV-Nummer als Spaltenname ablehnen (#1010) | Im Test |
 | Neues Feld in `ImportFields`: in `ImportProfileAreas` einer Untergruppe zuteilen (Test meldet es) | – |
 
 ## Nachtrag 2026-12-30: Dossier der Lernenden
@@ -37,9 +49,9 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Seite des Kindes als Dossier mit sechs Registern (#999, U168, Auflagen 2520–2525, keine Migration). Register über `?reiter=uebersicht`, `personalien`, `eltern`, `zuteilung`, `dokumente`, `verwaltung` | Im Test |
-| Neue Ausgabe mit Adresse, Telefon oder E-Mail für die Verwaltung: `StudentView::contactsHidden()` prüfen, gespeichertes Blatt `sheetHidden()` | – |
+| Neue Ausgabe mit Adresse, Telefon oder E-Mail für die Verwaltung: Abruf mit `StudentView::denyHiddenContacts()` bzw. `denyHiddenSheet()` sperren, Anzeige und Listen mit `contactsHidden()` bzw. `sheetHidden()` | – |
 | Neue Funktion auf der Seite: Zeile oder Abschnitt einmal anlegen und in beiden Stilen einsetzen; neue Aufgabe in `lib/dossier-tasks.ts`, nur mit dem Recht dazu | – |
-| Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, triage, 0.10.0), der Export der unterschriebenen Entscheide vor dem Echtbetrieb | Offen |
+| Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, Auflage 2523): Export beim Sekretariat oder der Administration, Briefe bei der Administration | Im Test |
 
 ## Nachtrag 2026-12-30: Klassenliste der Sekundarschule
 
@@ -55,14 +67,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Release 0.9.0, freigegeben durch Projektverantwortliche:r am 30.12.2026, neun Migrationen seit 0.8.0 | Erledigt |
 | Nach dem Update auf PROD: Ferien prüfen, Sportferien ergänzen, Rechtsgrundlagen der laufenden Einschulung prüfen | Offen |
 | Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996): behoben mit 5.20.2 und 4.1.7, 0.10.0 | Im Test |
-| 0.10.0 «Anbindung an andere Module» (Nr. 16): alle Issues sind noch freizugeben (triage) | Offen |
+| 0.10.0 heisst neu «Neue Seiten und Datenschutz» (Nr. 16). Was auf andere Module oder die Schule wartet, steht freigegeben in 0.11.0 «Anbindung an andere Module» (Nr. 17, 25 Issues, Projektverantwortliche:r 30.12.2026); offene Datenschutzfragen darin zuerst als Kachel | Offen |
 
 ## Nachtrag 2026-12-30: Issues im Test abgeschlossen
 
 | Punkt | Status |
 | --- | --- |
 | Alle 25 Issues auf `_3 Beta-Test` im Auftrag von Projektverantwortliche:r abgehakt und geschlossen: 24 aus 0.9.0 und #896 | Erledigt |
-| Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, triage, 0.10.0) (#993) | Offen |
+| Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, 0.11.0) (#993) | Offen |
 | Freie Texte der Schulangaben nicht in der Historie (#983, Auflage 2404), freigegeben am 30.12.2026. Weitere freie Texte ausserhalb der Standardwerte: in `RegistrySettings::FREE_TEXTS` | Erledigt |
 | Frist von 30 Tagen für frühere Einträge der Schulangaben (2404) bestätigt durch Projektverantwortliche:r am 30.12.2026 (Kachel) | Erledigt |
 
@@ -137,7 +149,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (Nachtrag oben) | Erledigt |
 | 0.9.0, Schulhäuser und Bausteine: #801, #805 (PR 985), #821 | Erledigt |
 | #909 (Code mit #950 erledigt) und #727 (gebaut mit 0.7.0) abgehakt und geschlossen | Erledigt |
-| 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #993 | Offen |
+| 0.11.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #993 | Offen |
 
 ## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
 

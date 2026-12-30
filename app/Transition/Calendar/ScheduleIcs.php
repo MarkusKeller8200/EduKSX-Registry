@@ -31,7 +31,7 @@ final class ScheduleIcs
             }
         }
 
-        return self::calendar($lines);
+        return self::calendar($lines, ...$rounds->all());
     }
 
     /**
@@ -50,15 +50,15 @@ final class ScheduleIcs
                 'DTEND:'.$utc($time['start']->copy()->addMinutes($time['minutes'])), 'SUMMARY:'.self::CONVERSATION, 'TRANSP:OPAQUE', 'END:VEVENT');
         }
 
-        return self::calendar($lines);
+        return self::calendar($lines, $class->round);
     }
 
     /** @param  list<string>  $events */
-    private static function calendar(array $events): string
+    private static function calendar(array $events, TransitionRound ...$rounds): string
     {
         $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EduKSX//Registry//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
             'X-WR-CALNAME:Terminplan Übertritt', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H', 'X-PUBLISHED-TTL:PT12H', ...$events];
-        foreach (ScheduleView::holidays() as $holiday) {
+        foreach (ScheduleView::holidays(...$rounds) as $holiday) {
             array_push($lines, ...self::event('ferien|'.$holiday['name'].'|'.$holiday['from'], $holiday['name'], $holiday['from'], $holiday['until'], null));
         }
         $lines[] = 'END:VCALENDAR';

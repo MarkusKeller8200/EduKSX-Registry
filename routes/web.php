@@ -5,9 +5,11 @@ use App\Demo\DemoMode;
 use App\Documents\Letters;
 use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
+use App\Http\Controllers\Admin\CodeListController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\DocumentTemplateController;
 use App\Http\Controllers\Admin\EnvironmentController;
+use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\IdentHandoverController;
 use App\Http\Controllers\Admin\IdentLinkController;
 use App\Http\Controllers\Admin\LetterheadController;
@@ -1165,6 +1167,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/einlesen/vorschau', 'preview')->middleware('throttle:30,1')->name('vorschau');
             Route::post('/einlesen', 'store')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('uebernehmen');
         });
+        // Länder und Sprachen (#965)
+        Route::controller(CodeListController::class)->prefix('listen')->name('listen')->middleware('can:settings.write')->group(function (): void {
+            Route::get('/', 'index');
+            Route::post('/{list}', 'store')->whereIn('list', array_keys(CodeListController::PATHS))->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.store');
+            Route::post('/{list}/{code}/standard', 'reset')->whereIn('list', array_keys(CodeListController::PATHS))->where('code', '[A-Za-z]{2,3}')->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.reset');
+        });
+        // Ferien je Schuljahr (#966)
+        Route::get('/ferien', [HolidayController::class, 'index'])->middleware('can:settings.write')->name('ferien');
+        Route::put('/ferien/{year}', [HolidayController::class, 'update'])->where('year', '20[0-9]{2}')->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:60,1'])->name('ferien.update');
         // signierte Eildatei von EduKSX (#969)
         Route::controller(StandardPackageController::class)->prefix('standardwerte/eildatei')->name('standardwerte.eildatei')->middleware('can:settings.write')->group(function (): void {
             Route::get('/', 'show');

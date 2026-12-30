@@ -131,6 +131,20 @@ export const ADMIN_NAV: AdminNavItem[] = [
         recht: 'roles.confirm',
         ready: true,
     },
+    // Ferien je Schuljahr (#966)
+    {
+        href: '/admin/ferien',
+        label: 'Ferien',
+        recht: 'settings.write',
+        ready: true,
+    },
+    // Länder und Sprachen (#965)
+    {
+        href: '/admin/listen',
+        label: 'Länder und Sprachen',
+        recht: 'settings.write',
+        ready: true,
+    },
     // Titelbilder (#655, #932): ohne Personendaten, darum ansehen nur mit «Administration öffnen»; austauschen mit `settings.write`
     {
         href: '/admin/titelbilder',

@@ -118,7 +118,7 @@ class OverviewController extends Controller
             // Terminfenster gibt es nur mit eingeschaltetem Elternzugang
             'parents' => ParentAccessService::enabled(),
             'entries' => ScheduleView::teacher($class),
-            'holidays' => ScheduleView::holidays(),
+            'holidays' => ScheduleView::holidays($class->round),
             'sheet' => ScheduleView::sheet($class->round),
             // eigene Gespräche und freie Fenster (#676)
             ...TeacherCalendar::for($class),

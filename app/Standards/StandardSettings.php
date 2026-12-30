@@ -27,6 +27,9 @@ final class StandardSettings
      */
     public function set(array $values, ?string $actorId = null): array
     {
+        foreach ($values as $key => $value) {
+            $values[$key] = StandardRules::canonical($key, $value);
+        }
         try {
             return DB::transaction(function () use ($values, $actorId): array {
                 $keys = array_values(array_intersect(array_keys($values), StandardCatalog::keys()));

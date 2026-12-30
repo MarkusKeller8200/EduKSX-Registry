@@ -12,7 +12,10 @@ use App\Mail\RoleModelMail;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
 use App\Support\Appearance;
+use App\Support\CodeList;
 use App\Support\RegistrySettings;
+use App\Support\SchoolHolidays;
+use App\Support\TitlePictures;
 use App\Transition\LevelSubject;
 use EduKSX\Core\Settings\Settings;
 
@@ -32,12 +35,21 @@ final class StandardCatalog
 
     public const MORE = 'more';
 
+    public const LISTS = 'lists';
+
+    public const HOLIDAYS = 'holidays';
+
+    public const PICTURES = 'pictures';
+
     /** Bereiche in der Reihenfolge der Seite: Bezeichnung und was Zurückstellen bewirkt */
     public const SECTIONS = [
         self::MAILS => ['Mailvorlagen', 'Gilt ab der nächsten Mail. Zu Mailvorlagen und Signatur gibt es keine früheren Fassungen: Ihr eigener Text lässt sich danach nicht wiederherstellen.'],
         self::DOCUMENTS => ['Korrespondenz und Dokumente', 'Gilt für neu erzeugte Briefe. Der eigene Text einer Vorlage bleibt dort unter «Frühere Fassungen». Absender- und Fusszeile des Briefpapiers haben keine Fassungen und lassen sich danach nicht wiederherstellen. Schreiben mit Rechtsmitteln, Pflichten oder Datenschutzhinweis behalten nach einem Update den bisherigen Standard, bis Sie den neuen übernehmen.'],
         self::DATES => ['Termine und Fristen', 'Vorschläge für ein neues Schuljahr. Bestehende Schuljahre behalten ihre Termine.'],
+        self::HOLIDAYS => ['Ferien', 'Gilt sofort für Terminplan, Kalender und neue Briefe. Eigene Abschnitte wie die Sportferien fallen weg.'],
         self::MORE => ['Abteilungen und Erscheinungsbild', 'Abteilungen und Niveaus gelten für neue Einschulungen, das Erscheinungsbild sofort für alle, die nichts anderes gewählt haben.'],
+        self::PICTURES => ['Titelbilder', 'Gilt sofort für alle. Eigene Bilder bleiben gespeichert und lassen sich unter «Titelbilder» wieder wählen.'],
+        self::LISTS => ['Länder und Sprachen', 'Gilt sofort für Import, Eingabe und neue Blätter. Eigene Einträge fallen weg: Bei Lernenden mit einem solchen Kürzel steht danach nur noch das Kürzel. Frühere Fassungen gibt es nicht.'],
     ];
 
     /**
@@ -81,7 +93,6 @@ final class StandardCatalog
         'school.district_council' => 'Angabe der Schule',
         'school.demo_url' => 'Angabe der Schule',
         'escola.gender_diverse' => 'Angabe der Schule',
-        'school.holidays' => 'folgt mit der Ferienliste (#966)',
         'school_year.cutoff' => 'wirkt sofort auf Zugänge und Löschfristen',
         'mail.from_name' => 'Absender',
         'mail.from_address' => 'Absender',
@@ -139,6 +150,8 @@ final class StandardCatalog
         }
         $setting(self::DATES, 'Erinnerung', 'reminders.default_days_before', RegistrySettings::GROUP_ROUND);
 
+        $single(self::HOLIDAYS, 'Ferien', SchoolHolidays::SETTING, 'Ferien der Schule', '/admin/ferien');
+
         $setting(self::MORE, 'Abteilungen und Niveaus', 'school_model.divisions', RegistrySettings::GROUP_MODEL);
         foreach (LevelSubject::cases() as $subject) {
             $setting(self::MORE, 'Abteilungen und Niveaus', RegistrySettings::LEVEL_SUBJECT_PREFIX.$subject->value, RegistrySettings::GROUP_MODEL);
@@ -146,6 +159,12 @@ final class StandardCatalog
         $setting(self::MORE, 'Abteilungen und Niveaus', 'school_model.levels', RegistrySettings::GROUP_MODEL);
         foreach (Appearance::keys() as $key) {
             $setting(self::MORE, 'Erscheinungsbild', $key, Appearance::GROUP);
+        }
+        foreach (CodeList::LISTS as $key => [$label]) {
+            $single(self::LISTS, 'Listen', $key, $label, '/admin/listen');
+        }
+        foreach (TitlePictures::items() as $key => ['area' => $area, 'label' => $label]) {
+            $single(self::PICTURES, $area, $key, $label, '/admin/titelbilder');
         }
 
         return $items;

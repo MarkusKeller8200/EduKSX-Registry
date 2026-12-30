@@ -62,7 +62,7 @@ class AppointmentController extends Controller
             // Uneinigkeit der Eltern: hier nur als belegte Zeit, ohne Kind, Ort und Art (Auflagen 604, 1870)
             'slots' => array_map(fn (array $s): array => ['id' => Str::after($s['key'], 'fenster-')] + Arr::except($s, ['key', 'conflicts']), $calendar['slots']),
             'busy' => array_map(fn (array $c): array => Arr::only($c, ['date', 'time', 'duration']), $second->values()->all()),
-            'holidays' => ScheduleView::holidays(),
+            'holidays' => ScheduleView::holidays($class->round),
             'students' => $students->map(function (TransitionStudent $student) use ($parents, $accesses, $waived, $conflicts): array {
                 $appointment = $student->conversationAppointment;
 

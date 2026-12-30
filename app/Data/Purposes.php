@@ -526,9 +526,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'title_picture_choices' => [
-                'purpose' => 'Gewähltes Titelbild je Seite, wo es von der Vorgabe abweicht; keine Personendaten',
+                'purpose' => 'Bis 0.8.0 gewähltes Titelbild je Seite, seit #964 unbenutzt (jetzt Einstellung); keine Personendaten',
                 'legal_basis' => 'keine Personendaten',
-                'retention' => 'bis zur Rückkehr zur Vorgabe oder zum Löschen des Bildes',
+                'retention' => 'bis zum Entfernen der Tabelle mit der übernächsten Version',
                 'proposal' => true,
             ],
             // Logos einer Primarschulgemeinde (#812)

@@ -35,8 +35,8 @@ class StandardTransferController extends Controller
 
     public function download(Request $request, StandardTransfer $transfer): HttpResponse
     {
-        $data = $request->validate(self::choice('items') + ['confirmed' => ['boolean']], ['items' => 'Bitte mindestens einen Eintrag wählen.']);
-        $file = $transfer->export(array_column($data['items'], 'stamp', 'id'), self::forms($request), $request->boolean('confirmed'));
+        $data = $request->validate(self::choice('items') + ['confirmed' => ['boolean'], 'pictures_confirmed' => ['boolean']], ['items' => 'Bitte mindestens einen Eintrag wählen.']);
+        $file = $transfer->export(array_column($data['items'], 'stamp', 'id'), self::forms($request), $request->boolean('confirmed'), $request->boolean('pictures_confirmed'));
 
         return new HttpResponse($file, 200, [
             'Content-Type' => 'application/json',

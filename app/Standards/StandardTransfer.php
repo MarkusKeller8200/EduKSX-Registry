@@ -7,8 +7,10 @@ use App\Documents\DocumentTemplates;
 use App\Documents\TemplateStore;
 use App\Mail\MailSettingsChangedMail;
 use App\Models\LetterTemplate;
+use App\Models\TitleImage;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Support\TitlePictures;
 use App\Transition\Form\Templates\FormBackground;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\Templates\FormLayout;
@@ -17,6 +19,7 @@ use App\Transition\LevelSubject;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -37,7 +40,10 @@ final class StandardTransfer
 
     public const FORMS = 'forms';
 
-    public const SECTIONS = [self::LETTERS => 'Eigene Korrespondenzvorlagen', self::FORMS => 'Übertrittsformulare'];
+    /** eigene Titelbilder (#964) */
+    public const IMAGES = 'images';
+
+    public const SECTIONS = [self::IMAGES => 'Eigene Titelbilder', self::LETTERS => 'Eigene Korrespondenzvorlagen', self::FORMS => 'Übertrittsformulare'];
 
     public const NEW = 'new';
 
@@ -90,7 +96,7 @@ final class StandardTransfer
      *
      * @throws ValidationException
      */
-    public function export(array $stamps, bool $forms, bool $confirmed): string
+    public function export(array $stamps, bool $forms, bool $confirmed, bool $picturesConfirmed = false): string
     {
         $entries = array_intersect_key($this->entries($forms), $stamps);
         foreach ($stamps as $id => $stamp) {
@@ -102,9 +108,15 @@ final class StandardTransfer
         if (! $confirmed && in_array(true, array_column($entries, 'review'), true)) {
             throw ValidationException::withMessages(['confirmed' => 'Bitte bestätigen Sie, dass die Datei keine Personendaten enthält.']);
         }
+        if (! $picturesConfirmed && in_array(self::IMAGES, array_column($entries, 'section'), true)) {
+            throw ValidationException::withMessages(['pictures' => 'Bitte bestätigen Sie, dass auf den Bildern keine Person erkennbar ist und Ihre Schule sie weitergeben darf.']);
+        }
         $items = array_map(fn (array $entry): array => $entry['data'], $entries);
         // Hintergrund erst jetzt laden, nur für gewählte Formulare
         foreach ($items as $id => $data) {
+            if (isset($data['image'])) {
+                $items[$id] = ['image' => TitleImage::query()->whereKey($data['image']->id)->value('content')] + $data;
+            }
             if (isset($data['template'])) {
                 $template = $data['template'];
                 if ($template->ownBackground() && strlen($template->background()) > FormBackground::MAX_BYTES) {
@@ -138,11 +150,16 @@ final class StandardTransfer
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['content' => $e->getMessage()]);
         }
+        // jedes Bild wird neu geschrieben: Anzahl begrenzen, bevor der Server rechnet
+        if (count(array_filter(array_keys($file['items']), fn (string $id): bool => str_starts_with($id, 'picture:'))) > TitleImage::MAX_IMAGES) {
+            throw ValidationException::withMessages(['content' => 'Die Datei enthält mehr als '.TitleImage::MAX_IMAGES.' Bilder.']);
+        }
         $catalog = StandardCatalog::items();
         $entries = [];
         foreach ($only === null ? $file['items'] : array_intersect_key($file['items'], [$only => true]) as $id => $data) {
             $entries[] = match (true) {
                 isset($catalog[$id]) => $this->setting($catalog[$id], $data),
+                str_starts_with($id, 'picture:') => $this->picture($id, $data),
                 str_starts_with($id, 'letter:') => $this->letter($id, $data),
                 str_starts_with($id, 'form:') => $this->form($id, $data, $forms),
                 default => self::rejected($id, '', '', 'Unbekannter Eintrag', 'Diese Installation kennt den Eintrag nicht.'),
@@ -175,6 +192,10 @@ final class StandardTransfer
         $letters = count(array_filter($entries, fn (array $entry): bool => $entry['section'] === self::LETTERS && $entry['status'] === self::NEW));
         if ($letters > 0 && LetterTemplate::query()->count() + $letters > TemplateStore::MAX_OWN) {
             throw ValidationException::withMessages(['take' => 'Mehr als '.TemplateStore::MAX_OWN.' eigene Vorlagen sind nicht möglich. Wählen Sie weniger oder löschen Sie zuerst eine.']);
+        }
+        $pictures = count(array_filter($entries, fn (array $entry): bool => $entry['section'] === self::IMAGES));
+        if ($pictures > 0 && TitleImage::query()->count() + $pictures > TitleImage::MAX_IMAGES) {
+            throw ValidationException::withMessages(['take' => 'Mehr als '.TitleImage::MAX_IMAGES.' eigene Titelbilder sind nicht möglich. Wählen Sie weniger oder löschen Sie zuerst eines.']);
         }
         $done = [];
         try {
@@ -222,6 +243,10 @@ final class StandardTransfer
                 $this->saveLetter($entry['value'], $actorId);
                 $done[] = $id;
                 $changed++;
+            } elseif ($entry['section'] === self::IMAGES) {
+                $this->savePicture($entry['value'], $actorId);
+                $done[] = $id;
+                $changed++;
             } elseif ($entry['section'] === self::FORMS) {
                 $draft = $this->forms->import($entry['value']['document'], $entry['value']['background'], $entry['value']['layout']);
                 SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['form.template'], 'template' => $draft->document, 'change' => 'imported', 'version_id' => $draft->id, 'sha256' => $draft->sha256]);
@@ -256,9 +281,20 @@ final class StandardTransfer
             foreach ($item['keys'] as $key) {
                 $values[$key] = $this->settings->get($key);
             }
+            if ($item['section'] === StandardCatalog::PICTURES && TitlePictures::imageId((string) $values[$item['keys'][0]]) !== null) {
+                continue;   // geht mit dem Bild, siehe unten
+            }
             $add($id, $item['section'], $item['group'], $item['label'], $state, array_any($item['keys'], $this->isText(...)), array_map(
                 fn (string $key): array => ['label' => $this->standards->fieldLabel($item, $key), 'value' => $this->standards->show($key, $values[$key])], $item['keys'],
             ), ['values' => $values], [$state, $values]);
+        }
+        // Bilddaten erst für gewählte Bilder laden
+        foreach (TitleImage::query()->orderBy('name')->orderBy('id')->get(['id', 'name', 'sha256', 'animated']) as $image) {
+            $pages = TitlePictures::pagesWith($image);
+            $data = ['name' => $image->name, 'animated' => $image->animated, 'pages' => $pages];
+            $add('picture:'.substr(hash('sha256', $image->sha256.$image->name), 0, 16), self::IMAGES, '', $image->name, Standards::CUSTOMIZED, true, [
+                ['label' => 'Seiten', 'value' => TitlePictures::names($pages)],
+            ], $data + ['image' => $image], [$data, $image->sha256], TitleImage::urlOf($image->id, $image->sha256));
         }
         foreach (LetterTemplate::query()->orderBy('label')->get() as $letter) {
             $data = ['label' => $letter->label, 'recipients' => $letter->recipients, 'body' => $letter->body];
@@ -398,6 +434,54 @@ final class StandardTransfer
             'stamp' => StandardSettings::hash([$current?->id, $data]), 'fields' => [],
             'value' => ['document' => $document, 'background' => $background, 'layout' => $layout],
         ];
+    }
+
+    /**
+     * Eigenes Titelbild (#964): neu geschrieben wie beim Hochladen. Es erscheint nur auf Seiten, deren Bild die Schule nicht selbst gewählt hat.
+     *
+     * @param  FileItem  $data
+     * @return ImportEntry
+     */
+    private function picture(string $id, array $data): array
+    {
+        $name = is_string($data['name'] ?? null) ? trim($data['name']) : '';
+        $reject = fn (string $reason): array => self::rejected($id, self::IMAGES, '', $name === '' ? 'Bild ohne Bezeichnung' : mb_substr($name, 0, TitleImage::MAX_NAME), $reason);
+        $pages = $data['pages'] ?? null;
+        if (preg_match('/^picture:[0-9a-f]{16}$/', $id) !== 1 || $name === '' || mb_strlen($name) > TitleImage::MAX_NAME || preg_match('/\p{C}/u', $name) !== 0
+            || ! is_bool($data['animated'] ?? null) || ! is_string($data['image'] ?? null) || ! is_array($pages)) {
+            return $reject('Die Angaben zum Bild stimmen nicht.');
+        }
+        if (TitleImage::query()->where('name', $name)->exists()) {
+            return $reject('Ein eigenes Bild mit dieser Bezeichnung gibt es schon.');
+        }
+        try {
+            $picture = TitleImage::clean((string) base64_decode($data['image'], true));
+        } catch (InvalidArgumentException $e) {
+            return $reject($e->getMessage());
+        }
+        $pages = array_values(array_intersect(TitlePictures::pages(), array_filter($pages, is_string(...))));
+        $free = array_values(array_filter($pages, fn (string $page): bool => ! $this->standards->customizedKey(TitlePictures::PREFIX.$page)));
+
+        return [
+            'id' => $id, 'section' => self::IMAGES, 'group' => '', 'label' => $name, 'status' => self::NEW, 'reason' => null, 'approval' => false, 'draft' => false,
+            'stamp' => StandardSettings::hash([$data, $free]),
+            'fields' => [
+                ['label' => 'Erscheint auf', 'file' => TitlePictures::names($free), 'own' => null],
+                ...($free === $pages ? [] : [['label' => 'Bleibt, wie Sie es gewählt haben', 'file' => TitlePictures::names(array_values(array_diff($pages, $free))), 'own' => null]]),
+            ],
+            'value' => ['image' => ['name' => $name, 'animated' => $data['animated']] + $picture, 'pages' => $free],
+        ];
+    }
+
+    /** @param  array{image: array<string, mixed>, pages: list<string>}  $value */
+    private function savePicture(array $value, ?string $actorId): void
+    {
+        DB::transaction(function () use ($value, $actorId): void {
+            $image = TitleImage::query()->create($value['image']);
+            TitlePictures::choose($value['pages'], null, $image, $actorId);
+            // ohne Bild und Bezeichnung (Auflage 2330)
+            SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['title_pictures'], 'title_picture' => 'image_imported', 'pages' => $value['pages'], 'title_image_id' => $image->id]);
+        });
     }
 
     /** @param  array{label: string, recipients: string, body: string}  $value */

@@ -30,11 +30,14 @@ use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
 use App\Standards\StandardPackages;
+use App\Support\CodeList;
 use App\Support\FailedJobs;
 use App\Support\JobOrganization;
 use App\Support\MailRouting;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Support\SchoolHolidays;
+use App\Support\TitlePictures;
 use App\Testing\TestMode;
 use App\Transition\RestoreHold;
 use Carbon\CarbonInterface;
@@ -123,6 +126,9 @@ class AppServiceProvider extends ServiceProvider
         // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
         $this->app->afterResolving(Settings::class, function (Settings $settings): void {
             RegistrySettings::define($settings);
+            CodeList::define($settings);
+            SchoolHolidays::define($settings);
+            TitlePictures::define($settings);
             StandardPackages::define($settings);
         });
         // Eildatei von EduKSX (#969), je Anfrage einmal gelesen und geprüft

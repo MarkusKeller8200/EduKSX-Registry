@@ -27,6 +27,13 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   warten. «Administration › Standardwerte › Eildatei einspielen» prüft Signatur und Fassung und zeigt je Eintrag, was gilt. Angepasstes bleibt, Schreiben mit
   Rechtsmitteln und Übertrittsformulare gelten erst nach Übernahme. Das nächste Update löst die Datei ab. Vor der ersten Eildatei braucht es den Schlüssel von
   EduKSX (`docs/EILDATEI.md`). **Vor dem Update:** eine Migration.
+- **Länder und Sprachen verwalten (#965):** Administration › Länder und Sprachen zeigt die Listen für Nationalität und Erstsprache. Die Schule ergänzt
+  Einträge und Schreibweisen, damit der Import mehr Angaben erkennt, und blendet Nichtgebrauchtes aus. Import, Eingabe und Blätter verwenden neu dieselbe Liste.
+- **Ferien je Schuljahr (#966):** Administration › Ferien enthält die Ferien der Schuljahre 2026/27 bis 2032/33 nach dem Ferienkalender des Kantons Zürich,
+  mit Feldern statt Text. Die Sportferien trägt die Schule selbst ein. Terminplan und Kalender zeigen nur die Ferien rund um die Einschulung. **Nach dem
+  Update:** Ferien prüfen und Sportferien ergänzen. Bisher erfasste Ferien bleiben; «Mit Standard vergleichen» ergänzt die weiteren Schuljahre.
+- **Titelbilder in den Standardwerten (#964):** Titelbilder lassen sich je Seite oder alle zusammen auf den Standard zurückstellen und vergleichen. Eigene Bilder
+  gehen einzeln und mit Bestätigung in die Datei für eine andere Installation. **Vor dem Update:** eine Migration.
 
 ### Geändert
 

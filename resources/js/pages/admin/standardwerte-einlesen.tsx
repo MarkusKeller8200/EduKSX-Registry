@@ -62,6 +62,25 @@ const OPEN: Status[] = ['new', 'changed', 'customized'];
 const FAILED =
     'Die Datei liess sich nicht prüfen. Bitte versuchen Sie es nochmals.';
 
+/** Titelbild aus der Datei als Adresse im Browser; der Server speichert vor dem Übernehmen nichts. */
+function pictureUrl(content: string, id: string): string | null {
+    try {
+        const data: unknown = JSON.parse(content).items[id].image;
+        const bytes = Uint8Array.from(atob(String(data)), (c) =>
+            c.charCodeAt(0),
+        );
+
+        return URL.createObjectURL(
+            // PNG beginnt mit 0x89, sonst JPEG: andere Dateien lehnt der Server ab
+            new Blob([bytes], {
+                type: bytes[0] === 0x89 ? 'image/png' : 'image/jpeg',
+            }),
+        );
+    } catch {
+        return null;
+    }
+}
+
 /** Administration › Standardwerte › Datei einlesen (#963): zuerst sehen, was sich ändert; Angepasstes bleibt ohne eigene Wahl. */
 export default function StandardImport({
     sections,
@@ -76,6 +95,7 @@ export default function StandardImport({
     const [preview, setPreview] = useState<Preview | null>(null);
     const [chosen, setChosen] = useState<string[]>([]);
     const [viewing, setViewing] = useState<string | null>(null);
+    const [picture, setPicture] = useState<string | null>(null);
     const [asking, setAsking] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -129,6 +149,15 @@ export default function StandardImport({
     );
     const approvals = selected.filter((item) => item.approval);
     const viewed = items.find((item) => item.id === viewing);
+    const view = (item: Entry | null) => {
+        if (picture !== null) {
+            URL.revokeObjectURL(picture);
+        }
+        setPicture(
+            item?.section === 'images' ? pictureUrl(content, item.id) : null,
+        );
+        setViewing(item?.id ?? null);
+    };
     const take = () =>
         router.post(
             '/admin/standardwerte/einlesen',
@@ -271,7 +300,7 @@ export default function StandardImport({
                     ) : (
                         <ViewButton
                             label={item.label}
-                            onClick={() => setViewing(item.id)}
+                            onClick={() => view(item)}
                         />
                     )
                 }
@@ -328,15 +357,22 @@ export default function StandardImport({
             />
             <InputWindow
                 open={viewed !== undefined}
-                onOpenChange={(open) => (open ? undefined : setViewing(null))}
+                onOpenChange={(open) => (open ? undefined : view(null))}
                 title={viewed?.label ?? ''}
                 footer={
-                    <Button variant="outline" onClick={() => setViewing(null)}>
+                    <Button variant="outline" onClick={() => view(null)}>
                         Schliessen
                     </Button>
                 }
             >
                 <div className="flex flex-col gap-4">
+                    {picture !== null ? (
+                        <img
+                            src={picture}
+                            alt=""
+                            className="w-full rounded-lg border border-border"
+                        />
+                    ) : null}
                     {viewed?.fields.map((field) => (
                         <div key={field.label} className="grid gap-3">
                             <TransferText
@@ -344,7 +380,8 @@ export default function StandardImport({
                                 value={field.file}
                                 badge="aus der Datei"
                             />
-                            {field.own === null || field.own === field.file ? (
+                            {viewed.section === 'images' ? null : field.own ===
+                                  null || field.own === field.file ? (
                                 <p className="text-sm text-muted-foreground">
                                     {field.own === null
                                         ? 'Gibt es an Ihrer Schule noch nicht.'

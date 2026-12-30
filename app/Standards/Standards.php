@@ -8,6 +8,7 @@ use App\Mail\MailSettingsChangedMail;
 use App\Models\StandardBase;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Support\TitlePictures;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\DB;
@@ -313,7 +314,7 @@ final class Standards
 
     public static function isText(string $key, string $type): bool
     {
-        return $type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true);
+        return $type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true) && ! str_starts_with($key, TitlePictures::PREFIX);
     }
 
     /**
@@ -323,6 +324,12 @@ final class Standards
     private function news(array $item, array $bases): bool
     {
         return array_any($item['keys'], fn (string $key): bool => $this->standards->news($key, $bases));
+    }
+
+    /** Hat die Schule diesen Wert angepasst? */
+    public function customizedKey(string $key): bool
+    {
+        return $this->standards->customized($key) || $this->settings->locked($key) !== null;
     }
 
     /** @param  StandardItem  $item */
@@ -358,6 +365,10 @@ final class Standards
         $definition = $this->settings->definition($key);
         if (in_array($key, RegistrySettings::DAY_KEYS, true)) {
             return $value === '' ? 'kein Vorschlag' : RegistrySettings::displayDay((string) $value);
+        }
+
+        if (str_starts_with($key, TitlePictures::PREFIX)) {
+            return TitlePictures::describe((string) $value);
         }
 
         return match ($definition->type) {

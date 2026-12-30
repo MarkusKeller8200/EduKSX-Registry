@@ -50,7 +50,7 @@ class OverviewController extends Controller
         return Inertia::render('ueberblick/terminplan', [
             ...$props,
             'entries' => $delivery !== null ? ScheduleView::primary($delivery->round) : [],
-            'holidays' => ScheduleView::holidays(),
+            'holidays' => ScheduleView::holidays($delivery?->round),
             'sheet' => $delivery !== null ? ScheduleView::sheet($delivery->round) : null,
             'edit_url' => null,
         ]);

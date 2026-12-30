@@ -1,0 +1,138 @@
+sq Albanisch
+
+am Amharisch
+
+ar Arabisch
+
+hy Armenisch
+
+bn Bengalisch
+auch: Bengali
+
+bs Bosnisch
+
+bg Bulgarisch
+
+zh Chinesisch
+auch: Mandarin, Kantonesisch
+
+da Dänisch
+
+de Deutsch
+auch: Schweizerdeutsch, Mundart, Hochdeutsch, German
+
+en Englisch
+auch: English
+
+et Estnisch
+
+fi Finnisch
+
+fr Französisch
+auch: French
+
+ka Georgisch
+
+el Griechisch
+
+he Hebräisch
+
+hi Hindi
+
+id Indonesisch
+
+it Italienisch
+auch: Italian
+
+ja Japanisch
+
+ca Katalanisch
+
+km Khmer
+
+ko Koreanisch
+
+hr Kroatisch
+
+ku Kurdisch
+
+lv Lettisch
+
+lt Litauisch
+
+mk Mazedonisch
+auch: Nordmazedonisch
+
+mn Mongolisch
+
+ne Nepali
+auch: Nepalesisch
+
+nl Niederländisch
+auch: Holländisch
+
+no Norwegisch
+
+ps Paschtu
+auch: Paschto, Pashto
+
+fa Persisch
+auch: Farsi, Dari
+
+pl Polnisch
+
+pt Portugiesisch
+
+rm Rätoromanisch
+auch: Romanisch, Rumantsch
+
+ro Rumänisch
+
+ru Russisch
+
+sv Schwedisch
+
+gsw Schweizerdeutsch (ausgeblendet)
+
+sr Serbisch
+
+sh Serbokroatisch
+auch: Bosnisch-Kroatisch-Serbisch, BKS
+
+si Singhalesisch
+
+sk Slowakisch
+
+sl Slowenisch
+
+so Somali
+auch: Somalisch
+
+es Spanisch
+
+sw Suaheli
+auch: Swahili
+
+tl Tagalog
+auch: Filipino
+
+ta Tamil
+auch: Tamilisch
+
+th Thailändisch
+auch: Thai
+
+ti Tigrinya
+auch: Tigrinisch
+
+cs Tschechisch
+
+tr Türkisch
+
+uk Ukrainisch
+
+hu Ungarisch
+
+ur Urdu
+
+vi Vietnamesisch

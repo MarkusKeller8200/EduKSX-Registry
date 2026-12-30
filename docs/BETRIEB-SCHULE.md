@@ -351,8 +351,9 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Unterschrift» ausgeschaltet lassen, bis Vertrag, Ablage und Löschung beim Anbieter geklärt sind (Auflage 2196).
 4. **Abteilungen und Niveaus:** Abteilungen (A/B/C oder A/B) und Niveaufächer der Schule, höchstens drei. Sind vier gewählt, lässt sich keine neue
    Einschulung anlegen.
-5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03., und Ferien der Schule). Die Vorgaben
-   stammen aus dem Terminplan 2027/28: bitte prüfen. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
+5. **Stufenübertritt** (Stichtag, Termine und Fristen, Eingabe als TT.MM., z. B. 30.03.). Die Vorgaben
+   stammen aus dem Terminplan 2027/28: bitte prüfen. Die Ferien stehen je Schuljahr unter «Administration › Ferien»: Der
+   Standard folgt dem Ferienkalender des Kantons, die Sportferien trägt die Schule selbst ein. Ein neues Schuljahr erhält diese Termine; leer = ohne. Die Termine aus
    dem verschickten Terminplan und die Ferien sehen auch die Schulverwaltungen Primar und die Klassenlehrpersonen unter
    «Terminplan». Dort druckt «Terminliste drucken» ein Blatt in A4 hoch ohne Hinweise; mit Schreibrecht steht dafür unter
    «Überblick › Terminplan» und «Vorbereitung und Planung › Terminplan» das Menü «Drucken». Liegt ein Termin in den Ferien oder
@@ -377,8 +378,8 @@ deshalb vor der ersten Einladung alle Punkte erledigen.
    Standard-Verbindung aus Ziffer 6, also `EDUKSX_MAIL_ENVIRONMENT=false`: Ein fest über die Server-Einstellung vorgegebener
    Versand hat keine Testmail und lässt sich in Produktion nicht bestätigen.
 10. **Briefe der Einschulung** (#579): unter Mail - Kommunikation › Dokumente die drei Vorlagen anpassen und die offenen Punkte ausfüllen
-    (Auflage 1583). Herunterladen unter «Übertritt › Korrespondenzvorlagen» als Word (selbst versenden) oder PDF. Die Ferien kommen aus der Einstellung
-    «Ferien der Schule» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
+    (Auflage 1583). Herunterladen unter «Übertritt › Korrespondenzvorlagen» als Word (selbst versenden) oder PDF. Die Ferien kommen aus
+    «Administration › Ferien» (Namen wie «Sportferien», «Ostern», «Frühlingsferien», «Pfingstmontag», «Sommerferien»; Gründonnerstag und Auffahrt
     berechnet die Registry, wenn sie fehlen), die Adresse der Demo aus «Adresse der Demo (Link)» unter
     Administration › Einstellungen (Vorgabe `https://registry-demo.eduksx.ch/demo`, leer = ohne). Die Verantwortlichen für
     Administration und Technik kommen aus «Planung prüfen» der Einschulung (Ziffer 9). Solange Angaben fehlen, trägt der Brief den

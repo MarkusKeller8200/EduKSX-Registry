@@ -1249,11 +1249,6 @@ final class RegistryDataClasses
                 'content' => self::S,
                 'animated' => self::I,
             ],
-            'title_picture_choices' => $standard + [
-                'page' => self::I,
-                'motif' => self::I,
-                'title_image_id' => self::I,
-            ],
             // Logos einer Primarschulgemeinde (#812): keine Personendaten; content wie beim Logo der Schule
             'sending_municipality_logos' => $standard + [
                 'sending_municipality_id' => self::I,

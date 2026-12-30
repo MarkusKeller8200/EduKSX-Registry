@@ -545,12 +545,6 @@ final class Purposes
                 'retention' => 'bis zum Löschen unter Administration › Titelbilder',
                 'proposal' => true,
             ],
-            'title_picture_choices' => [
-                'purpose' => 'Bis 0.8.0 gewähltes Titelbild je Seite, seit #964 unbenutzt (jetzt Einstellung); keine Personendaten',
-                'legal_basis' => 'keine Personendaten',
-                'retention' => 'bis zum Entfernen der Tabelle, eine Version nach #964',
-                'proposal' => true,
-            ],
             // Logos einer Primarschulgemeinde (#812)
             'sending_municipality_logos' => [
                 'purpose' => 'Logos einer Primarschulgemeinde für Elternbriefe und die eigene Signatur der Mails; keine Personendaten',

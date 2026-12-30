@@ -54,7 +54,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Release 0.9.0, freigegeben durch Projektverantwortliche:r am 30.12.2026, neun Migrationen seit 0.8.0 | Erledigt |
 | Nach dem Update auf PROD: Ferien prüfen, Sportferien ergänzen, Rechtsgrundlagen der laufenden Einschulung prüfen | Offen |
-| Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996, triage, 0.10.0) | Offen |
+| Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996): behoben mit 5.20.2 und 4.1.7, 0.10.0 | Im Test |
 | 0.10.0 «Anbindung an andere Module» (Nr. 16): alle Issues sind noch freizugeben (triage) | Offen |
 
 ## Nachtrag 2026-12-30: Issues im Test abgeschlossen
@@ -112,7 +112,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966), Auflagen 2366–2368, Migration 2026_12_30_100300. Vorgaben in `resources/lists` und `resources/title-pages.json`, danach `registry:standard-fassung` | Erledigt |
 | Gemeindeverzeichnis unter Übertritt › Schulgemeinden (#967, Auflage 2369, keine Migration): `resources/lists/gemeinden.csv`, bei Gemeindefusionen aus den Gebietsstammdaten des Kantons neu erzeugen. Bekannte Spaltennamen von Klassenlisten kommen weiter über `ImportFields` mit jedem Update | Erledigt |
 | Eigene Übersetzungen des Elternzugangs (#968, Auflagen 2370, 2371, keine Migration): `ParentTranslations`, Administration › Übersetzungen. Nach neuen Texten zum Datenschutz `node scripts/eltern-sprachen.mjs --geschuetzt` ausführen (Test) | Erledigt |
-| `title_picture_choices` ist seit #964 unbenutzt: eine Version später mit einer Migration entfernen (#978) | Offen |
+| `title_picture_choices` ist seit #964 unbenutzt: mit Migration 2026_12_30_140000 entfernt (#978, 0.10.0) | Im Test |
 | Ferien nach 2032/33 in `resources/lists/ferien.txt` ergänzen, sobald der Kanton sie veröffentlicht (Quelle: `SchoolHolidays::SOURCE`) | Offen |
 | #967, #968 (Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Erledigt |
 

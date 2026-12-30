@@ -40,6 +40,16 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
   gewählten Klasse, ohne Umweg über die Übersicht.
 
+### Sicherheit
+
+- **Excel-Import: Bibliothek aktualisiert (#996):** `openspout/openspout` 5.20.2 und `nette/utils` 4.1.7 schliessen drei bekannte Lücken, über die
+  präparierte Excel-Dateien viel Speicher belegen konnten. Der Import der Gemeindelisten bleibt gleich, Namen landen weiterhin nie in Zwischendateien.
+
+### Entfernt
+
+- **Unbenutzte Tabelle der Titelbilder (#978):** `title_picture_choices` ist entfernt, die gewählten Titelbilder stehen seit 0.9.0 in den Einstellungen.
+  **Vor dem Update:** eine Migration (2026_12_30_140000).
+
 ## [0.9.0] – 2026-12-30
 
 **In Kürze**

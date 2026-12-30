@@ -42,7 +42,8 @@ final class AppealsAndRequests extends BaseStep
     public function state(RoundSnapshot $snapshot): StepState
     {
         // Fall bei der Schulpflege oder Rekurs ohne Entscheid: noch nicht fertig (#862). Ohne das Recht dafür sagt der Hinweis, dass er fehlt.
-        if (self::pending($snapshot) > 0) {
+        // Ebenso, solange eine Überweisung fehlt oder nach dem 30. April Entscheide offen sind (#828)
+        if (self::pending($snapshot) > 0 || self::referralsOpen($snapshot)) {
             return StepState::Running;
         }
         $wishes = self::wishes($snapshot);
@@ -61,6 +62,10 @@ final class AppealsAndRequests extends BaseStep
         if ($counts !== null) {
             $parts[] = $counts['board'].' an die Schulpflege überwiesen, '.Quantity::of($counts['appeals'], 'Rekurs', 'Rekurse')
                 .($counts['pending'] > 0 ? ', '.$counts['pending'].' noch hängig' : '');
+            $open = $snapshot->referrals()['open'] ?? 0;
+            if ($open > 0) {
+                $parts[] = Quantity::of($open, 'Überweisung', 'Überweisungen').' offen';
+            }
         }
         if ($snapshot->granted('placement_wishes.write')) {
             $wishes = self::wishes($snapshot);
@@ -125,8 +130,45 @@ final class AppealsAndRequests extends BaseStep
         });
     }
 
+    /** Frist 30. April (#828): was fehlt, ohne Namen; nur mit read_sensitive */
+    public function attention(RoundSnapshot $snapshot): ?string
+    {
+        $referrals = $snapshot->referrals();
+        if ($referrals === null) {
+            return null;
+        }
+        $date = $referrals['deadline']->format('d.m.Y');
+        $parts = [];
+        if ($referrals['open'] > 0) {
+            $parts[] = Quantity::of($referrals['open'], 'Überweisung', 'Überweisungen').' an die Schulpflege offen (Frist '.$date.')';
+        }
+        if ($referrals['passed'] && $referrals['undecided'] > 0) {
+            $parts[] = Quantity::of($referrals['undecided'], 'Kind', 'Kinder').' ohne abgeschlossenen Entscheid nach dem '.$date;
+        }
+        if ($referrals['clarify'] > 0) {
+            $parts[] = Quantity::of($referrals['clarify'], 'Fall', 'Fälle').' zu klären';
+        }
+
+        return $parts === [] ? null : implode(', ', $parts);
+    }
+
+    /** Fehlt eine Überweisung, oder ist nach der Frist noch ein Entscheid offen? */
+    private static function referralsOpen(RoundSnapshot $snapshot): bool
+    {
+        $referrals = $snapshot->referrals();
+
+        return $referrals !== null && ($referrals['open'] > 0 || ($referrals['passed'] && $referrals['undecided'] > 0));
+    }
+
     public function deadline(RoundSnapshot $snapshot): ?Carbon
     {
+        if (self::referralsOpen($snapshot)) {
+            // § 34 Abs. 2 VSV; offene Wünsche mit früherer Frist gehen vor
+            $legal = $snapshot->referrals()['deadline'] ?? null;
+            $requests = self::wishes($snapshot)['open'] > 0 ? $snapshot->round->placement_requests_due_on : null;
+
+            return $requests !== null && $legal !== null && $requests->lt($legal) ? $requests : $legal;
+        }
         if (self::pending($snapshot) === 0 || self::wishes($snapshot)['open'] > 0) {
             return $snapshot->round->placement_requests_due_on;
         }

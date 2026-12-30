@@ -7,6 +7,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\HearingAbsence;
+use App\Transition\Process\ReferralResponsible;
 use App\Transition\SchoolModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ class BoardDecisionController extends Controller
         $data = $request->validate([
             'lock_version' => ['required', 'integer', 'min:0'],
             'referred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // Nachweis der Überweisung (#829): ob nötig, prüft BoardDecisionService
+            'referral_responsible' => ['nullable', Rule::enum(ReferralResponsible::class)],
             'decided_on' => ['bail', 'nullable', 'required_with:division,hearing_absence', 'date_format:Y-m-d', 'after_or_equal:referred_on', 'before_or_equal:today'],
             // nur Abteilungen, die die Einschulung führt (Sek-Modell, #124)
             'division' => ['nullable', 'required_with:decided_on', Rule::in($model->divisionValues())],
@@ -47,7 +50,7 @@ class BoardDecisionController extends Controller
             'notified_on.after_or_equal' => 'Die Eröffnung liegt nach dem Entscheid.',
             '*.before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
         ] + self::levelMessages($model, 'levels', 'required_with'));
-        $service->recordBoard($student, $this->nullable($data, ['referred_on', 'decided_on', 'division', 'decision_reference', 'notified_on'])
+        $service->recordBoard($student, $this->nullable($data, ['referred_on', 'referral_responsible', 'decided_on', 'division', 'decision_reference', 'notified_on'])
             + (array_key_exists('hearing_absence', $data) ? $this->nullable($data, ['hearing_absence']) : [])
             + ['levels' => $this->levels($model, $data['levels'] ?? null)], (int) $data['lock_version']);
 

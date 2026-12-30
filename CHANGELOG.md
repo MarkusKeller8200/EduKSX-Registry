@@ -9,6 +9,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Übertritt: Frist 30. April im Blick (#828):** Bis Ende April braucht es eine Einigung oder die Überweisung an die Schulpflege (§ 34 Abs. 2 VSV). «Schulpflege
+  und Rekurse» und die Aufgaben der Zuteilung zeigen offene, überfällige und verspätet erledigte Fälle. Die Terminprüfung meldet Termine, die erst danach
+  liegen. Nach der Frist lässt sich weiterhin alles erfassen.
+- **Schulpflege: Überweisung der Akten nachweisen (#829):** Zum Datum gehört neu, wer überwiesen hat. Fehlt eine Unterschrift oder widersprechen sich Angaben,
+  steht das Kind unter «Zu klären». Ein Antrag der Eltern ist nicht nötig. **Vor dem Update:** eine Migration (2026_12_30_120000).
 - **Standardwerte: angepasste Vorlagen und Vorgaben an einem Ort (#960):** Administration › Standardwerte zeigt, was EduKSX mitliefert und was die Schule
   angepasst hat: Mailvorlagen, Dokumente, Briefpapier, Termine, Abteilungen und Erscheinungsbild. Einzelne oder mehrere Werte lassen sich zusammen auf den
   Standard zurückstellen. Nicht angepasste Werte folgen wie bisher jedem Update. **Vor dem Update:** eine Migration.

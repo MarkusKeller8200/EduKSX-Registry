@@ -93,7 +93,7 @@ final class SchoolModelBoardTest extends TestCase
     /** @return array<string, mixed> */
     private function board(array $extra = []): array
     {
-        return $extra + ['lock_version' => $this->version(), 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A', 'hearing_absence' => 'waived'];
+        return $extra + ['lock_version' => $this->version(), 'referral_responsible' => 'primary_head', 'referred_on' => $this->day(30), 'decided_on' => $this->day(20), 'division' => 'A', 'hearing_absence' => 'waived'];
     }
 
     // ── Schulpflege und Rekurs ───────────────────────────────────────────────────────────────────────────────────
@@ -121,7 +121,7 @@ final class SchoolModelBoardTest extends TestCase
             ->where('placement', 'Abteilung A, Mathematik II, Englisch I – Entscheid der Schulpflege'));
 
         // Entscheid leeren → Stufen leeren
-        $this->put($this->url('schulpflege'), ['lock_version' => $this->version(), 'referred_on' => $this->day(30), 'levels' => ['mathematics' => 'II']])
+        $this->put($this->url('schulpflege'), ['lock_version' => $this->version(), 'referral_responsible' => 'primary_head', 'referred_on' => $this->day(30), 'levels' => ['mathematics' => 'II']])
             ->assertSessionHasNoErrors();
         $this->assertNull($decision->refresh()->levels);
         $this->assertNull($decision->division);

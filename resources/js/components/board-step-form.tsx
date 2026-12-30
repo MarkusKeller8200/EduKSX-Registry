@@ -18,6 +18,7 @@ import { ChoiceGroup } from '@/components/choice-group';
 import { SheetError } from '@/components/edit-sheet';
 import { SaveButton } from '@/components/save-button';
 import { TextButton } from '@/components/text-button';
+import { REFERRAL_RESPONSIBLE } from '@/lib/board-case';
 import { hasChanges } from '@/lib/form-changes';
 import type {
     BoardCase,
@@ -112,7 +113,7 @@ function useDirty(changed: boolean, onDirty: (dirty: boolean) => void) {
 
 /** Welche Felder ein Schritt zeigt; Fehler zu anderen Feldern stehen über dem Formular */
 const FIELDS: Record<Exclude<StepKey, 'hearing'>, string[]> = {
-    referral: ['referred_on'],
+    referral: ['referred_on', 'referral_responsible'],
     decision: [
         'decided_on',
         'hearing_absence',
@@ -162,6 +163,7 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
     const stored = {
         lock_version: b.lock_version,
         referred_on: b.referred_on ?? '',
+        referral_responsible: b.referral_responsible ?? '',
         decided_on: b.decided_on ?? '',
         division: b.division ?? '',
         levels: { ...b.levels },
@@ -265,7 +267,37 @@ function DecisionStep({ row, step, model, onSaved, onDirty }: StepFormProps) {
                         ),
                 ]}
             />
-            {key === 'referral' ? date('referred_on', 'Überwiesen am') : null}
+            {key === 'referral' ? (
+                <>
+                    {row.referral.state === 'done' ? null : (
+                        <Notice>
+                            {`${row.referral.label}. ${
+                                row.referral.state === 'overdue'
+                                    ? 'Sie können die Überweisung weiterhin erfassen.'
+                                    : 'Es zählt der Tag, an dem die Akten übergeben wurden, nicht ein geplanter Termin.'
+                            }`}
+                        </Notice>
+                    )}
+                    {date('referred_on', 'Akten überwiesen am')}
+                    <ChoiceGroup
+                        legend="Überwiesen durch"
+                        name="referral_responsible"
+                        value={form.data.referral_responsible}
+                        options={REFERRAL_RESPONSIBLE}
+                        error={errors.referral_responsible}
+                        onChange={(v) =>
+                            form.setData('referral_responsible', v)
+                        }
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        {row.referral_head
+                            ? `Schulleitung laut Zuteilungsentscheid 2: ${row.referral_head}. `
+                            : ''}
+                        Ein Antrag der Eltern ist nicht nötig. Die Akten selbst
+                        gehören nicht in die Registry.
+                    </p>
+                </>
+            ) : null}
             {key === 'decision' ? (
                 <>
                     {date('decided_on', 'Entschieden am')}

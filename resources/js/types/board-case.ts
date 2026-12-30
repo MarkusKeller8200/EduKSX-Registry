@@ -25,6 +25,10 @@ export type BoardValues = {
     /** nur mit dem Recht zu erfassen */
     lock_version?: number;
     referred_on: string | null;
+    /** wer die Akten überwiesen hat (#829) */
+    referral_responsible: string | null;
+    referral_responsible_label: string | null;
+    referral_recorded_on: string | null;
     decided_on: string | null;
     division: string | null;
     levels: Record<string, string>;
@@ -50,12 +54,32 @@ export type DecisionLetter = {
     clarify: boolean;
 };
 
+export type ReferralState = 'open' | 'soon' | 'overdue' | 'done' | 'late';
+
+/** Frist 30. April für Einigung oder Überweisung (#828, `Referrals::overview`) */
+export type ReferralOverview = {
+    deadline: string;
+    passed: boolean;
+    soon: boolean;
+    /** Kinder ohne abgeschlossenen Entscheid */
+    undecided: number;
+    /** Überweisungen, die noch fehlen */
+    open: number;
+    /** nach der Frist geeinigt oder überwiesen */
+    late: number;
+    clarify: { id: string; name: string; class: string; reasons: string[] }[];
+};
+
 /** Verfahren eines Kindes; Angaben zur Anhörung nur mit dem Recht, sie zu erfassen. */
 export type BoardCase = HearingCase & {
     display_name: string;
     class: string;
     status: string;
     status_label: string;
+    /** gesetzliche Frist für die Überweisung (#828) */
+    referral: { state: ReferralState; label: string };
+    /** Schulleitung laut Zuteilungsentscheid 2 */
+    referral_head?: string | null;
     steps: BoardStep[];
     current_step: StepKey | null;
     board: BoardValues;

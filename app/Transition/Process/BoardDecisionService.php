@@ -21,6 +21,8 @@ final class BoardDecisionService
 {
     public const ABSENCE_REQUIRED = 'Es ist keine Anhörung festgehalten. Bitte den Grund wählen oder zuerst das Datum der Anhörung eintragen.';
 
+    public const RESPONSIBLE_REQUIRED = 'Bitte wählen, wer die Akten überwiesen hat.';
+
     public const NOT_ELIGIBLE = 'Ein Entscheid der Schulpflege lässt sich nur erfassen, wenn die Eltern dem Zuteilungsentscheid 2 nicht zugestimmt haben und das Formular abgeschlossen ist.';
 
     public const STALE = 'Die Angaben wurden inzwischen geändert. Bitte die Seite neu laden und erneut erfassen.';
@@ -37,7 +39,7 @@ final class BoardDecisionService
     }
 
     /**
-     * Überweisung, Entscheid und Eröffnung (validierte Angaben: referred_on, decided_on, division, levels,
+     * Überweisung, Entscheid und Eröffnung (validierte Angaben: referred_on, referral_responsible, decided_on, division, levels,
      * decision_reference, notified_on). Leere Felder werden geleert; ohne Entscheid auch die Anforderungsstufen (#124).
      *
      * @param  array<string, mixed>  $data
@@ -54,6 +56,11 @@ final class BoardDecisionService
             if ($data['decided_on'] !== null && $decision->appeal_filed_on !== null && $data['decided_on'] > $decision->appeal_filed_on->toDateString()) {
                 throw ValidationException::withMessages(['decided_on' => 'Der Entscheid liegt vor dem Rekurseingang.']);
             }
+            $responsible = $data['referral_responsible'] ?? $decision->referral_responsible;
+            // Überweisungen von vor #829 bleiben ohne diese Angabe bearbeitbar
+            if ($responsible === null && $decision->referred_on === null) {
+                throw ValidationException::withMessages(['referral_responsible' => self::RESPONSIBLE_REQUIRED]);
+            }
             $held = $decision->hearing_held_on?->toDateString();
             if ($held !== null && $data['referred_on'] > $held) {
                 throw ValidationException::withMessages(['referred_on' => 'Die Überweisung liegt vor der Anhörung.']);
@@ -69,6 +76,7 @@ final class BoardDecisionService
             }
             $decision->forceFill([
                 'referred_on' => $data['referred_on'],
+                'referral_responsible' => $responsible,
                 'decided_on' => $data['decided_on'],
                 'division' => $data['division'],
                 'levels' => $data['decided_on'] !== null && ($data['levels'] ?? []) !== [] ? $data['levels'] : null,
@@ -76,6 +84,10 @@ final class BoardDecisionService
                 'notified_on' => $data['notified_on'],
                 'hearing_absence' => $data['decided_on'] !== null && $held === null ? $absence : null,
             ]);
+            if ($decision->isDirty(['referred_on', 'referral_responsible'])) {
+                // Nachweis (#829): Datum der Überweisung und Tag der Erfassung bleiben unterscheidbar
+                $decision->forceFill(['referral_recorded_at' => now()]);
+            }
             if ($data['decided_on'] !== null) {
                 // Löschfrist Anhörungstermin (#203, Auflage 637): gelöscht, sobald der Entscheid erfasst ist
                 $purged = BoardHearings::purgeDecided($student);

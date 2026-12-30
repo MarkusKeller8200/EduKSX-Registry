@@ -11,6 +11,7 @@ use App\Support\TitlePictures;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -134,6 +135,9 @@ final class TitlePictureStandardsTest extends TestCase
 
     public function test_bisherige_wahl_wird_uebernommen(): void
     {
+        // Tabelle seit #978 entfernt: Stand vor der Übernahme herstellen
+        $drop = require database_path('migrations/2026_12_30_140000_drop_title_picture_choices.php');
+        $drop->down();
         $image = TitleImage::add('Pausenplatz', self::jpeg());
         foreach ([['dashboard', 'bridge', null], ['statistics', null, $image->id]] as $i => [$page, $motif, $imageId]) {
             DB::table('title_picture_choices')->insert(['id' => "00000000-0000-0000-0000-00000000000{$i}", 'organization_id' => $image->organization_id, 'page' => $page, 'motif' => $motif, 'title_image_id' => $imageId, 'created_at' => now(), 'updated_at' => now()]);
@@ -141,6 +145,8 @@ final class TitlePictureStandardsTest extends TestCase
         $migration = require database_path('migrations/2026_12_30_100300_move_title_picture_choices_to_settings.php');
         $migration->up();
         $migration->up();
+        $drop->up();
+        $this->assertFalse(Schema::hasTable('title_picture_choices'));
         app(Settings::class)->flush();
         $chosen = TitlePictures::chosen();
         $this->assertSame('bridge', $chosen['dashboard']['motif'] ?? null);

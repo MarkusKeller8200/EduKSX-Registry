@@ -37,7 +37,7 @@
 >
 > 2026-12-30: Gemeindeverzeichnis (#967): Übertritt › Schulgemeinden › «Aus Verzeichnis», 160 Gemeinden des Kantons Zürich (`MunicipalityDirectory`), legt nur gewählte Gemeinden mit dem Namen an.
 >
-> 2026-12-30: Standardwerte erweitert: Administration › Länder und Sprachen (#965, `CodeList`), Administration › Ferien je Schuljahr bis 2032/33 (#966, `SchoolHolidays`), Titelbilder und eigene Bilder in Zurückstellen, Vergleich und Datei (#964). Auflagen 2366–2368. Eine Migration (`2026_12_30_100300`), Tabelle `title_picture_choices` eine Version später entfernen. Status: Erledigt.
+> 2026-12-30: Standardwerte erweitert: Administration › Länder und Sprachen (#965, `CodeList`), Administration › Ferien je Schuljahr bis 2032/33 (#966, `SchoolHolidays`), Titelbilder und eigene Bilder in Zurückstellen, Vergleich und Datei (#964). Auflagen 2366–2368. Eine Migration (`2026_12_30_100300`), Tabelle `title_picture_choices` mit 0.10.0 entfernt (#978). Status: Erledigt.
 >
 > 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Erledigt.
 >

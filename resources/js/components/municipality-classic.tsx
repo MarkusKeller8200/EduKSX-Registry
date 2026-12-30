@@ -8,6 +8,7 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import { useState, type ReactNode } from 'react';
 import {
     AgreementClassic,
@@ -38,7 +39,6 @@ import {
 import { PageSection } from '@/components/page-layout';
 import { RowActions } from '@/components/row-actions';
 import { SaveButton } from '@/components/save-button';
-import { TextButton } from '@/components/text-button';
 import { useSectionJump } from '@/hooks/use-section-jump';
 
 export type MunicipalityActions = {

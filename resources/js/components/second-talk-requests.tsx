@@ -6,6 +6,7 @@ import {
     TableCell,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     CalendarDays,
@@ -16,7 +17,6 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState, type ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { EmptyResult } from '@/components/empty-result';
 import { ICON_TONES, type IconTone } from '@/components/icon-card';
@@ -24,6 +24,7 @@ import { TalkCard, TalkEntry } from '@/components/second-talk-parts';
 import { REQUEST_STATUS, RequestBadge } from '@/components/second-talk-state';
 import { HouseLabel } from '@/components/house-label';
 import { StateBadge } from '@/components/state-badge';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { matchesName } from '@/lib/second-talk';
 import type { RequestStatus, TalkRequest } from '@/types/second-talk';
 import { formatDate } from '@/types/shared';
@@ -225,7 +226,7 @@ export function RequestsPanel({
                 >
                     <Participants request={current} />
                     {editable ? (
-                        <ButtonRow className="ml-auto max-sm:w-full">
+                        <ButtonRow className="ml-auto sm:w-fit">
                             <DoneButton request={current} />
                             {plannable(current.student_id) ? (
                                 <Button
@@ -391,7 +392,10 @@ export function RequestsTable({
                         </TableCell>
                         <TableCell>
                             {editable ? (
-                                <ButtonRow columns={1}>
+                                <ButtonRow
+                                    stack={false}
+                                    className={BUTTON_COLUMNS[1]}
+                                >
                                     <DoneButton request={request} />
                                     {plannable(request.student_id) ? (
                                         <Button

@@ -9,7 +9,7 @@ import {
     SearchField,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Clock,
@@ -40,7 +40,6 @@ import {
 } from '@/components/classes-classic';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
-import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import { FOCUS_RING } from '@/lib/focus';

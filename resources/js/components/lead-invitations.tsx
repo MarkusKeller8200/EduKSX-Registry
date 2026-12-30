@@ -17,11 +17,12 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
-import { ButtonRow } from '@/components/button-row';
 import { TablePanel } from '@/components/page-layout';
 import { RuleNote } from '@/components/rule-notes';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { ensureStepUp } from '@/lib/step-up';
 import { formatDate } from '@/types/shared';
 
@@ -181,7 +182,10 @@ export function LeadInvitations({
                                         </span>
                                     </TableCell>
                                     <TableCell>
-                                        <ButtonRow columns={1}>
+                                        <ButtonRow
+                                            stack={false}
+                                            className={BUTTON_COLUMNS[1]}
+                                        >
                                             <Button
                                                 variant="outline"
                                                 disabled={

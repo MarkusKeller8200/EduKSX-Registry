@@ -9,11 +9,10 @@ import {
     TableCell,
     TableRow,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Send } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
 import { assignmentPath } from '@/components/assignment-parts';
-import { ButtonRow } from '@/components/button-row';
 import { ClassChoice } from '@/components/class-choice';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
@@ -466,7 +465,7 @@ function Persons({
                     {mail.body}
                 </p>
             </div>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <Button
                     disabled={!open || selected.mails === 0}
                     loading={busy}

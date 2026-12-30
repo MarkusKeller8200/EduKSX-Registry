@@ -8,9 +8,9 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
 import { Clock } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { EmptyResult } from '@/components/empty-result';
 import { SaveButton } from '@/components/save-button';
@@ -36,6 +36,7 @@ import {
     primaryHeadText,
 } from '@/lib/second-talk';
 import type { TalkActions, TalkCase, TalkTeacher } from '@/types/second-talk';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 type Props = TalkActions & {
     list: TalkList;
@@ -110,7 +111,10 @@ function CaseActions({
 
     const unsaved = edited === row.id;
     const buttons = (
-        <ButtonRow columns={onEdit ? 1 : undefined} className="max-sm:w-full">
+        <ButtonRow
+            stack={!onEdit}
+            className={onEdit ? BUTTON_COLUMNS[1] : 'sm:w-fit'}
+        >
             {editable && onEdit ? (
                 <Button
                     variant="outline"
@@ -320,7 +324,7 @@ function PlanCard({
                 }}
             >
                 <PlanFields plan={plan} />
-                <ButtonRow className="ml-auto max-sm:w-full">
+                <ButtonRow className="ml-auto sm:w-fit">
                     <Button
                         variant="outline"
                         disabled={!form.isDirty || form.processing}

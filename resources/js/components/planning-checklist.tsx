@@ -10,6 +10,7 @@ import {
     TableCell,
     TableRow,
 } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     CircleCheck,
@@ -27,7 +28,6 @@ import {
     type ClassicAction,
 } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { hasChanges } from '@/lib/form-changes';
 import { formatDate } from '@/types/shared';
@@ -293,6 +293,7 @@ export function PlanningChecklist({
                                         {edit !== null &&
                                         !(missing && isContact(point.key)) ? (
                                             <TextButton
+                                                className="w-fit"
                                                 onClick={edit}
                                                 aria-label={`${editLabel}: ${SHORT[point.key]}`}
                                             >

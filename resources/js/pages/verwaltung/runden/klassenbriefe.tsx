@@ -7,12 +7,11 @@ import {
     TableCell,
     TableRow,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Download } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { assignmentPath } from '@/components/assignment-parts';
-import { ButtonRow } from '@/components/button-row';
 import { ClassChoice } from '@/components/class-choice';
 import { ClassicTable } from '@/components/classic-table';
 import { PageSection } from '@/components/page-layout';
@@ -332,7 +331,7 @@ function Letters({
                             label="Wir haben geprüft, ob alle Personen in dieser Liste den Brief erhalten dürfen."
                         />
                     ) : null}
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <PdfPreviewLink
                             href={`${action}/vorschau.pdf`}
                             subject="Brief mit Beispielangaben"

@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { TableCell, TableRow, buttonClasses } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import {
     type Letter,
@@ -11,6 +11,7 @@ import {
     letterFile,
     letterTodo,
 } from '@/components/letter-parts';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 /** Vorlagen im Stil «Klassisch» (#653) als Tabelle */
 export function LettersTable({
@@ -59,7 +60,10 @@ export function LettersTable({
                             </span>
                         </TableCell>
                         <TableCell>
-                            <ButtonRow columns={3}>
+                            <ButtonRow
+                                stack={false}
+                                className={BUTTON_COLUMNS[3]}
+                            >
                                 <Link
                                     href={`/verwaltung/briefe/${letter.key}?einschulung=${roundId}`}
                                     className={buttonClasses({

@@ -1,7 +1,7 @@
 name: barrierefreiheit-stile
 
-# Barrierefreiheit der Hauptseiten in den Stilen «Klassisch» und «Bühne» (#557). Den Stil «Campus» (Vorgabe, #791) prüft der Job
-# «barrierefreiheit» in ci.yml bei jedem Pull Request; die beiden anderen laufen, damit Pull Requests kurz bleiben, nur:
+# Barrierefreiheit der Hauptseiten in den Stilen «Klassisch», «Bühne» und «Clay» (#557, #821). Den Stil «Campus» (Vorgabe, #791) prüft der Job
+# «barrierefreiheit» in ci.yml bei jedem Pull Request; die anderen laufen, damit Pull Requests kurz bleiben, nur:
 # - jeden Montag früh auf main;
 # - bei Pull Requests, die package.json oder package-lock.json ändern (Update von @eduksx/ui);
 # - wenn sich das Prüfskript oder dieser Ablauf ändert;
@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stil: [klassisch, buehne]
+        stil: [klassisch, buehne, clay]
     env:
       APP_ENV: local
       APP_DEBUG: 'false'

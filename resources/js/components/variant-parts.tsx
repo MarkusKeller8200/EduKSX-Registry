@@ -1,10 +1,10 @@
 import { router } from '@inertiajs/react';
 import { Alert, Button, Card, Checkbox, Dialog } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Copy, Sparkles, Square } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { assignmentPath } from '@/components/assignment-parts';
-import { ButtonRow } from '@/components/button-row';
 import { CheckList } from '@/components/check-list';
 import { planChanges, variantName } from '@/lib/assignment-variants';
 import type { Plan, PlanChange } from '@/lib/assignment-variants';
@@ -221,7 +221,7 @@ export function AdoptDialog({
                     : `Danach gilt genau diese Variante${variant?.house ? `, aber nur für ${variant.house.name}. Andere Schulhäuser ändern sich nicht` : ''}. ${changes.added.length} neu eingeteilt, ${changes.moved.length} umgeteilt, ${changes.removed.length} nicht mehr eingeteilt.`
             }
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button
                         variant="outline"
                         disabled={saving}

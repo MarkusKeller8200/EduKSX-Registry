@@ -1,7 +1,6 @@
 import { Badge, Button } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import { ArrowRight, CalendarX2 } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
-import { TextButton } from '@/components/text-button';
 import type { ScheduleCheck } from '@/lib/schedule-items';
 
 /** Termine in den Ferien, an einem Wochenende (#666) oder nach der gesetzlichen Frist (#828), nie sperrend. «Prüfen» öffnet die Detailansicht. */
@@ -106,7 +105,7 @@ export function CheckDetail({
                 </p>
             ) : null}
             {onConfirm && !check.statutory ? (
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button
                         variant="outline"
                         loading={loading}

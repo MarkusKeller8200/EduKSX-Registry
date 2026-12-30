@@ -16,12 +16,13 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { TablePanel } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import { RuleNote } from '@/components/rule-notes';
 import AdminLayout from '@/layouts/admin-layout';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { ensureStepUp } from '@/lib/step-up';
 import { formatDate } from '@/types/shared';
 
@@ -300,7 +301,12 @@ export default function TransitionAccesses({
                                                 {i.mark ?? '–'}
                                             </TableCell>
                                             <TableCell>
-                                                <ButtonRow columns={1}>
+                                                <ButtonRow
+                                                    stack={false}
+                                                    className={
+                                                        BUTTON_COLUMNS[1]
+                                                    }
+                                                >
                                                     <Button
                                                         disabled={
                                                             busy ||
@@ -381,7 +387,12 @@ export default function TransitionAccesses({
                                                 {p.mark ?? '–'}
                                             </TableCell>
                                             <TableCell>
-                                                <ButtonRow columns={1}>
+                                                <ButtonRow
+                                                    stack={false}
+                                                    className={
+                                                        BUTTON_COLUMNS[1]
+                                                    }
+                                                >
                                                     <Button
                                                         disabled={
                                                             busy ||
@@ -457,7 +468,12 @@ export default function TransitionAccesses({
                                                 ) : null}
                                             </TableCell>
                                             <TableCell>
-                                                <ButtonRow columns={1}>
+                                                <ButtonRow
+                                                    stack={false}
+                                                    className={
+                                                        BUTTON_COLUMNS[1]
+                                                    }
+                                                >
                                                     {a.held ? (
                                                         <Button
                                                             variant="outline"

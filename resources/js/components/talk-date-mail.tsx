@@ -7,10 +7,10 @@ import {
     Field,
     NativeSelect,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Mail } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
-import { ButtonRow } from '@/components/button-row';
 import { formatDate } from '@/types/shared';
 
 export type TalkMail = {
@@ -97,7 +97,7 @@ export function TalkDateMail({
             ) : null}
             {!readOnly && planned !== '' ? (
                 <>
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Button
                             variant="outline"
                             disabled={!saved}
@@ -155,7 +155,7 @@ function MailDialog({
             title={`${formatDate(date)} per E-Mail mitteilen`}
             description="Die E-Mail nennt nur das Datum, weder das Kind noch die Klasse. Zeit und Ort teilen Sie selbst mit."
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>

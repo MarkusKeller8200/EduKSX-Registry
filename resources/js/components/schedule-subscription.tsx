@@ -1,9 +1,9 @@
 import { router } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Field, Input, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CalendarSync } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { InputWindow } from '@/components/input-window';
 import { FOCUS_RING } from '@/lib/focus';
 import { formatDate } from '@/types/shared';
@@ -113,7 +113,7 @@ export function ScheduleSubscription({
                                     onFocus={(e) => e.target.select()}
                                 />
                             </Field>
-                            <ButtonRow>
+                            <ButtonRow className="sm:w-fit">
                                 <Button onClick={copy}>Adresse kopieren</Button>
                             </ButtonRow>
                             <p
@@ -169,7 +169,7 @@ export function ScheduleSubscription({
                                     ? 'Mit dem Zugang zur Klasse endet auch das Abo. Erhalten Sie einen neuen Zugang, erstellen Sie hier eine neue Adresse.'
                                     : `Melden Sie sich ${subscription.pause_days} Tage lang nicht an, pausiert das Abo bis zur nächsten Anmeldung.`}
                             </p>
-                            <ButtonRow>
+                            <ButtonRow className="sm:w-fit">
                                 <Button
                                     variant="outline"
                                     loading={loading === 'create'}
@@ -189,7 +189,7 @@ export function ScheduleSubscription({
                             </ButtonRow>
                         </section>
                     ) : (
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             <Button
                                 loading={loading === 'create'}
                                 disabled={!offered}

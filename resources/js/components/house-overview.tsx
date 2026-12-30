@@ -1,8 +1,8 @@
 import { Button, cn } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import { Pencil, Plus, School, UserRound } from '@eduksx/ui/lucide';
 import { useId } from 'react';
 import { Link } from '@inertiajs/react';
-import { ButtonRow } from '@/components/button-row';
 import {
     SeatsBar,
     SourceBadge,
@@ -10,7 +10,6 @@ import {
 } from '@/components/house-class-parts';
 import { DesksPicture, HousePicture } from '@/components/house-picture';
 import { ActionMenu, menuItem } from '@/components/school-card';
-import { TextButton } from '@/components/text-button';
 import { FOCUS_RING } from '@/lib/focus';
 import { houseMark } from '@/lib/house-colors';
 import {

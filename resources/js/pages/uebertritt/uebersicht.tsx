@@ -10,7 +10,7 @@ import {
     buttonClasses,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     BookOpen,
     CalendarDays,
@@ -27,7 +27,6 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassChecklist } from '@/components/class-checklist';
 import { ClassClosing } from '@/components/class-closing';
 import { ClassHeader } from '@/components/class-header';
@@ -119,7 +118,7 @@ function Deadlines({ class: klass }: Pick<CockpitPage, 'class'>) {
                     </li>
                 ) : null}
             </ul>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <Link
                     href="/uebertritt/leitfaden"
                     className={buttonClasses({ variant: 'outline' })}

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Avatar, Button, MoreMenu, SearchField, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     CircleCheck,
     Layers,
@@ -11,7 +12,6 @@ import {
     UserRound,
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
 import {
     WishDetail,
     WishReasonText,
@@ -260,7 +260,7 @@ function WishCard({
                     </div>
                 ) : null}
             </dl>
-            <ButtonRow className="ml-auto max-sm:w-full">
+            <ButtonRow className="ml-auto sm:w-fit">
                 {wish.editable ? (
                     <Button
                         variant={list.sensitive ? 'ghost' : 'outline'}

@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { Badge, Button, Card } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Clock,
@@ -18,7 +19,6 @@ import {
     type Planning,
     type PlanningEdit,
 } from '@/components/planning-checklist';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import type { PlanningRound } from '@/types/planning-round';
 import { formatDate, type SharedProps } from '@/types/shared';
@@ -116,6 +116,7 @@ export function PlanningSettings({
                                 {modelSummary(planning.model)}
                                 {onEditPlanning && draft ? (
                                     <TextButton
+                                        className="w-fit"
                                         aria-label="Sekundarstufenmodell bearbeiten"
                                         onClick={() =>
                                             onEditPlanning('school_model')
@@ -209,6 +210,7 @@ export function PlanningSettings({
                                 )}
                                 {onEditPlanning ? (
                                     <TextButton
+                                        className="w-fit"
                                         aria-label={`${label}: ${missing ? 'Person wählen' : 'Person ändern'}`}
                                         onClick={() => onEditPlanning(key)}
                                     >

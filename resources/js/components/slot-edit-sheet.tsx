@@ -8,9 +8,9 @@ import {
     Input,
     buttonClasses,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CalendarClock, Eye, Trash2 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import { InputWindow } from '@/components/input-window';
 import { SlotBadge } from '@/components/slot-look';
@@ -214,7 +214,7 @@ export function SlotEditSheet({
                     <Input maxLength={200} {...set('place')} />
                 </Field>
                 {slot ? (
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         {onSeries ? (
                             <Button
                                 variant="outline"

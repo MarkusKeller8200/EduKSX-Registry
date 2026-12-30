@@ -4,6 +4,7 @@ import {
     Badge,
     Button,
     DropdownMenu,
+    NativeSelect,
     Table,
     TableBody,
     TableCaption,
@@ -11,11 +12,10 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-    NativeSelect,
     ToggleGroup,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     CalendarDays,
     Check,
@@ -39,7 +39,6 @@ import {
     type WorkState,
     WorkStateBadge,
 } from '@/components/class-state';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { TeacherCell } from '@/components/classes-classic';
@@ -47,7 +46,6 @@ import { PageSection } from '@/components/page-layout';
 import { EmptyClassPicture } from '@/components/empty-class';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
-import { TextButton } from '@/components/text-button';
 import { useOpened } from '@/hooks/use-opened';
 import AdminLayout from '@/layouts/admin-layout';
 import type {
@@ -56,6 +54,7 @@ import type {
     AccessTeacher,
 } from '@/types/class-access';
 import { formatDate, type SharedProps } from '@/types/shared';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 type Student = {
     id: string;
@@ -153,7 +152,7 @@ function ClassSwitch({
     );
 
     return classic ? (
-        <ButtonRow className="ml-auto">
+        <ButtonRow className="ml-auto max-sm:w-auto max-sm:flex-col sm:w-fit">
             {step(classes[index - 1], 'Vorherige')}
             {menu}
             {step(classes[index + 1], 'Nächste')}
@@ -327,7 +326,10 @@ export default function ClassShow({
                     note={`${klass.deadline_extended_until ? 'Frist verlängert bis' : 'Frist ZE1'} ${formatDate(klass.due_on)}`}
                     actions={
                         canWrite ? (
-                            <ButtonRow columns={1}>
+                            <ButtonRow
+                                stack={false}
+                                className={BUTTON_COLUMNS[1]}
+                            >
                                 <Button
                                     variant="outline"
                                     onClick={() => deadline.show(true)}
@@ -449,7 +451,12 @@ export default function ClassShow({
                         // abgeschlossen und leer: nichts zuzuweisen, wie in «Campus»
                         canImport && (students.length > 0 || !closed) ? (
                             <ButtonRow
-                                columns={students.length > 0 ? 1 : undefined}
+                                stack={students.length === 0}
+                                className={
+                                    students.length > 0
+                                        ? BUTTON_COLUMNS[1]
+                                        : 'sm:w-fit'
+                                }
                             >
                                 {students.length === 0 && !closed ? (
                                     <Link
@@ -570,6 +577,7 @@ export default function ClassShow({
                                             <LinkStatus teacher={teacher} />
                                             {canInvite ? (
                                                 <TextButton
+                                                    className="w-fit"
                                                     aria-label={`Zugang verwalten, ${teacher.name}`}
                                                     onClick={() =>
                                                         access.show(teacher)

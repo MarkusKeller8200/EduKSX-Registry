@@ -12,6 +12,7 @@ import {
     cn,
     todayIso,
 } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import {
     ArrowDown,
     ArrowRight,
@@ -34,7 +35,6 @@ import { DateTile } from '@/components/date-tile';
 import { ICON_TONES } from '@/components/icon-card';
 import { LEGAL_PARAGRAPHS, VSG_URL, VSV_URL } from '@/components/legal-basis';
 import SchoolAddress, { type SchoolContact } from '@/components/school-address';
-import { TextButton } from '@/components/text-button';
 import { useGuideChecks } from '@/hooks/use-guide-checks';
 import { FOCUS_RING } from '@/lib/focus';
 import { markParts, matches } from '@/lib/guide-content';

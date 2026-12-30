@@ -23,7 +23,7 @@ import HeaderTools, {
     pagesFromNav,
 } from '@/components/header-tools';
 import InertiaLinks from '@/components/inertia-links';
-import { withNavCounts } from '@/components/nav-count';
+import { withNavCounts } from '@/lib/nav-counts';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
 import { usePageTitle } from '@/hooks/use-page-title';

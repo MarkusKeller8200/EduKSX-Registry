@@ -10,7 +10,7 @@ import {
     buttonClasses,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     BookOpen,
@@ -31,13 +31,11 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { GuideChapterBody, MarkedText } from '@/components/guide-blocks';
 import { GuidePrint } from '@/components/guide-print';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import type { SchoolContact } from '@/components/school-address';
-import { TextButton } from '@/components/text-button';
 import TransitionLayout from '@/layouts/transition-layout';
 import { FOCUS_RING } from '@/lib/focus';
 import {
@@ -218,6 +216,7 @@ export default function TransitionGuide({
     const backToHits =
         searching && !showHits ? (
             <TextButton
+                className="w-fit"
                 icon={<Search aria-hidden />}
                 onClick={() => setListing(true)}
             >
@@ -480,7 +479,7 @@ function ChapterLinks({ chapter }: { chapter: GuideChapter }) {
     return (
         <div className="flex flex-col gap-2">
             <h3 className="font-semibold">Direkt öffnen</h3>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 {links.map((link) => (
                     <Link
                         key={link.href}

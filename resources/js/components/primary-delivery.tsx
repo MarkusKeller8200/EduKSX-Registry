@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { AlertDialog, Button, buttonClasses } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     CircleCheck,
     CircleDashed,
@@ -15,7 +16,6 @@ import {
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { StateBadge, type StateTone } from '@/components/state-badge';
 import type {
     DeliveryAction,
@@ -70,7 +70,7 @@ export function StatusRow({
             {status ? (
                 <div className="min-w-[min(100%,20rem)] flex-1">{status}</div>
             ) : null}
-            <ButtonRow className="max-sm:w-full">{children}</ButtonRow>
+            <ButtonRow className="sm:w-fit">{children}</ButtonRow>
         </div>
     );
 }

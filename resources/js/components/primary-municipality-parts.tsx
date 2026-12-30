@@ -17,8 +17,8 @@ import {
     TableRow,
     Textarea,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import type { Logos } from '@/components/logo-fields';
 import { SaveButton } from '@/components/save-button';
 import { useStoredValues } from '@/hooks/use-stored-values';
@@ -197,7 +197,7 @@ export function SignatureForm({
                 </div>
             </div>
             {canManage ? (
-                <ButtonRow className="md:col-span-2">
+                <ButtonRow className="max-sm:flex-col sm:w-fit md:col-span-2">
                     <SaveButton
                         changed={form.isDirty}
                         type="submit"

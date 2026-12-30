@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { Alert, Button, TableCell, TableRow } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import { AssignStudentsButton } from '@/components/assign-students-button';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { ReviewStatusBadge } from '@/components/review-status';
@@ -267,7 +267,7 @@ export function ReviewClassic({
             </ClassicTable>
             {actions.canReview ? (
                 <div className="flex flex-col gap-2">
-                    <ButtonRow>
+                    <ButtonRow className="max-sm:flex-col sm:w-fit">
                         {m.status === 'checked' ? null : (
                             <Button
                                 disabled={blocked !== null}

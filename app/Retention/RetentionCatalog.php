@@ -51,7 +51,7 @@ final class RetentionCatalog
             ],
             'special_needs' => [
                 'label' => 'Beilage «Fördermassnahmen» (K4) mit Massnahmen, Codes, Unterschriften vor Ort, Scans, PDF, Grund des Wiederöffnens',
-                'tables' => ['transition_forms', 'transition_measures', 'document_codes', 'onsite_signatures', 'paper_scans', 'signature_requests', 'signed_documents'],
+                'tables' => ['transition_forms', 'transition_measures', 'document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals', 'signature_requests', 'signed_documents'],
                 'retention' => '31. Oktober des ersten Sek-Jahres, 00:00',
                 'status' => 'beschlossen',
                 'source' => 'U14 (2026-12-04), A2',

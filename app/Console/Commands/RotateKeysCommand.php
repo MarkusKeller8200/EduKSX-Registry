@@ -39,6 +39,7 @@ class RotateKeysCommand extends Command
     public const DIRECT = [
         'signed_documents' => ['content' => 'key_ref'],
         'paper_scans' => ['content' => 'key_ref'],
+        'signed_originals' => ['content' => 'key_ref'],
         'onsite_signatures' => ['image' => 'document', 'typed_name' => 'document'],
     ];
 

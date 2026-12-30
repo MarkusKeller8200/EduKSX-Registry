@@ -10,6 +10,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Retention\RetentionDates;
+use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
@@ -31,7 +32,8 @@ final class PaperScans
     public const SOCIAL_SECURITY_NUMBER = 'transition_students.read_ahv_sensitive';
 
     /**
-     * Scan ablegen. Ein Scan zum selben Dokumentcode bleibt (null, Auflage 1942), einer von einem früheren Stand wird ersetzt.
+     * Scan ablegen. Ein Scan zum selben Dokumentcode bleibt (null, Auflage 1942), einer von einem früheren Stand gilt nicht mehr und
+     * bleibt als «Ersetzt» (#833).
      *
      * @param  list<string>  $jpegs  Seiten als JPEG
      *
@@ -47,6 +49,7 @@ final class PaperScans
             if (PaperScan::query()->where('transition_student_id', $student->id)->where('document_code_id', $code->id)->exists()) {
                 return null;
             }
+            self::keep($student, $code->document);
             $replaced = self::forget($student, $code->document, log: false) > 0;
             $scan = new PaperScan([
                 'transition_student_id' => $student->id,
@@ -54,6 +57,7 @@ final class PaperScans
                 'document_code_id' => $code->id,
                 'pages' => count($jpegs),
                 'may_show_social_security_number' => $code->may_show_social_security_number,
+                'keep_replaced' => true,
                 'uploaded_by_id' => $user->id,
                 'delete_after' => self::deleteAfter($student, $code->document),
             ]);
@@ -88,6 +92,14 @@ final class PaperScans
         }
 
         return $end;
+    }
+
+    /** Scans, die gleich wegfallen, als «Ersetzt» behalten (#833, Auflage 2434). */
+    public static function keep(TransitionStudent $student, ?string $document = null): void
+    {
+        PaperScan::query()->withoutContent()->where('transition_student_id', $student->id)
+            ->when($document !== null, fn ($q) => $q->where('document', $document))->get()
+            ->each(fn (PaperScan $scan) => SignedOriginals::keepScan($scan));
     }
 
     /**

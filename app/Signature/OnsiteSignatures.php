@@ -5,6 +5,7 @@ namespace App\Signature;
 use App\Models\FormTemplate;
 use App\Models\OnsiteSignature;
 use App\Models\SignatureRequest;
+use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
@@ -43,7 +44,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *   versendbar. Ist ein Dokument schon mit Deepsign oder auf Papier unterschrieben, geht «vor Ort» nicht mehr.
  * - Bild (PNG, neu kodiert, SignatureImage) oder eingetippter Name, verschlüsselt (OnsiteSignature, Auflage 607); nie
  *   in Protokollen, Exporten, Mails, der API oder der Historie (Datenklasse S, nur «changed»).
- * - Gelöscht mit dem Kind (cascade), beim Wiederöffnen und bei «nicht eintretend» (forget, Auflage 608).
+ * - Ist das Dokument fertig unterschrieben, liegt es im Original vor (SignedOriginals, #833).
+ * - Bild und Name gelöscht mit dem Kind (cascade), beim Wiederöffnen und bei «nicht eintretend» (forget, Auflage 608).
  * - Rechtswirkung ZU PRÜFEN (Auflage 610): bis zur Klärung massgebend bleibt das unterschriebene Blatt bzw. Deepsign.
  */
 final class OnsiteSignatures
@@ -63,16 +65,16 @@ final class OnsiteSignatures
     public const ROLES = [self::GUARDIAN_1, self::GUARDIAN_2, self::TEACHER, self::SECONDARY_TEACHER, self::SCHOOL_HEAD];
 
     /** Spalten ohne Inhalt (Bild, Name) für Listen und Stände */
-    public const LIST_COLUMNS = ['id', 'organization_id', 'transition_student_id', 'document', 'signer_role', 'signed_at', 'lock_version'];
+    public const LIST_COLUMNS = ['id', 'organization_id', 'transition_student_id', 'document', 'signer_role', 'signed_at', 'keep_sheet', 'lock_version'];
 
     /** Hinweis zur Rechtswirkung (Auflage 610) */
     public const LEGAL_NOTE = 'Die Unterschrift vor Ort ersetzt das unterschriebene Blatt nicht: Die Unterschrift auf Papier gilt in jedem Fall.';
 
     /** Information für die Eltern (Auflage 611) */
-    public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Sie liegt verschlüsselt bei der Sekundarschule und wird gelöscht, sobald das Formular wieder geöffnet wird, das Kind nicht in die Sekundarschule eintritt oder die Übertrittsdaten gelöscht werden.';
+    public const PARENT_INFO = 'Die Unterschrift wird nur gespeichert, um sie in dieses Dokument zu setzen. Das unterschriebene Dokument liegt verschlüsselt bei der Sekundarschule. Wird es später korrigiert, bleibt die alte Fassung als «Ersetzt» erhalten, ausser bei der Beilage «Fördermassnahmen». Alles wird gelöscht, sobald das Kind nicht in die Sekundarschule eintritt, spätestens mit den Übertrittsdaten.';
 
     /** Information für Schulleitung und Lehrperson der Sekundarschule (#217, Auflage 688) */
-    public const SECOND_TALK_INFO = 'Schulleitung und Lehrperson der Sekundarschule unterschreiben den Zuteilungsentscheid 2 wie die Eltern: Die Unterschrift wird verschlüsselt gespeichert, nur in dieses Dokument gesetzt und gelöscht, sobald das Formular wieder geöffnet wird oder die Übertrittsdaten gelöscht werden.';
+    public const SECOND_TALK_INFO = 'Schulleitung und Lehrperson der Sekundarschule unterschreiben den Zuteilungsentscheid 2 wie die Eltern: Die Unterschrift wird verschlüsselt gespeichert und nur in dieses Dokument gesetzt. Wird das Dokument später korrigiert, bleibt die alte Fassung als «Ersetzt» erhalten. Alles wird spätestens mit den Übertrittsdaten gelöscht.';
 
     public const DONE = 'Unterschrift übernommen.';
 
@@ -258,6 +260,11 @@ final class OnsiteSignatures
         }
         try {
             DB::transaction(function () use ($student, $document, $role, $png, $typed, $lockVersion, $shown): void {
+                // nacheinander: Nur die letzte Unterschrift sieht das Blatt vollständig, und ein Wiederöffnen kommt nicht dazwischen (#833)
+                TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
+                if (! TransitionForm::query()->where('transition_student_id', $student->id)->whereNotNull('submitted_at')->exists()) {
+                    throw ValidationException::withMessages(['onsite' => 'Bitte zuerst das Formular abschliessen.']);
+                }
                 if (SchoolModel::v8For($student)) {
                     // Fassung des Formulars festhalten; ist inzwischen eine andere freigegeben, zuerst neu ansehen (#933, Auflage 2340). Seiten von vor #933 nennen keine, sie zeigten den Standard
                     $forms = new FormsV8;
@@ -278,7 +285,10 @@ final class OnsiteSignatures
                 }
                 $png !== null ? $row->setImage($png) : $row->setTypedName((string) $typed);
                 $row->signed_at = now();
+                $row->keep_sheet = true;
                 $row->save();
+                $student->unsetRelation('onsiteSignatures');
+                app(SignedOriginals::class)->storeOnsite($student, $document);
             });
         } catch (StaleModel|UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['onsite' => self::STALE]);
@@ -320,12 +330,15 @@ final class OnsiteSignatures
 
     /**
      * Unterschriften einer Person löschen, die ersetzt oder entfernt wird (#887, Auflage 2250): Sie gelten nur für sie, nicht für die
-     * nächste Person an der gleichen Position.
+     * nächste Person an der gleichen Position. Ein fertig unterschriebenes Blatt gilt damit nicht mehr (#833).
      */
     public static function forgetGuardian(string $studentId, int $position): void
     {
         OnsiteSignature::query()->where('transition_student_id', $studentId)->where('signer_role', $position === 1 ? self::GUARDIAN_1 : self::GUARDIAN_2)
-            ->get(self::LIST_COLUMNS)->each(fn (OnsiteSignature $row) => $row->delete());
+            ->get(self::LIST_COLUMNS)->each(function (OnsiteSignature $row): void {
+                $row->delete();
+                SignedOriginals::supersede($row->transition_student_id, $row->document);
+            });
     }
 
     /**

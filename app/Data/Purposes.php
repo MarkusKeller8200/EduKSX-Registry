@@ -317,6 +317,13 @@ final class Purposes
                 'retention' => '30 Tage nach Übertragung nach Escola, spätestens 3 Monate nach dem Stichtag (Beginn des Sek-Schuljahrs), Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (Auflage 154; Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich)); sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
+            // Unterschriebene Blätter im Original (#833, U157, Auflagen 2434–2442)
+            'signed_originals' => [
+                'purpose' => 'Vor Ort unterschriebenes Blatt in unveränderter Form sowie ersetzte Fassungen unterschriebener Formulare und Entscheide (vor Ort, Scan, Deepsign) als Nachweis, was wann unterschrieben war und was eine Korrektur geändert hat; verschlüsselt, ersetzte nur für die Verwaltung',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 260, 610)',
+                'retention' => 'wie das Blatt vor der Korrektur, nie länger: 3 Monate nach Beginn des Sek-Schuljahrs bzw. 30 Tage nach der Übertragung nach Escola, Rekurs-Sperre (Löschjob registry:scans-aufraeumen); Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (Löschjob registry:loeschfristen), beim Wiederöffnen sofort; alles sofort bei «nicht eintretend» (U31); einzelne ersetzte Fassungen jederzeit löschbar',
+                'proposal' => true,
+            ],
             'escola_transfers' => [
                 'purpose' => 'Nachweis der Übertragung signierter Dokumente ins Escola-Dossier und Rückgängigmachen (Escola-IDs, Stand, feste Fehlercodes, ohne Namen und Inhalte)',
                 'legal_basis' => self::LEGAL_BASIS,
@@ -609,7 +616,7 @@ final class Purposes
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt), und für die Ablage im Schülerdossier (#732; ohne Beilage «Fördermassnahmen»)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 779)',
-                'retention' => '3 Monate nach Beginn des Sek-Schuljahrs, Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31); Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich); alte Formulare, auf denen die AHV-Nummer stehen kann, beim nächsten täglichen Lauf (#520)',
+                'retention' => '3 Monate nach Beginn des Sek-Schuljahrs, Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (wie Auflage 154, Löschjob registry:scans-aufraeumen); beim Wiederöffnen Übernahme als ersetzte Fassung (signed_originals, #833), Beilage «Fördermassnahmen» und Scans von vor #833 sofort; sofort bei «nicht eintretend» (U31); Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich); alte Formulare, auf denen die AHV-Nummer stehen kann, beim nächsten täglichen Lauf (#520)',
                 'proposal' => true,
             ],
             // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)

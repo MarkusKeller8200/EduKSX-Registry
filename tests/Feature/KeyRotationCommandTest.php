@@ -126,6 +126,7 @@ final class KeyRotationCommandTest extends TestCase
             'Models/OnsiteSignature.php' => 'DIRECT onsite_signatures',
             'Models/PaperScan.php' => 'DIRECT paper_scans',
             'Models/SignedDocument.php' => 'DIRECT signed_documents',
+            'Models/SignedOriginal.php' => 'DIRECT signed_originals',
         ];
         $found = [];
         foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {

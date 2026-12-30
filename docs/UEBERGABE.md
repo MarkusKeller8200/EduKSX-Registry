@@ -27,7 +27,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Frist 30. April für Einigung oder Überweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2433, Migration 2026_12_30_120000. Muss vor April 2027 auf PROD sein | Im Test |
 | Rechtsgrundlagen je Einschulung (#832), U156, Auflage 2443, Migration 2026_12_30_120100. Neuer Nachtrag: neue Datei `resources/legal/<n>.json`, bestehende nie ändern | Im Test |
 | Frist und «Zu klären» berechnet nur `Referrals`; neue Hinweise zum Klären nur in `Referrals::clarify` | – |
-| Unterschriebene Fassungen erhalten (#833): Entscheide gefallen (30.12.2026), Umsetzung folgt | In Arbeit |
+| Unterschriebene Originale (#833), U157, Auflagen 2434–2442, Migration 2026_12_30_120200. Schreiben nur über `SignedOriginals`; neue Löschwege müssen `SignedOriginals::forget` aufrufen | Im Test |
 
 ## Nachtrag 2026-12-30: Schulhäuser (0.9.0)
 
@@ -76,7 +76,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
 | 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
 | 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (freigegeben am 30.12.2026) | Im Test |
-| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (freigegeben, Nachtrag oben) | In Arbeit |
+| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (Nachtrag oben) | Im Test |
 | 0.9.0, Schulhäuser und Bausteine: #801, #805 (PR 985), #821 | Im Test |
 | #909 (Code mit #950 erledigt) und #727 (gebaut mit 0.7.0) abgehakt und geschlossen | Erledigt |
 | 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |

@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Models\FormTemplate;
+use App\Models\SignedOriginal;
 use App\Support\Organization;
 use App\Transition\CurrentRound;
 use App\Transition\Form\DocumentCodes;
@@ -81,6 +82,7 @@ class FormTemplateController extends Controller
 
         $versions = FormTemplates::versions($document);
         $printed = FormTemplates::printed($versions);
+        $stored = $this->storedSheets($request, $document);
 
         return Inertia::render('verwaltung/formulare/show', [
             'school_year' => CurrentRound::find()?->schoolYearLabel('lang'),
@@ -100,6 +102,8 @@ class FormTemplateController extends Controller
                 'current' => $version->id === $current?->id,
                 // Ausgabe von EduKSX, mit der Blätter gedruckt sind (Auflage 2357)
                 'locked' => $version->edition !== null && in_array($version->sha256, $printed, true),
+                // unterschriebene Blätter im Original, die beim Löschen der Fassung bleiben (Auflage 2440)
+                'stored' => $stored[$version->id] ?? 0,
             ])->values()->all(),
             'can_edit' => $canEdit,
             // ZE1 und ZE2 dürfen nicht auf die Fördermassnahmen hinweisen (Auflage 2190)
@@ -281,6 +285,23 @@ class FormTemplateController extends Controller
         $lock = $request->input('lock');
 
         return is_numeric($lock) ? (int) $lock : null;
+    }
+
+    /**
+     * Unterschriebene Blätter im Original je Fassung (Auflage 2440); bei den Fördermassnahmen nur mit dem Recht dafür (Auflage 632).
+     *
+     * @return array<string, int>
+     */
+    private function storedSheets(Request $request, string $document): array
+    {
+        if ($document === DocumentCodes::SPECIAL_NEEDS && $request->user()?->can('transition_students.read_special_needs') !== true) {
+            return [];
+        }
+
+        return SignedOriginal::query()->join('document_codes', 'document_codes.id', '=', 'signed_originals.document_code_id')
+            ->where('signed_originals.document', $document)->whereNotNull('document_codes.form_template_id')
+            ->groupBy('document_codes.form_template_id')->selectRaw('document_codes.form_template_id as template, count(*) as sheets')
+            ->toBase()->pluck('sheets', 'template')->map(fn (mixed $n): int => (int) $n)->all();
     }
 
     /** Entwurf, den die Seite zeigt (#940) */

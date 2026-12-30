@@ -141,6 +141,7 @@ use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\SignedDecisionsController;
+use App\Http\Controllers\Verwaltung\SignedOriginalController;
 use App\Http\Controllers\Verwaltung\SocialSecurityNumberController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionAccessController;
@@ -786,6 +787,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/personaldaten.pdf', [TransitionClassController::class, 'personalDataPdf'])->middleware(['can:transition_students.read_personal', 'throttle:60,1'])->name('kinder.personal-data-pdf');
         // Scan des unterschriebenen Blatts (#231): Recht je Dokument im Controller (PaperScans::mayView), Leseprotokoll
         Route::get('/kinder/{student}/scan/{document}.pdf', [PaperScanController::class, 'view'])->whereIn('document', ['formular', 'rueckseite', ...DocumentPath::DECISIONS])->middleware('can:placement_decisions.read')->name('kinder.scan');
+        // Unterschriebene Blätter im Original (#833): Recht je Dokument im Controller, Leseprotokoll; löschen wie wieder öffnen, mit frischem zweitem Faktor
+        Route::get('/kinder/{student}/unterschriebene-blaetter/{original}.pdf', [SignedOriginalController::class, 'view'])->whereUuid(['student', 'original'])->middleware(['can:placement_decisions.read', 'throttle:60,1'])->name('kinder.signed-original');
+        Route::delete('/kinder/{student}/unterschriebene-blaetter/{original}', [SignedOriginalController::class, 'destroy'])->whereUuid(['student', 'original'])->middleware(['can:placement_decisions.read', 'can:transition_rounds.write', 'two-factor.fresh', 'throttle:20,1'])->name('kinder.signed-original.destroy');
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem

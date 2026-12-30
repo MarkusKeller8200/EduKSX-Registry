@@ -19,6 +19,7 @@ use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedOriginals;
 use App\Support\Features;
 use App\Support\Organization;
 use App\Support\Quantity;
@@ -28,6 +29,7 @@ use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\ExitOutcome;
 use App\Transition\Form\DocumentPath;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormReviewQueue;
@@ -305,12 +307,14 @@ class TransitionClassController extends Controller
         RoundLock::assertWritable($student->round, 'reason');
         $data = $request->validate([
             'reason' => ['required', 'string', Rule::enum(ReopenReason::class)],
+            // unterschriebene Blätter löschen statt als «Ersetzt» behalten: falsche Person darauf (#833, Auflage 2438)
+            'discard_sheets' => ['sometimes', 'boolean'],
         ], [
             'reason.required' => 'Bitte einen Grund auswählen.',
             'reason.enum' => 'Bitte einen Grund aus der Liste auswählen.',
         ]);
         // Sperren und Ersetzen der Unterschriften gemeinsam mit der Rückfrage des Prüfstands (#113, Auflage 241)
-        $superseded = $reopener->reopen($student, ReopenReason::from((string) $data['reason']), $this->user($request));
+        $superseded = $reopener->reopen($student, ReopenReason::from((string) $data['reason']), $this->user($request), keepSheets: ! $request->boolean('discard_sheets'));
         $message = 'Formular wieder geöffnet. Die Klassenlehrperson kann es über ihren Link wieder bearbeiten.';
         if ($superseded['superseded'] > 0) {
             $message .= ' Die bisherigen digitalen Unterschriften gelten nicht mehr; nach dem erneuten Abschluss wird neu zur Unterschrift gesendet.';
@@ -435,6 +439,8 @@ class TransitionClassController extends Controller
             'form_paper_confirmed_on' => $student->form?->form_paper_confirmed_at?->toDateString(),
             // Scans unterschriebener Blätter (#231): nur Dokumente, die die Person ansehen darf
             'scans' => PaperScans::forStudent($user, $student),
+            // unterschriebene Blätter im Original, geltend und ersetzt (#833)
+            'signed_originals' => SignedOriginals::forStudent($user, $student),
             'submitted' => $student->form?->submitted_at !== null,
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => self::signatureSummary($student, $specialNeeds, $sensitive),
@@ -607,7 +613,18 @@ class TransitionClassController extends Controller
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_sensitive und den Personalien im PDF, nie fürs Sekretariat (#747)
         $withOnsite = $withPersonal && HouseScope::granted($user, $student, 'placement_decisions.read_sensitive');
 
-        return $pdf->form($student, $withPersonal, $withOnsite, true, $withProtected, output: Output::fromRequest($request));
+        $output = Output::fromRequest($request);
+        $original = $withOnsite && $output === Output::Document && AccountRights::has($user, AccountRights::PROTECTED) ? SignedOriginals::deliverable($student, DocumentCodes::FORM) : null;
+        if ($original !== null) {
+            // das Original zeigt den Stand der Unterschrift, auch wenn die Angabe seither fehlt (#833, Auflage 2439)
+            if (! $withProtected) {
+                AccountRights::authorizeSignedForm($user, $student->id);
+            }
+
+            return FormPdf::download($original->pdf(), FormPdf::fileName('uebertritt-formular', $student));
+        }
+
+        return $pdf->form($student, $withPersonal, $withOnsite, true, $withProtected, output: $output);
     }
 
     /**
@@ -646,11 +663,18 @@ class TransitionClassController extends Controller
         // Unterschriften vor Ort (#201, Auflage 607) nur mit read_personal wie die Personalien im Formular-PDF
         $personal = HouseScope::granted($user, $student, 'transition_students.read_personal');
 
+        $output = Output::fromRequest($request);
+        $original = $sensitive && $personal && $output === Output::Document
+            ? SignedOriginals::deliverable($student, $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION) : null;
+        if ($original !== null) {
+            return FormPdf::download($original->pdf(), FormPdf::fileName('uebertritt-zuteilungsentscheid-'.$stage, $student));
+        }
+
         return $pdf->placementDecision($student, $stage, new FormView(
             personal: $personal,
             remarks: $sensitive,
             onsite: $sensitive && $personal,
-            output: Output::fromRequest($request),
+            output: $output,
         ), true);
     }
 
@@ -724,6 +748,11 @@ class TransitionClassController extends Controller
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->specialNeeds($student, true, Output::fromRequest($request));
+        $output = Output::fromRequest($request);
+        $original = $output === Output::Document ? SignedOriginals::deliverable($student, DocumentCodes::SPECIAL_NEEDS) : null;
+
+        return $original !== null
+            ? FormPdf::download($original->pdf(), FormPdf::fileName(FormPdf::specialNeedsName($student), $student))
+            : $pdf->specialNeeds($student, true, $output);
     }
 }

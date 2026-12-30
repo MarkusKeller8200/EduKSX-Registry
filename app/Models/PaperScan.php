@@ -30,6 +30,7 @@ use InvalidArgumentException;
  * @property int $size_bytes
  * @property int $pages
  * @property bool $may_show_social_security_number altes Formular, auf dem die AHV-Nummer stehen kann (#446, Auflage 1350)
+ * @property bool $keep_replaced nach einer Korrektur als «Ersetzt» behalten (#833); false bei Scans von vor diesem Update
  * @property string|null $uploaded_by_id
  * @property Carbon $delete_after
  * @property Carbon|null $created_at
@@ -44,7 +45,7 @@ class PaperScan extends Model
     public const MAX_BYTES = 21 * 1024 * 1024;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'document', 'document_code_id', 'pages', 'may_show_social_security_number', 'uploaded_by_id', 'delete_after'];
+    protected $fillable = ['transition_student_id', 'document', 'document_code_id', 'pages', 'may_show_social_security_number', 'keep_replaced', 'uploaded_by_id', 'delete_after'];
 
     /** @var list<string> */
     protected $hidden = ['content'];
@@ -56,6 +57,7 @@ class PaperScan extends Model
             'size_bytes' => 'integer',
             'pages' => 'integer',
             'may_show_social_security_number' => 'boolean',
+            'keep_replaced' => 'boolean',
             'delete_after' => 'datetime',
         ];
     }
@@ -115,7 +117,7 @@ class PaperScan extends Model
     public function scopeWithoutContent(Builder $query): void
     {
         $query->select(['id', 'organization_id', 'transition_student_id', 'document', 'document_code_id', 'key_ref', 'sha256',
-            'size_bytes', 'pages', 'may_show_social_security_number', 'uploaded_by_id', 'delete_after', 'created_at', 'updated_at']);
+            'size_bytes', 'pages', 'may_show_social_security_number', 'keep_replaced', 'uploaded_by_id', 'delete_after', 'created_at', 'updated_at']);
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

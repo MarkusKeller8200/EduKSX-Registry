@@ -530,7 +530,12 @@ class FormPdf
 
     public function specialNeeds(TransitionStudent $student, bool $withId = false, Output $output = Output::Document): Response
     {
-        return self::download($output === Output::Document ? $this->specialNeedsBytes($student) : $this->overlay->renderPages($this->specialNeedsPages($student, true, $output)), self::fileName(SchoolModel::v8For($student) ? 'uebertritt-foerdermassnahmen' : 'uebertritt-rueckseite', $withId ? $student : null));
+        return self::download($output === Output::Document ? $this->specialNeedsBytes($student) : $this->overlay->renderPages($this->specialNeedsPages($student, true, $output)), self::fileName(self::specialNeedsName($student), $withId ? $student : null));
+    }
+
+    public static function specialNeedsName(TransitionStudent $student): string
+    {
+        return SchoolModel::v8For($student) ? 'uebertritt-foerdermassnahmen' : 'uebertritt-rueckseite';
     }
 
     public function placementDecision(TransitionStudent $student, int $stage, FormView $view = new FormView, bool $withId = false): Response

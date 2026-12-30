@@ -38,7 +38,7 @@ final class FormReopener
      *
      * @throws ValidationException
      */
-    public function reopen(TransitionStudent $student, ReopenReason $reason, User $user, string $field = 'reason', ReviewCause $cause = ReviewCause::Change): array
+    public function reopen(TransitionStudent $student, ReopenReason $reason, User $user, string $field = 'reason', ReviewCause $cause = ReviewCause::Change, bool $keepSheets = true): array
     {
         RoundLock::assertWritable($student->round, $field);
         // «nicht eintretend» (#67, U31): kein Formular mehr zu bearbeiten
@@ -59,9 +59,9 @@ final class FormReopener
         try {
             // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
             // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
-            $superseded = DB::transaction(function () use ($student, $user, $reason, $cause): array {
-                $superseded = $this->signatures->supersede($student, $user);
-                $this->forms->reopen($student, $reason, $cause);
+            $superseded = DB::transaction(function () use ($student, $user, $reason, $cause, $keepSheets): array {
+                $superseded = $this->signatures->supersede($student, $user, $keepSheets);
+                $this->forms->reopen($student, $reason, $cause, $keepSheets);
 
                 return $superseded;
             });

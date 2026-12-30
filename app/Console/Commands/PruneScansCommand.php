@@ -3,10 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\PaperScan;
+use App\Models\SignedOriginal;
 use App\Retention\Holds;
 use App\Retention\RestrictionHold;
+use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Scan\PaperScans;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
@@ -42,6 +45,7 @@ class PruneScansCommand extends Command
                 $deleted++;
             });
         $this->info("Scans gelöscht: {$deleted}.");
+        $this->info('Unterschriebene Blätter gelöscht: '.$this->originals().'.');
 
         $old = 0;
         PaperScan::query()->withoutContent()->where('document', DocumentCodes::FORM)
@@ -57,5 +61,27 @@ class PruneScansCommand extends Command
         $this->info("Alte Formulare gelöscht: {$old}.");
 
         return self::SUCCESS;
+    }
+
+    /** Unterschriebene Blätter, geltende und ersetzte (#833, Auflage 2434), mit denselben Sperren wie Scans. */
+    private function originals(): int
+    {
+        $deleted = 0;
+        SignedOriginal::query()->withoutContent()->where('delete_after', '<=', now())
+            ->lazyById()->each(function (SignedOriginal $original) use (&$deleted): void {
+                if (RestrictionHold::pending(RestrictionHold::STUDENTS, $original->transition_student_id, CarbonImmutable::now(), $original->delete_after)) {
+                    return;
+                }
+                // früher fällig als üblich: liegt schon im Escola-Dossier, darum ohne Rekurs-Sperre (wie signed_documents)
+                $transferred = $original->source === SignedOriginals::DEEPSIGN
+                    && $original->delete_after->lessThan(PaperScans::deleteAfter($original->student, $original->document)->subMinute());
+                if (! $transferred && $original->document !== DocumentCodes::SPECIAL_NEEDS && Holds::appealPending($original->transition_student_id, CarbonImmutable::now())) {
+                    return;
+                }
+                $original->delete();
+                $deleted++;
+            });
+
+        return $deleted;
     }
 }

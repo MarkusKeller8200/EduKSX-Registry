@@ -7,6 +7,7 @@ use App\Models\OnsiteSignature;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\PlacementDecision;
+use App\Models\SignedOriginal;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
@@ -14,6 +15,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
+use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\GuardianAuthority;
@@ -430,7 +432,7 @@ final class TransitionFormService
      * Der Grund ist eine feste Kategorie (ReopenReason, #86, Auflage 139), kein Freitext; im Sicherheitsprotokoll stehen
      * nur IDs (ohne Grund, Auflage 171), die handelnde Person hält SecurityLog fest (Auflage 140).
      */
-    public function reopen(TransitionStudent $student, ReopenReason $reason, ReviewCause $cause = ReviewCause::Change): void
+    public function reopen(TransitionStudent $student, ReopenReason $reason, ReviewCause $cause = ReviewCause::Change, bool $keepSheets = true): void
     {
         $form = $student->form;
         if ($form === null || $form->submitted_at === null) {
@@ -440,7 +442,9 @@ final class TransitionFormService
         if (BoardDecisionService::exists($student)) {
             throw new InvalidArgumentException(self::REOPEN_BOARD);
         }
-        DB::transaction(function () use ($student, $form, $reason, $cause): void {
+        DB::transaction(function () use ($student, $form, $reason, $cause, $keepSheets): void {
+            // keine Unterschrift vor Ort und kein Scan dazwischen (#833)
+            TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
             $form->forceFill([
                 'submitted_at' => null,
                 'paper_signature_confirmed_at' => null,
@@ -454,6 +458,13 @@ final class TransitionFormService
             ])->save();
             PlacementDecision::query()->where('transition_student_id', $student->id)->whereIn('stage', [1, 2])->get()
                 ->each(fn (PlacementDecision $d) => $d->forceFill(['status' => 'draft', 'submitted_at' => null, 'signed_form_received_on' => null])->save());
+            // Unterschriebene Blätter gelten nicht mehr und bleiben als «Ersetzt»; zeigen sie eine falsche Person, weg damit (#833)
+            if ($keepSheets) {
+                SignedOriginals::supersede($student->id);
+                PaperScans::keep($student);
+            } else {
+                SignedOriginals::discardCurrent($student);
+            }
             // Unterschriften vor Ort gelten nur für den abgeschlossenen Stand (#201, Auflage 608)
             OnsiteSignatures::forget($student);
             // Scans gehören zum bestätigten Papier, das nach dem Wiederöffnen nicht mehr sicher zum Stand passt (#231)
@@ -511,7 +522,8 @@ final class TransitionFormService
         return TransitionMeasure::query()->where('transition_student_id', $student)->exists()
             || DocumentCode::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists()
             || OnsiteSignature::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists()
-            || PaperScan::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists();
+            || PaperScan::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists()
+            || SignedOriginal::query()->where('transition_student_id', $student)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists();
     }
 
     /**

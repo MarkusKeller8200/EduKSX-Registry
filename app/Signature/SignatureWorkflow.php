@@ -36,6 +36,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -530,7 +531,7 @@ final class SignatureWorkflow
         if ($this->deleteAfter($request)->isPast()) {
             // Löschfrist vorbei (Auflage 154): nicht mehr ablegen, nur beim Dienst löschen
             $request->forceFill(['status' => 'expired', 'failure_code' => 'retention_ended', 'attempts' => 0, 'next_poll_at' => now()])->save();
-            DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+            DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
 
             return;
         }
@@ -585,7 +586,8 @@ final class SignatureWorkflow
         if (! $stored) {
             return;
         }
-        DeleteRemoteDocument::dispatch($request->id, $request->organization_id);
+        // beim Dienst erst löschen, wenn das Original hier sicher liegt, auch aus einer äusseren Transaktion (#833)
+        DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
     }
 
     /** Job DeleteRemoteDocument: Dokument beim Dienst löschen (laufende zuerst zurückziehen), mit Wartezeit bei Fehlern. */
@@ -713,7 +715,7 @@ final class SignatureWorkflow
     public function withdraw(SignatureRequest $request, ?User $user, string $reason = 'withdrawn'): void
     {
         if (! in_array($request->status, SignatureRequest::WITHDRAWABLE, true)) {
-            throw new \InvalidArgumentException('Dieser Auftrag lässt sich nicht mehr zurückziehen.');
+            throw new InvalidArgumentException('Dieser Auftrag lässt sich nicht mehr zurückziehen.');
         }
         if ($request->provider_document_id !== null) {
             try {
@@ -780,14 +782,18 @@ final class SignatureWorkflow
      * Wiederöffnen des Formulars (D4, #19): Die bisherigen Unterschriften gelten nicht mehr für den neuen Stand. Laufende
      * Aufträge werden bei Deepsign zurückgezogen (wie «zurückziehen», wirft SignatureException, wenn der Dienst nicht
      * erreichbar ist), unterschriebene bzw. abgelegte werden «ersetzt» (superseded) und beim Dienst gelöscht. Danach
-     * kann nach dem erneuten Abschluss neu gesendet werden. Das ersetzte signierte PDF wird in registry sofort gelöscht
-     * (wie recall; der Nachweis signed_sha256/completed_at bleibt am Auftrag, das Protokoll escola_transfers überlebt).
+     * kann nach dem erneuten Abschluss neu gesendet werden. Das ersetzte signierte PDF bleibt in registry als
+     * «Ersetzt» (#833, SignedOriginals), die Beilage «Fördermassnahmen» wird gelöscht; der Nachweis signed_sha256/completed_at bleibt am
+     * Auftrag, das Protokoll escola_transfers überlebt. Mit $keepSheets false (falsche Person auf dem Blatt) wird alles gelöscht.
      * Ein bereits nach Escola übertragenes Dokument bleibt dort unverändert (keine stille Änderung im Dossier, Hinweis).
      *
      * @return array{superseded: int, transferred: int} Anzahl beendeter Aufträge und davon bereits nach Escola übertragener Dokumente
      */
-    public function supersede(TransitionStudent $student, ?User $user): array
+    public function supersede(TransitionStudent $student, ?User $user, bool $keepSheets = true): array
     {
+        if ($keepSheets) {
+            $this->fetchFinished($student);
+        }
         $requests = SignatureRequest::query()->where('transition_student_id', $student->id)
             ->whereIn('status', SignatureRequest::ACTIVE)->with('signedDocument')->get();
         $transferred = 0;
@@ -802,6 +808,9 @@ final class SignatureWorkflow
             }
             $remote = $request->provider_document_id !== null && $request->remote_deleted_at === null;
             $request->forceFill(['status' => 'superseded', 'next_poll_at' => $remote ? now() : null, 'failure_code' => null])->save();
+            if ($keepSheets && $request->signedDocument !== null) {
+                SignedOriginals::keepSigned($request, $request->signedDocument);
+            }
             SignedDocument::query()->where('signature_request_id', $request->id)->delete();
             SecurityLog::record('signatures.superseded', Organization::id(), [
                 'request_id' => $request->id,
@@ -814,6 +823,24 @@ final class SignatureWorkflow
         }
 
         return ['superseded' => $requests->count(), 'transferred' => $transferred];
+    }
+
+    /**
+     * Fertig unterschrieben, aber noch nicht abgeholt: vor dem Ersetzen holen, sonst ginge das Original verloren (#833). Zuerst, bevor ein
+     * laufender Auftrag zurückgezogen ist.
+     *
+     * @throws InvalidArgumentException der Dienst liefert es gerade nicht
+     */
+    private function fetchFinished(TransitionStudent $student): void
+    {
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->where('status', 'completed')
+            ->where('document_kind', '!=', SignatureRequest::KIND_SPECIAL_NEEDS)->get();
+        foreach ($requests as $request) {
+            $this->fetch($request);
+            if (SignatureRequest::query()->whereKey($request->id)->value('status') === 'completed') {
+                throw new InvalidArgumentException('Ein unterschriebenes Dokument liess sich bei Deepsign noch nicht abholen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen.');
+            }
+        }
     }
 
     /**

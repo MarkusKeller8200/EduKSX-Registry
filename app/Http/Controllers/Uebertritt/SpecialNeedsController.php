@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
+use App\Signature\SignedOriginals;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Deadline;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormConflict;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormProgress;
@@ -118,7 +120,13 @@ class SpecialNeedsController extends Controller
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->specialNeeds($student, output: Output::fromRequest($request));
+        $output = Output::fromRequest($request);
+        // vor Ort unterschrieben: das Blatt, wie es unterschrieben ist (#833)
+        $original = $output === Output::Document ? SignedOriginals::deliverable($student, DocumentCodes::SPECIAL_NEEDS) : null;
+
+        return $original !== null
+            ? FormPdf::download($original->pdf(), FormPdf::fileName(FormPdf::specialNeedsName($student)))
+            : $pdf->specialNeeds($student, output: $output);
     }
 
     /**

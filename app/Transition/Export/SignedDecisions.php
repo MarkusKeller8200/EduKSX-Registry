@@ -7,11 +7,13 @@ use App\Models\DocumentCode;
 use App\Models\PaperScan;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
+use App\Models\SignedOriginal;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedOriginals;
 use App\Support\Features;
 use App\Support\MemoryZip;
 use App\Support\SchoolYear;
@@ -208,12 +210,12 @@ final class SignedDecisions
      * Gespeicherte Originale und Scans der Kinder, ohne Inhalt.
      *
      * @param  Collection<int, TransitionStudent>  $students
-     * @return array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>, withdrawn: array<string, array<string, true>>}
+     * @return array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>, originals: array<string, array<string, int>>, withdrawn: array<string, array<string, true>>}
      */
     private function sources(Collection $students): array
     {
         $ids = $students->modelKeys();
-        $sources = ['requests' => [], 'signed' => [], 'scans' => [], 'ahv' => [], 'withdrawn' => FormsV8::withdrawnSheets($ids)];
+        $sources = ['requests' => [], 'signed' => [], 'scans' => [], 'ahv' => [], 'originals' => [], 'withdrawn' => FormsV8::withdrawnSheets($ids)];
         foreach (SignatureRequest::query()->whereIn('transition_student_id', $ids)->whereIn('status', ['completed', 'stored'])
             ->whereIn('document_kind', [SignatureRequest::KIND_FORM, SignatureRequest::KIND_SECOND_DECISION])->get() as $request) {
             $sources['requests'][$request->transition_student_id][$request->document_kind] = $request;
@@ -230,11 +232,16 @@ final class SignedDecisions
             $sources['ahv'][$scan->id] = $scan->may_show_social_security_number || $flagged->has((string) $scan->document_code_id);
         }
 
+        // vor Ort unterschriebene Originale (#833); bei geschützten Kontaktangaben entsteht das Blatt neu, ohne sie
+        foreach (SignedOriginal::query()->whereIn('transition_student_id', $ids)->whereNull('superseded_at')->where('document', '!=', DocumentCodes::SPECIAL_NEEDS)->get(['transition_student_id', 'document', 'size_bytes']) as $original) {
+            $sources['originals'][$original->transition_student_id][$original->document] = $original->size_bytes;
+        }
+
         return $sources;
     }
 
     /**
-     * @param  array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>, withdrawn: array<string, array<string, true>>}  $sources
+     * @param  array{requests: array<string, array<string, SignatureRequest>>, signed: array<string, SignedDocument>, scans: array<string, array<string, PaperScan>>, ahv: array<string, bool>, originals: array<string, array<string, int>>, withdrawn: array<string, array<string, true>>}  $sources
      * @return array{document: string, state: string, source: string|null, bytes: int}
      */
     private static function entry(TransitionStudent $student, array $sources): array
@@ -256,7 +263,10 @@ final class SignedDecisions
         }
         $onsite = self::onsiteAt($student, $document);
         if ($onsite !== null) {
-            return isset($sources['withdrawn'][$student->id][$document]) ? $entry('withdrawn') : $entry(self::ONSITE, $onsite, self::ONSITE_BYTES);
+            // im Original gespeichert (#833): bleibt ausgebbar, auch wenn die Fassung des Formulars gelöscht ist
+            $size = $sources['originals'][$student->id][$document] ?? null;
+
+            return $size === null && isset($sources['withdrawn'][$student->id][$document]) ? $entry('withdrawn') : $entry(self::ONSITE, $onsite, $size ?? self::ONSITE_BYTES);
         }
 
         return $entry(match (true) {
@@ -277,14 +287,14 @@ final class SignedDecisions
                 return null;
             }
             try {
-                $bytes = match ($entry['document']) {
+                $bytes = SignedOriginals::deliverable($student, $entry['document'])?->pdf() ?? match ($entry['document']) {
                     DocumentCodes::FORM => $this->pdf->formBytes($student),
                     DocumentCodes::FIRST_DECISION => $this->pdf->placementDecisionBytes($student, 1),
                     DocumentCodes::SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
                     default => throw new InvalidArgumentException('Kein Entscheid.'),
                 };
-            } catch (FormTemplateWithdrawn|FormTemplateIncomplete) {
-                // Fassung des Formulars seit der Anzeige gelöscht (#933): Beim Neuladen steht es in der Liste
+            } catch (FormTemplateWithdrawn|FormTemplateIncomplete|InvalidArgumentException|DecryptException) {
+                // Fassung des Formulars seit der Anzeige gelöscht (#933), dann steht es beim Neuladen in der Liste, oder Original nicht lesbar
                 return null;
             }
             // Wurde das Formular inzwischen wieder geöffnet, sind die Unterschriften gelöscht: lieber keine Datei als ein Blatt ohne sie

@@ -17,6 +17,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Rechtsgrundlagen je Einschulung (#832):** «Übertritt › Rechtsgrundlagen» zeigt, welcher Rechtsstand auf den Zuteilungsentscheiden steht, mit Prüfdatum,
   Vorschau und Verlauf. EduKSX liefert neue Fassungen mit, die Schule kann eigene anlegen. Eine Fassung gilt erst, wenn die Schule sie für die Einschulung
   freigibt, und ab dem gewählten Tag. Gedruckte und unterschriebene Blätter behalten ihre Fassung. **Vor dem Update:** eine Migration (2026_12_30_120100).
+- **Unterschriebene Blätter bleiben im Original (#833):** Ist ein Formular oder Zuteilungsentscheid vor Ort fertig unterschrieben, bleibt genau diese Datei. Neue
+  Personalien, Logos oder Rechtsgrundlagen ändern sie nicht mehr. Nach einer Korrektur bleibt das alte unterschriebene Blatt als «Ersetzt» auf der Seite des
+  Kindes, bis zu seiner bisherigen Löschfrist; nur die Verwaltung sieht es und kann es einzeln löschen. Eine unterschriebene Beilage «Fördermassnahmen» wird
+  beim Korrigieren weiterhin sofort gelöscht. Was vor dem Update vor Ort oder auf Papier unterschrieben war, auch. Die Datenbank wächst je unterschriebenem
+  Blatt um rund 0,1 bis 1 MB. **Vor dem Update:** eine Migration (2026_12_30_120200).
 - **Standardwerte: angepasste Vorlagen und Vorgaben an einem Ort (#960):** Administration › Standardwerte zeigt, was EduKSX mitliefert und was die Schule
   angepasst hat: Mailvorlagen, Dokumente, Briefpapier, Termine, Abteilungen und Erscheinungsbild. Einzelne oder mehrere Werte lassen sich zusammen auf den
   Standard zurückstellen. Nicht angepasste Werte folgen wie bisher jedem Update. **Vor dem Update:** eine Migration.

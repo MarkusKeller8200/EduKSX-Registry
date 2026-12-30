@@ -9,6 +9,7 @@ use App\Models\SendingMunicipality;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
+use App\Models\SignedOriginal;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
@@ -604,7 +605,8 @@ final class SignatureTest extends TestCase
         $this->assertSame('withdrawn', $special->refresh()->status);
         $this->assertContains('withdraw:'.$special->provider_document_id, $this->fake->calls);
         $this->assertSame('superseded', $form->refresh()->status);
-        // ersetztes signiertes PDF sofort gelöscht (Auflage 167), Nachweis bleibt am Auftrag
+        // ersetztes signiertes PDF bleibt als «Ersetzt» mit derselben Prüfsumme (#833), Nachweis bleibt am Auftrag
+        $this->assertSame($form->signed_sha256, SignedOriginal::query()->sole()->sha256);
         $this->assertFalse(SignedDocument::query()->where('signature_request_id', $form->id)->exists());
         $this->assertNotNull($form->signed_sha256);
         $this->assertSame(0, SignatureRequest::query()->where('transition_student_id', $this->student->id)->whereIn('status', SignatureRequest::ACTIVE)->count());

@@ -27,7 +27,7 @@ final class AccountRights
 {
     public const NOT_LOGGED = 'Der Zugriff lässt sich zurzeit nicht festhalten. Bitte später erneut versuchen.';
 
-    private const PROTECTED = 'transition_students.read_protected';
+    public const PROTECTED = 'transition_students.read_protected';
 
     private const SCHOOL_HEAD = 'school_head';
 

@@ -19,7 +19,7 @@ use RuntimeException;
  * @phpstan-type Field array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
  * @phpstan-type Signature array{label: string, page?: int, x: float|int, y: float|int, width: float|int, height: float|int}
  * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}, size?: float, label?: bool, page?: bool}
- * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot, style?: string, dash?: bool, logo?: Logo|null, source?: \Closure(): string, printed?: array<string, Field>}
+ * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot, style?: string, dash?: bool, logo?: Logo|null, source?: \Closure(): string, printed?: array<string, Field>, labels?: list<array{for: string, page: int, x: float, y: float, w: float, h: float}>}
  * @phpstan-type Options array{preview?: bool, placeholders?: 'visible'|'hidden'|null}
  * @phpstan-type Page array{0: Layout, 1: array<string, string|bool|null>, 2?: string|null, 3?: list<Mark>, 4?: Options}
  * @phpstan-type Mark array{x: float, y: float, width: float, height: float, image: string|null, text: string|null, page?: int}
@@ -33,7 +33,7 @@ use RuntimeException;
  * Eingesetzte Werte können keinen Befehl von DeepSign auslösen (Auflage 2195).
  *
  * Eigene Übertrittsformulare (#933): `source` liefert das PDF des Hintergrunds statt `template`; `printed` nennt die Felder, deren
- * Beschriftung auf dem Hintergrund steht (FormsV8::offered).
+ * Beschriftung auf dem Hintergrund steht, `labels` die Beschriftungen auf dem Hintergrund einer neuen Ausgabe (FormsV8::offered).
  *
  * Dokumentcode (#199, Z5): Mit einem Code setzt render() auf jede Seite «Dokumentcode (für die Verwaltung):
  * XXXX-XXXX-XXXX» in Monospace (CODE_SIZE) und einen QR-Code nur mit dem Code an die Stelle «code» des Layouts – auf

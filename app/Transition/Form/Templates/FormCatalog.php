@@ -16,7 +16,7 @@ use InvalidArgumentException;
 /**
  * Was auf einem Übertrittsformular stehen kann (#933, U146): genau die Einträge des mitgelieferten Formulars, nie mehr. Ein eigenes
  * Formular kann sie verschieben oder weglassen, aber keine Angabe hinzufügen; so gelten die Rechte je Eintrag unverändert
- * (FormsV8::limit, protect). Kennung = Seite im Standard und Schlüssel, z. B. «2.family_name».
+ * (FormsV8::limit, protect). Neue Ausgaben von EduKSX dürfen dazu die Felder aus AddedFields enthalten (#977). Kennung = Seite im Standard und Schlüssel, z. B. «2.family_name».
  *
  * @phpstan-import-type Field from OverlayPdf
  *
@@ -111,6 +111,24 @@ final class FormCatalog
                     'field' => $field,
                 ];
             }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Dazu die Felder neuer Ausgaben, die es im V8 nicht gibt (#977). Sie fehlen auf jedem Formular, das sie nicht platziert, ohne Hinweis.
+     *
+     * @return array<string, Entry>
+     */
+    public static function all(string $document, bool $required = true): array
+    {
+        $entries = self::entries($document, $required);
+        foreach (AddedFields::of($document) as $key => $field) {
+            $entries[$field['page'].'.'.$key] = [
+                'key' => $key, 'page' => $field['page'], 'kind' => $field['type'], 'label' => $field['label'], 'group' => $field['group'], 'required' => false,
+                'field' => ['x' => 0, 'y' => 0] + array_intersect_key($field, array_flip(['type', 'size', 'align', 'style', 'dash'])),
+            ];
         }
 
         return $entries;

@@ -417,6 +417,10 @@ final class StandardTransfer
             $layout = FormLayout::clean($document, $data['layout'] ?? null);
             $background = $data['background'] ?? null;
             $sha256 = null;
+            if ($background === null) {
+                // Beschriftungen gehören zum Hintergrund einer neuen Ausgabe (#977)
+                unset($layout['labels']);
+            }
             if ($background !== null) {
                 $bytes = is_string($background) ? base64_decode($background, true) : false;
                 // Prüfsumme der Datei: Das Bereinigen ergibt bei jedem Durchlauf andere Bytes

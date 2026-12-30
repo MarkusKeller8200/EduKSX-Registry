@@ -101,8 +101,8 @@ final class StandardForms
         return $urgent !== null && $urgent['edition'] === $number ? [$urgent['background'], $urgent['layout']] : null;
     }
 
-    private static function folder(): string
+    public static function folder(): string
     {
-        return (string) config('registry.standard_forms_path', resource_path('forms/standard'));
+        return (string) (config('registry.standard_forms_path') ?? resource_path('forms/standard'));
     }
 }

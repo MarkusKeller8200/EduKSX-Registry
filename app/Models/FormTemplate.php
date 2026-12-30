@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $withdrawn_at
  * @property string|null $content Base64; leer = mitgelieferter Hintergrund
  * @property string|null $sha256
- * @property array{fields: array<string, array{page: int, x: float, y: float, w: float, h: float}>, signatures: array<string, array{page: int, x: float, y: float, w: float, h: float}>, code: array<int, array{x: float, y: float}>, omitted: list<string>}|null $layout leer = Standard
+ * @property array{fields: array<string, array{page: int, x: float, y: float, w: float, h: float}>, signatures: array<string, array{page: int, x: float, y: float, w: float, h: float}>, code: array<int, array{x: float, y: float}>, omitted: list<string>, labels?: list<array{for: string, page: int, x: float, y: float, w: float, h: float}>}|null $layout leer = Standard
  * @property int|null $edition Ausgabe von EduKSX, aus der die Fassung stammt (#962)
  * @property bool $adapted Schule hat Felder dieser Ausgabe verändert
  * @property int $lock_version

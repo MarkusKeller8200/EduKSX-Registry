@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Access\HouseSight;
 use App\Models\PlacementDecision;
+use App\Models\SecondTalkPlan;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -337,5 +338,53 @@ final class ReferralTest extends TestCase
 
         app(NotEnteringService::class)->mark($this->student->fresh() ?? $this->student);
         $this->assertSame([null, null], [$board()->referral_responsible, $board()->referral_recorded_at]);
+    }
+
+    public function test_blosse_termine_zaehlen_nicht_als_ueberweisung(): void
+    {
+        $this->case($this->student);
+        $this->round->forceFill(['second_submission_due_on' => $this->year.'-04-20', 'board_decision_due_on' => $this->year.'-06-30'])->save();
+        SecondTalkPlan::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => Carbon::parse($this->year.'-04-20 15:00', 'Europe/Zurich')]);
+        $this->at('05-02');
+        $this->assertSame(Referrals::OVERDUE, $this->state());
+        $this->assertSame([1, 0], [$this->overview()['open'], $this->overview()['late']]);
+
+        // auch eine erst geplante Überweisung lässt sich nicht als erfolgt eintragen
+        $this->at('04-29');
+        $this->signIn('school_head');
+        $this->put($this->url(), ['lock_version' => 0, 'referred_on' => $this->year.'-04-30', 'referral_responsible' => 'primary_head'])->assertSessionHasErrors('referred_on');
+        $this->assertSame(0, PlacementDecision::query()->where('stage', 3)->count());
+        $this->assertSame(Referrals::SOON, $this->state());
+    }
+
+    public function test_offene_uebergabe_auf_der_seite_bis_zur_verspaeteten_bestaetigung(): void
+    {
+        $this->case($this->student);
+        $this->at('05-04');
+        $head = $this->signIn('school_head');
+        $page = '/verwaltung/einschulungen/'.$this->round->id.'/schulpflege';
+        $this->get($page)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('cases', 1)
+            ->where('cases.0.id', $this->student->id)
+            ->where('cases.0.current_step', 'referral')
+            ->where('cases.0.referral.state', Referrals::OVERDUE)
+            ->where('referrals.open', 1)
+            ->where('referrals.late', 0));
+
+        $this->put($this->url(), ['lock_version' => 0, 'referred_on' => $this->year.'-05-03', 'referral_responsible' => 'on_behalf'])->assertSessionHasNoErrors();
+        $this->get($page)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('cases', 1)
+            ->where('cases.0.current_step', fn (?string $step): bool => $step !== 'referral')
+            ->where('cases.0.referral.state', Referrals::LATE)
+            ->where('cases.0.board.referral_responsible_label', 'Schulverwaltung im Auftrag der Schulleitung')
+            ->where('cases.0.board.referral_recorded_on', $this->year.'-05-04')
+            ->where('referrals.open', 0)
+            ->where('referrals.late', 1));
+        $this->assertStringNotContainsString('Überweisung an die Schulpflege offen', (string) $this->task($head)['reason']);
+
+        // auch nach dem Entscheid der Schulpflege bleibt die Verspätung sichtbar
+        PlacementDecision::query()->where('stage', 3)->firstOrFail()->forceFill(['decided_on' => $this->year.'-05-20'])->save();
+        $this->assertSame(Referrals::LATE, $this->state());
+        $this->assertSame(1, $this->overview()['late']);
     }
 }

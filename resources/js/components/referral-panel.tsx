@@ -6,6 +6,31 @@ import { plural } from '@/lib/class-review';
 import type { ReferralOverview } from '@/types/board-case';
 import { formatDate } from '@/types/shared';
 
+type Child = ReferralOverview['agreed_late'][number];
+
+/** Gleicher Grund bei mehreren Kindern: eine Zeile je Grund */
+function byReason(items: ReferralOverview['clarify']): [string, Child[]][] {
+    const groups = new Map<string, Child[]>();
+    items.forEach((item) =>
+        item.reasons.forEach((reason) =>
+            groups.set(reason, [...(groups.get(reason) ?? []), item]),
+        ),
+    );
+    return [...groups];
+}
+
+function ChildLinks({ items }: { items: Child[] }) {
+    return items.map((child, i) => (
+        <Fragment key={child.id}>
+            {i > 0 ? ', ' : ''}
+            <TextLink href={`/verwaltung/kinder/${child.id}`}>
+                {child.name}
+            </TextLink>
+            {` (${child.class})`}
+        </Fragment>
+    ));
+}
+
 /**
  * Gesetzliche Frist für Einigung oder Überweisung (#828, #829): Stand der Einschulung und Kinder, bei denen etwas zu klären ist. Nur
  * Hinweise, nichts sperrt.
@@ -64,16 +89,7 @@ export function ReferralPanel({
                     <li>
                         {`${plural(r.late, 'Fall', 'Fälle')} erst nach der Frist erledigt`}
                         {r.agreed_late.length > 0 ? ', geeinigt: ' : ''}
-                        {r.agreed_late.map((child, i) => (
-                            <Fragment key={child.id}>
-                                {i > 0 ? ', ' : ''}
-                                <TextLink
-                                    href={`/verwaltung/kinder/${child.id}`}
-                                >
-                                    {child.name}
-                                </TextLink>
-                            </Fragment>
-                        ))}
+                        <ChildLinks items={r.agreed_late} />
                     </li>
                 ) : null}
             </ul>
@@ -81,14 +97,12 @@ export function ReferralPanel({
                 <div className="flex flex-col gap-2 border-t border-current/20 pt-3">
                     <h3 className="font-semibold">Zu klären</h3>
                     <ul className="flex flex-col gap-2">
-                        {r.clarify.map((item) => (
-                            <li key={item.id}>
-                                <TextLink
-                                    href={`/verwaltung/kinder/${item.id}`}
-                                >
-                                    {item.name}
-                                </TextLink>
-                                {` · Klasse ${item.class}: ${item.reasons.join('; ')}`}
+                        {byReason(r.clarify).map(([reason, children]) => (
+                            <li key={reason}>
+                                <span className="font-medium">
+                                    {`${reason} (${children.length}): `}
+                                </span>
+                                <ChildLinks items={children} />
                             </li>
                         ))}
                     </ul>

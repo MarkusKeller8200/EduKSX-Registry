@@ -259,4 +259,29 @@ final class BoardDecisionLetterTest extends TestCase
         $this->get('/admin/mail/dokumente/'.$key)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('template.letter', false)->where('template.sendable', false));
     }
+
+    /** Entscheid Projektverantwortliche:r 30.12.2026 (#1012, Auflage 2523): bei Schutz nur die Administration */
+    public function test_geschuetzte_kontaktangaben_brief_nur_fuer_die_administration(): void
+    {
+        $this->signIn('school_head');
+        $this->get($this->url($this->first))->assertOk();
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        foreach ([$this->url($this->first), str_replace('.docx', '/vorschau.pdf', $this->url($this->first))] as $url) {
+            $response = $this->get($url)->assertForbidden();
+            $this->assertStringNotContainsString('Musterweg', (string) $response->getContent());
+        }
+        $this->withoutVite()->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.contacts_hidden', true));
+        $events = DB::table('security_events')->where('action', 'protected_contacts.refused')->get();
+        $this->assertCount(2, $events);
+        $details = (string) $events[0]->details;
+        $this->assertStringContainsString('board_letter', $details);
+        $this->assertStringContainsString($this->student->id, $details);
+        foreach (['Muster', $this->first->id] as $text) {
+            $this->assertStringNotContainsString($text, $details);
+        }
+
+        $this->signIn('admin');
+        $this->get($this->url($this->first))->assertOk();
+        $this->get($this->pageUrl())->assertInertia(fn (AssertableInertia $page) => $page->where('cases.0.contacts_hidden', false));
+    }
 }

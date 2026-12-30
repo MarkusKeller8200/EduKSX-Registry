@@ -193,4 +193,26 @@ final class SecondTalkInvitationTest extends TestCase
         $this->get('/verwaltung/einschulungen/'.$this->round->id.'/ze2')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('students.0.can_invite', true)->has('students.0.guardians', 2));
     }
+
+    /** #1012, Auflage 2523: Brief mit Adresse und gekürzte E-Mail-Adresse bei Schutz nur für die Administration */
+    public function test_geschuetzte_kontaktangaben_verborgen_fuer_die_schulleitung(): void
+    {
+        config(['registry.parent_mail.enabled' => true]);
+        $this->plan();
+        $page = '/verwaltung/einschulungen/'.$this->round->id.'/ze2';
+        $this->signIn('school_head');
+        $this->get($this->pdfUrl())->assertOk();
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        $this->get($this->pdfUrl())->assertForbidden();
+        $response = $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('students.0.contacts_hidden', true)->has('students.0.guardians', 2)->where('students.0.guardians.0.email', null));
+        $this->assertStringNotContainsString('@example.org', json_encode($response->viewData('page')['props']['students'][0]['guardians'], JSON_THROW_ON_ERROR));
+        $this->assertSame(1, DB::table('security_events')->where('action', 'protected_contacts.refused')->count());
+        // die Einladung per E-Mail bleibt möglich: Sie zeigt der Schulleitung keine Adresse
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/gespraech/einladung/mail', ['guardian_ids' => [$this->guardian->id]])->assertSessionHasNoErrors();
+
+        $this->signIn('admin');
+        $this->get($this->pdfUrl())->assertOk();
+        $this->get($page)->assertInertia(fn (AssertableInertia $p) => $p->where('students.0.contacts_hidden', false)->where('students.0.guardians.0.email', fn (?string $mail): bool => str_ends_with((string) $mail, '@example.org')));
+    }
 }

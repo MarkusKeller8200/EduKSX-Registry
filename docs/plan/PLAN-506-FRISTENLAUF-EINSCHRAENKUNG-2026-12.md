@@ -43,6 +43,7 @@ einer verbrauchten Nachfrist erneut eingeschränkt, beginnt eine neue. Die Zeite
 | Nachfrist entfällt auf Verlangen der Person, Löschung innert 10 Arbeitstagen (EB6 f) | Offen, Core #523 |
 | Vorrang vor der Frist der Rückseite (R6) entscheiden | Offen |
 | Vorlage und Eskalation der Überprüfung nach der Nachfrist (EB6 d), Anzeige «nur noch wegen der Einschränkung gespeichert» (e), neue Geschäftsnummer bei erneuter Einschränkung (c), begründete Mitteilung (f) | Offen |
+| Gewöhnliches Wiederöffnen eines Formulars löscht die Beilage und Blätter von vor dem Update auch bei eingeschränkter Bearbeitung (Auflage 2437; «falsche Person» ist seit #992 gesperrt) | Offen |
 | Verhältnis zu einem Halt des Sicherheitsprotokolls und zur Rekurs-Sperre (b); Altbestand ohne Datum (g) | Offen |
 | Löschungen von Hand ohne Frist («nicht eintretend», Gemeinde, Klasse oder Einschulung löschen, Import ersetzen) hält nur die Schreibsperre nach EB7 auf | Offen |
 | Historie einzelner schon gelöschter Teile wird 30 Tage nach deren Löschung entfernt, auch wenn das Kind noch besteht | Offen |

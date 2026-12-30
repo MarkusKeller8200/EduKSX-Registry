@@ -61,6 +61,24 @@ final class ImportAssistantTest extends TestCase
         return $run->rows()->where('line_number', $line)->sole();
     }
 
+    /** #1010, Auflage 2500: weder aus einem alten Lauf noch aus einem alten Profil */
+    public function test_ahv_nummer_als_spaltenname_kommt_nicht_ins_profil(): void
+    {
+        $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', [
+            'file' => UploadedFile::fake()->createWithContent('liste.csv', self::HEADER."\r\nDorf;6a;Muster;Lia;12.03.2015;Muster;;;\r\n"),
+            'sending_municipality_id' => $this->municipality->id,
+        ])->assertSessionHasNoErrors();
+        $run = ImportRun::query()->sole();
+        $map = ImportFields::suggest($run->source_columns, null);
+        $columns = $run->source_columns;
+        $columns[$map['given_name']] = '756.0000.0000.34';
+        $run->forceFill(['source_columns' => $columns])->save();
+        $this->post($this->url($run, '/zuordnung'), ['map' => $map, 'confirmed' => ImportFields::keys()])->assertSessionHasNoErrors();
+        $profile = (array) $this->municipality->refresh()->import_column_map;
+        $this->assertArrayHasKey('family_name', $profile);
+        $this->assertArrayNotHasKey('given_name', $profile);
+    }
+
     public function test_fehler_direkt_korrigieren_und_neu_pruefen(): void
     {
         $run = $this->prepare(

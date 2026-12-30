@@ -716,7 +716,10 @@ final class SignatureWorkflow
 
     /**
      * Verwaltung: laufende Unterschrift zurückziehen (endgültig). Wirft SignatureException, wenn der Dienst nicht
-     * erreichbar ist; ein bereits beendeter oder unbekannter Auftrag beim Dienst gilt als zurückgezogen.
+     * erreichbar ist; ein bereits beendeter oder unbekannter Auftrag beim Dienst gilt als zurückgezogen. Ist das Dokument beim Dienst
+     * eben fertig unterschrieben, wird es übernommen und der Rückzug abgebrochen (#989); beim Wiederöffnen entscheidet $keepSigned.
+     *
+     * @throws SignatureException|StaleModel|InvalidArgumentException
      */
     public function withdraw(SignatureRequest $request, ?User $user, string $reason = 'withdrawn', bool $keepSigned = false): void
     {
@@ -730,8 +733,15 @@ final class SignatureWorkflow
                 if (! in_array($e->errorCode, ['not_found', 'conflict', 'dry_run'], true)) {
                     throw $e;
                 }
-                // in diesem Moment fertig unterschrieben: nicht als zurückgezogen löschen (#833)
-                if ($keepSigned && $e->errorCode === 'conflict' && $this->remoteStatus($request->provider_document_id)?->status === 'signed') {
+                // in diesem Moment fertig unterschrieben: nicht als zurückgezogen löschen (#833, #989)
+                $remote = $e->errorCode === 'conflict' && ($keepSigned || $reason !== 'reopened') ? $this->remoteStatus($request->provider_document_id) : null;
+                if ($remote?->status === 'signed' && $reason !== 'reopened') {
+                    $this->apply($request, $remote);
+                    FetchSignedDocument::dispatch($request->id, $request->organization_id)->afterCommit();
+
+                    throw new SignedMeanwhile;
+                }
+                if ($remote?->status === 'signed') {
                     throw new InvalidArgumentException('Das Dokument wurde bei Deepsign gerade fertig unterschrieben. Das Formular bleibt abgeschlossen. Bitte erneut versuchen, dann bleibt das unterschriebene Dokument aufbewahrt.');
                 }
             }
@@ -782,7 +792,11 @@ final class SignatureWorkflow
             return ['created' => [], 'problems' => [$kind => $problems]];
         }
         if ($latest !== null && in_array($latest->status, SignatureRequest::WITHDRAWABLE, true)) {
-            $this->withdraw($latest, $user, 'resend');
+            try {
+                $this->withdraw($latest, $user, 'resend');
+            } catch (SignedMeanwhile $e) {
+                return ['created' => [], 'problems' => [$kind => [$e->getMessage()]]];
+            }
         }
 
         return $this->initiate($student, [$kind], $user, $teacher);

@@ -8,8 +8,10 @@ use App\Models\BoardHearing;
 use App\Models\PlacementDecision;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Models\User;
 use App\Transition\ReadLog;
 use App\Transition\SchoolModel;
+use App\Transition\StudentView;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -42,7 +44,7 @@ final class BoardCases
      *
      * @return list<array<string, mixed>>
      */
-    public static function forRound(TransitionRound $round, HouseSight $sight, bool $hearings): array
+    public static function forRound(TransitionRound $round, HouseSight $sight, bool $hearings, User $viewer): array
     {
         $students = self::query($round, $sight)
             ->with(['transitionClass.school', 'form', 'placementDecisions', ...($hearings ? ['boardHearing', 'secondTalkPlan', 'guardians'] : [])])
@@ -56,7 +58,9 @@ final class BoardCases
         // Der Abschluss löscht die Vermerke zum Elternzugang: Danach ein allgemeiner Hinweis, ohne etwas aufzubewahren (#771)
         $general = $hearings ? ['letters_access_gone' => $round->isClosed() || $round->reopened_at !== null] : [];
 
-        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings, $withoutAccess, $deadline) + $general)->all());
+        return array_values($students->map(fn (TransitionStudent $s): array => ($hearings && StudentView::contactsHidden($viewer, $s) ? ['decision_letters' => []] : []) + self::props($s, $hearings, $withoutAccess, $deadline) + $general
+            // Briefe mit Kontaktangaben erstellt dann die Administration (#1012, Auflage 2523)
+            + ($hearings ? ['contacts_hidden' => StudentView::contactsHidden($viewer, $s)] : []))->all());
     }
 
     /** Anzahl Fälle mit offenem Schritt, ohne Namen (Menü). */

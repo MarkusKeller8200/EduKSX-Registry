@@ -457,7 +457,7 @@ export function InviteDialog({
                     {guardians.map((g) => (
                         <Checkbox
                             key={g.id}
-                            label={`${g.name} (${g.email})`}
+                            label={`${g.name} (${g.email ?? 'Adresse geschützt'})`}
                             checked={selected.includes(g.id)}
                             onChange={(e) =>
                                 setSelected((current) =>

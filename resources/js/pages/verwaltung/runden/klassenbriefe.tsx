@@ -226,7 +226,11 @@ function Letters({
         heading.current?.focus();
     }, []);
     const ready = selected.children.filter(isReady);
-    const open = selected.children.filter((c) => !isReady(c));
+    // geschützt: für die Schulleitung nichts zu klären, den Brief druckt die Administration (#1012)
+    const hidden = selected.children.filter((c) => c.state === 'protected');
+    const open = selected.children.filter(
+        (c) => !isReady(c) && c.state !== 'protected',
+    );
     const toChild = selected.children.filter(
         (c) => c.state === 'ready_child',
     ).length;
@@ -292,6 +296,11 @@ function Letters({
                     unvollständig, die Kontaktangaben sind geschützt oder jemand
                     soll keine Post erhalten. Bitte auf der Seite des Kindes und
                     unter «Elternzugänge» nachsehen.
+                </Alert>
+            ) : null}
+            {hidden.length > 0 ? (
+                <Alert variant="info">
+                    {`Bei ${kindern(hidden.length)} sind die Kontaktangaben geschützt: Den Brief erstellt die Administration.`}
                 </Alert>
             ) : null}
             {toChild > 0 ? (
@@ -366,7 +375,7 @@ function Letters({
                     { label: 'Stand' },
                 ]}
             >
-                {[...open, ...ready].map((child) => (
+                {[...open, ...hidden, ...ready].map((child) => (
                     <TableRow key={child.id}>
                         <TableCell className="font-medium">
                             <TextLink href={`/verwaltung/kinder/${child.id}`}>

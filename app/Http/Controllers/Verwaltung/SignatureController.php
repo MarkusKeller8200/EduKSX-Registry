@@ -11,6 +11,8 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedMeanwhile;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
 use App\Transition\Process\TalkWaiver;
@@ -54,6 +56,8 @@ class SignatureController extends Controller
         }
         try {
             $workflow->withdraw($signatureRequest, $this->user($request));
+        } catch (SignedMeanwhile $e) {
+            throw ValidationException::withMessages(['signature' => $e->getMessage()]);
         } catch (SignatureException|InvalidArgumentException) {
             throw ValidationException::withMessages(['signature' => 'Zurückziehen ist im Moment nicht möglich. Bitte später erneut versuchen.']);
         } catch (StaleModel) {
@@ -93,7 +97,7 @@ class SignatureController extends Controller
     {
         $document = $this->storedDocument($student, SignatureRequest::KIND_FORM);
         // zeigt die Kontaktangaben (#999, Auflage 2521)
-        abort_if(StudentView::contactsHidden($this->user($request), $student), 403);
+        StudentView::denyHiddenSheet($this->user($request), $student, DocumentCodes::FORM);
         AccountRights::authorizeSignedForm($this->user($request), $student->id);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
@@ -104,7 +108,7 @@ class SignatureController extends Controller
     public function secondDecision(Request $request, TransitionStudent $student): Response
     {
         $document = $this->storedDocument($student, SignatureRequest::KIND_SECOND_DECISION);
-        abort_if(StudentView::contactsHidden($this->user($request), $student), 403);
+        StudentView::denyHiddenSheet($this->user($request), $student, DocumentCodes::SECOND_DECISION);
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         return FormPdf::download($document->pdf(), FormPdf::fileName('uebertritt-zuteilungsentscheid-2-signiert', $student));

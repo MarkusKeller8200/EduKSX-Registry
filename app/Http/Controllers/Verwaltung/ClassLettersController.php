@@ -31,7 +31,7 @@ class ClassLettersController extends Controller
     public function index(Request $request, TransitionRound $round): Response
     {
         $refusal = ClassLetters::refusal($round);
-        $classes = $refusal === null ? ClassLetters::classes($round, self::sight($request)) : [];
+        $classes = $refusal === null ? ClassLetters::classes($round, self::sight($request), $request->user()) : [];
         $id = $request->query('klasse');
         $selected = is_string($id) ? ClassLetters::select($classes, $id) : null;
         if ($selected !== null) {
@@ -48,7 +48,7 @@ class ClassLettersController extends Controller
                 'place' => $class['place'],
                 'children' => count($class['entries']),
                 'letters' => ClassLetters::count([$class]),
-                'clarify' => count(array_filter($class['entries'], fn (array $e): bool => ! in_array($e['state'], ClassLetters::DONE, true))),
+                'clarify' => count(array_filter($class['entries'], fn (array $e): bool => ! in_array($e['state'], [...ClassLetters::DONE, ClassLetters::PROTECTED], true))),
             ], $classes)),
             'selected' => $selected === null ? null : [
                 'id' => $id,
@@ -94,7 +94,7 @@ class ClassLettersController extends Controller
             'stand' => ['required', 'string', 'size:64'],
             'geprueft' => ParentAccessService::enabled() ? ['nullable', 'boolean'] : ['accepted'],
         ], ['geprueft.accepted' => 'Bitte zuerst bestätigen, dass die Zustellung geprüft ist.']);
-        $selected = ClassLetters::select(ClassLetters::classes($round, self::sight($request)), $data['klasse']);
+        $selected = ClassLetters::select(ClassLetters::classes($round, self::sight($request), $request->user()), $data['klasse']);
         abort_if($selected === null, 404);
         abort_unless(hash_equals(ClassLetters::version($selected), $data['stand']), 409, 'Der Stand hat sich geändert. Bitte die Seite neu laden, die Liste nochmals prüfen und dann herunterladen.');
         $count = ClassLetters::count($selected);

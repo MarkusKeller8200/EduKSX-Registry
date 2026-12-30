@@ -100,8 +100,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Dokumentcode (#199) nie als «old input» in der Sitzung (Auflage 616); ebenso Bild und Name der Unterschrift
-        // vor Ort (#201, Auflagen 607, 612) und die geheime Adresse des Kalender-Abos (#290, Auflage 1142) und die AHV-Nummer (Auflage 1423). «values»: Korrektur im Import mit AHV-Nummer und Kontakten (#627, Auflage 1683); Namen und Grund aus Gesuchen der Eltern (#746, Auflage 2034); Token persönlicher Links (#846, Auflage 2219); Benutzername bei Escola (#945, Auflage 2284); Datei mit Standardwerten (#963, Auflage 2361)
-        $exceptions->dontFlash(['initial_password', 'code', 'image', 'typed_name', 'calendar_feed_url', 'social_security_number', 'personal.social_security_number', 'values', 'named_person', 'teacher_name', 'reason_code', 'reason_note', 'token', 'email_repeat', 'username', 'content']);
+        // vor Ort (#201, Auflagen 607, 612) und die geheime Adresse des Kalender-Abos (#290, Auflage 1142) und die AHV-Nummer (Auflage 1423). «values»: Korrektur im Import mit AHV-Nummer und Kontakten (#627, Auflage 1683); Namen und Grund aus Gesuchen der Eltern (#746, Auflage 2034); Token persönlicher Links (#846, Auflage 2219); Benutzername bei Escola (#945, Auflage 2284); Datei mit Standardwerten (#963, Auflage 2361); Spaltennamen des Importprofils, wenn jemand eine AHV-Nummer einträgt (#1010, Auflage 2500)
+        $exceptions->dontFlash(['initial_password', 'code', 'image', 'typed_name', 'calendar_feed_url', 'social_security_number', 'personal.social_security_number', 'values', 'named_person', 'teacher_name', 'reason_code', 'reason_note', 'token', 'email_repeat', 'username', 'content', 'columns']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

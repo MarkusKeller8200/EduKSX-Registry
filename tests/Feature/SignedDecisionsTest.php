@@ -208,7 +208,7 @@ final class SignedDecisionsTest extends TestCase
 
         // während des Erstellens wieder geöffnet: keine Datei statt eines Blatts ohne Unterschrift
         $decisions = app(SignedDecisions::class);
-        $entries = $decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS, HouseSight::everyone())[$this->class->id]['entries'];
+        $entries = $decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS, HouseSight::everyone(), null)[$this->class->id]['entries'];
         OnsiteSignatures::forget($this->student);
         $this->assertNull($decisions->zip($entries, SignedDecisions::names($entries)));
     }
@@ -331,5 +331,33 @@ final class SignedDecisionsTest extends TestCase
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(11)->getTimestamp()]);
         $this->get($this->url())->assertOk();
         $this->postJson($this->url(), [])->assertStatus(423);
+    }
+
+    /** #1012, Auflage 2523: Blätter mit geschützten Kontaktangaben nur für Administration und Sekretariat */
+    public function test_geschuetzte_kontaktangaben_nicht_im_export_der_schulleitung(): void
+    {
+        $open = $this->child('Muster');
+        $this->signed($open);
+        $protected = $this->child('Schutz');
+        $this->signed($protected);
+        $this->scan($this->child('Scan'), 'formular');
+        TransitionStudent::query()->where('family_name', '!=', 'Muster')->update(['contact_protected_at' => now()]);
+        $this->signIn('school_head');
+        $states = array_column($this->selected($this->class->id)['children'], 'state', 'name');
+        $this->assertSame(SignedDecisions::LABELS['protected'], $states['Schutz Lena']);
+        $this->assertSame(SignedDecisions::LABELS['protected'], $states['Scan Lena']);
+        $names = self::names((string) $this->load($this->class->id)->assertOk()->getContent());
+        $this->assertCount(1, $names);
+        $this->assertStringContainsString('Muster', $names[0]);
+
+        foreach (['secretariat', 'admin'] as $role) {
+            $this->signIn($role);
+            $this->assertCount(3, self::names((string) $this->load($this->class->id)->assertOk()->getContent()), $role);
+        }
+        // Scan mit möglicher AHV-Nummer: nicht «einzeln laden», denn auch einzeln bleibt er der Schulleitung verschlossen
+        PaperScan::query()->toBase()->update(['may_show_social_security_number' => true]);
+        $this->signIn('school_head');
+        $states = array_column($this->selected($this->class->id)['children'], 'state', 'name');
+        $this->assertSame(SignedDecisions::LABELS['protected'], $states['Scan Lena']);
     }
 }

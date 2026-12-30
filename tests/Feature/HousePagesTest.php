@@ -371,7 +371,7 @@ final class HousePagesTest extends TestCase
         $this->get($this->assignmentUrl('/briefe?klasse='.$this->class2a->id))->assertInertia(fn (AssertableInertia $page) => $page->where('selected', null));
         $this->post($this->assignmentUrl('/briefe'), ['klasse' => $this->class2a->id, 'stand' => str_repeat('a', 64), 'geprueft' => true])->assertNotFound();
         $limited = new HouseSight([$this->houseA->id]);
-        foreach ([ClassAnnouncement::classes($this->round, $limited), ClassLetters::classes($this->round, $limited)] as $classes) {
+        foreach ([ClassAnnouncement::classes($this->round, $limited), ClassLetters::classes($this->round, $limited, null)] as $classes) {
             $this->assertArrayHasKey($this->class1a->id, $classes);
             $this->assertArrayNotHasKey($this->class2a->id, $classes);
         }

@@ -12,6 +12,7 @@ use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\ClassAssignment\ClassLetters;
@@ -70,7 +71,7 @@ final class ClassLettersTest extends TestCase
     /** @return array{state: string, letters: list<array{names: list<string>, address: string}>} */
     private function entry(string $given): array
     {
-        foreach (ClassLetters::classes($this->round->refresh(), HouseSight::everyone()) as $class) {
+        foreach (ClassLetters::classes($this->round->refresh(), HouseSight::everyone(), null) as $class) {
             foreach ($class['entries'] as $entry) {
                 if ($entry['student']->id === $this->kids[$given]->id) {
                     return ['state' => $entry['state'], 'letters' => $entry['letters']];
@@ -406,5 +407,22 @@ final class ClassLettersTest extends TestCase
         $apart = $this->guardian($this->kids['Ben'], 2, 'Karl', ['street_address' => 'Fernweg 3', 'postal_code' => '9000', 'locality' => 'Fernhausen']);
         $apart->forceFill(['authority' => GuardianAuthority::None, 'no_delivery_at' => now()])->save();
         $this->assertSame([['ErikaBen Muster']], array_column($this->entry('Ben')['letters'], 'names'));
+    }
+
+    /** #1012, Auflage 2523: Bei geschützten Kontaktangaben druckt die Administration den Brief */
+    public function test_geschuetzte_kontaktangaben_ohne_brief_fuer_die_schulleitung(): void
+    {
+        $kid = $this->kids['Anna'];
+        $kid->forceFill(['contact_protected_at' => now()])->save();
+        $row = fn (): array => array_values(array_filter($this->selected(ClassLetters::ALL)['children'], fn (array $c): bool => $c['id'] === $kid->id))[0];
+        $head = $this->withoutVite()->signIn('school_head');
+        (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $this->class1a->secondary_school_house_id, 'user_id' => $head->id])->save();
+        $this->assertSame([ClassLetters::PROTECTED, 0], [$row()['state'], $row()['letters']]);
+        $letters = $this->selected(ClassLetters::ALL)['letters'];
+        $this->load(ClassLetters::ALL)->assertOk();
+
+        $this->signIn('admin');
+        $this->assertSame([ClassLetters::READY, 1], [$row()['state'], $row()['letters']]);
+        $this->assertSame($letters + 1, $this->selected(ClassLetters::ALL)['letters']);
     }
 }

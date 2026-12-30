@@ -33,6 +33,8 @@ final class HistoryRetention
         'users', 'role_requests',
         // Rechtsgrundlagen (#832, Auflage 2443)
         'legal_bases', 'round_legal_bases',
+        // Fassungen der Übertrittsformulare (#988, Auflage 905)
+        'form_templates',
         'import_runs', 'learners', 'career_events', 'career_class_assignments', 'career_measures',
     ];
 

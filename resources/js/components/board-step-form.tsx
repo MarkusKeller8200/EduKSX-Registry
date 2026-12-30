@@ -13,6 +13,7 @@ import { CircleCheck, Download, Info, Send } from '@eduksx/ui/lucide';
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
+import { CONTACTS_HIDDEN_LETTER } from '@/lib/dossier-text';
 import { hearingNoticeState } from '@/components/board-hearing';
 import { ChoiceGroup } from '@/components/choice-group';
 import { SheetError } from '@/components/edit-sheet';
@@ -398,6 +399,8 @@ function DecisionLetters({
             <h3 className="font-semibold">Brief an die Eltern</h3>
             {pending ? (
                 <p>Speichern Sie zuerst. Danach gibt es den Brief.</p>
+            ) : row.contacts_hidden ? (
+                <p>{CONTACTS_HIDDEN_LETTER}</p>
             ) : letters.length === 0 ? (
                 <p>
                     Keine erziehungsberechtigte Person erfasst. Ergänzen Sie sie
@@ -633,7 +636,9 @@ function HearingPlan({
             <Notice>
                 Die Eltern erhalten keine E-Mail. Laden Sie sie mit dem Brief
                 ein.{' '}
-                {hearing && !changed ? (
+                {row.contacts_hidden ? (
+                    CONTACTS_HIDDEN_LETTER
+                ) : hearing && !changed ? (
                     <a
                         href={`/verwaltung/kinder/${row.id}/anhoerung/einladung.pdf`}
                         target="_blank"

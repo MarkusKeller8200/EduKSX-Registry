@@ -188,7 +188,7 @@ class SubjectAccessController extends Controller
      */
     private static function denyProtected(User $user, TransitionStudent $student): void
     {
-        abort_if(StudentView::contactsHidden($user, $student), 403, 'Die Kontaktangaben sind geschützt. Die Auskunft erstellt die Schulverwaltung.');
+        StudentView::denyHiddenContacts($user, $student, 'subject_access', 'Die Auskunft erstellt die Schulverwaltung.');
     }
 
     /** Auskunft über eine Person nur aus der Schullaufbahn (#267): Seite mit Auswahl, ohne Daten und ohne Protokoll. */

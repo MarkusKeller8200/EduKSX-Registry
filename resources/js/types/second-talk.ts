@@ -40,7 +40,9 @@ export type TalkCase = {
     /** Einladung der Eltern (#230): nur Kinder des eigenen Schulhauses (Schulleitung) */
     can_invite: boolean;
     /** Empfänger:innen der Elternmail zur Auswahl (Auflage 729), Adresse gekürzt */
-    guardians: { id: string; name: string; email: string }[];
+    guardians: { id: string; name: string; email: string | null }[];
+    /** Kontaktangaben geschützt: ohne Einladungsbrief (#1012) */
+    contacts_hidden: boolean;
     /** Schulleitung des Primarschulhauses; reachable = Adresse aus einer Domain der Schulgemeinde (#703) */
     primary_heads: { name: string; reachable: boolean }[];
     plan: TalkPlan | null;

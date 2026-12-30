@@ -9,6 +9,7 @@ use App\Support\Quantity;
 use App\Transition\Process\ParentDecisionMail;
 use App\Transition\Process\SecondTalkInvitation;
 use App\Transition\Process\SecondTalkRequests;
+use App\Transition\StudentView;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +24,10 @@ class SecondTalkInvitationController extends Controller
     public function pdf(Request $request, TransitionStudent $student, SecondTalkInvitation $invitation): Response
     {
         $this->authorizeStudent($request, $student);
+        // der Brief trägt die Adresse des Kindes (#1012, Auflage 2523)
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        StudentView::denyHiddenContacts($user, $student, 'second_talk_letter', 'Den Brief erstellt die Administration.');
         $content = $invitation->pdf($student);
 
         return response($content, 200, [

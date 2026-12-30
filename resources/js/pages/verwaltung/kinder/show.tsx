@@ -2250,6 +2250,7 @@ function StudentPage(props: DossierProps) {
                     label="Ein unterschriebenes Blatt zeigt eine falsche Person"
                     hint="Die unterschriebenen Blätter werden dann sofort gelöscht statt als «Ersetzt» aufbewahrt."
                     checked={reopen.data.discard_sheets}
+                    error={reopen.errors.discard_sheets}
                     onChange={(e) =>
                         reopen.setData('discard_sheets', e.target.checked)
                     }

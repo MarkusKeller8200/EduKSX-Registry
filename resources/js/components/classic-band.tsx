@@ -13,6 +13,7 @@ import { FOCUS_RING } from '@/lib/focus';
 export function ClassicBand({
     eyebrow,
     title,
+    subtitle,
     back,
     badges,
     action,
@@ -20,6 +21,8 @@ export function ClassicBand({
 }: {
     eyebrow?: string;
     title: string;
+    /** steht wie die Überzeile bei den Kennzeichen */
+    subtitle?: ReactNode;
     back?: { href: string; label: string };
     badges?: ReactNode;
     action?: ReactNode;
@@ -57,6 +60,7 @@ export function ClassicBand({
             </div>
             <div className="flex min-h-6 flex-wrap items-center gap-2">
                 {eyebrow ? <Badge variant="outline">{eyebrow}</Badge> : null}
+                {subtitle ? <Badge variant="outline">{subtitle}</Badge> : null}
                 {badges}
             </div>
         </header>

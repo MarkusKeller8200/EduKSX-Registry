@@ -20,7 +20,7 @@ Nicht öffentlich: Die PDFs entstehen nur über `App\Transition\Form\FormPdf` (A
 nachführen und die Koordinaten prüfen. Auf den Personaldaten nimmt das Skript den Abschnitt «Besondere Angaben» weg (#847). Einträge sind fett, «-» steht für nicht erfasst. Unterschriftsfelder liegen auf den gezeichneten Kästchen.
 
 **Eigene Fassungen (U146, #933):** Die Schule kann den Hintergrund jedes Blatts V8 unter «Übertritt › Übertrittsformulare» ersetzen und die Felder
-verschieben. Die Dateien `v8-*` hier sind Ausgabe 1 des Standards und ändern sich nie mehr; neue Ausgaben gehören nach `standard/` (#962). Neue Felder brauchen eine Bezeichnung in `App\Transition\Form\Templates\FormCatalog`.
+verschieben. Die Dateien `v8-*` hier sind Ausgabe 1 des Standards und ändern sich nie mehr; neue Ausgaben gehören nach `standard/` (#962). Neue Felder kennt `App\Transition\Form\Templates\FormCatalog` erst nach einer Erweiterung, siehe `standard/LIESMICH.md`.
 
 - `ze1.pdf` und `ze2.pdf` erzeugt `python3 -I scripts/formulare_erzeugen.py` einmalig aus den bereinigten VSA-Word-Dateien
   (LibreOffice, PDF/A-1b, PDF 1.4). Nach einer neuen Vorlage: Skript laufen lassen, Koordinaten an der neuen Vorlage

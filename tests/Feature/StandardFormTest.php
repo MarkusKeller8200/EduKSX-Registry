@@ -13,6 +13,7 @@ use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormBackground;
 use App\Transition\Form\Templates\FormLayout;
 use App\Transition\Form\Templates\FormTemplates;
+use App\Transition\Form\Templates\PdfMetadata;
 use App\Transition\Form\Templates\PdfText;
 use App\Transition\Form\Templates\StandardForms;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,6 +41,9 @@ final class StandardFormTest extends TestCase
         'ze2' => '68561ee93b4cdd81386ac3c613d55668ce5f46c79e79072bfe7824fdfa05e740',
         'rueckseite' => 'b862b30b59af72307d7a255305449aee68e1aea7f3b040486f1ac6628b189b7f',
     ];
+
+    /** @var array<string, string> Prüfsummen veröffentlichter Ausgaben, z. B. 'ze1-2' => …; nie ändern, nur ergänzen */
+    private const EDITIONS = [];
 
     private string $folder;
 
@@ -103,12 +107,64 @@ final class StandardFormTest extends TestCase
         config(['registry.standard_forms_path' => null]);
         config()->offsetUnset('registry.standard_forms_path');
         $files = glob(resource_path('forms/standard/*.{pdf,json}'), GLOB_BRACE) ?: [];
+        $sums = [];
         foreach ($files as $file) {
             $this->assertSame(1, preg_match('/^(personaldaten|ze1|ze2|rueckseite)-([2-9]|[1-9]\d+)\.(pdf|json)$/', basename($file), $part), $file);
             $edition = StandardForms::edition($part[1], (int) $part[2]);
-            $this->assertSame([], FormLayout::problems($part[1], $edition['placement']), $file);
+            $sums["{$part[1]}-{$part[2]}"] = $edition['sha256'];
+            $this->assertComplete($part[1], $edition);
         }
-        $this->assertSame([], array_filter(StandardForms::DOCUMENTS, fn (string $document): bool => $files === [] && StandardForms::latest($document) !== null));
+        $this->assertSame(self::EDITIONS, $sums);
+    }
+
+    /** @param array{number: int, background: string, placement: array<string, mixed>, sha256: string} $edition */
+    private function assertComplete(string $document, array $edition): void
+    {
+        $this->assertSame([], FormLayout::problems($document, $edition['placement']));
+        FormBackground::normalize($edition['background']);
+        $this->assertSame($edition['background'], PdfMetadata::strip($edition['background']), 'Metadaten im PDF: mit FormBackground::normalize bereinigen.');
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $edition['background']));
+    }
+
+    public function test_fehlerhafte_ausgabe_stoert_die_uebersicht_nicht(): void
+    {
+        $this->signIn('admin');
+        $this->publish(2, 'ZWEI');
+        $this->assertComplete(self::ZE1, StandardForms::edition(self::ZE1, 2));
+        $this->post(self::URL.'/standard/2/behalten')->assertSessionHasNoErrors();
+        file_put_contents($this->folder.'/ze1-3.json', '{');
+        $this->get('/admin')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('form_news', 0));
+        $this->get(self::URL.'/standard/99999999999999999999.pdf')->assertNotFound();
+    }
+
+    public function test_gedruckte_ausgabe_bleibt_und_hinweis_kommt_nicht_zurueck(): void
+    {
+        $this->signIn('admin');
+        $student = $this->student();
+        $this->publish(2, 'ZWEI');
+        $templates = new FormTemplates;
+        $draft = $templates->take(self::ZE1, 2);
+        $draft = $templates->save(self::ZE1, FormTemplates::placement($draft), $draft->lock_version, $draft->id);
+        $this->assertFalse($draft->adapted);
+        $edition = $templates->release(self::ZE1, $draft->lock_version, $draft->id);
+        self::printed($student);
+        $this->assertSame($edition->id, DocumentCode::query()->where('document', self::ZE1)->sole()->form_template_id);
+        $layout = FormTemplates::placement($edition);
+        $layout['fields']['1.family_name']['x'] = 23.0;
+        $own = $templates->save(self::ZE1, $layout, null, null, $edition->id);
+        $this->assertTrue($own->adapted);
+        $templates->release(self::ZE1, $own->lock_version, $own->id);
+        $templates->restore(self::ZE1, null);
+
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('versions.1.locked', true)->where('versions.1.adapted', true)->where('versions.2.adapted', false));
+        $this->delete(self::URL.'/fassungen/'.$edition->id)->assertSessionHasErrors('version');
+        $this->assertStringContainsString('ZWEI', (string) PdfText::of((string) $edition->fresh()?->background()));
+
+        // ohne Blatt lässt sie sich löschen, entschieden bleibt entschieden
+        DocumentCode::query()->delete();
+        $this->delete(self::URL.'/fassungen/'.$edition->id)->assertSessionHasNoErrors();
+        $this->assertFalse(FormTemplate::query()->where('edition', 2)->exists());
+        $this->assertNull(StandardForms::news(self::ZE1));
     }
 
     public function test_bestehende_blaetter_bleiben_neue_erst_nach_der_freigabe(): void

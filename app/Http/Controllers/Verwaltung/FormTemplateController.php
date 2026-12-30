@@ -71,6 +71,9 @@ class FormTemplateController extends Controller
             $signatures[$key] = $box['label'];
         }
 
+        $versions = FormTemplates::versions($document);
+        $printed = FormTemplates::printed($versions);
+
         return Inertia::render('verwaltung/formulare/show', [
             'school_year' => CurrentRound::find()?->schoolYearLabel('lang'),
             'form' => ['slug' => $form, 'title' => FormCatalog::TITLES[$document][0], 'text' => FormCatalog::TITLES[$document][1]],
@@ -85,8 +88,10 @@ class FormTemplateController extends Controller
             'news' => $canEdit ? StandardForms::news($document) : null,
             'draft' => $draft === null ? null : ['id' => $draft->id, 'lock' => $draft->lock_version, 'own' => $draft->ownBackground(), 'updated_at' => $draft->updated_at?->toIso8601String()],
             'background' => $shown === null || ! $shown->ownBackground() ? 'standard' : $shown->id,
-            'versions' => FormTemplates::versions($document)->map(fn (FormTemplate $version): array => (array) self::version($version) + [
+            'versions' => $versions->map(fn (FormTemplate $version): array => (array) self::version($version) + [
                 'current' => $version->id === $current?->id,
+                // Ausgabe von EduKSX, mit der Blätter gedruckt sind (Auflage 2357)
+                'locked' => $version->edition !== null && in_array($version->sha256, $printed, true),
             ])->values()->all(),
             'can_edit' => $canEdit,
             // ZE1 und ZE2 dürfen nicht auf die Fördermassnahmen hinweisen (Auflage 2190)
@@ -145,7 +150,7 @@ class FormTemplateController extends Controller
     {
         $document = self::document($form);
         self::assertNews($document, $edition);
-        StandardForms::keep($document, $edition);
+        StandardForms::decided($document, $edition);
         SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['form.template'], 'template' => $document, 'change' => 'standard_kept', 'edition' => $edition]);
 
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Das bisherige Formular bleibt.');
@@ -278,7 +283,7 @@ class FormTemplateController extends Controller
         return is_string($draft) ? $draft : null;
     }
 
-    /** @return array{id: string, number: int|null, own: bool, edition: int|null, moved: bool, withdrawn: bool, released_at: string|null}|null */
+    /** @return array{id: string, number: int|null, own: bool, edition: int|null, adapted: bool, moved: bool, withdrawn: bool, released_at: string|null}|null */
     private static function version(?FormTemplate $template): ?array
     {
         return $template === null ? null : [
@@ -286,6 +291,7 @@ class FormTemplateController extends Controller
             'number' => $template->version,
             'own' => $template->ownBackground(),
             'edition' => $template->edition,
+            'adapted' => $template->adapted,
             'moved' => $template->layout !== null,
             'withdrawn' => $template->withdrawn_at !== null,
             'released_at' => $template->released_at?->toIso8601String(),

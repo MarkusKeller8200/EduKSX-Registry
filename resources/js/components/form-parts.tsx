@@ -11,6 +11,8 @@ export type FormVersion = {
     own: boolean;
     /** Ausgabe des Standards von EduKSX, aus der die Fassung stammt */
     edition: number | null;
+    /** Felder dieser Ausgabe von der Schule verändert */
+    adapted: boolean;
     /** eigene Stellen der Felder */
     moved: boolean;
     withdrawn: boolean;
@@ -34,7 +36,7 @@ export const isStandard = (version: FormVersion | null) =>
 export const versionName = (version: FormVersion) =>
     isStandard(version)
         ? 'Standard'
-        : `Fassung ${version.number}${version.edition === null ? '' : ` (Standard, Ausgabe ${version.edition})`}`;
+        : `Fassung ${version.number}${version.edition === null ? '' : ` (${version.adapted ? 'aus ' : ''}Standard, Ausgabe ${version.edition})`}`;
 
 export function FormStatus({
     version,
@@ -47,7 +49,7 @@ export function FormStatus({
         ? ['Entwurf offen', 'amber', Pencil]
         : isStandard(version)
           ? ['Standard', 'slate', CircleCheck]
-          : version?.edition
+          : version?.edition && !version.adapted
             ? [`Standard, Ausgabe ${version.edition}`, 'slate', CircleCheck]
             : ['Eigene Fassung', 'emerald', CircleCheck];
 

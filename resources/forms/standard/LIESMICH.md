@@ -10,3 +10,10 @@ Ein neues Standardformular ist eine neue Ausgabe in diesem Ordner, ab 2, je Doku
 
 Jede Schule sieht danach unter «Übertritt › Übertrittsformulare» den Hinweis auf das neue Formular, übernimmt es als Entwurf und gibt es selbst
 frei. Beim Übernehmen kommt eine Kopie in `form_templates`; eine veröffentlichte Ausgabe trotzdem nie ändern, sondern die nächste anlegen.
+
+Nach dem Anlegen die Prüfsumme in `StandardFormTest::EDITIONS` eintragen; der Test prüft auch Bereinigung und Seiten.
+
+Noch nicht möglich, vor der ersten Ausgabe zu ergänzen, falls das Formular es braucht (#977):
+
+- Felder, die es im V8 nicht gibt: `FormCatalog::entries()` liest nur die Layouts von V8.
+- Gedruckte Beschriftungen von Abteilungen, Fächern und Stufen abdecken, welche die Schule nicht führt: `FormsV8::offered()` tut das nur beim V8.

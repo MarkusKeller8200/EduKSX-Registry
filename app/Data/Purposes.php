@@ -506,7 +506,7 @@ final class Purposes
             ],
             // Fassungen der Übertrittsformulare (#933)
             'form_templates' => [
-                'purpose' => 'Eigene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
+                'purpose' => 'Eigene und von EduKSX übernommene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
                 'legal_basis' => 'keine Personendaten vorgesehen (Auflage 2331)',
                 'retention' => 'die letzten 10 je Formular und jene, mit denen ein Blatt gedruckt ist; Inhalt jederzeit löschbar; ältere, sobald kein Blatt mehr darauf verweist; Entwürfe 90 Tage nach der letzten Änderung (Löschjob registry:loeschfristen)',
                 'proposal' => true,
@@ -574,9 +574,9 @@ final class Purposes
             ],
             // Grundlage der Anpassungen (#960)
             'standard_bases' => [
-                'purpose' => 'Standard von EduKSX, auf dem ein angepasster Wert beruht, für den Vergleich mit einem neuen Standard; nie der eigene Text der Schule',
+                'purpose' => 'Standard von EduKSX, auf dem ein angepasster Wert beruht, für den Vergleich mit einem neuen Standard; nie der eigene Text der Schule; bei Übertrittsformularen die Prüfsumme der zuletzt entschiedenen Ausgabe',
                 'legal_basis' => 'keine Personendaten (Auflage 2350)',
-                'retention' => 'bis zum Zurückstellen auf den Standard',
+                'retention' => 'bis zum Zurückstellen auf den Standard; Schreiben nach Auflage 2354 und Übertrittsformulare dauernd',
                 'proposal' => true,
             ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)

@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $sha256
  * @property array{fields: array<string, array{page: int, x: float, y: float, w: float, h: float}>, signatures: array<string, array{page: int, x: float, y: float, w: float, h: float}>, code: array<int, array{x: float, y: float}>, omitted: list<string>}|null $layout leer = Standard
  * @property int|null $edition Ausgabe von EduKSX, aus der die Fassung stammt (#962)
+ * @property bool $adapted Schule hat Felder dieser Ausgabe verändert
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -33,21 +34,21 @@ class FormTemplate extends Model
     use BelongsToOrganization, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** Spalten ohne das PDF, für Listen und die Wahl der Fassung */
-    public const COLUMNS = ['id', 'organization_id', 'document', 'version', 'released_at', 'withdrawn_at', 'sha256', 'layout', 'edition', 'lock_version', 'created_at', 'updated_at'];
+    public const COLUMNS = ['id', 'organization_id', 'document', 'version', 'released_at', 'withdrawn_at', 'sha256', 'layout', 'edition', 'adapted', 'lock_version', 'created_at', 'updated_at'];
 
     /** @var list<string> */
-    protected $fillable = ['document', 'version', 'released_at', 'withdrawn_at', 'content', 'sha256', 'layout', 'edition'];
+    protected $fillable = ['document', 'version', 'released_at', 'withdrawn_at', 'content', 'sha256', 'layout', 'edition', 'adapted'];
 
     /** @var list<string> */
     protected $hidden = ['content'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['lock_version' => 0, 'adapted' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['version' => 'integer', 'edition' => 'integer', 'lock_version' => 'integer', 'layout' => 'array', 'released_at' => 'datetime', 'withdrawn_at' => 'datetime'];
+        return ['version' => 'integer', 'edition' => 'integer', 'adapted' => 'boolean', 'lock_version' => 'integer', 'layout' => 'array', 'released_at' => 'datetime', 'withdrawn_at' => 'datetime'];
     }
 
     /** Eigener Hintergrund (auch ohne geladenes PDF beantwortbar)? */

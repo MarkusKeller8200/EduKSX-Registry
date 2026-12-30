@@ -64,7 +64,7 @@ type Props = {
     } | null;
     /** Fassung des gezeigten Hintergrunds oder «standard» */
     background: string;
-    versions: (FormVersion & { current: boolean })[];
+    versions: (FormVersion & { current: boolean; locked: boolean })[];
     can_edit: boolean;
     /** Zuteilungsentscheid: darf nicht auf die Fördermassnahmen hinweisen */
     decision: boolean;
@@ -632,7 +632,7 @@ function Editor({
                 open={open === 'discard'}
                 onOpenChange={(next) => (next ? undefined : setOpen(null))}
                 title="Entwurf verwerfen?"
-                description="Die hochgeladene Datei und die geänderten Felder dieses Entwurfs gehen verloren. Die geltende Fassung bleibt."
+                description="Die Datei und die geänderten Felder dieses Entwurfs gehen verloren. Die geltende Fassung bleibt."
                 confirmLabel="Verwerfen"
                 tone="destructive"
                 onConfirm={() =>
@@ -766,7 +766,7 @@ function ReleaseDialog({
                             key={page}
                             pdf={pdf}
                             page={page}
-                            label={`Seite ${page}, ${filled ? 'mit erfundenen Angaben ausgefüllt' : 'wie hochgeladen'}`}
+                            label={`Seite ${page}, ${filled ? 'mit erfundenen Angaben ausgefüllt' : 'ohne Angaben'}`}
                             onDrawn={() => {
                                 if (!filled) {
                                     setViewed((now) => [
@@ -794,7 +794,7 @@ function ReleaseDialog({
                 {draft.own ? (
                     <>
                         <Checkbox
-                            label="Das hochgeladene Formular ist leer und enthält keine Angaben zu Personen."
+                            label="Das Formular ist leer und enthält keine Angaben zu Personen."
                             checked={blank}
                             onChange={(event) => setBlank(event.target.checked)}
                         />
@@ -852,6 +852,7 @@ function Versions({
         note: ReactNode;
         current: boolean;
         withdrawn: boolean;
+        locked: boolean;
     }[] = [
         ...own.map((version) => ({
             id: version.id,
@@ -860,16 +861,18 @@ function Versions({
                 : versionName(version),
             note: version.withdrawn
                 ? 'gelöscht'
-                : `${version.own ? 'Eigene Datei' : 'Felder verschoben'}, freigegeben am ${version.released_at === null ? '–' : formatDate(version.released_at)}`,
+                : `${version.edition !== null ? (version.adapted ? 'Formular von EduKSX, Felder angepasst' : 'Formular von EduKSX') : version.own ? 'Eigene Datei' : 'Felder verschoben'}, freigegeben am ${version.released_at === null ? '–' : formatDate(version.released_at)}`,
             current: version.current,
             withdrawn: version.withdrawn,
+            locked: version.locked,
         })),
         {
             id: 'standard',
             name: 'Standard',
-            note: 'Mitgeliefertes Formular',
+            note: 'Mitgeliefertes Formular, Ausgabe 1 (V8)',
             current: standard,
             withdrawn: false,
+            locked: false,
         },
     ];
 
@@ -927,6 +930,7 @@ function Versions({
                                     ) : null}
                                     {canEdit &&
                                     !row.current &&
+                                    !row.locked &&
                                     row.id !== 'standard' ? (
                                         <Button
                                             variant="outline"

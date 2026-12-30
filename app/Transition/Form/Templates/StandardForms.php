@@ -48,9 +48,13 @@ final class StandardForms
         if ($latest === null || FormTemplate::query()->where('document', $document)->where('edition', '>=', $latest)->exists()) {
             return null;
         }
+        $sha256 = self::checksum($document, $latest);
+        if ($sha256 === null) {
+            return null;
+        }
         $seen = StandardBase::query()->where('kind', StandardBase::FORM)->where('item_key', $document)->value('seen_sha256');
 
-        return $seen !== null && hash_equals((string) $seen, self::edition($document, $latest)['sha256']) ? null : $latest;
+        return $seen !== null && hash_equals((string) $seen, $sha256) ? null : $latest;
     }
 
     /** @param  list<string>  $documents */
@@ -59,10 +63,26 @@ final class StandardForms
         return count(array_filter($documents, fn (string $document): bool => self::news($document) !== null));
     }
 
-    /** Bisheriges Formular behalten: kein Hinweis mehr bis zur nächsten Ausgabe. */
-    public static function keep(string $document, int $number): void
+    /** Über die Ausgabe ist entschieden, behalten oder freigegeben: kein Hinweis mehr bis zur nächsten, auch wenn die Fassung später gelöscht wird. */
+    public static function decided(string $document, int $number): void
     {
-        StandardBase::query()->updateOrCreate(['kind' => StandardBase::FORM, 'item_key' => $document], ['seen_sha256' => self::edition($document, $number)['sha256']]);
+        $sha256 = $number === self::latest($document) ? self::checksum($document, $number) : null;
+        if ($sha256 !== null) {
+            StandardBase::query()->updateOrCreate(['kind' => StandardBase::FORM, 'item_key' => $document], ['seen_sha256' => $sha256]);
+        }
+    }
+
+    /** Ohne die Stellen zu prüfen: Eine fehlerhafte Ausgabe ergibt keinen Hinweis, aber auch keine Störung der Übersicht. */
+    private static function checksum(string $document, int $number): ?string
+    {
+        $file = self::folder()."/{$document}-{$number}";
+        if (! is_file($file.'.pdf') || ! is_file($file.'.json')) {
+            logger()->warning('Standardformular unvollständig', ['document' => $document, 'edition' => $number]);
+
+            return null;
+        }
+
+        return hash('sha256', file_get_contents($file.'.pdf')."\0".file_get_contents($file.'.json'));
     }
 
     private static function folder(): string

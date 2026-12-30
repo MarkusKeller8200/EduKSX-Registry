@@ -9,6 +9,7 @@
         "feedback": "Elternteil und Kind mit Papierflieger",
         "letters": "Briefkasten",
         "privacy": "Schild mit Schloss",
+        "columns": "Tabelle mit Pfeilen und Stift",
         "bridge": "Brücke zwischen den Schulhäusern",
         "municipality": "Schulgemeinde",
         "career": "Stufen mit Buch und Doktorhut",
@@ -56,6 +57,11 @@
             "area": "Vorbereitung",
             "label": "Schulgemeinde ohne eigenes Bild",
             "motif": "municipality"
+        },
+        "import_profile": {
+            "area": "Vorbereitung",
+            "label": "Importprofil einer Schulgemeinde",
+            "motif": "columns"
         },
         "import": {
             "area": "Vorbereitung",

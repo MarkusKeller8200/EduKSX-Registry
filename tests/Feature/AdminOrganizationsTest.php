@@ -8,6 +8,8 @@ use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionRound;
 use App\Support\RegistrySettings;
+use App\Transition\Import\ImportFields;
+use App\Transition\Import\ImportProfileAreas;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -82,7 +84,7 @@ final class AdminOrganizationsTest extends TestCase
             ->where('municipalities.0.domain', 'schule-d.example')
             ->where('municipalities.0.contact_email', 'info@gemeinde-d.example'));
         $this->get('/verwaltung/schulen/'.$municipality->id.'/importprofil')->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/schulen/importprofil')->has('profile'));
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/schulen/importprofil')->has('areas', 7));
     }
 
     public function test_bearbeiten_mit_vereinbarung_und_historie(): void
@@ -196,6 +198,29 @@ final class AdminOrganizationsTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(['family_name' => 'Nachname', 'given_name' => 'Vorname'], $municipality->refresh()->import_column_map);
+    }
+
+    /** #998: sieben Bereiche, jedes Feld genau einmal, Kennzeichen nur für sicher erkannte Spaltennamen; gespeichert bleiben nur Namen. */
+    public function test_importprofil_in_sieben_bereichen(): void
+    {
+        $areas = ImportProfileAreas::build([
+            'family_name' => 'Nachname', 'given_name' => 'Rufname', 'phone' => 'Festnetz Kind',
+            'mobile_phone' => 'Mobil', 'guardian1_mobile_phone' => 'Mobil', 'guardian1_last_name' => 'A_Name',
+        ]);
+
+        $this->assertSame(['Lernende', 'Schule und Klasse', 'Notfallkontakte', 'Besondere Angaben', 'Erziehungsberechtigte Person 1',
+            'Erziehungsberechtigte Person 2', 'Klassenlehrperson'], array_column($areas, 'label'));
+        $this->assertSame(['special'], array_column(array_filter($areas, fn (array $area): bool => $area['restricted']), 'key'));
+
+        $groups = array_merge(...array_column($areas, 'groups'));
+        $this->assertNotContains('Weitere Angaben', array_column($groups, 'label'), 'Neues Feld in ImportProfileAreas einer Untergruppe zuteilen');
+        $fields = array_merge(...array_column($groups, 'fields'));
+        $this->assertEqualsCanonicalizing(ImportFields::keys(), array_column($fields, 'key'));
+
+        // «Rufname» passt nur unsicher auf den Vornamen, «Festnetz Kind» kennt der Import nicht, «Mobil» gilt nur für ein Feld
+        $this->assertEqualsCanonicalizing(['family_name', 'mobile_phone', 'guardian1_last_name'],
+            array_column(array_filter($fields, fn (array $field): bool => $field['recognized']), 'key'));
+        $this->assertSame('Festnetz Kind', array_column($fields, 'column', 'key')['phone']);
     }
 
     public function test_loeschen_nur_ohne_schulen_und_importe(): void

@@ -16,6 +16,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Zuordnung von Ereignis und Zuteilung nur in `lib/career-timeline.ts`; die Regel der Übernahme nur in `TransitionTakeover::outcome` (Lauf und Vorschau) | – |
 | Neue Seite mit Titelbild: Eintrag in `title-pages.json`, danach `php artisan registry:standard-fassung` | – |
 
+## Nachtrag 2026-12-30: Importprofil neu gestaltet
+
+| Punkt | Status |
+| --- | --- |
+| Importprofil der Schulgemeinde in sieben Bereichen mit Suche, Warnung bei doppelten Spaltennamen und fixer Leiste (#998, AD115, Auflage 2500, keine Migration) | Im Test |
+| AHV-Nummer als Spaltenname ablehnen (#1010, triage, 0.10.0) | Offen |
+| Neues Feld in `ImportFields`: in `ImportProfileAreas` einer Untergruppe zuteilen (Test meldet es) | – |
+
 ## Nachtrag 2026-12-30: Dossier der Lernenden
 
 | Punkt | Status |

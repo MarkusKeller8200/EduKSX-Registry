@@ -20,6 +20,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **Schullaufbahn: Übersicht (#1003):** Filter nach Schulhaus, Schnellfilter «Ohne Schulhaus», sortierbare Spalten und farbiger Stand. Die vier Seiten der
   Schullaufbahn haben in «Campus» eigene Titelbilder; «Klassisch» behält die bisherige Darstellung mit denselben Funktionen.
+- **Importprofil der Schulgemeinde neu gestaltet (#998):** Sieben Bereiche statt einer langen Seite, mit aufklappbaren Untergruppen und einer Suche über alle
+  Felder. Gekennzeichnet ist, welche Spaltennamen die Registry von selbst erkennt. Steht ein Spaltenname bei mehreren Feldern, erscheint eine Warnung.
+  «Verwerfen» und «Importprofil speichern» bleiben immer sichtbar. Bestätigte Zuordnungen merkt sich der Import wie bisher.
 - **Dossier der Lernenden (#999):** Die Seite eines Kindes in der Schulverwaltung hat neu sechs Register: Übersicht, Personalien, Erziehungsberechtigte, Zuteilung,
   Dokumente & Unterschriften und Verwaltung. Die Übersicht zeigt das Wichtigste und zuoberst farbig, was offen ist. Einwilligungen zur Bildverwendung stehen
   für sich. Der Stil «Klassisch» behält die bisherige Seite mit denselben Funktionen.

@@ -71,6 +71,16 @@ final class Appearance
         'reduceTransparency' => false,
     ];
 
+    /** @return list<string> alle Schlüssel in der Reihenfolge der Rubrik */
+    public static function keys(): array
+    {
+        return [
+            self::STYLE, self::MODULE_SYMBOLS, self::DEFAULT_THEME,
+            ...array_map(fn (string $theme): string => self::THEME_PREFIX.$theme, array_values(array_diff(array_keys(self::THEMES), [self::BASE_THEME]))),
+            self::DENSITY, self::ALIGN, self::ALIGN_IN_HEADER, self::REDUCE_MOTION, self::REDUCE_TRANSPARENCY,
+        ];
+    }
+
     public static function define(Settings $settings): void
     {
         self::choice($settings, self::STYLE, 'Stil', self::STYLES, self::FACTORY['stil'],

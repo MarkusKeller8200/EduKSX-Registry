@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Eine Migration (`2026_12_30_100000`). Status: Im Test.
+>
 > 2026-12-29: Übertrittsformulare unter «Übertritt › Übertrittsformulare» als PDF hochladen, Felder platzieren, Beispiel ansehen, freigeben, frühere Fassungen (#933, U146, Auflagen 2331–2340, `App\Transition\Form\Templates`). Eine Migration (`2026_12_29_070000`), Manifest unverändert. Status: Im Test.
 >
 > 2026-12-29: Ablauf von Sekundarschule und Klassenlehrperson in der gemeinsamen Zeitachse (#902, `workflow-timeline.tsx`, `workflow-board.tsx`, `teacher-steps.tsx`, `teacher-tasks.tsx`). Nur Oberfläche, keine Migration. Status: Erledigt.

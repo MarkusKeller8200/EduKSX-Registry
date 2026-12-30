@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Standardwerte
+
+| Punkt | Status |
+| --- | --- |
+| Administration › Standardwerte: Übersicht und Zurückstellen (#960, AD95, Auflagen 2350–2353, Migration 2026_12_30_100000). Plan: `docs/plan/PLAN-960-STANDARDWERTE-2026-12.md` | Im Test |
+| Neue Einstellung: in `StandardCatalog` aufnehmen oder unter `EXCLUDED` begründen. Speichern nur über `StandardSettings::set()`, sonst fehlt die Grundlage | – |
+| Vergleich (#961), Fassung am Blatt (#962), Export und Import (#963), Eildatei (#969), danach #964–#968. Freigegeben am 30.12.2026 | Offen |
+
 ## Nachtrag 2026-12-29: Übertrittsformulare hochladen
 
 | Punkt | Status |

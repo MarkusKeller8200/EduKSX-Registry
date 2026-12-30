@@ -11,6 +11,7 @@ use App\Documents\TemplateStore;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\Templates\MailTemplates;
+use App\Standards\StandardSettings;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
@@ -51,7 +52,7 @@ class LetterheadController extends Controller
         ]);
     }
 
-    public function update(Request $request, Settings $settings): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         $rules = ['sender' => ['nullable', 'string', 'max:'.Letterhead::MAX_SENDER], 'footer' => ['nullable', 'string', 'max:'.Letterhead::MAX_FOOTER]];
         $names = ['sender' => 'Absenderzeile', 'footer' => 'Fusszeile'];
@@ -84,8 +85,8 @@ class LetterheadController extends Controller
         foreach (array_keys(Letterhead::MARGINS) as $side) {
             $values[Letterhead::margin($side)] = (int) $data[$side];
         }
-        $changed = DB::transaction(function () use ($settings, $values, $request): array {
-            $changed = $settings->set($values, (string) $request->user()?->getAuthIdentifier());
+        $changed = DB::transaction(function () use ($values, $request): array {
+            $changed = app(StandardSettings::class)->set($values, (string) $request->user()?->getAuthIdentifier());
             foreach (array_intersect($changed, [Letterhead::SENDER, Letterhead::FOOTER]) as $key) {
                 TemplateStore::withoutText($key);
             }

@@ -7,15 +7,15 @@ use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
 use App\Http\Controllers\Controller;
-use App\Mail\IdentHandoverMail;
 use App\Mail\MailSettingsChangedMail;
-use App\Mail\RoleModelMail;
 use App\Mail\Templates\MailMarkup;
 use App\Mail\Templates\MailPreview;
 use App\Mail\Templates\MailTemplateCatalog;
 use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
 use App\Models\SendingMunicipality;
+use App\Standards\StandardCatalog;
+use App\Standards\StandardSettings;
 use App\Support\MailRoutes;
 use App\Support\MailRouting;
 use App\Support\Organization;
@@ -244,7 +244,7 @@ class MailCommunicationController extends Controller
         ]);
     }
 
-    public function updateSignature(Request $request, Settings $settings): RedirectResponse
+    public function updateSignature(Request $request, StandardSettings $standards): RedirectResponse
     {
         $text = str_replace(["\r\n", "\r"], "\n", trim((string) $request->input('signature', '')));
         if (mb_strlen($text) > MailTemplates::MAX_SIGNATURE) {
@@ -257,7 +257,7 @@ class MailCommunicationController extends Controller
         if (MailTemplates::containsUrl($text)) {
             throw ValidationException::withMessages(['signature' => self::URL_MESSAGE]);
         }
-        $changed = $settings->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? MailTemplates::DEFAULT_SIGNATURE : $text], (string) $request->user()?->getAuthIdentifier());
+        $changed = $standards->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? MailTemplates::DEFAULT_SIGNATURE : $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_template_changed' => true]);
             MailSettingsChangedMail::notify();
@@ -326,14 +326,14 @@ class MailCommunicationController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
-    public function updateTemplate(Request $request, Settings $settings, string $key, string $variant): RedirectResponse
+    public function updateTemplate(Request $request, StandardSettings $standards, string $key, string $variant): RedirectResponse
     {
         $template = MailTemplateCatalog::get($key) ?? abort(404);
         $default = $template['variants'][$variant] ?? abort(404);
         $subject = trim((string) preg_replace('/\s+/', ' ', (string) $request->input('subject', '')));
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
         $errors = [];
-        if (in_array($key, [MailSettingsChangedMail::TEMPLATE, RoleModelMail::TEMPLATE, IdentHandoverMail::TEMPLATE], true)) {
+        if (in_array($key, StandardCatalog::FIXED_MAILS, true)) {
             $errors['body'] = 'Dieser Text ist fest: Er meldet Änderungen und Anmeldungen, die niemand verändern soll.';
         }
         if ($subject === '') {
@@ -366,7 +366,7 @@ class MailCommunicationController extends Controller
             throw ValidationException::withMessages($errors);
         }
         [$subjectKey, $bodyKey] = MailTemplates::keys($key, $variant);
-        $changed = $settings->set([$subjectKey => $subject, $bodyKey => $body], (string) $request->user()?->getAuthIdentifier());
+        $changed = $standards->set([$subjectKey => $subject, $bodyKey => $body], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
             // nur Schlüssel, nie Inhalte (Auflage 553 sinngemäss)
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_template_changed' => true]);

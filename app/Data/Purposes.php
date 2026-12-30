@@ -572,6 +572,13 @@ final class Purposes
                 'retention' => 'die letzten 10 je Vorlage, einzeln löschbar; mit der eigenen Vorlage',
                 'proposal' => true,
             ],
+            // Grundlage der Anpassungen (#960)
+            'standard_bases' => [
+                'purpose' => 'Standard von EduKSX, auf dem ein angepasster Wert beruht, für den Vergleich mit einem neuen Standard; nie der eigene Text der Schule',
+                'legal_basis' => 'keine Personendaten (Auflage 2350)',
+                'retention' => 'bis zum Zurückstellen auf den Standard',
+                'proposal' => true,
+            ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt), und für die Ablage im Schülerdossier (#732; ohne Beilage «Fördermassnahmen»)',

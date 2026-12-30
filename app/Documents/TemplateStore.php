@@ -4,6 +4,7 @@ namespace App\Documents;
 
 use App\Models\DocumentTemplateVersion;
 use App\Models\LetterTemplate;
+use App\Standards\StandardSettings;
 use Closure;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Settings\Settings;
@@ -26,7 +27,7 @@ final class TemplateStore
 
     public const MAX_OWN = 50;
 
-    public function __construct(private readonly Settings $settings) {}
+    public function __construct(private readonly Settings $settings, private readonly StandardSettings $standards) {}
 
     /** Kennzeichen des geladenen Texts; weicht es beim Speichern ab, hat inzwischen jemand anderes gespeichert. */
     public static function stamp(string $body): string
@@ -61,7 +62,7 @@ final class TemplateStore
                 $own->fill(['body' => $body])->save();
             } else {
                 $setting = DocumentTemplates::key($key);
-                if ($this->settings->set([$setting => $body], $actorId) !== []) {
+                if ($this->standards->set([$setting => $body], $actorId) !== []) {
                     self::withoutText($setting);
                 }
             }

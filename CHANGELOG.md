@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Standardwerte: angepasste Vorlagen und Vorgaben an einem Ort (#960):** Administration › Standardwerte zeigt, was EduKSX mitliefert und was die Schule
+  angepasst hat: Mailvorlagen, Dokumente, Briefpapier, Termine, Abteilungen und Erscheinungsbild. Einzelne oder mehrere Werte lassen sich zusammen auf den
+  Standard zurückstellen. Nicht angepasste Werte folgen wie bisher jedem Update. **Vor dem Update:** eine Migration.
 - **Übertrittsformulare selbst hochladen und bearbeiten (#933):** Unter «Übertritt › Übertrittsformulare» lädt die Schulverwaltung neu eigene Fassungen von
   Personaldaten, Zuteilungsentscheid 1 und 2 und Fördermassnahmen hoch: als PDF, zwei Seiten A4, zum Beispiel aus Word gespeichert. Registry legt die Angaben der
   Kinder als Felder darüber. Felder lassen sich mit Maus, Tastatur oder Zahlen verschieben, ein ausgefülltes Beispiel zeigt das Ergebnis. Eine Fassung gilt erst nach

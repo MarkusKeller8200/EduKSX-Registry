@@ -46,6 +46,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
             },
         ],
     },
+    // Standardwerte (#960): was EduKSX mitliefert und was die Schule angepasst hat
+    {
+        href: '/admin/standardwerte',
+        label: 'Standardwerte',
+        recht: 'settings.write',
+        ready: true,
+    },
     // Mail - Kommunikation (#315, Wunsch Markus 14.12.2026): alles rund um Mails an einem Ort
     {
         href: '/admin/mail',

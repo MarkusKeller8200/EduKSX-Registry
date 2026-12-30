@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\TwoFactor;
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Signature\DigitalSignature;
@@ -357,6 +358,7 @@ final class TransitionProcessTest extends TestCase
         $form->forceFill(['submitted_at' => null, 'preliminary_talk_planned_on' => $this->day(10), 'preliminary_talk_shared_at' => now()])->save();
         // gültige erfundene AHV-Nummer: eine falsche Prüfziffer (Fixture) sperrt den Abschluss (#161)
         $this->student->forceFill(['personal_data_reviewed_at' => now(), 'social_security_number' => StudentsWithoutClassTest::validSocialSecurityNumber()])->save();
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1]);
         app(TransitionFormService::class)->submit($this->student->refresh(), $form->refresh()->lock_version);
         // geplantes Standortgespräch (#744): entfällt mit dem Abschluss
         $this->assertSame([null, null], [$form->refresh()->preliminary_talk_planned_on, $form->preliminary_talk_shared_at]);

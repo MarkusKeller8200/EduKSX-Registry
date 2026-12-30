@@ -348,7 +348,10 @@ final class OnsiteSignatures
             return false;
         }
 
-        return ! $sameLast || (array_intersect($before, $after) === [] && ! $typo(implode(' ', $before), implode(' ', $after)));
+        // nur ergänzt oder weggelassen; wechselt ein Vorname, genügt ein gemeinsamer weiterer nicht (#939)
+        $extended = array_diff($before, $after) === [] || array_diff($after, $before) === [];
+
+        return ! $sameLast || (! $extended && ! $typo(implode(' ', $before), implode(' ', $after)));
     }
 
     /**

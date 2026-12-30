@@ -8,6 +8,7 @@ use App\Access\Ident\IdentRoles;
 use App\Access\RoleModel;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionScopeClass;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -320,6 +321,7 @@ final class TransitionTeacherAccountTest extends TestCase
     {
         $this->round->forceFill(['special_needs_page' => true])->save();
         $forms = app(TransitionFormService::class);
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1]);
         $this->student->forceFill(['personal_data_reviewed_at' => now()])->save();
         $forms->form($this->student)->forceFill(['special_needs_required' => true])->save();
         $forms->decision($this->student, 1)->forceFill(['division' => 'A', 'conversation_held_on' => '2027-01-20', 'parent_consent' => 'agreed'])->save();

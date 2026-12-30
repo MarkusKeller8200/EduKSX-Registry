@@ -119,6 +119,20 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Behoben
 
+- **Einschränkung einer Person bleibt bestehen (#937):** Hat die Primarschule eine Person als nicht oder nur informationsberechtigt erfasst, kann sie das auf der Seite
+  des Kindes nur noch verschärfen. Lockern, umbenennen oder entfernen kann die Person nur die Schulverwaltung der Sekundarschule. Dieselbe Person lässt sich
+  bei einem Kind auch nicht mehr doppelt erfassen.
+- **Klassenbriefe und «keine Zustellung» (#938):** Der Vermerk hält den Brief an eine gemeinsame Adresse auch dann zurück, wenn die Person keine Berechtigung hat.
+- **Unterschrift vor Ort beim Personenwechsel (#939):** Sie fällt weg, wenn die neue Person nur einen von mehreren Vornamen mit der früheren teilt.
+- **Abschluss nur mit erziehungsberechtigter Person (#942):** Ist gar niemand erfasst, lässt sich das Formular nicht mehr abschliessen. Auch die Checkliste der
+  Klasse berücksichtigt das. **Nach dem Update:** bei Lernenden ohne erfasste Person zuerst eine Person eintragen.
+- **Elternzugang nur zum Lesen (#943):** Wer nur noch informationsberechtigt ist, sieht frühere eigene Meldungen nicht mehr.
+- **Bildverwendung (#944, #946):** Das interne Blatt «Personaldaten» zeigt die Antwort der Eltern statt der Angabe der Gemeinde. Ein Widerruf beim Sekretariat
+  überschreibt keine neuere Antwort der Eltern.
+- **Klassenlisten importieren (#950, #951):** Eine abgeschlossene Lieferung öffnet sich zusammen mit dem Import wieder, nicht erst danach. Die Vorschau zählt Klassen, die es im
+  vorgeschlagenen Schulhaus schon gibt, nach dem Bestätigen nicht mehr als neu.
+- **Übertrittsformulare, Escola-Listen, Elternzugänge und Rollenübersicht (#940, #941, #945, #947–#949, #952–#956):** Korrekturen an den neuen Funktionen dieser
+  Version, zum Beispiel: Ein alter Browser-Tab überschreibt keinen neueren Entwurf, und Freigeben geht erst, wenn beide Seiten angezeigt wurden.
 - **Telefonnummern zum Antippen (#928):** Nummern wie «+41 (0)44 …» wählen überall richtig, auch auf Hilfe, Impressum und Datenschutz. Stehen zwei Nummern
   in einem Feld, erscheinen sie als Text statt als falscher Link.
 

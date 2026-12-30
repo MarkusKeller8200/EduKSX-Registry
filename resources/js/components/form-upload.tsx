@@ -7,6 +7,9 @@ import { UnusablePdf, inspectPdf } from '@/lib/form-pdf';
 import { fit, recognise } from '@/lib/form-placement';
 import type { Entry, Kind, Placement, Recognition } from '@/lib/form-placement';
 
+/** Entwurf, den die Seite zeigt; ein anderer darf damit nicht überschrieben oder freigegeben werden (#940) */
+export type SeenDraft = { draft: string | null; lock: number | null };
+
 type Check = Recognition & { file: File; form: boolean; filled: boolean };
 
 /** Neue Datei hochladen: im Browser ansehen, Felder wiedererkennen, als Entwurf übernehmen (#933). */
@@ -15,7 +18,7 @@ export function FormUpload({
     entries,
     placement,
     minimum,
-    lock,
+    seen,
     hasDraft,
     maxBytes,
     onUploaded,
@@ -25,7 +28,7 @@ export function FormUpload({
     entries: Entry[];
     placement: Placement;
     minimum: Record<Kind, readonly number[]>;
-    lock: number | null;
+    seen: SeenDraft;
     hasDraft: boolean;
     maxBytes: number;
     /** Datei übernommen: Der Editor beginnt neu */
@@ -88,7 +91,7 @@ export function FormUpload({
             {
                 file: check.file,
                 layout: JSON.stringify(check.placement),
-                lock,
+                ...seen,
             },
             {
                 forceFormData: true,

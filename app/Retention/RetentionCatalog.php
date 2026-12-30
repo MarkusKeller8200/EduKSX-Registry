@@ -7,6 +7,7 @@ use App\Retention\Categories\CareerCategory;
 use App\Retention\Categories\ChildCategory;
 use App\Retention\Categories\EmailCategory;
 use App\Retention\Categories\FormTemplateDraftCategory;
+use App\Retention\Categories\FormTemplateVersionCategory;
 use App\Retention\Categories\ImportRunCategory;
 use App\Retention\Categories\PersonalCategory;
 use App\Retention\Categories\PrimaryAccountCategory;
@@ -181,6 +182,13 @@ final class RetentionCatalog
                 'status' => 'vorschlag',
                 'source' => '#933, Auflage 2339',
             ],
+            'form_template_versions' => [
+                'label' => 'Frühere Fassungen der Übertrittsformulare ohne Blatt',
+                'tables' => ['form_templates'],
+                'retention' => 'ausserhalb der letzten 10 Fassungen, sobald kein Blatt mehr darauf verweist',
+                'status' => 'vorschlag',
+                'source' => '#956, Auflage 2341',
+            ],
             'history' => [
                 'label' => 'Historie gelöschter Datensätze',
                 'tables' => [],
@@ -231,6 +239,7 @@ final class RetentionCatalog
             new CareerCategory,
             new TemplateHistoryCategory,
             new FormTemplateDraftCategory,
+            new FormTemplateVersionCategory,
         ];
     }
 

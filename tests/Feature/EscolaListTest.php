@@ -173,6 +173,20 @@ final class EscolaListTest extends TestCase
         $this->assertStringNotContainsString('1234', $table->omitted[1]);
     }
 
+    /** Escola liefert nur Spalten der zweiten Person (#948): Sie rückt auf und geht nicht verloren. */
+    public function test_nur_spalten_der_zweiten_person(): void
+    {
+        $table = new EscolaListTable(['S_Name', 'B_Name', 'B_Vorname', 'B_Sorgeberechtigt', EscolaListColumns::GRADE], [['Muster', 'Muster', 'Beat', 'Ja', '6'], ['Beispiel', 'Beispiel', 'Boris', 'Nein', '6']]);
+        $requested = ['S_Name', ...EscolaListColumns::guardian('A'), ...EscolaListColumns::guardian('B')];
+        $result = EscolaListFilter::apply($table, $requested);
+        $rows = array_map(fn (array $row): array => array_combine($result->columns, $row), $result->rows);
+        $this->assertSame(['Muster', 'Beat', 'Ja', '', ''], [$rows[0]['A_Name'], $rows[0]['A_Vorname'], $rows[0]['A_Sorgeberechtigt'], $rows[0]['B_Name'], $rows[0]['B_Vorname']]);
+        $this->assertSame(['', ''], [$rows[1]['A_Vorname'], $rows[1]['B_Vorname']]);
+        $this->assertSame(1, $result->guardiansWithoutCustody);
+        // nie eine Spalte, die nicht verlangt war
+        $this->assertSame(['S_Name', 'B_Name'], EscolaListFilter::apply($table, ['S_Name', 'B_Name'])->columns);
+    }
+
     public function test_feldgruppen_abwaehlen(): void
     {
         $this->authenticate();
@@ -325,6 +339,8 @@ final class EscolaListTest extends TestCase
     public function test_falsche_angaben_und_fehler_von_escola(): void
     {
         $this->post($this->url('/escola/anmelden'), ['username' => 'p.muster', 'password' => 'falsch'])->assertSessionHasErrors('username');
+        // Benutzername und Passwort nie als alte Eingabe in der Sitzung (#945, Auflage 2284)
+        $this->assertSame([], array_intersect(['username', 'password'], array_keys((array) session()->getOldInput())));
         $this->post($this->url('/escola/anmelden'), ['username' => 'p.muster', 'password' => 'richtig']);
         $token = (string) $this->fake()->lastToken;
         // ein falscher Code lässt sich wiederholen
@@ -419,6 +435,19 @@ final class EscolaListTest extends TestCase
         $this->assertSame([[['Muster', '']], ['Blutgruppe']], [$table->rows, $table->omitted]);
         Http::assertSent(fn (HttpRequest $r): bool => str_ends_with($r->url(), '/auth/login') && $r['schule'] === 'musterhausen' && $r['zweck'] === 'klassenliste' && $r->hasHeader('X-API-Key', 'nur-listen'));
         Http::assertSent(fn (HttpRequest $r): bool => str_ends_with($r->url(), '/import-lists') && $r['klassen'] === [1] && $r['stufe'] === 6 && $r->hasHeader('X-Escola-Session', 'abcdefgh12345678'));
+    }
+
+    /** Zeilen mit Namen als Schlüssel hätten keine sichere Reihenfolge (#949). */
+    public function test_treiber_connectors_lehnt_zeilen_mit_namen_ab(): void
+    {
+        $answers = [
+            ['spalten' => ['S_Name', 'S_Titel'], 'zeilen' => [['S_Titel' => 'Dr.', 'S_Name' => 'Muster']]],
+            ['spalten' => ['a' => 'S_Name', 'b' => 'S_Titel'], 'zeilen' => [['Muster', 'Dr.']]],
+        ];
+        Http::fake(['*' => Http::sequence(array_map(fn (array $answer) => Http::response($answer), $answers))]);
+        foreach ($answers as $answer) {
+            $this->assertThrows(fn () => $this->connectors()->table('abcdefgh12345678', [1], ['S_Name', 'S_Titel']), EscolaException::class);
+        }
     }
 
     public function test_treiber_connectors_lehnt_unklare_stufen_ab(): void

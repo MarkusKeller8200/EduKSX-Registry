@@ -299,6 +299,8 @@ final class AttendanceTest extends TestCase
             'neuer Nachname' => ['Erika', 'Muster', 'Erika', 'Beispiel', false],
             'zweiter Vorname' => ['Anna', 'Muster', 'Anna Maria', 'Muster', false],
             'Vorname und Name vertauscht' => ['Muster', 'Erika', 'Erika', 'Muster', false],
+            'zweiter Vorname weggelassen' => ['Anna Maria', 'Muster', 'Maria', 'Muster', false],
+            'nur ein gemeinsamer Vorname' => ['Anna Maria', 'Muster', 'Maria Lena', 'Muster', true],
             'Umlaut' => ['Jürg', 'Müster', 'Juerg', 'Muester', false],
             'Vorname nachgetragen' => ['', 'Muster', 'Erika', 'Muster', false],
             'gleicher Name, andere Person' => ['Anna', 'Muster', 'Konrad', 'Muster', true],

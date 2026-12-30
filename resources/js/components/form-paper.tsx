@@ -30,9 +30,9 @@ export function usePdf(url: string, body: string | null = null) {
 
                 return;
             }
-            const { task } = await openPdf(await result.arrayBuffer());
-            destroy = () => task.destroy();
             try {
+                const { task } = await openPdf(await result.arrayBuffer());
+                destroy = () => task.destroy();
                 const doc = await task.promise;
                 if (!abort.signal.aborted) {
                     setLoaded({ key, doc, error: null });
@@ -67,6 +67,7 @@ export function FormPaper({
     className,
     children,
     onDrawn,
+    onFailed,
 }: {
     pdf: ReturnType<typeof usePdf>;
     page: number;
@@ -75,14 +76,20 @@ export function FormPaper({
     children?: ReactNode;
     /** gezeichnete Seite, z. B. um freie Stellen zu prüfen */
     onDrawn?: (canvas: HTMLCanvasElement) => void;
+    /** Seite lässt sich nicht zeichnen */
+    onFailed?: () => void;
 }) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const drawn = useRef(onDrawn);
+    const missed = useRef(onFailed);
     const { doc, error } = pdf;
+    // Dokument, dessen Seite sich nicht zeichnen liess: nie still leer lassen (#947)
+    const [failed, setFailed] = useState<PdfDocument | null>(null);
 
     useEffect(() => {
         drawn.current = onDrawn;
-    }, [onDrawn]);
+        missed.current = onFailed;
+    }, [onDrawn, onFailed]);
 
     useEffect(() => {
         const target = canvas.current;
@@ -112,9 +119,16 @@ export function FormPaper({
             cancel = () => task.cancel();
             await task.promise;
             if (!stopped) {
+                setFailed(null);
                 drawn.current?.(target);
             }
-        })().catch(() => undefined);
+        })().catch(() => {
+            // abgebrochen, weil die Seite wechselt: kein Fehler
+            if (!stopped) {
+                setFailed(doc);
+                missed.current?.();
+            }
+        });
 
         return () => {
             stopped = true;
@@ -136,9 +150,11 @@ export function FormPaper({
                 aria-label={label}
                 className="absolute inset-0 size-full"
             />
-            {error !== null ? (
+            {error !== null || (doc !== null && failed === doc) ? (
                 <div className="absolute inset-x-4 top-4">
-                    <Alert variant="destructive">{error}</Alert>
+                    <Alert variant="destructive">
+                        {error ?? 'Diese Seite lässt sich nicht anzeigen.'}
+                    </Alert>
                 </div>
             ) : doc === null ? (
                 <span className="absolute inset-0 flex items-center justify-center">

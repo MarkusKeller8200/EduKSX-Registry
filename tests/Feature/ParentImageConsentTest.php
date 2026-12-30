@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Http\Controllers\Eltern\DetailsController;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudentDetail;
+use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormsV8;
+use App\Transition\Form\FormView;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\StudentView;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -170,5 +172,27 @@ final class ParentImageConsentTest extends TestCase
         $this->assertFalse(Schema::hasColumn('transition_guardians', 'image_recording'));
         $migration->up();
         $this->assertTrue(Schema::hasColumns('transition_guardians', ['image_recording', 'image_sharing', 'image_answered_at']));
+    }
+
+    /** Internes Blatt «Personaldaten» (#944): Das Ergebnis der Eltern ersetzt die Angabe der Gemeinde, wenn die Ausgabe sie enthält. */
+    public function test_internes_blatt_mit_dem_ergebnis_der_eltern(): void
+    {
+        $sheet = fn (array $values): array => FormsV8::limit($this->student->refresh()->load('guardians'), DocumentCodes::PERSONAL_DATA, $values, new FormView(office: true));
+        $this->assertSame('erlaubt', $sheet(['image_use' => 'erlaubt'])['image_use']);
+        $this->set($this->mother, false, false);
+        $this->assertSame('Aufnahmen: Nein; in der Klasse: Nein (1 von 2 Antworten)', $sheet(['image_use' => 'erlaubt'])['image_use']);
+        $this->assertArrayNotHasKey('image_use', $sheet(['family_name' => 'Muster']));
+    }
+
+    /** Widerruf der Weitergabe mit veraltetem Stand (#946): Das neue Nein zu den Aufnahmen bleibt. */
+    public function test_widerruf_schreibt_keine_alte_antwort_zurueck(): void
+    {
+        $this->set($this->mother, true, true);
+        $stale = TransitionGuardian::query()->findOrFail($this->mother->id);
+        $this->set($this->mother, false, false);
+        $this->assertTrue($stale->image_recording);
+        ImageConsent::withdraw($stale, false);
+        $this->assertSame([false, false], [$this->mother->refresh()->image_recording, $this->mother->image_sharing]);
+        $this->assertFalse($stale->image_recording);
     }
 }

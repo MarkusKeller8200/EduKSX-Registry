@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureParentAccessEnabled;
 use App\Http\Middleware\OwnSchoolHouse;
 use App\Providers\AppServiceProvider;
 use App\Support\Features;
+use App\Support\RegistrySettings;
 use App\Transition\Access\TransitionHandovers;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -35,6 +36,11 @@ final class PageAccess
     private const CHECKED = [
         'verwaltung.runden.second_talks' => [['second_talks.write', self::SENSITIVE], ['second_talk_teachers.write']],
         'verwaltung.kinder.confirm' => [[self::SPECIAL_NEEDS, 'signature_requests.write_special_needs'], [self::SPECIAL_NEEDS, 'signature_requests.write']],   // Rückseite auf Papier
+        // OwnSchoolHouse: Auskünfte nur zu Kindern und Personen, deren Seite man öffnen darf (Auflage 2168, #955)
+        'verwaltung.kinder.auskunft' => [['placement_decisions.read']],
+        'verwaltung.kinder.auskunft.export' => [['placement_decisions.read']],
+        'verwaltung.schullaufbahn.auskunft' => [['career_events.read']],
+        'verwaltung.schullaufbahn.auskunft.export' => [['career_events.read']],
         'verwaltung.kinder.signature.resend' => self::SIGNATURE,
         'verwaltung.kinder.signature.withdraw' => self::SIGNATURE,
     ];
@@ -367,6 +373,8 @@ final class PageAccess
         return $routes !== [] && array_all($routes, fn (Route $route, string $name): bool => match (true) {
             str_starts_with($name, 'verwaltung.vorschlaege.'), $name === 'primar.klassen.lehrpersonen.vorschlag' => ! TransitionProposals::visible(),
             str_starts_with($name, 'verwaltung.uebertritt-zugaenge.') => ! TransitionHandovers::visible(),
+            // WishController::assertEnabled()
+            str_starts_with($name, 'eltern.wishes') && ! RegistrySettings::parentWishes() => true,
             str_starts_with($name, 'primar.escola.') => ! Features::enabled(Features::ESCOLA_LISTS),
             default => array_any($route->gatherMiddleware(), fn (mixed $middleware): bool => is_string($middleware) && self::blocks($middleware)),
         });

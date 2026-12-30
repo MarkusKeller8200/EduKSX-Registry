@@ -14,6 +14,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Categories\FormTemplateDraftCategory;
+use App\Retention\Categories\FormTemplateVersionCategory;
 use App\Signature\FakeSignatureService;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
@@ -101,10 +102,10 @@ final class FormTemplateTest extends TestCase
         return $layout;
     }
 
-    private function send(string $bytes, ?array $layout = null, ?int $lock = null, string $url = self::URL): TestResponse
+    private function send(string $bytes, ?array $layout = null, ?int $lock = null, string $url = self::URL, ?string $draft = null): TestResponse
     {
         return $this->from($url)->post($url.'/datei', [
-            'file' => UploadedFile::fake()->createWithContent('formular.pdf', $bytes), 'layout' => json_encode($layout ?? self::moved()), 'lock' => $lock,
+            'file' => UploadedFile::fake()->createWithContent('formular.pdf', $bytes), 'layout' => json_encode($layout ?? self::moved()), 'lock' => $lock, 'draft' => $draft,
         ]);
     }
 
@@ -113,7 +114,7 @@ final class FormTemplateTest extends TestCase
         $store = new FormTemplates;
         $draft = $store->upload($document, FormBackground::normalize(self::form($text)), FormLayout::clean($document, $layout ?? self::moved($document)), null);
 
-        return $store->release($document, $draft->lock_version);
+        return $store->release($document, $draft->lock_version, $draft->id);
     }
 
     private function prepared(): TransitionStudent
@@ -396,14 +397,14 @@ final class FormTemplateTest extends TestCase
         $layout = self::moved();
         unset($layout['fields']['1.sport_school']);
         $draft = $store->save(self::ZE1, FormLayout::clean(self::ZE1, $layout), null);
-        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version), ValidationException::class, 'Sportschule');
+        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version, $draft->id), ValidationException::class, 'Sportschule');
         $layout['omitted'] = ['1.sport_school'];
         $layout['fields']['1.remarks'] = ['page' => 1, 'x' => 150, 'y' => 30, 'w' => 50, 'h' => 10];
-        $draft = $store->save(self::ZE1, FormLayout::clean(self::ZE1, $layout), $draft->lock_version);
-        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version), ValidationException::class, 'Dokumentcode');
+        $draft = $store->save(self::ZE1, FormLayout::clean(self::ZE1, $layout), $draft->lock_version, $draft->id);
+        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version, $draft->id), ValidationException::class, 'Dokumentcode');
         $layout['fields']['1.remarks'] = ['page' => 1, 'x' => 80, 'y' => 255, 'w' => 50, 'h' => 10];
-        $draft = $store->save(self::ZE1, FormLayout::clean(self::ZE1, $layout), $draft->lock_version);
-        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version), ValidationException::class, 'Unterschrift');
+        $draft = $store->save(self::ZE1, FormLayout::clean(self::ZE1, $layout), $draft->lock_version, $draft->id);
+        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version, $draft->id), ValidationException::class, 'Unterschrift');
         $this->assertNull(FormTemplates::current(self::ZE1));
     }
 
@@ -419,18 +420,22 @@ final class FormTemplateTest extends TestCase
         // die Schule führt neu C, oder eine laufende Einschulung führt es noch
         $student = $this->prepared();
         TransitionRound::query()->update(['divisions' => 'A,B,C']);
-        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version), ValidationException::class, 'Abteilung C');
+        $this->assertThrows(fn () => $store->release(self::ZE1, $draft->lock_version, $draft->id), ValidationException::class, 'Abteilung C');
 
         // schon freigegeben: lieber kein Blatt als eines ohne das Kreuz
         TransitionRound::query()->update(['divisions' => 'A,B']);
-        $store->release(self::ZE1, $draft->lock_version);
+        $store->release(self::ZE1, $draft->lock_version, $draft->id);
         $this->assertNotSame('', self::printed($student));
         TransitionRound::query()->update(['divisions' => 'A,B,C']);
         PlacementDecision::query()->sole()->update(['division' => 'C']);
         $this->assertThrows(fn () => self::printed($student->fresh() ?? $student), FormTemplateIncomplete::class, 'Abteilung C');
+        // kein Dokumentcode für das Blatt, das nicht entsteht: Er bände das Kind an diese Fassung (#941)
+        $this->assertSame(1, DocumentCode::query()->count());
         // und nicht wieder in Kraft setzen
         $old = FormTemplates::current(self::ZE1);
         $store->restore(self::ZE1, null);
+        // mit einer vollständigen Fassung gelingt der Druck für dasselbe Kind (#941)
+        $this->assertNotSame('', self::printed($student->fresh() ?? $student));
         $this->assertThrows(fn () => $store->restore(self::ZE1, $old), ValidationException::class, 'Abteilung C');
     }
 
@@ -459,10 +464,10 @@ final class FormTemplateTest extends TestCase
         $this->send(self::form())->assertSessionHasErrors('layout');
 
         // Bestätigungen sind Pflicht (Auflagen 2331, 2337)
-        $this->from(self::URL)->post(self::URL.'/freigeben', ['lock' => $draft->lock_version])->assertSessionHasErrors(['blank', 'questions']);
+        $this->from(self::URL)->post(self::URL.'/freigeben', ['lock' => $draft->lock_version, 'draft' => $draft->id])->assertSessionHasErrors(['blank', 'questions']);
         $confirmed = ['blank' => true, 'questions' => true];
-        $this->from(self::URL)->post(self::URL.'/freigeben', $confirmed + ['lock' => 99])->assertSessionHasErrors('layout');
-        $this->post(self::URL.'/freigeben', $confirmed + ['lock' => $draft->lock_version])->assertRedirect(self::URL)->assertSessionHasNoErrors();
+        $this->from(self::URL)->post(self::URL.'/freigeben', $confirmed + ['lock' => 99, 'draft' => $draft->id])->assertSessionHasErrors('layout');
+        $this->post(self::URL.'/freigeben', $confirmed + ['lock' => $draft->lock_version, 'draft' => $draft->id])->assertRedirect(self::URL)->assertSessionHasNoErrors();
         $first = FormTemplates::current(self::ZE1);
         $this->assertSame([$draft->id, 1], [$first?->id, $first?->version]);
         $this->assertNull(FormTemplates::draft(self::ZE1));
@@ -500,13 +505,35 @@ final class FormTemplateTest extends TestCase
         $this->put(self::URL.'/entwurf', ['layout' => self::moved()])->assertRedirect(self::URL)->assertSessionHasNoErrors();
         $draft = FormTemplates::draft(self::ZE1);
         $this->assertFalse($draft?->ownBackground());
-        $this->put(self::URL.'/entwurf', ['layout' => self::moved(x: 30), 'lock' => $draft?->lock_version])->assertSessionHasNoErrors();
+        $this->put(self::URL.'/entwurf', ['layout' => self::moved(x: 30), 'lock' => $draft?->lock_version, 'draft' => $draft?->id])->assertSessionHasNoErrors();
         // veralteter Stand
-        $this->from(self::URL)->put(self::URL.'/entwurf', ['layout' => self::moved(), 'lock' => $draft?->lock_version])->assertSessionHasErrors('layout');
+        $this->from(self::URL)->put(self::URL.'/entwurf', ['layout' => self::moved(), 'lock' => $draft?->lock_version, 'draft' => $draft?->id])->assertSessionHasErrors('layout');
         $draft = FormTemplates::draft(self::ZE1);
-        $this->delete(self::URL.'/entwurf', ['lock' => $draft?->lock_version])->assertSessionHasNoErrors();
+        $this->delete(self::URL.'/entwurf', ['lock' => $draft?->lock_version, 'draft' => $draft?->id])->assertSessionHasNoErrors();
         $this->assertStringContainsString('discarded', DB::table('security_events')->get()->toJson());
         $this->assertSame(0, FormTemplate::query()->count());
+    }
+
+    /** Jeder neue Entwurf beginnt mit Stand 0: Ein alter Reiter darf den Entwurf einer anderen Person nicht treffen (#940). */
+    public function test_alter_reiter_trifft_keinen_neuen_entwurf_mit_gleichem_stand(): void
+    {
+        $this->signIn('admin');
+        $store = new FormTemplates;
+        $seen = $store->save(self::ZE1, FormLayout::clean(self::ZE1, self::moved()), null);
+        $store->discard(self::ZE1, $seen->lock_version, $seen->id);
+        $new = $store->save(self::ZE1, FormLayout::clean(self::ZE1, self::moved(x: 40)), null);
+        $this->assertSame($seen->lock_version, $new->lock_version);
+
+        $old = ['lock' => $seen->lock_version, 'draft' => $seen->id];
+        $this->from(self::URL)->put(self::URL.'/entwurf', $old + ['layout' => self::moved(x: 55)])->assertSessionHasErrors('layout');
+        $this->send(self::form(), lock: $seen->lock_version, draft: $seen->id)->assertSessionHasErrors('layout');
+        $this->from(self::URL)->post(self::URL.'/freigeben', $old + ['blank' => true, 'questions' => true])->assertSessionHasErrors('layout');
+        $this->from(self::URL)->delete(self::URL.'/entwurf', $old)->assertSessionHasErrors('layout');
+        $this->assertSame($new->layout, FormTemplates::draft(self::ZE1)?->layout);
+        $this->assertNull(FormTemplates::current(self::ZE1));
+
+        $this->from(self::URL)->delete(self::URL.'/entwurf', ['lock' => $new->lock_version, 'draft' => $new->id])->assertSessionHasNoErrors();
+        $this->assertNull(FormTemplates::draft(self::ZE1));
     }
 
     public function test_vorschau_mit_erfundenen_angaben_speichert_nichts(): void
@@ -562,8 +589,8 @@ final class FormTemplateTest extends TestCase
         $status('draft.open', 0);
         $this->assertStringNotContainsString('EIGENESFORMULAR', $child(), 'Entwurf ohne Wirkung');
 
-        $lock = FormTemplates::draft(self::ZE1)?->lock_version;
-        $this->post(self::URL.'/freigeben', ['lock' => $lock, 'blank' => true, 'questions' => true])->assertSessionHasNoErrors();
+        $open = FormTemplates::draft(self::ZE1);
+        $this->post(self::URL.'/freigeben', ['lock' => $open?->lock_version, 'draft' => $open?->id, 'blank' => true, 'questions' => true])->assertSessionHasNoErrors();
         $status('version.own', true);
         $status('draft', null);
         $this->assertStringContainsString('EIGENESFORMULAR', $child());
@@ -859,12 +886,22 @@ final class FormTemplateTest extends TestCase
         $versions = FormTemplates::versions(self::ZE1)->pluck('version')->all();
         $this->assertSame([13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1], $versions);
         $this->assertNotNull($first->fresh()?->content);
+
+        // der Verweis fällt erst später weg: Dann löscht der tägliche Lauf die Fassung (#956, Auflage 2341)
+        $category = new FormTemplateVersionCategory;
+        $this->assertSame(0, $category->process(CarbonImmutable::now(), true)->deleted);
+        DocumentCode::query()->delete();
+        $this->assertSame(1, $category->process(CarbonImmutable::now(), false)->deleted);
+        $this->assertNotNull($first->fresh());
+        $this->assertSame(1, $category->process(CarbonImmutable::now(), true)->deleted);
+        $this->assertNull($first->fresh());
+        $this->assertSame(10, FormTemplate::query()->whereNotNull('version')->count());
     }
 
     public function test_liegen_gebliebene_entwuerfe_nach_neunzig_tagen_geloescht(): void
     {
         $this->released();
-        (new FormTemplates)->save(self::ZE1, FormLayout::clean(self::ZE1, self::moved()), null, FormTemplates::current(self::ZE1)?->id);
+        (new FormTemplates)->save(self::ZE1, FormLayout::clean(self::ZE1, self::moved()), null, null, FormTemplates::current(self::ZE1)?->id);
         $category = new FormTemplateDraftCategory;
         $this->assertSame(0, $category->process(CarbonImmutable::now()->addDays(89), true)->deleted);
         $this->assertSame(1, $category->process(CarbonImmutable::now()->addDays(91), false)->deleted);

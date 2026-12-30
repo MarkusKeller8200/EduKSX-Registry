@@ -534,6 +534,11 @@ final class ParentReports
      */
     public static function forParent(ParentAccess $access, DetailRights $rights): array
     {
+        // nur informationsberechtigt: keine Meldungen, auch keine früheren (#943, Auflage 2237)
+        if ($rights->readOnly) {
+            return [];
+        }
+
         return array_values(ParentReportItem::query()->where('parent_access_id', $access->id)->orderBy('created_at')->get()
             ->filter(fn (ParentReportItem $item): bool => $rights->shows($item->target, $item->field)
                 || ! $rights->limited && ($item->target === self::SECOND_GUARDIAN || $item->field === DetailFields::SOCIAL_SECURITY_NUMBER))

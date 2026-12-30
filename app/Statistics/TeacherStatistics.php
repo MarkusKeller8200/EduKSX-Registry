@@ -40,13 +40,10 @@ final class TeacherStatistics
      */
     public static function students(TransitionClass $class): Collection
     {
-        $all = $class->students()->with(['form', 'placementDecisions', 'signatureRequests',
+        // Erziehungsberechtigte: Ohne erziehungsberechtigte Person ist das Formular nie vollständig (#942)
+        $all = $class->students()->with(['form', 'placementDecisions', 'signatureRequests', 'guardians',
             'onsiteSignatures' => fn ($query) => $query->select(OnsiteSignatures::LIST_COLUMNS)])
             ->orderBy('family_name')->orderBy('given_name')->get();
-        // Erziehungsberechtigte nur, wo vor Ort unterschrieben wurde; sonst ist ohnehin nichts vollständig
-        [$signed, $unsigned] = $all->partition(fn (TransitionStudent $s): bool => $s->onsiteSignatures->isNotEmpty());
-        $signed->load('guardians');
-        $unsigned->each(fn (TransitionStudent $s) => $s->setRelation('guardians', new Collection));
         $all->each(function (TransitionStudent $student) use ($class): void {
             $student->setRelation('transitionClass', $class);
             $student->setRelation('round', $class->round);

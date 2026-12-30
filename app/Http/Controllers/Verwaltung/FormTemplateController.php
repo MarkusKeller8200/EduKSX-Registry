@@ -138,6 +138,7 @@ class FormTemplateController extends Controller
             'file' => ['required', 'file', 'max:'.intdiv(FormBackground::MAX_BYTES, 1024)],
             'layout' => ['required', 'string', 'max:200000'],
             'lock' => ['nullable', 'integer', 'min:0'],
+            'draft' => ['nullable', 'uuid'],
         ], ['file.*' => 'Wählen Sie ein PDF bis 5 MB.']);
         $layout = FormLayout::clean($document, json_decode((string) $request->input('layout'), true));
         try {
@@ -145,7 +146,7 @@ class FormTemplateController extends Controller
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
-        self::log($templates->upload($document, $background, $layout, self::lock($request)), 'uploaded');
+        self::log($templates->upload($document, $background, $layout, self::lock($request), self::seen($request)), 'uploaded');
 
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Datei als Entwurf übernommen.');
     }
@@ -153,8 +154,8 @@ class FormTemplateController extends Controller
     public function save(Request $request, FormTemplates $templates, string $form): RedirectResponse
     {
         $document = self::document($form);
-        $request->validate(['basis' => ['nullable', 'uuid']]);
-        $templates->save($document, FormLayout::clean($document, $request->input('layout')), self::lock($request), $request->input('basis'));
+        $request->validate(['basis' => ['nullable', 'uuid'], 'draft' => ['nullable', 'uuid']]);
+        $templates->save($document, FormLayout::clean($document, $request->input('layout')), self::lock($request), self::seen($request), $request->input('basis'));
 
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Entwurf gespeichert.');
     }
@@ -163,12 +164,12 @@ class FormTemplateController extends Controller
     {
         $document = self::document($form);
         $draft = FormTemplates::draft($document);
-        $request->validate(['lock' => ['required', 'integer', 'min:0']] + ($draft?->ownBackground() ? [
+        $request->validate(['lock' => ['required', 'integer', 'min:0'], 'draft' => ['required', 'uuid']] + ($draft?->ownBackground() && $draft->id === self::seen($request) ? [
             // die Software sieht nicht, was auf dem Blatt steht (Auflagen 2331, 2337)
             'blank' => ['accepted'],
             'questions' => ['accepted'],
         ] : []), ['accepted' => 'Bitte bestätigen Sie diesen Punkt.']);
-        self::log($templates->release($document, (int) $request->integer('lock')), 'released');
+        self::log($templates->release($document, (int) $request->integer('lock'), (string) self::seen($request)), 'released');
         MailSettingsChangedMail::notify();
 
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Formular freigegeben. Es gilt ab sofort.');
@@ -177,8 +178,8 @@ class FormTemplateController extends Controller
     public function discard(Request $request, FormTemplates $templates, string $form): RedirectResponse
     {
         $document = self::document($form);
-        $request->validate(['lock' => ['required', 'integer', 'min:0']]);
-        self::log($templates->discard($document, (int) $request->integer('lock')), 'discarded');
+        $request->validate(['lock' => ['required', 'integer', 'min:0'], 'draft' => ['required', 'uuid']]);
+        self::log($templates->discard($document, (int) $request->integer('lock'), (string) self::seen($request)), 'discarded');
 
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Entwurf verworfen.');
     }
@@ -233,6 +234,14 @@ class FormTemplateController extends Controller
         $lock = $request->input('lock');
 
         return is_numeric($lock) ? (int) $lock : null;
+    }
+
+    /** Entwurf, den die Seite zeigt (#940) */
+    private static function seen(Request $request): ?string
+    {
+        $draft = $request->input('draft');
+
+        return is_string($draft) ? $draft : null;
     }
 
     /** @return array{id: string, number: int|null, own: bool, moved: bool, withdrawn: bool, released_at: string|null}|null */

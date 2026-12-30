@@ -69,8 +69,8 @@ class OverviewController extends Controller
             'sections' => [
                 'details' => [
                     'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-                    // nur Meldungen zu Angaben, die die Person noch sieht (#841, Auflage 2214)
-                    'open_reports' => ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->get(['id', 'target', 'field'])
+                    // nur Meldungen zu Angaben, die die Person noch sieht (#841, Auflage 2214), nie bei nur Informationsberechtigten (#943)
+                    'open_reports' => $readOnly ? 0 : ParentReportItem::query()->where('parent_access_id', $access->id)->where('status', ParentReportItem::OPEN)->get(['id', 'target', 'field'])
                         ->filter(fn (ParentReportItem $i): bool => $i->target === ParentReports::SECOND_GUARDIAN || $rights->shows($i->target, $i->field))->count(),
                 ],
                 'booking' => $readOnly ? null : [

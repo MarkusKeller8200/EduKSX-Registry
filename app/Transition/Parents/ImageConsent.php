@@ -11,6 +11,7 @@ use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Bildverwendung (#878, U125, Auflage 2235): Jede erziehungsberechtigte Person beantwortet im Elternzugang zwei Fragen und kann ihre
@@ -50,6 +51,13 @@ final class ImageConsent
      * für die Weitergabe. Ein Ja erfasst das Sekretariat nie. Die Person sieht ihr Nein im Elternzugang und kann es dort ändern.
      */
     public static function withdraw(TransitionGuardian $guardian, bool $all): void
+    {
+        DB::transaction(fn () => self::recordWithdrawal(TransitionGuardian::query()->whereKey($guardian->id)->lockForUpdate()->firstOrFail(), $all));
+        $guardian->refresh();
+    }
+
+    /** Gesperrt neu gelesen: Eine eben erst geänderte Antwort zu den Aufnahmen darf nicht zurückkommen (#946). */
+    private static function recordWithdrawal(TransitionGuardian $guardian, bool $all): void
     {
         $recording = $all ? false : $guardian->image_recording;
         // ohne Zeitpunkt stammt das Nein von der früheren Person: Der Widerruf dieser Person wird trotzdem festgehalten

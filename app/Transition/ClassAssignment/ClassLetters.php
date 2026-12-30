@@ -227,10 +227,13 @@ final class ClassLetters
         $groups = [];
         $held = [];
         $guardians = $student->guardians->reject(fn (TransitionGuardian $g): bool => $g->authority === GuardianAuthority::None);
-        foreach ($guardians->sortBy('position') as $guardian) {
+        foreach ($student->guardians->sortBy('position') as $guardian) {
             $details = (array) $guardian->details;
             $key = ChildAddress::key($details['street_address'] ?? null, $details['postal_code'] ?? null);
-            $groups[$key][] = $guardian;
+            // wer nicht berechtigt ist, steht auf keinem Brief; ein Vermerk gilt trotzdem für die Adresse (#938)
+            if ($guardian->authority !== GuardianAuthority::None) {
+                $groups[$key][] = $guardian;
+            }
             if ($guardian->no_delivery_at !== null || $blocked->contains($guardian->id)) {
                 $held[] = $key;
             }

@@ -164,12 +164,14 @@ export default function ParentAccesses({
     const shown = accesses.find(({ id }) => id === shownId) ?? null;
     /** Ergebnis der letzten Aktion, nur bei der Person, zu der es gehört */
     const [result, setResult] = useState<{
+        /** Zugang, zu dem die Meldung gehört; das Fenster kann inzwischen eine andere Person zeigen (#953) */
+        id: string;
         person: string;
         problem: string | null;
         done: string | null;
     } | null>(null);
     const [version, setVersion] = useState(0);
-    const problem = result?.problem ?? null;
+    const own = result !== null && result.id === shownId ? result : null;
     const canDeny = round.status === 'open' && !round.reopened;
 
     const onAction = (kind: ParentAccessAction, row: ParentAccessRow) => {
@@ -198,6 +200,7 @@ export default function ParentAccesses({
             'uebertritt-elternbrief.pdf',
         );
         setResult({
+            id: row.id,
             person: row.person,
             problem: answer.ok
                 ? null
@@ -248,7 +251,7 @@ export default function ParentAccesses({
                     label: 'Vorbereitung und Planung',
                 }}
             />
-            {shown === null && (result?.problem || result?.done) ? (
+            {own === null && (result?.problem || result?.done) ? (
                 <Alert
                     variant={result.problem ? 'destructive' : 'success'}
                     announce
@@ -456,12 +459,13 @@ export default function ParentAccesses({
                     key={shown.id}
                     row={shown}
                     version={version}
-                    problem={problem}
-                    done={result?.done ?? null}
-                    onAction={(kind) => onAction(kind, shown)}
+                    problem={own?.problem ?? null}
+                    done={own?.done ?? null}
+                    onAction={onAction}
                     onClose={() => {
                         setShownId(null);
-                        setResult(null);
+                        // eine Meldung zu einer anderen Person bleibt auf der Seite stehen
+                        setResult((now) => (now?.id === shown.id ? null : now));
                     }}
                 />
             ) : null}
@@ -492,6 +496,7 @@ export default function ParentAccesses({
                                 onFinish: () => setVersion((v) => v + 1),
                                 onError: (errors) =>
                                     setResult({
+                                        id: pending.id,
                                         person: pending.person,
                                         problem:
                                             errors.parent_access ??
@@ -503,6 +508,7 @@ export default function ParentAccesses({
                                     shown === null
                                         ? undefined
                                         : setResult({
+                                              id: pending.id,
                                               person: pending.person,
                                               problem: null,
                                               done: DONE[pending.kind],

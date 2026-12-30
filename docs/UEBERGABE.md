@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
+
+| Punkt | Status |
+| --- | --- |
+| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Im Test |
+| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Im Test |
+| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341) bestätigen, zusammen mit 2339 | Offen |
+
 ## Nachtrag 2026-12-29: Übertrittsformulare hochladen
 
 | Punkt | Status |

@@ -8,6 +8,7 @@ use App\Mail\ParentAccessMail;
 use App\Mail\ParentInvitationMail;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Delivery\DeliveryFields;
@@ -292,6 +293,24 @@ final class GuardianAuthorityTest extends TestCase
         $this->assertSame(3, DB::table('security_events')->where('action', 'guardian.authority')->count());
     }
 
+    /** Dieselbe Person nicht ein zweites Mal mit anderen Rechten (#937, Auflage 2238), auch nicht durch Umbenennen. */
+    public function test_klassenlehrperson_erfasst_eine_person_nicht_doppelt(): void
+    {
+        $this->father->delete();
+        $this->authority($this->mother, GuardianAuthority::None);
+        $mother = ['relationship_type' => 'mother', 'last_name' => 'Elternteil', 'first_name' => 'Erika', 'email' => $this->mother->email, 'mobile_phone' => ''];
+        $save = fn (array $second): int => app(TransitionFormService::class)->save($this->student->refresh(), ['guardians' => ['1' => $mother, '2' => ['relationship_type' => 'father', 'mobile_phone' => '', 'authority' => 'parental'] + $second]], $this->student->form()->value('lock_version') ?? 0);
+        $rejected = fn (array $second) => $this->assertThrows(fn () => $save($second), ValidationException::class, 'schon erfasst');
+
+        $rejected(['last_name' => 'Elternteil', 'first_name' => 'erika', 'email' => '']);
+        $rejected(['last_name' => 'Anders', 'first_name' => 'Eva', 'email' => $this->mother->email]);
+        $this->assertSame(1, $this->student->guardians()->count());
+        $save(['last_name' => 'Vaterteil', 'first_name' => 'Emil', 'email' => '']);
+        $this->assertSame(2, $this->student->guardians()->count());
+        $rejected(['last_name' => 'Elternteil', 'first_name' => 'Erika', 'email' => '']);
+        $this->assertSame('Emil', $this->student->guardians()->where('position', 2)->sole()->first_name);
+    }
+
     public function test_primarschule_sieht_nur_die_eigene_einschraenkung(): void
     {
         DeliveryFields::record(fn () => $this->authority($this->mother, GuardianAuthority::Information));
@@ -327,5 +346,33 @@ final class GuardianAuthorityTest extends TestCase
         $this->signInParent();
         $this->put('/eltern/angaben/bildverwendung', ['recording' => '0', 'sharing' => '0'])->assertSessionHasNoErrors();
         $this->assertNotNull($this->mother->refresh()->image_answered_at);
+    }
+
+    /** Ohne erziehungsberechtigte Person kein Abschluss, auch wenn gar niemand erfasst ist (#942). */
+    public function test_abschluss_ohne_erfasste_person_nicht_moeglich(): void
+    {
+        $forms = app(TransitionFormService::class);
+        $forms->form($this->student);
+        $missing = fn (): array => $forms->missing(TransitionStudent::query()->with(['form', 'round', 'placementDecisions', 'signatureRequests', 'onsiteSignatures', 'guardians'])->findOrFail($this->student->id));
+        $this->assertArrayNotHasKey('guardians.1.authority', $missing());
+        TransitionGuardian::query()->where('transition_student_id', $this->student->id)->delete();
+        $this->assertArrayHasKey('guardians.1.authority', $missing());
+    }
+
+    /** Frühere Meldungen sind nach einer Herabstufung nicht mehr zu sehen (#943, Auflage 2237). */
+    public function test_informationsberechtigt_sieht_keine_frueheren_meldungen(): void
+    {
+        $this->signInParent();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['mobile_phone' => '+41 79 000 00 09']])->assertSessionHasNoErrors();
+        $this->assertSame(1, ParentReportItem::query()->count());
+        // eine Meldung schon entschieden, eine noch offen
+        ParentReportItem::query()->sole()->forceFill(['status' => ParentReportItem::ACCEPTED, 'new_value' => null, 'decided_at' => now()])->save();
+        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['mobile_phone' => '+41 79 000 00 08']])->assertSessionHasNoErrors();
+        $this->assertCount(1, $this->assertParentProps($this->get('/eltern/angaben'), DetailsController::PROPS)['decided']);
+        $this->assertSame(1, $this->assertParentProps($this->get('/eltern/uebersicht'), OverviewController::PROPS)['sections']['details']['open_reports']);
+
+        $this->authority($this->mother, GuardianAuthority::Information);
+        $this->assertSame([], $this->assertParentProps($this->get('/eltern/angaben'), DetailsController::PROPS)['decided']);
+        $this->assertSame(0, $this->assertParentProps($this->get('/eltern/uebersicht'), OverviewController::PROPS)['sections']['details']['open_reports']);
     }
 }

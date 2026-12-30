@@ -147,7 +147,8 @@ final class AppointmentPlanningTest extends TestCase
 
     public function test_ueberschneidung_mit_zweitem_gespraech_neutral_und_im_leseprotokoll(): void
     {
-        $at = now()->addDays(10)->setTime(14, 0);
+        // immer ein Werktag, sonst kommt der Hinweis auf das Wochenende dazu
+        $at = now()->addDays(10)->subDay()->nextWeekday()->setTime(14, 0);
         ConversationAppointment::factory()->create(['transition_student_id' => $this->second()->id, 'scheduled_at' => $at]);
         PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 1, 'status' => 'draft', 'division' => 'B', 'parent_consent' => ParentConsent::Disagreed->value]);
         SecondTalkPlan::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => $at]);

@@ -579,6 +579,19 @@ final class Purposes
                 'retention' => 'bis zum Zurückstellen auf den Standard; Schreiben nach Auflage 2354 und Übertrittsformulare dauernd',
                 'proposal' => true,
             ],
+            // Eildatei von EduKSX (#969)
+            'standard_packages' => [
+                'purpose' => 'Signierter neuer Standard von EduKSX zwischen zwei Updates: Verzeichnis, Fassung, Schlüssel und Signatur; nur die geltende Datei',
+                'legal_basis' => 'keine Personendaten (Auflage 2363)',
+                'retention' => 'bis zur nächsten Eildatei oder bis ein Update sie ablöst',
+                'proposal' => true,
+            ],
+            'standard_package_items' => [
+                'purpose' => 'Einträge der Eildatei: Texte, Werte und leere Formulare von EduKSX',
+                'legal_basis' => 'keine Personendaten (Auflage 2363)',
+                'retention' => 'mit der Eildatei',
+                'proposal' => true,
+            ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt), und für die Ablage im Schülerdossier (#732; ohne Beilage «Fördermassnahmen»)',

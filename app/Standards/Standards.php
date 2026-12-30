@@ -272,6 +272,16 @@ final class Standards
             return;
         }
         SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, $event => true]);
+        self::notify($changed);
+    }
+
+    /**
+     * Mitteilung an Administration und Schulleitung, wenn sich Mail- oder Briefvorlagen geändert haben (1330)
+     *
+     * @param  list<string>  $changed
+     */
+    public static function notify(array $changed): void
+    {
         if (array_any($changed, fn (string $key): bool => preg_match('/^(mail|document|invitation)\./', $key) === 1)) {
             MailSettingsChangedMail::notify();
         }
@@ -323,6 +333,23 @@ final class Standards
             array_any($item['keys'], $this->standards->customized(...)) => self::CUSTOMIZED,
             default => self::STANDARD,
         };
+    }
+
+    /**
+     * Bezeichnung eines Felds neben jener des Eintrags
+     *
+     * @param  StandardItem  $item
+     */
+    public function fieldLabel(array $item, string $key): string
+    {
+        $definition = $this->settings->definition($key);
+
+        return count($item['keys']) > 1 ? (string) preg_replace('/^.*: /', '', $definition->label) : (self::isText($key, $definition->type) ? 'Text' : 'Wert');
+    }
+
+    public function show(string $key, mixed $value): string
+    {
+        return self::isText($key, $this->settings->definition($key)->type) ? (string) $value : (string) $this->display($key, $value);
     }
 
     /** Kurzer Wert zum Anzeigen; null bei Texten, die nur auf ihrer eigenen Seite stehen. */

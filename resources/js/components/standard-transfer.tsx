@@ -18,22 +18,22 @@ export type TransferSection = { key: string; label: string };
 
 type Row = { id: string; section: string; group: string; label: string };
 
-/** Einträge je Bereich mit Auswahl, Stand und Aktion; dieselbe Tabelle beim Ausgeben und beim Einlesen. */
+/** Einträge je Bereich mit Auswahl, Stand und Aktion; dieselbe Tabelle beim Ausgeben und beim Einlesen; ohne `onChoose` nur zum Ansehen. */
 export function TransferTables<T extends Row>({
     sections,
     items,
-    chosen,
+    chosen = [],
     onChoose,
-    selectable,
+    selectable = () => false,
     single = () => false,
     state,
     action,
 }: {
     sections: TransferSection[];
     items: T[];
-    chosen: string[];
-    onChoose: (ids: string[], on: boolean) => void;
-    selectable: (item: T) => boolean;
+    chosen?: string[];
+    onChoose?: (ids: string[], on: boolean) => void;
+    selectable?: (item: T) => boolean;
     /** nur einzeln wählbar, nie mit «Alle» */
     single?: (item: T) => boolean;
     state: (item: T) => ReactNode;
@@ -58,30 +58,32 @@ export function TransferTables<T extends Row>({
                         </TableCaption>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-12">
-                                    <Checkbox
-                                        label={
-                                            <span className="sr-only">
-                                                Alle wählbaren wählen
-                                            </span>
-                                        }
-                                        disabled={open.length === 0}
-                                        checked={
-                                            open.length > 0 &&
-                                            picked.length === open.length
-                                        }
-                                        indeterminate={
-                                            picked.length > 0 &&
-                                            picked.length < open.length
-                                        }
-                                        onChange={(e) =>
-                                            onChoose(
-                                                open.map((item) => item.id),
-                                                e.target.checked,
-                                            )
-                                        }
-                                    />
-                                </TableHead>
+                                {onChoose ? (
+                                    <TableHead className="w-12">
+                                        <Checkbox
+                                            label={
+                                                <span className="sr-only">
+                                                    Alle wählbaren wählen
+                                                </span>
+                                            }
+                                            disabled={open.length === 0}
+                                            checked={
+                                                open.length > 0 &&
+                                                picked.length === open.length
+                                            }
+                                            indeterminate={
+                                                picked.length > 0 &&
+                                                picked.length < open.length
+                                            }
+                                            onChange={(e) =>
+                                                onChoose(
+                                                    open.map((item) => item.id),
+                                                    e.target.checked,
+                                                )
+                                            }
+                                        />
+                                    </TableHead>
+                                ) : null}
                                 <TableHead>Eintrag</TableHead>
                                 <TableHead className="w-80">Stand</TableHead>
                                 <TableHead className="w-40">Aktion</TableHead>
@@ -90,23 +92,27 @@ export function TransferTables<T extends Row>({
                         <TableBody>
                             {rows.map((item) => (
                                 <TableRow key={item.id}>
-                                    <TableCell>
-                                        <Checkbox
-                                            label={
-                                                <span className="sr-only">
-                                                    {item.label} wählen
-                                                </span>
-                                            }
-                                            disabled={!selectable(item)}
-                                            checked={chosen.includes(item.id)}
-                                            onChange={(e) =>
-                                                onChoose(
-                                                    [item.id],
-                                                    e.target.checked,
-                                                )
-                                            }
-                                        />
-                                    </TableCell>
+                                    {onChoose ? (
+                                        <TableCell>
+                                            <Checkbox
+                                                label={
+                                                    <span className="sr-only">
+                                                        {item.label} wählen
+                                                    </span>
+                                                }
+                                                disabled={!selectable(item)}
+                                                checked={chosen.includes(
+                                                    item.id,
+                                                )}
+                                                onChange={(e) =>
+                                                    onChoose(
+                                                        [item.id],
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                            />
+                                        </TableCell>
+                                    ) : null}
                                     <TableHead
                                         scope="row"
                                         className="py-3 font-normal whitespace-normal"

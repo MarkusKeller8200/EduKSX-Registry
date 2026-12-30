@@ -87,7 +87,14 @@ function StateBadges({ item }: { item: StandardItem }) {
 }
 
 /** Administration › Standardwerte (#960, #961): was EduKSX mitliefert, was die Schule angepasst hat, was neu ist, und zurück zum Standard. */
-export default function Standards({ sections }: { sections: Section[] }) {
+export default function Standards({
+    sections,
+    urgent,
+}: {
+    sections: Section[];
+    /** Fassung der geltenden Eildatei (#969) */
+    urgent: string | null;
+}) {
     const { errors } = usePage<SharedProps>().props;
     const [tab, setTab] = usePageTab(sections.map((s) => s.key));
     const [view, setView] = useState<View>('all');
@@ -358,6 +365,9 @@ export default function Standards({ sections }: { sections: Section[] }) {
                                 {news} mit neuem Standard
                             </Badge>
                         ) : null}
+                        {urgent === null ? null : (
+                            <Badge variant="info">Eildatei {urgent}</Badge>
+                        )}
                     </>
                 }
                 actions={
@@ -373,6 +383,12 @@ export default function Standards({ sections }: { sections: Section[] }) {
                             className={buttonClasses({ variant: 'outline' })}
                         >
                             Datei einlesen
+                        </Link>
+                        <Link
+                            href="/admin/standardwerte/eildatei"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Eildatei einspielen
                         </Link>
                     </span>
                 }

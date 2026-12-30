@@ -4,6 +4,7 @@ namespace App\Transition\Form\Templates;
 
 use App\Models\FormTemplate;
 use App\Models\StandardBase;
+use App\Standards\StandardPackages;
 use App\Transition\Form\DocumentCodes;
 use RuntimeException;
 
@@ -23,6 +24,11 @@ final class StandardForms
     public static function latest(string $document): ?int
     {
         $numbers = array_map(fn (string $file): int => (int) preg_replace('/^.*-(\d+)\.json$/', '$1', $file), glob(self::folder()."/{$document}-*.json") ?: []);
+        // Eildatei von EduKSX zwischen zwei Updates (#969)
+        $urgent = app(StandardPackages::class)->form($document);
+        if ($urgent !== null) {
+            $numbers[] = $urgent['edition'];
+        }
 
         return $numbers === [] ? null : max($numbers);
     }
@@ -30,9 +36,7 @@ final class StandardForms
     /** @return Edition */
     public static function edition(string $document, int $number): array
     {
-        $file = self::folder()."/{$document}-{$number}";
-        $background = (string) file_get_contents($file.'.pdf');
-        $layout = (string) file_get_contents($file.'.json');
+        [$background, $layout] = self::files($document, $number) ?? ['', ''];
         $placement = FormLayout::clean($document, json_decode($layout, true));
         if (! str_starts_with($background, '%PDF')) {
             throw new RuntimeException("Standardformular {$document}-{$number} fehlt oder ist beschädigt.");
@@ -75,14 +79,26 @@ final class StandardForms
     /** Ohne die Stellen zu prüfen: Eine fehlerhafte Ausgabe ergibt keinen Hinweis, aber auch keine Störung der Übersicht. */
     private static function checksum(string $document, int $number): ?string
     {
-        $file = self::folder()."/{$document}-{$number}";
-        if (! is_file($file.'.pdf') || ! is_file($file.'.json')) {
+        $files = self::files($document, $number);
+        if ($files === null) {
             logger()->warning('Standardformular unvollständig', ['document' => $document, 'edition' => $number]);
 
             return null;
         }
 
-        return hash('sha256', file_get_contents($file.'.pdf')."\0".file_get_contents($file.'.json'));
+        return hash('sha256', implode("\0", $files));
+    }
+
+    /** @return array{0: string, 1: string}|null Hintergrund und Stellen, wie veröffentlicht; die mitgelieferte Ausgabe geht der Eildatei vor */
+    public static function files(string $document, int $number): ?array
+    {
+        $file = self::folder()."/{$document}-{$number}";
+        if (is_file($file.'.pdf') && is_file($file.'.json')) {
+            return [(string) file_get_contents($file.'.pdf'), (string) file_get_contents($file.'.json')];
+        }
+        $urgent = app(StandardPackages::class)->form($document);
+
+        return $urgent !== null && $urgent['edition'] === $number ? [$urgent['background'], $urgent['layout']] : null;
     }
 
     private static function folder(): string

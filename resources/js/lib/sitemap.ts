@@ -370,6 +370,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Standardwerte › Datei einlesen',
         },
+        {
+            path: '/admin/standardwerte/eildatei',
+            label: 'Eildatei von EduKSX',
+            reach: 'link',
+            via: 'Standardwerte › Eildatei',
+        },
     ],
     '/admin/mail/dokumente': [
         {

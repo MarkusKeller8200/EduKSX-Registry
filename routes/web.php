@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\RoleOverviewController;
 use App\Http\Controllers\Admin\SchoolApprovalController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StandardController;
+use App\Http\Controllers\Admin\StandardPackageController;
 use App\Http\Controllers\Admin\StandardTransferController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
@@ -1163,6 +1164,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/einlesen/pruefen', 'check')->middleware('throttle:30,1')->name('pruefen');
             Route::post('/einlesen/vorschau', 'preview')->middleware('throttle:30,1')->name('vorschau');
             Route::post('/einlesen', 'store')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('uebernehmen');
+        });
+        // signierte Eildatei von EduKSX (#969)
+        Route::controller(StandardPackageController::class)->prefix('standardwerte/eildatei')->name('standardwerte.eildatei')->middleware('can:settings.write')->group(function (): void {
+            Route::get('/', 'show');
+            Route::post('/pruefen', 'check')->middleware('throttle:30,1')->name('.pruefen');
+            Route::post('/', 'store')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.einspielen');
         });
         Route::get('/standardwerte/vergleich/{item}', [StandardController::class, 'compare'])->where('item', '[a-z0-9:._-]+')->middleware('can:settings.write')->name('standardwert');
         Route::post('/standardwerte/vergleich/{item}', [StandardController::class, 'take'])->where('item', '[a-z0-9:._-]+')->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->name('standardwert.uebernehmen');

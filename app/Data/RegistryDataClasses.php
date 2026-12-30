@@ -1271,6 +1271,9 @@ final class RegistryDataClasses
             'document_template_versions' => ['id' => self::I, 'organization_id' => self::I, 'created_at' => self::I, 'template_key' => self::I, 'letter_template_id' => self::I, 'body' => self::P],
             // Grundlage der Anpassungen (#960): nur Texte und Werte von EduKSX
             'standard_bases' => $standard + ['kind' => self::I, 'item_key' => self::I, 'base_sha256' => self::I, 'base_value' => self::I, 'seen_sha256' => self::I],
+            // Eildatei von EduKSX (#969): nur Texte, Werte und leere Formulare von EduKSX
+            'standard_packages' => ['id' => self::I, 'version' => self::I, 'key_id' => self::I, 'manifest' => self::I, 'signature' => self::I, 'created_at' => self::I, 'updated_at' => self::I],
+            'standard_package_items' => ['id' => self::I, 'standard_package_id' => self::I, 'item_key' => self::I, 'content' => self::I],
             // Scans unterschriebener Blätter (#231, Auflagen 770–779): PDF verschlüsselt (Rückseite mit dem K4-Schlüssel)
             'paper_scans' => $standard + [
                 'transition_student_id' => self::I,

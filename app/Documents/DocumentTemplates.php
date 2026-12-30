@@ -56,7 +56,13 @@ final class DocumentTemplates
             $text = '';
         }
 
-        return $text !== '' ? $text : $template['body'];
+        return $text !== '' ? $text : self::standard($key);
+    }
+
+    /** Heutiger Standard einer mitgelieferten Vorlage, auch aus einer Eildatei (#969) */
+    public static function standard(string $key): string
+    {
+        return (string) app(Settings::class)->definition(self::key($key))->defaultValue();
     }
 
     /**

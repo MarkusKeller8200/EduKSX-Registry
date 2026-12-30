@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Standards\StandardCatalog;
+use App\Standards\StandardPackages;
 use App\Standards\Standards;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,9 +21,9 @@ use Inertia\Response;
  */
 class StandardController extends Controller
 {
-    public function index(Standards $standards): Response
+    public function index(Standards $standards, StandardPackages $packages): Response
     {
-        return Inertia::render('admin/standardwerte', ['sections' => $standards->overview()]);
+        return Inertia::render('admin/standardwerte', ['sections' => $standards->overview(), 'urgent' => $packages->summary()['version'] ?? null]);
     }
 
     public function reset(Request $request, Standards $standards): RedirectResponse

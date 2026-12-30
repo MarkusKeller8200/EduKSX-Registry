@@ -170,7 +170,7 @@ class DocumentTemplateController extends Controller
                 'body' => $body,
                 'stamp' => TemplateStore::stamp($body),
                 // eine eigene Vorlage hat kein mitgeliefertes Original
-                'default_body' => $own ? null : $template['body'],
+                'default_body' => $own ? null : DocumentTemplates::standard($key),
                 'customized' => DocumentTemplates::customized($key),
                 'max_body' => DocumentTemplates::MAX_BODY,
                 'open' => DocumentTemplates::openPoints($body),

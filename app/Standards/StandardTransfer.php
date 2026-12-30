@@ -257,7 +257,7 @@ final class StandardTransfer
                 $values[$key] = $this->settings->get($key);
             }
             $add($id, $item['section'], $item['group'], $item['label'], $state, array_any($item['keys'], $this->isText(...)), array_map(
-                fn (string $key): array => ['label' => $this->label($item, $key), 'value' => $this->show($key, $values[$key])], $item['keys'],
+                fn (string $key): array => ['label' => $this->standards->fieldLabel($item, $key), 'value' => $this->standards->show($key, $values[$key])], $item['keys'],
             ), ['values' => $values], [$state, $values]);
         }
         foreach (LetterTemplate::query()->orderBy('label')->get() as $letter) {
@@ -313,7 +313,7 @@ final class StandardTransfer
             },
             'reason' => null, 'approval' => $item['approval'], 'draft' => false,
             'stamp' => StandardSettings::hash([$own, $values]),
-            'fields' => array_map(fn (string $key): array => ['label' => $this->label($item, $key), 'file' => $this->show($key, $values[$key]), 'own' => $this->show($key, $own[$key])], $item['keys']),
+            'fields' => array_map(fn (string $key): array => ['label' => $this->standards->fieldLabel($item, $key), 'file' => $this->standards->show($key, $values[$key]), 'own' => $this->standards->show($key, $own[$key])], $item['keys']),
             'value' => $values,
         ];
     }
@@ -441,22 +441,9 @@ final class StandardTransfer
         }
     }
 
-    /** @param  StandardItem  $item */
-    private function label(array $item, string $key): string
-    {
-        $label = $this->settings->definition($key)->label;
-
-        return count($item['keys']) > 1 ? (string) preg_replace('/^.*: /', '', $label) : ($this->isText($key) ? 'Text' : 'Wert');
-    }
-
     private function isText(string $key): bool
     {
         return Standards::isText($key, $this->settings->definition($key)->type);
-    }
-
-    private function show(string $key, mixed $value): string
-    {
-        return $this->isText($key) ? (string) $value : (string) $this->standards->display($key, $value);
     }
 
     /** @return ImportEntry */

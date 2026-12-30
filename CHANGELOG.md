@@ -23,6 +23,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Standardwerte als Datei (#963):** Unter «Administration › Standardwerte» lassen sich Vorlagen, Termine, eigene Briefe und Übertrittsformulare als Datei
   ausgeben und in einer anderen Installation einlesen. Eigene Texte sieht man vor dem Ausgeben an. Beim Einlesen zeigt eine Vorschau, was neu, geändert oder
   abgelehnt ist; Angepasstes bleibt, ausser man wählt es einzeln. Der Vergleich mit dem Standard prüft Texte jetzt gleich streng wie das Speichern von Hand.
+- **Eildatei von EduKSX (#969):** Eine dringende Korrektur an Vorlagen, Terminen oder Formularen kommt neu als signierte Datei, ohne auf das nächste Update zu
+  warten. «Administration › Standardwerte › Eildatei einspielen» prüft Signatur und Fassung und zeigt je Eintrag, was gilt. Angepasstes bleibt, Schreiben mit
+  Rechtsmitteln und Übertrittsformulare gelten erst nach Übernahme. Das nächste Update löst die Datei ab. Vor der ersten Eildatei braucht es den Schlüssel von
+  EduKSX (`docs/EILDATEI.md`). **Vor dem Update:** eine Migration.
 - **Übertrittsformulare selbst hochladen und bearbeiten (#933):** Unter «Übertritt › Übertrittsformulare» lädt die Schulverwaltung neu eigene Fassungen von
   Personaldaten, Zuteilungsentscheid 1 und 2 und Fördermassnahmen hoch: als PDF, zwei Seiten A4, zum Beispiel aus Word gespeichert. Registry legt die Angaben der
   Kinder als Felder darüber. Felder lassen sich mit Maus, Tastatur oder Zahlen verschieben, ein ausgefülltes Beispiel zeigt das Ergebnis. Eine Fassung gilt erst nach

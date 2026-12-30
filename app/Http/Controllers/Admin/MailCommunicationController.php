@@ -224,12 +224,13 @@ class MailCommunicationController extends Controller
             ];
         }
         $signature = trim($settings->string(MailTemplates::SIGNATURE_SECONDARY));
+        $standard = (string) $settings->definition(MailTemplates::SIGNATURE_SECONDARY)->defaultValue();
 
         return Inertia::render('admin/mail/vorlagen', [
             'groups' => array_values($groups),
             'signature' => [
-                'value' => $signature !== '' ? $signature : MailTemplates::DEFAULT_SIGNATURE,
-                'default' => MailTemplates::DEFAULT_SIGNATURE,
+                'value' => $signature !== '' ? $signature : $standard,
+                'default' => $standard,
                 'preview' => MailTemplates::secondarySignature(),
                 'customized' => $settings->source(MailTemplates::SIGNATURE_SECONDARY) === SettingSource::Administration,
                 'max' => MailTemplates::MAX_SIGNATURE,
@@ -252,7 +253,7 @@ class MailCommunicationController extends Controller
         if ($problem !== null) {
             throw ValidationException::withMessages(['signature' => $problem]);
         }
-        $changed = $standards->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? MailTemplates::DEFAULT_SIGNATURE : $text], (string) $request->user()?->getAuthIdentifier());
+        $changed = $standards->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? app(Settings::class)->definition(MailTemplates::SIGNATURE_SECONDARY)->defaultValue() : $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
             SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'mail_template_changed' => true]);
             MailSettingsChangedMail::notify();
@@ -285,8 +286,8 @@ class MailCommunicationController extends Controller
                 'variants' => array_map(fn (string $k, array $v): array => ['key' => $k, 'label' => $v['label']], array_keys($template['variants']), array_values($template['variants'])),
                 'subject' => $texts['subject'],
                 'body' => $texts['body'],
-                'default_subject' => $default['subject'],
-                'default_body' => $default['body'],
+                'default_subject' => $settings->definition($subjectKey)->defaultValue(),
+                'default_body' => $settings->definition($bodyKey)->defaultValue(),
                 'customized' => $settings->source($subjectKey) === SettingSource::Administration || $settings->source($bodyKey) === SettingSource::Administration,
                 'max_subject' => MailTemplates::MAX_SUBJECT,
                 'max_body' => MailTemplates::MAX_BODY,

@@ -199,16 +199,17 @@ export default function Translations({
                 </div>
             </div>
             <TablePanel>
-                <Table scrollLabel="Übersetzungen">
+                <Table
+                    scrollLabel="Übersetzungen"
+                    className="min-w-3xl table-fixed"
+                >
                     <TableCaption className="sr-only">
                         {`${current?.label ?? ''}: deutscher Text, Übersetzung und Stand`}
                     </TableCaption>
                     <TableHeader>
                         <TableRow>
-                            <TableHead className="min-w-56">Deutsch</TableHead>
-                            <TableHead className="min-w-56">
-                                {current?.label}
-                            </TableHead>
+                            <TableHead>Deutsch</TableHead>
+                            <TableHead>{current?.label}</TableHead>
                             <TableHead className="w-44">Stand</TableHead>
                             <TableHead className="w-36">Aktion</TableHead>
                         </TableRow>
@@ -341,6 +342,13 @@ function TextWindow({
         own: text.own ?? text.standard,
     });
     const outdated = text.state === 'outdated';
+    // bei «Neuer Standard» auch ohne Änderung: hält fest, dass die eigene Fassung bleibt
+    const save = () =>
+        form.post(`/admin/uebersetzungen/${language}`, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: onClose,
+        });
     const holders = [...new Set(text.german.match(/\{\d\}/g) ?? [])];
 
     return (
@@ -351,17 +359,11 @@ function TextWindow({
             description={
                 outdated
                     ? 'Den deutschen Text gibt es so nicht mehr. Übertragen Sie Ihre Fassung bei Bedarf auf den neuen Text und entfernen Sie sie hier.'
-                    : 'Gilt sofort für alle Eltern, die diese Sprache lesen. Keine Namen von Personen eintragen.'
+                    : 'Gilt sofort für alle Eltern, die diese Sprache lesen. Die Texte sind auch ohne Anmeldung lesbar: keine Namen von Personen eintragen.'
             }
             changed={!outdated && form.isDirty}
             loading={form.processing}
-            onSave={() =>
-                form.post(`/admin/uebersetzungen/${language}`, {
-                    preserveScroll: true,
-                    preserveState: true,
-                    onSuccess: onClose,
-                })
-            }
+            onSave={save}
         >
             <Passage title="Deutsch" text={text.german} />
             <Passage
@@ -406,7 +408,16 @@ function TextWindow({
                 </Field>
             )}
             {text.own !== null ? (
-                <div>
+                <div className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col sm:justify-start">
+                    {text.state === 'news' && !form.isDirty ? (
+                        <Button
+                            variant="outline"
+                            loading={form.processing}
+                            onClick={save}
+                        >
+                            Eigene Fassung behalten
+                        </Button>
+                    ) : null}
                     <Button
                         variant="outline"
                         disabled={form.processing}

@@ -2,7 +2,6 @@
 
 namespace App\Transition\Parents;
 
-use App\Mail\Templates\MailTemplates;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -25,6 +24,9 @@ final class ParentTranslations
     public const MAX_TEXT = 1500;
 
     public const MAX_LENGTH = 30_000;
+
+    /** Web- oder E-Mail-Adresse, auch mit unbekannter Endung; Abkürzungen wie «p.sh.» haben nur einen Buchstaben vor dem Punkt */
+    private const ADDRESS = '~://|@|[\p{L}\p{N}\-]{2,}\.[a-z]{2,}~iu';
 
     private const LINES = ['german' => 'Deutsch: ', 'standard' => 'Standard: ', 'own' => 'Eigen: '];
 
@@ -134,7 +136,7 @@ final class ParentTranslations
             self::holders($german) !== self::holders($own) => self::holders($german) === []
                 ? 'Keine Platzhalter wie {0}: Der deutsche Text hat keine.'
                 : 'Bitte die Platzhalter des deutschen Texts übernehmen: '.implode(' ', self::holders($german)).'.',
-            MailTemplates::containsUrl($own) && ! MailTemplates::containsUrl($german) => 'Bitte keine Web-Adresse: Eltern könnten ihr folgen.',
+            preg_match(self::ADDRESS, $own) === 1 => 'Bitte keine Web- oder E-Mail-Adresse: Eltern könnten ihr folgen. Nach einem Punkt steht ein Leerzeichen.',
             default => null,
         };
     }
@@ -157,7 +159,9 @@ final class ParentTranslations
         $shared = [];
         foreach ($released as $code) {
             try {
-                $own = array_filter(array_intersect_key(self::entries($code), self::standard($code)), fn (array $entry): bool => self::ownProblem($entry['german'], $entry['own']) === null);
+                $entries = self::entries($code);
+                // ohne eigene Fassungen keine Datei lesen: gilt für fast jede Elternseite
+                $own = $entries === [] ? [] : array_filter(array_intersect_key($entries, self::standard($code)), fn (array $entry): bool => self::ownProblem($entry['german'], $entry['own']) === null);
             } catch (Throwable $e) {
                 Log::warning('Eigene Übersetzungen nicht lesbar.', ['exception' => $e::class]);
 

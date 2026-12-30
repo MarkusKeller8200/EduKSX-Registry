@@ -42,10 +42,22 @@ export function MunicipalityDirectoryWindow({
 
     // bei jedem Öffnen neu: inzwischen kann eine Schulgemeinde dazugekommen sein
     useEffect(() => {
-        router.reload({ only: ['directory'], onError: () => setError(FAILED) });
+        const failed = () => {
+            setError(FAILED);
+
+            return false as const;
+        };
+        router.reload({
+            only: ['directory'],
+            onHttpException: failed,
+            onNetworkError: failed,
+        });
     }, []);
 
     const entries = directory?.entries ?? [];
+    const similar = new Set(
+        directory?.differences.map((item) => item.directory),
+    );
     const needle = query.trim().toLocaleLowerCase('de-CH');
     const shown = entries.filter(
         (entry) =>
@@ -138,7 +150,9 @@ export function MunicipalityDirectoryWindow({
                 </div>
                 <p role="status" className="text-sm text-muted-foreground">
                     {directory === undefined
-                        ? 'Das Verzeichnis wird geladen …'
+                        ? error === null
+                            ? 'Das Verzeichnis wird geladen …'
+                            : ''
                         : shown.length === 0
                           ? 'Keine Gemeinde gefunden. Schulgemeinden mit eigenem Namen legen Sie mit «Neue Schulgemeinde» an.'
                           : shown.length === 1
@@ -170,7 +184,9 @@ export function MunicipalityDirectoryWindow({
                             />
                             {entry.known === null ? (
                                 <span className="text-sm text-muted-foreground">
-                                    {entry.district}
+                                    {similar.has(entry.name)
+                                        ? 'Ähnlich erfasst'
+                                        : entry.district}
                                 </span>
                             ) : (
                                 <Badge variant="secondary">Schon erfasst</Badge>

@@ -24,7 +24,8 @@ class TranslationController extends Controller
     public function index(Settings $settings, ?string $language = null): Response
     {
         $language ??= array_key_first(ParentLanguages::NAMES);
-        $own = ParentTranslations::entries($language);
+        // ein inzwischen fester Text zeigt wieder den Standard, wie bei den Eltern
+        $own = self::open(ParentTranslations::entries($language));
         $texts = [];
         foreach (ParentTranslations::standard($language) as $german => $standard) {
             $entry = $own[$german] ?? null;
@@ -82,11 +83,22 @@ class TranslationController extends Controller
         return $this->save($request, $settings, $standards, $language, array_diff_key(ParentTranslations::entries($language), [$german => true]), 'Auf den Standard zurückgestellt.');
     }
 
+    /**
+     * Ohne Texte, die inzwischen fest sind: Sie gelten nicht und dürfen das Speichern der übrigen nicht aufhalten.
+     *
+     * @param  array<string, array{german: string, standard: string, own: string}>  $entries
+     * @return array<string, array{german: string, standard: string, own: string}>
+     */
+    private static function open(array $entries): array
+    {
+        return array_filter($entries, fn (array $entry): bool => ! ParentTranslations::isProtected($entry['german']));
+    }
+
     /** @param  array<string, array{german: string, standard: string, own: string}>  $entries */
     private function save(Request $request, Settings $settings, StandardSettings $standards, string $language, array $entries, string $status): RedirectResponse
     {
         $key = ParentTranslations::key($language);
-        $text = ParentTranslations::render($entries);
+        $text = ParentTranslations::render(self::open($entries));
         $problem = $settings->locked($key) !== null ? 'Der Server gibt den Wert vor.' : ParentTranslations::problem($text);
         if ($problem !== null) {
             throw ValidationException::withMessages(['own' => $problem]);

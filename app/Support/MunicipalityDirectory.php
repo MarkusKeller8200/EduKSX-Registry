@@ -92,7 +92,7 @@ final class MunicipalityDirectory
     /** Name ohne «Primarschulgemeinde», «Schule» usw. und ohne «(ZH)» */
     private static function plain(string $name): string
     {
-        $name = (string) preg_replace('/^((primar|volks)?schul(e|en|gemeinde|verwaltung|pflege)|politische gemeinde|gemeinde|stadt)\s+/iu', '', trim($name));
+        $name = (string) preg_replace('/^((primar|volks)?schul(e|en|gemeinde|verwaltung|pflege)|psg?|politische gemeinde|gemeinde|stadt)\s+/iu', '', trim($name));
 
         return trim((string) preg_replace('/\s+(\(ZH\)|ZH)$/u', '', $name));
     }
@@ -101,7 +101,8 @@ final class MunicipalityDirectory
     private static function key(string $name): string
     {
         $name = str_replace(['ä', 'ö', 'ü', 'é', 'è'], ['ae', 'oe', 'ue', 'e', 'e'], mb_strtolower(self::plain($name)));
-        $name = (string) preg_replace(['/\ba\.?\s*a\.?$/u', '/\ba\.\s*/u'], ['am albis', 'am '], $name);
+        // «a.A.», «a/A», «a.d.L.», «a. S.»
+        $name = (string) preg_replace(['~\ba[./]?\s*d[./]?\s*l\.?$~u', '~\ba[./]?\s*d[./]?\s*th?\.?$~u', '~\ba[./]?\s*a\.?$~u', '~\ba[./]?\s*s\.?$~u', '~\ba[./]\s*~u'], ['an der limmat', 'an der thur', 'am albis', 'am see', 'am '], $name);
 
         return (string) preg_replace('/[^\p{L}\p{N}]/u', '', $name);
     }

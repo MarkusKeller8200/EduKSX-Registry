@@ -79,10 +79,10 @@ export function germanTexts() {
 const PROTECTED_FILES =
     /(^|\/)(eltern\/datenschutz|parent-image-consent)\.tsx$/;
 const PROTECTED_WORDS =
-    /verbindlich|datenschutz|lösch|widerruf|einwillig|brauchen es nur/i;
+    /verbindlich|datenschutz|lösch|widerruf|einwillig|brauchen es nur|freig[ae]b|gesundheit|freiwillig|sieht|sehen\.|sehen sie hier nicht|sehen danach nur/i;
 
 /**
- * Texte zum Datenschutz und zur verbindlichen Fassung: Die Schule kann ihre Übersetzung nicht selbst ändern (#968, Auflage 2371).
+ * Texte zum Datenschutz (auch Freigabe, Sichtbarkeit, Freiwilligkeit, Gesundheit) und zur verbindlichen Fassung: Die Schule kann ihre Übersetzung nicht selbst ändern (#968, Auflage 2371).
  * Steht als `protected` in texts.json, damit der Server sie kennt; der Test vergleicht beides.
  */
 export function protectedTexts() {

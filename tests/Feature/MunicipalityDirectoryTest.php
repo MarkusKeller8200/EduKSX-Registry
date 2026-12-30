@@ -54,5 +54,11 @@ final class MunicipalityDirectoryTest extends TestCase
         $known = array_column(array_filter($result['entries'], fn (array $entry): bool => $entry['known'] !== null), 'known', 'name');
         $this->assertSame(['Affoltern am Albis' => 'Primarschule Affoltern a.A.', 'Bülach' => 'Buelach', 'Dietikon' => 'Dietikon', 'Dietlikon' => 'Dietlikon', 'Zell' => 'Schule Zell (ZH)'], $known);
         $this->assertSame(1, SendingMunicipality::query()->where('name', 'Buelach')->count());
+        SendingMunicipality::query()->delete();
+        foreach (['Oetwil a.d.L.' => 'Oetwil an der Limmat', 'Oetwil a.S.' => 'Oetwil am See', 'Hausen a/A' => 'Hausen am Albis', 'PS Bülach' => 'Bülach', 'Thalheim a. d. Th.' => 'Thalheim an der Thur'] as $name => $expected) {
+            SendingMunicipality::query()->create(['name' => $name]);
+            $entries = array_column(MunicipalityDirectory::compare()['entries'], 'known', 'name');
+            $this->assertSame($name, $entries[$expected]);
+        }
     }
 }

@@ -103,7 +103,7 @@ final class ParentTranslationTest extends TestCase
         $this->assertSame('protected', $this->text($protected)['state']);
         foreach ([
             [$protected, 'Mbrojtja'], ['Abbrechen', ''], ['Abbrechen', "a\nb"], ['Abbrechen', '<b>Ndal</b>'], ['Abbrechen', 'Ndal {0}'], ['bis {0}', 'deri'],
-            ['Abbrechen', 'www.boese.example'], ['Abbrechen', "Ndal\u{202E}"], ['Abbrechen', str_repeat('x', ParentTranslations::MAX_TEXT + 1)], ['Gibt es nicht', 'x'],
+            ['Abbrechen', 'www.boese.example'], ['Abbrechen', 'boese.xyz/a'], ['Abbrechen', 'schule-zh.ru'], ['Abbrechen', 'Ndal: a@boese.example'], ['Abbrechen', "Ndal\u{202E}"], ['Abbrechen', str_repeat('x', ParentTranslations::MAX_TEXT + 1)], ['Gibt es nicht', 'x'],
         ] as [$german, $own]) {
             $this->post(self::URL, ['german' => $german, 'own' => $own])->assertSessionHasErrors('own');
         }
@@ -128,6 +128,16 @@ final class ParentTranslationTest extends TestCase
         $this->assertSame('changed', $this->text('Abbrechen')['state']);
         $this->post(self::URL, ['german' => 'Früherer Text', 'own' => 'x'])->assertSessionHasErrors('own');
         $this->post(self::URL.'/standard', ['german' => 'Früherer Text'])->assertSessionHasNoErrors();
+        $this->assertSame(['Abbrechen'], array_keys(ParentTranslations::entries('sq')));
+    }
+
+    public function test_inzwischen_fester_text_haelt_die_uebrigen_nicht_auf(): void
+    {
+        $this->signIn('admin');
+        app(Settings::class)->set([ParentTranslations::key('sq') => "Deutsch: Datenschutz in Kürze\nStandard: x\nEigen: y"]);
+        $this->assertSame(['protected', null], [$this->text('Datenschutz in Kürze')['state'], $this->text('Datenschutz in Kürze')['own']]);
+        $this->assertSame([], ParentTranslations::shared(['sq']));
+        $this->post(self::URL, ['german' => 'Abbrechen', 'own' => 'Ndal'])->assertSessionHasNoErrors();
         $this->assertSame(['Abbrechen'], array_keys(ParentTranslations::entries('sq')));
     }
 

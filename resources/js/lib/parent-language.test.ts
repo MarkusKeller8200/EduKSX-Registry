@@ -70,6 +70,32 @@ describe('Texte des Elternzugangs', () => {
     // sonst: node scripts/eltern-sprachen.mjs --geschuetzt
     it('nennt dem Server die Texte zum Datenschutz', () => {
         expect(texts.protected).toEqual(protectedTexts());
+        // nicht nur, was die Wortregel findet: diese Texte müssen dabei sein
+        for (const text of [
+            'Möchten Sie Ihren Namen und Ihre E-Mail-Adresse freigeben?',
+            'Name und E-Mail-Adresse freigeben',
+            'Freigabe aufheben',
+            'Ihre Freigabe ist aufgehoben.',
+            'Die andere erziehungsberechtigte Person darf Ihren Namen und Ihre E-Mail-Adresse sehen.',
+            'Bitte keine Angaben zur Gesundheit.',
+            'Die andere erziehungsberechtigte Person sieht Ihre Antwort nicht.',
+            'Datenschutz in Kürze',
+        ]) {
+            expect(texts.protected).toContain(text);
+        }
+        for (const start of [
+            'Die andere Person sieht dann beides',
+            'Die Schule braucht Ihre Angaben, um zu prüfen',
+            'Die Schule prüft Ihr Gesuch bei der Einteilung.',
+            'Haben Sie einen Wunsch, wie Ihr Kind',
+            'Angaben zu Gesundheit, Ernährung, Konfession',
+            'Sie können die zweite erziehungsberechtigte Person einladen.',
+        ]) {
+            expect(
+                texts.protected.some((text) => text.startsWith(start)),
+                start,
+            ).toBe(true);
+        }
     });
 
     it('kennt überall dieselben Sprachen', () => {

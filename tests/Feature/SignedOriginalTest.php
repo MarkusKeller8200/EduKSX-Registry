@@ -3,34 +3,49 @@
 namespace Tests\Feature;
 
 use App\Access\HouseScope;
+use App\Auth\TwoFactor;
 use App\Models\DocumentCode;
 use App\Models\FormTemplate;
 use App\Models\OnsiteSignature;
 use App\Models\PaperScan;
 use App\Models\PlacementDecision;
+use App\Models\RoundLegalBasis;
+use App\Models\SecondaryClassAssignment;
+use App\Models\SecondarySchoolHouse;
+use App\Models\SecondarySchoolHouseHead;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\SignedOriginal;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\RestrictionHold;
 use App\Signature\FakeSignatureService;
+use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureService;
+use App\Signature\SignatureWorkflow;
 use App\Signature\SignedOriginals;
+use App\Support\Organization;
 use App\Transition\Export\SignedDecisions;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
+use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Legal\LegalBases;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\Process\TransitionDataEraser;
 use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
-use App\Auth\TwoFactor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\Concerns\TransitionFixtures;
@@ -431,5 +446,387 @@ final class SignedOriginalTest extends TestCase
         $slug = array_search('ze1', FormCatalog::inUse(), true);
         $this->signIn('admin');
         $this->get('/verwaltung/formulare/'.$slug)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('versions.0.stored', 1));
+    }
+
+    /** Einschulung mit den Formularen V8: Zuteilungsentscheide statt Formular der Sekundarschule. */
+    private function useV8(): void
+    {
+        $this->round->forceFill(['form_version' => TransitionRound::FORMS_V8])->save();
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->sole()->update(['status' => 'submitted', 'submitted_at' => now(), 'division' => 'B']);
+    }
+
+    /** Alle nötigen Personen unterschreiben das V8-Dokument mit der gezeigten Fassung. */
+    private function signAll(string $document): void
+    {
+        $this->signInTeacher();
+        foreach (array_keys(OnsiteSignatures::signers($this->student(), $document)) as $role) {
+            $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift-vor-ort', [
+                'document' => $document, 'role' => $role, 'method' => 'typed', 'typed_name' => 'Nora Muster',
+                'form_version' => (new FormsV8)->shown($this->student(), $document),
+            ])->assertSessionHasNoErrors();
+        }
+    }
+
+    /** Formular mit Deepsign unterschrieben und abgeholt. */
+    private function signedWithDeepsign(): SignedDocument
+    {
+        $this->submitted();
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = SignatureRequest::query()->where('document_kind', 'form')->sole();
+        $this->fake->sign((string) $form->provider_document_id);
+        $form->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
+        app(SignatureWorkflow::class)->fetch($form);
+
+        return SignedDocument::query()->where('signature_request_id', $form->id)->sole();
+    }
+
+    private function reopenAsEditor(): void
+    {
+        $this->signIn('editor');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => 'incorrect_data'])->assertSessionHasNoErrors();
+    }
+
+    /** Nach der Korrektur an die Schulpflege überwiesen, noch kein Entscheid: Rekurs-Sperre. */
+    private function appealPending(): PlacementDecision
+    {
+        $decision = PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 3, 'status' => 'submitted']);
+        $decision->forceFill(['referred_on' => now()->toDateString()])->save();
+
+        return $decision;
+    }
+
+    public function test_v8_zuteilungsentscheide_behalten_rechtsstand_und_fassung_nach_geaenderten_rechtsgrundlagen(): void
+    {
+        $this->submitted();
+        $this->useV8();
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->sole()->update(['parent_consent' => 'disagreed']);
+        PlacementDecision::factory()->create(['transition_student_id' => $this->student->id, 'stage' => 2, 'division' => 'A', 'parent_consent' => 'agreed', 'status' => 'submitted', 'submitted_at' => now()]);
+        $paths = ['ze1' => DocumentPath::of('ze1'), 'ze2' => DocumentPath::of('ze2')];
+        $bytes = [];
+        foreach (array_keys($paths) as $document) {
+            $this->signAll($document);
+            $bytes[$document] = SignedOriginal::query()->where('document', $document)->sole()->pdf();
+        }
+
+        // neuer Rechtsstand und anderer Name nach der Unterschrift
+        $this->travel(1)->days();
+        $release = RoundLegalBasis::query()->create(['transition_round_id' => $this->round->id, 'source' => 'eduksx', 'edition' => 2, 'valid_from' => now()->toDateString(),
+            'label' => 'Erfundene Fassung', 'content' => LegalBases::edition(1)['content'], 'checked_on' => now()->toDateString(), 'released_at' => now()]);
+        $this->assertSame($release->id, LegalBases::current($this->round->refresh())?->id);
+        TransitionStudent::query()->whereKey($this->student->id)->update(['family_name' => 'Neuername']);
+        $this->signInTeacher();
+        foreach ($paths as $document => $path) {
+            $this->assertSame($bytes[$document], $this->get('/uebertritt/kinder/'.$this->student->id.'/entscheid-'.$path.'.pdf')->assertOk()->getContent(), $document);
+        }
+        $this->signIn('admin');
+        foreach ($paths as $document => $path) {
+            $this->assertSame($bytes[$document], $this->get('/verwaltung/kinder/'.$this->student->id.'/entscheid-'.$path.'.pdf')->assertOk()->getContent(), $document);
+        }
+
+        // Korrektur: das alte Blatt nennt den alten, das neue den neuen Rechtsstand
+        $this->reopenAsEditor();
+        $this->assertSame(2, SignedOriginal::query()->whereNotNull('superseded_at')->count());
+        $this->resubmit();
+        PlacementDecision::query()->where('transition_student_id', $this->student->id)->update(['status' => 'submitted', 'submitted_at' => now()]);
+        $this->signAll('ze1');
+        [$first, $second] = SignedOriginal::query()->where('document', 'ze1')->orderBy('version')->get()->all();
+        $this->assertSame([1, 2], [$first->version, $second->version]);
+        $this->assertSame($bytes['ze1'], $first->pdf());
+        $this->assertNotNull($first->documentCode);
+        $this->assertNull($first->documentCode->round_legal_basis_id);
+        $this->assertSame($release->id, $second->documentCode?->round_legal_basis_id);
+    }
+
+    public function test_mehrere_korrekturen_behalten_jede_fassung_ohne_laengere_frist(): void
+    {
+        $this->submitted();
+        $all = [];
+        $deadline = null;
+        foreach (['A', 'B', 'C'] as $i => $division) {
+            if ($i > 0) {
+                $this->travel(1)->days();
+                $this->reopen();
+                $this->resubmit();
+            }
+            PlacementDecision::query()->where('transition_student_id', $this->student->id)->sole()->update(['division' => $division]);
+            $this->signOnsite();
+            $current = SignedOriginal::query()->whereNull('superseded_at')->sole();
+            $this->assertSame($i + 1, $current->version);
+            $deadline ??= $current->delete_after;
+            $all[$current->version] = $current->pdf();
+        }
+        $this->assertCount(3, array_unique($all));
+        $sheets = SignedOriginal::query()->orderBy('version')->get();
+        $this->assertCount(3, $sheets);
+        $this->assertCount(3, $sheets->pluck('document_code_id')->filter()->unique());
+        foreach ($sheets as $sheet) {
+            $this->assertSame($all[$sheet->version], $sheet->pdf());
+            $this->assertTrue($sheet->delete_after->equalTo($deadline), 'Fassung '.$sheet->version);
+        }
+    }
+
+    public function test_neuer_scan_ersetzt_den_alten_und_jeder_bleibt_bei_seinem_code(): void
+    {
+        $this->submitted();
+        $user = $this->signIn('editor');
+        $jpeg = (string) file_get_contents(base_path('tests/Fixtures/scan/seite-grau.jpg'));
+        $codes = app(DocumentCodes::class);
+        $old = $codes->rowFor($this->student(), 'formular', ['family_name' => 'Muster'])->refresh();
+        $new = $codes->rowFor($this->student(), 'formular', ['family_name' => 'Neumuster'])->refresh();
+        $first = app(PaperScans::class)->store($this->student(), $old, [$jpeg], $user);
+        $this->assertNotNull($first);
+        app(PaperScans::class)->store($this->student(), $new, [$jpeg, $jpeg], $user);
+        $replaced = SignedOriginal::query()->sole();
+        $this->assertSame([$old->id, $first->sha256, 'scan'], [$replaced->document_code_id, $replaced->sha256, $replaced->source]);
+        $this->assertNotNull($replaced->superseded_at);
+        $this->assertSame($new->id, PaperScan::query()->sole()->document_code_id);
+    }
+
+    public function test_rekurs_sperre_haelt_alle_fassungen_ausser_den_foerdermassnahmen(): void
+    {
+        $this->submitted();
+        $this->original(['superseded_at' => now(), 'delete_after' => now()->addDay()]);
+        $this->original(['version' => 2, 'delete_after' => now()->addDay()]);
+        $this->original(['document' => 'rueckseite', 'delete_after' => now()->addDay()]);
+        $board = $this->appealPending();
+        $this->travel(2)->days();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame([1, 2], SignedOriginal::query()->where('document', 'formular')->orderBy('version')->pluck('version')->all());
+        $this->assertSame(0, SignedOriginal::query()->where('document', 'rueckseite')->count());
+
+        $board->delete();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(0, SignedOriginal::query()->count());
+    }
+
+    public function test_eingeschraenkte_bearbeitung_haelt_jede_fassung_und_gibt_dreissig_tage_nachfrist(): void
+    {
+        $this->submitted();
+        $this->original(['superseded_at' => now(), 'delete_after' => now()->addDay()]);
+        $this->original(['document' => 'rueckseite', 'delete_after' => now()->addDay()]);
+        DB::table('restriction_periods')->insert(['id' => (string) Str::uuid7(), 'organization_id' => Organization::id(), 'restriction_id' => (string) Str::uuid7(),
+            'resource' => RestrictionHold::STUDENTS, 'record_id' => $this->student->id, 'restricted_at' => now('UTC')->toDateTimeString(), 'lifted_at' => null,
+            'created_at' => now('UTC')->toDateTimeString(), 'updated_at' => now('UTC')->toDateTimeString()]);
+        $this->travel(5)->days();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(2, SignedOriginal::query()->count());
+
+        DB::table('restriction_periods')->update(['lifted_at' => now('UTC')->toDateTimeString()]);
+        $this->travel(29)->days();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(2, SignedOriginal::query()->count(), 'Nachfrist');
+        $this->travel(2)->days();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(0, SignedOriginal::query()->count());
+    }
+
+    public function test_deepsign_nach_der_uebertragung_behaelt_die_kurze_frist_auch_bei_rekurs(): void
+    {
+        $signed = $this->signedWithDeepsign();
+        app(SignatureWorkflow::class)->markTransferred($signed);
+        $deadline = $signed->refresh()->delete_after;
+        $this->assertTrue($deadline->lessThan(now()->addDays(31)));
+        $this->travel(3)->days();
+        $this->reopenAsEditor();
+        $original = SignedOriginal::query()->sole();
+        $this->assertSame('deepsign', $original->source);
+        $this->assertTrue($original->delete_after->equalTo($deadline));
+
+        // liegt im Escola-Dossier: Die Rekurs-Sperre hält es hier nicht zurück
+        $this->appealPending();
+        $this->travelTo($deadline->copy()->subMinute());
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(1, SignedOriginal::query()->count());
+        $this->travelTo($deadline->copy()->addMinute());
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(0, SignedOriginal::query()->count());
+    }
+
+    /** Wie in registry:signierte-dokumente-aufraeumen: Ohne Kopie in Escola gilt die Rekurs-Sperre, auch mit der kürzeren Frist. */
+    public function test_rekurs_sperre_gilt_nach_rueckgaengig_gemachter_uebertragung(): void
+    {
+        $signed = $this->signedWithDeepsign();
+        $workflow = app(SignatureWorkflow::class);
+        $workflow->markTransferred($signed);
+        $workflow->markNotTransferred($signed->refresh());
+        $this->assertNull($signed->refresh()->transferred_at);
+        $this->reopenAsEditor();
+        $this->appealPending();
+        $this->travel(40)->days();
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(1, SignedOriginal::query()->count(), 'nicht mehr in Escola, Rekurs hängig: Das einzige Original darf nicht wegfallen');
+    }
+
+    /** Der Stichtag ist eine Einstellung: Ein späterer macht aus einem nie übertragenen Original kein übertragenes. */
+    public function test_rekurs_sperre_gilt_auch_nach_spaeterem_stichtag(): void
+    {
+        $this->signedWithDeepsign();
+        $this->reopenAsEditor();
+        $original = SignedOriginal::query()->sole();
+        $this->appealPending();
+        config(['registry.school_year.cutoff' => '08-20']);
+        $this->assertTrue(PaperScans::deleteAfter($this->student(), 'formular')->greaterThan($original->delete_after), 'Stichtag wirkt');
+        $this->travelTo($original->delete_after->copy()->addMinute());
+        $this->artisan('registry:scans-aufraeumen')->assertSuccessful();
+        $this->assertSame(1, SignedOriginal::query()->count(), 'nie übertragen, Rekurs hängig');
+    }
+
+    public function test_schulleitung_eines_anderen_schulhauses_sieht_und_loescht_nichts(): void
+    {
+        $this->submitted();
+        $sheet = $this->original(['superseded_at' => now()]);
+        [$own, $other] = [SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Ahorn']), SecondarySchoolHouse::factory()->create(['name' => 'Schulhaus Birke'])];
+        (new SecondaryClassAssignment)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'secondary_school_house_id' => $own->id,
+            'secondary_class_id' => null, 'division_at_assignment' => 'A', 'assigned_at' => now()])->save();
+        $head = fn (SecondarySchoolHouse $house): bool => (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $house->id, 'user_id' => $this->signIn('school_head')->id])->save();
+
+        $head($other);
+        $this->get($this->url($sheet))->assertNotFound();
+        $this->assertContains($this->delete($this->url($sheet, ''))->getStatusCode(), [403, 404]);
+        $this->assertSame(1, SignedOriginal::query()->count());
+        $this->assertFalse(DB::table('security_events')->where('action', 'signed_originals.read')->exists());
+
+        $head($own);
+        $this->assertSame(self::PDF, $this->get($this->url($sheet))->assertOk()->getContent());
+    }
+
+    public function test_klassenlehrperson_erhaelt_nach_der_frist_kein_unterschriebenes_blatt(): void
+    {
+        $this->submitted();
+        $this->signOnsite();
+        $bytes = SignedOriginal::query()->sole()->pdf();
+        $url = '/uebertritt/kinder/'.$this->student->id.'/formular.pdf';
+        $this->assertSame($bytes, $this->get($url)->assertOk()->getContent());
+        $this->round->forceFill(['submission_due_on' => now()->subDay()->toDateString()])->save();
+        $this->assertNotSame($bytes, $this->get($url)->assertOk()->getContent());
+        $this->signIn('admin');
+        $this->assertSame($bytes, $this->get('/verwaltung/kinder/'.$this->student->id.'/formular.pdf')->assertOk()->getContent());
+    }
+
+    public function test_schluesselwechsel_schreibt_beide_schluessel_neu_und_laesst_das_blatt_gleich(): void
+    {
+        $this->submitted();
+        $sheets = [$this->original(['superseded_at' => now()]), $this->original(['document' => 'rueckseite'])];
+        $old = [(string) config('app.key'), (string) config('registry.special_needs_key')];
+        $before = DB::table('signed_originals')->pluck('content', 'id')->all();
+        $switch = function (bool $previous) use ($old): void {
+            config([
+                'app.key' => 'base64:'.base64_encode(str_repeat('n', 32)), 'app.previous_keys' => $previous ? [$old[0]] : [],
+                'registry.special_needs_key' => 'base64:'.base64_encode(str_repeat('f', 32)), 'registry.special_needs_previous_keys' => $previous ? [$old[1]] : [],
+                'registry.hash_key' => $old[0], 'registry.special_needs_hash_key' => $old[1],
+            ]);
+            $this->app->forgetInstance('encrypter');
+            Crypt::clearResolvedInstance('encrypter');
+        };
+        $switch(true);
+        $this->artisan('registry:schluessel-wechseln')->assertSuccessful();
+        $switch(false);
+        foreach ($sheets as $sheet) {
+            $this->assertNotSame($before[$sheet->id], DB::table('signed_originals')->where('id', $sheet->id)->value('content'), $sheet->document);
+            $this->assertSame(self::PDF, SignedOriginal::query()->findOrFail($sheet->id)->pdf(), $sheet->document);
+        }
+    }
+
+    /** Das Original geht wegen des Schutzes nicht hinaus und neu entsteht das Blatt nicht mehr: Das darf den Download der Klasse nicht aufhalten. */
+    public function test_geschuetzte_kontaktangaben_mit_geloeschter_formularfassung_blockieren_die_klasse_nicht(): void
+    {
+        $this->submitted();
+        $this->useV8();
+        $this->signAll('ze1');
+        $template = FormTemplate::query()->create(['document' => 'ze1', 'version' => 1, 'released_at' => now(), 'withdrawn_at' => now()]);
+        DocumentCode::query()->where('document', 'ze1')->whereNotNull('signed_at')->sole()->forceFill(['form_template_id' => $template->id])->save();
+        $decisions = app(SignedDecisions::class);
+        $sight = HouseScope::sight($this->signIn('admin'), 'signed_decisions.export');
+        $entry = function () use ($decisions, $sight): array {
+            $found = collect($decisions->classes($this->round->refresh(), SignedDecisions::BY_CLASS, $sight))->pluck('entries')->flatten(1)->first(fn (array $e): bool => $e['student']->id === $this->student->id);
+            $this->assertIsArray($found);
+
+            return $found;
+        };
+        // ohne Schutz: Original trotz gelöschter Fassung
+        $this->assertSame(SignedDecisions::ONSITE, $entry()['state']);
+        $this->assertNotNull($decisions->zip([$entry()], SignedDecisions::names([$entry()])));
+
+        TransitionStudent::query()->whereKey($this->student->id)->update(['contact_protected_at' => now()]);
+        $protected = $entry();
+        $this->assertTrue(! in_array($protected['state'], SignedDecisions::READY, true) || $decisions->zip([$protected], SignedDecisions::names([$protected])) !== null, 'als herunterladbar angezeigt, die Datei entsteht aber nie');
+    }
+
+    /** Zwischen zwei Abgleichen weiss die Registry noch nicht, dass beim Dienst schon alle unterschrieben haben. */
+    public function test_bei_deepsign_eben_fertig_unterschrieben_wird_vor_dem_oeffnen_geholt(): void
+    {
+        $this->submitted();
+        $this->signInTeacher();
+        $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
+        $form = SignatureRequest::query()->where('document_kind', 'form')->sole();
+        $this->fake->sign((string) $form->provider_document_id);
+        $this->assertSame('sent', $form->refresh()->status);
+        $this->reopenAsEditor();
+        $this->assertSame('deepsign', SignedOriginal::query()->sole()->source);
+        $this->assertSame('superseded', $form->refresh()->status);
+    }
+
+    private function secondGuardian(): TransitionGuardian
+    {
+        return TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 2, 'relationship_type' => 'father', 'authority' => 'parental', 'last_name' => 'Zweitperson', 'first_name' => 'Zeno', 'email' => 'zeno.zweitperson@eltern.example']);
+    }
+
+    public function test_faellt_die_fehlende_unterschrift_weg_entsteht_das_blatt_und_eine_neue_person_macht_es_ungueltig(): void
+    {
+        $this->submitted();
+        $second = $this->secondGuardian();
+        $this->signOnsite();
+        $this->assertSame(0, SignedOriginal::query()->count());
+        $second->update(['authority' => 'information']);
+        $sheet = SignedOriginal::query()->sole();
+        $this->assertNull($sheet->superseded_at);
+        $second->update(['authority' => 'parental']);
+        $this->assertNotNull($sheet->refresh()->superseded_at);
+        $second->delete();
+        $this->assertSame(2, SignedOriginal::query()->whereNull('superseded_at')->sole()->version);
+    }
+
+    public function test_protokoll_nennt_weder_art_der_unterschrift_noch_kinder_beim_loeschen_nach_frist(): void
+    {
+        $this->submitted();
+        $this->original();
+        $this->reopen();
+        $context = (string) DB::table('security_events')->where('action', 'signed_originals.replaced')->value('details');
+        $this->assertStringContainsString('formular', $context);
+        $this->assertStringNotContainsString('onsite', $context);
+
+        $this->original(['version' => 2]);
+        DB::table('security_events')->delete();
+        TransitionDataEraser::forgetPersonal($this->student());
+        $this->assertSame(0, SignedOriginal::query()->count());
+        $this->assertFalse(DB::table('security_events')->where('action', 'signed_originals.replaced')->exists());
+        $deleted = (string) DB::table('security_events')->where('action', 'signed_originals.deleted')->value('details');
+        $this->assertStringNotContainsString($this->student->id, $deleted);
+        $this->assertSame(2, json_decode($deleted, true)['count']);
+    }
+
+    public function test_einzeln_loeschen_erst_nach_rekurs_und_eingeschraenkter_bearbeitung(): void
+    {
+        $this->submitted();
+        $sheet = $this->original(['superseded_at' => now()]);
+        $board = $this->appealPending();
+        $this->signIn('admin');
+        $this->delete($this->url($sheet, ''))->assertSessionHasErrors('sheet');
+        $this->assertSame(1, SignedOriginal::query()->count());
+        $board->delete();
+        $this->delete($this->url($sheet, ''))->assertSessionHasNoErrors();
+        $this->assertSame(0, SignedOriginal::query()->count());
+    }
+
+    public function test_seite_des_kindes_warnt_bei_geschuetzten_kontaktangaben(): void
+    {
+        $this->submitted();
+        $this->original();
+        $this->signIn('admin');
+        $url = '/verwaltung/kinder/'.$this->student->id;
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('signed_originals_protected', false));
+        TransitionStudent::query()->whereKey($this->student->id)->update(['contact_protected_at' => now()]);
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('signed_originals_protected', true));
     }
 }

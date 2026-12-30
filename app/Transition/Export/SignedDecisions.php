@@ -22,6 +22,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormTemplateIncomplete;
 use App\Transition\Form\Templates\FormTemplateWithdrawn;
+use App\Transition\Parents\ContactProtection;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -233,7 +234,8 @@ final class SignedDecisions
         }
 
         // vor Ort unterschriebene Originale (#833); bei geschützten Kontaktangaben entsteht das Blatt neu, ohne sie
-        foreach (SignedOriginal::query()->whereIn('transition_student_id', $ids)->whereNull('superseded_at')->where('document', '!=', DocumentCodes::SPECIAL_NEEDS)->get(['transition_student_id', 'document', 'size_bytes']) as $original) {
+        $protected = ContactProtection::among($ids);
+        foreach (SignedOriginal::query()->whereIn('transition_student_id', array_values(array_filter($ids, fn ($id): bool => ! isset($protected[(string) $id]))))->whereNull('superseded_at')->where('document', '!=', DocumentCodes::SPECIAL_NEEDS)->get(['transition_student_id', 'document', 'size_bytes']) as $original) {
             $sources['originals'][$original->transition_student_id][$original->document] = $original->size_bytes;
         }
 

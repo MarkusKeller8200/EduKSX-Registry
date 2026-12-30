@@ -534,7 +534,7 @@ final class TransitionFormService
     private static function forgetSpecialNeeds(TransitionStudent $student, TransitionForm $form): void
     {
         // gemeinsamer Baustein mit dem Lösch-Job (#22), Verhalten gleich
-        ['measures' => $measures, 'document_codes' => $codes, 'onsite_signatures' => $onsite, 'paper_scans' => $scans]
+        ['measures' => $measures, 'document_codes' => $codes, 'onsite_signatures' => $onsite, 'paper_scans' => $scans, 'signed_originals' => $originals]
             = TransitionDataEraser::forgetSpecialNeeds($student, $form);
         SecurityLog::record('special_needs.discarded', Organization::id(), [
             'student_id' => $student->id,
@@ -543,6 +543,7 @@ final class TransitionFormService
             'document_codes' => $codes,
             'onsite_signatures' => $onsite,
             'paper_scans' => $scans,
+            'signed_originals' => $originals,
         ]);
     }
 

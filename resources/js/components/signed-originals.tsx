@@ -28,10 +28,12 @@ export function SignedOriginals({
     studentId,
     sheets,
     canDelete,
+    contactProtected,
 }: {
     studentId: string;
     sheets: SignedOriginal[];
     canDelete: boolean;
+    contactProtected: boolean;
 }) {
     const [asked, setAsked] = useState<SignedOriginal | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,13 @@ export function SignedOriginals({
         <>
             {error !== null ? (
                 <Alert variant="destructive">{error}</Alert>
+            ) : null}
+            {contactProtected ? (
+                <Alert variant="warning">
+                    Kontaktangaben geschützt: Ein unterschriebenes Blatt kann
+                    Adresse, Telefon und E-Mail beider Eltern zeigen. Bitte
+                    nicht weitergeben.
+                </Alert>
             ) : null}
             <ul className="flex flex-col divide-y divide-border">
                 {sheets.map((sheet) => {

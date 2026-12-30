@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
+use App\Signature\SignedOriginals;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
@@ -110,12 +111,14 @@ class TransitionGuardian extends Model
             }
             if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
                 Attendance::forget($guardian->transition_student_id);
+                SignedOriginals::settleAfterCommit($guardian->transition_student_id);
             }
         });
         // Anwesenheit am Gespräch gilt nur für die damals erfassten Personen, gleich auf welchem Weg sie ändern (#831, Auflage 2247)
         static::deleted(function (self $guardian): void {
             OnsiteSignatures::forgetGuardian($guardian->transition_student_id, $guardian->position);
             Attendance::forget($guardian->transition_student_id);
+            SignedOriginals::settleAfterCommit($guardian->transition_student_id);
         });
     }
 

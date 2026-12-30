@@ -7,15 +7,19 @@ use App\Http\Controllers\Controller;
 use App\Models\SignedOriginal;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Retention\Holds;
+use App\Retention\RestrictionHold;
 use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\Scan\PaperScans;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -51,6 +55,11 @@ class SignedOriginalController extends Controller
         $sheet = $this->find($request, $student, $original);
         // ein geltendes Blatt fällt nur mit dem Wiederöffnen weg
         abort_if($sheet->superseded_at === null, 404);
+        // dieselben Sperren wie beim Löschen nach Frist (Auflage 2437); die Meldung nennt den Grund nicht
+        $now = CarbonImmutable::now();
+        if (Holds::appealPending($student->id, $now) || RestrictionHold::pending(RestrictionHold::STUDENTS, $student->id, $now, $sheet->delete_after)) {
+            throw ValidationException::withMessages(['sheet' => 'Dieses Blatt lässt sich zurzeit nicht löschen, weil die Angaben zu diesem Kind vorerst erhalten bleiben müssen.']);
+        }
         SignedOriginals::discard($sheet, $student);
 
         return back()->with('status', 'Ersetztes Blatt gelöscht. Kopien auf Papier oder im Escola-Dossier löscht die Schule selbst.');

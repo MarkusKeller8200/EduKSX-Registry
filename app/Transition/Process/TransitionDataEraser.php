@@ -42,6 +42,8 @@ final class TransitionDataEraser
      */
     public static function forgetPersonal(TransitionStudent $student, bool $save = true): array
     {
+        // unterschriebene Blätter (#833) zuerst: Fielen sie erst mit den Personen, gälten sie nur als ersetzt und jedes stünde mit dem Kind im Protokoll
+        SignedOriginals::logDeleted(SignedOriginals::forget($student), 'retention');
         // Meldungen der Eltern (#225, Auflage 741) vor den Zugängen, sonst bliebe die Meldung ohne Zugang stehen
         $parentReports = ParentReports::forgetStudent($student);
         // Einladungen einer zweiten Person (#846, Auflage 2220)

@@ -14,7 +14,7 @@ import type { PaperResult, Stack, StackLimits } from '@/types/document-intake';
 
 const PRIVACY = [
     'Die Codes werden im Browser gelesen. An die Registry gehen nur die Codes und die Seiten der Blätter, die Sie verarbeiten.',
-    'Abgelegte Scans sind verschlüsselt. Sie werden nach der Löschfrist automatisch gelöscht, ebenso wenn das Formular wieder geöffnet wird.',
+    'Abgelegte Scans sind verschlüsselt. Sie werden nach der Löschfrist automatisch gelöscht. Wird das Formular wieder geöffnet, bleibt der Scan bis zur gleichen Frist als «Ersetzt»; ein Scan der Beilage «Fördermassnahmen» wird sofort gelöscht.',
     'Kann auf einem Formular die AHV-Nummer stehen, wird nur das Papier bestätigt und kein Scan gespeichert.',
     'Löschen Sie die Scandatei auf Computer, Laufwerk und Scanner, sobald der Stapel erledigt ist.',
 ];

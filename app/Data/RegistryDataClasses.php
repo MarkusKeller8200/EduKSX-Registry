@@ -1332,6 +1332,7 @@ final class RegistryDataClasses
                 'document_code_id' => self::I,
                 'signed_at' => self::P,
                 'superseded_at' => self::I,
+                'transferred_at' => self::I,
                 'delete_after' => self::I,
             ],
             // Unterschrift vor Ort (#201, Auflagen 606–608): Bild und eingetippter Name besonders schützenswert (S,

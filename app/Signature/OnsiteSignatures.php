@@ -259,11 +259,19 @@ final class OnsiteSignatures
             throw ValidationException::withMessages(['onsite' => self::COMPLETE]);
         }
         try {
-            DB::transaction(function () use ($student, $document, $role, $png, $typed, $lockVersion, $shown): void {
+            DB::transaction(function () use ($student, $document, $kind, $role, $png, $typed, $lockVersion, $shown): void {
                 // nacheinander: Nur die letzte Unterschrift sieht das Blatt vollständig, und ein Wiederöffnen kommt nicht dazwischen (#833)
                 TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
                 if (! TransitionForm::query()->where('transition_student_id', $student->id)->whereNotNull('submitted_at')->exists()) {
                     throw ValidationException::withMessages(['onsite' => 'Bitte zuerst das Formular abschliessen.']);
+                }
+                // unter der Sperre noch einmal: Eine andere Anfrage könnte die letzte Unterschrift eben gespeichert haben
+                $student->load(['form', 'guardians', 'placementDecisions'])->unsetRelation('onsiteSignatures');
+                if (self::signedElsewhere($student, $document, $kind)) {
+                    throw ValidationException::withMessages(['onsite' => self::ALREADY_SIGNED]);
+                }
+                if (self::completedAt($student, $document) !== null) {
+                    throw ValidationException::withMessages(['onsite' => self::COMPLETE]);
                 }
                 if (SchoolModel::v8For($student)) {
                     // Fassung des Formulars festhalten; ist inzwischen eine andere freigegeben, zuerst neu ansehen (#933, Auflage 2340). Seiten von vor #933 nennen keine, sie zeigten den Standard

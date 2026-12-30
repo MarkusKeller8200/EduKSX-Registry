@@ -28,8 +28,8 @@ use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Deadline;
 use App\Transition\ExitOutcome;
-use App\Transition\Form\DocumentPath;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormReviewQueue;
@@ -41,6 +41,7 @@ use App\Transition\GuardianAuthority;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
 use App\Transition\Parents\ChildAddress;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Process\BoardCases;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\ConversationMode;
@@ -440,7 +441,9 @@ class TransitionClassController extends Controller
             // Scans unterschriebener Blätter (#231): nur Dokumente, die die Person ansehen darf
             'scans' => PaperScans::forStudent($user, $student),
             // unterschriebene Blätter im Original, geltend und ersetzt (#833)
-            'signed_originals' => SignedOriginals::forStudent($user, $student),
+            'signed_originals' => $originals = SignedOriginals::forStudent($user, $student),
+            // Das Original kann Adresse und Kontakte von vor dem Schutz zeigen (Auflage 2439)
+            'signed_originals_protected' => $originals !== [] && isset($view['personal']) && ContactProtection::applies($student),
             'submitted' => $student->form?->submitted_at !== null,
             // Digitale Unterschrift (#16): Stand je Dokument ohne Adressen; Download nach Recht
             'signatures' => self::signatureSummary($student, $specialNeeds, $sensitive),

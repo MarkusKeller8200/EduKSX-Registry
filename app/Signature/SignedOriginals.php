@@ -4,6 +4,7 @@ namespace App\Signature;
 
 use App\Access\AccountRights;
 use App\Access\HouseScope;
+use App\Models\OnsiteSignature;
 use App\Models\PaperScan;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
@@ -18,6 +19,7 @@ use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Unterschriebene Blätter im Original aufbewahren (#833, U157, Entscheide 30.12.2026, Auflagen 2434–2442).
@@ -59,6 +61,10 @@ final class SignedOriginals
         if ($signedAt === null || collect(OnsiteSignatures::of($student)[$document] ?? [])->contains(fn ($row): bool => ! $row->keep_sheet)) {
             return;
         }
+        $deleteAfter = PaperScans::deleteAfter($student, $document);
+        if ($deleteAfter->isPast()) {
+            return;
+        }
         $bytes = match ($document) {
             DocumentCodes::FORM => $this->pdf->formBytes($student, withOrigin: TransitionFormService::originOpen($student)),
             DocumentCodes::FIRST_DECISION => $this->pdf->placementDecisionBytes($student, 1),
@@ -73,10 +79,49 @@ final class SignedOriginals
             'version' => self::nextVersion($student->id, $document),
             'document_code_id' => $this->codes->rowFor($student, $document, $this->pdf->documentValues($student, $document))->id,
             'signed_at' => $signedAt,
-            'delete_after' => PaperScans::deleteAfter($student, $document),
+            'delete_after' => $deleteAfter,
         ]);
         $original->setPdf($bytes);
         $original->save();
+    }
+
+    /**
+     * Nach einer Änderung der erfassten Personen: Ist ein Dokument dadurch vollständig unterschrieben (die fehlende Person muss nicht
+     * mehr unterschreiben), entsteht das Blatt jetzt; fehlt neu eine Unterschrift, gilt das bisherige nicht mehr.
+     */
+    public static function settle(string $studentId): void
+    {
+        $documents = OnsiteSignature::query()->where('transition_student_id', $studentId)->distinct()->pluck('document')->all();
+        if ($documents === []) {
+            return;
+        }
+        DB::transaction(function () use ($studentId, $documents): void {
+            $student = TransitionStudent::query()->whereKey($studentId)->lockForUpdate()->first();
+            if ($student === null || $student->not_entering_at !== null || $student->form?->submitted_at === null) {
+                return;
+            }
+            foreach (array_intersect(array_keys(OnsiteSignatures::documents($student)), $documents) as $document) {
+                $complete = OnsiteSignatures::completedAt($student, $document) !== null;
+                $current = self::current($studentId, $document) !== null;
+                if ($complete && ! $current) {
+                    app(self::class)->storeOnsite($student, $document);
+                } elseif (! $complete && $current) {
+                    self::supersede($studentId, $document);
+                }
+            }
+        });
+    }
+
+    /** {@see settle()} nach dem Commit; ein Fehler beim Erzeugen hält die Änderung nicht auf, das Wiederöffnen holt es nach. */
+    public static function settleAfterCommit(string $studentId): void
+    {
+        DB::afterCommit(function () use ($studentId): void {
+            try {
+                self::settle($studentId);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /** Geltendes Blatt, vor Ort unterschrieben, ohne Inhalt. */
@@ -106,6 +151,7 @@ final class SignedOriginals
         foreach ($rows as $row) {
             if ($row->document === DocumentCodes::SPECIAL_NEEDS) {
                 $row->delete();
+                self::logDeleted(1, 'corrected', $row->document);
 
                 continue;
             }
@@ -142,6 +188,7 @@ final class SignedOriginals
         }
         self::keep($request->transition_student_id, OnsiteSignatures::documentFor($request->student, $request->document_kind), self::DEEPSIGN, $signed, [
             'signed_at' => $signed->signed_at,
+            'transferred_at' => $signed->transferred_at,
             'delete_after' => $signed->delete_after,
         ]);
     }
@@ -151,6 +198,14 @@ final class SignedOriginals
     {
         return SignedOriginal::query()->where('transition_student_id', $student->id)
             ->when($document !== null, fn ($q) => $q->where('document', $document))->delete();
+    }
+
+    /** Löschen ohne Kind im Protokoll, nur als Anzahl mit Anlass (Auflage 2437). */
+    public static function logDeleted(int $count, string $cause, ?string $document = null): void
+    {
+        if ($count > 0) {
+            SecurityLog::record('signed_originals.deleted', Organization::id(), array_filter(['document' => $document, 'count' => $count, 'cause' => $cause]));
+        }
     }
 
     /** Eine einzelne ersetzte Fassung löschen, zum Beispiel ein Blatt mit einer falschen Person (Auflage 2438). */
@@ -226,12 +281,12 @@ final class SignedOriginals
         return 1 + (int) SignedOriginal::query()->where('transition_student_id', $studentId)->where('document', $document)->max('version');
     }
 
+    /** Ohne Art der Unterschrift: Mit den Rollen im Protokoll liesse sich ableiten, wer am Gespräch fehlte (Auflage 2244). */
     private static function logReplaced(SignedOriginal $original): void
     {
         SecurityLog::record('signed_originals.replaced', $original->organization_id, [
             'student_id' => $original->transition_student_id,
             'document' => $original->document,
-            'source' => $original->source,
             'version' => $original->version,
         ]);
     }

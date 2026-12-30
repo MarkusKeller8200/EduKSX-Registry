@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 |   «Fördermassnahmen» (rueckseite) gibt es nie (CHECK, Auflage 2434)
 | - key_ref, content, sha256: verschlüsselt wie paper_scans; beim Ersetzen unverändert übernommen
 | - document_code_id: gedruckter Code mit Fassung des Formulars und der Rechtsgrundlagen; null, sobald die Codes gelöscht sind
+| - transferred_at: liegt im Escola-Dossier, vom Dokument von Deepsign übernommen; dann gilt die Rekurs-Sperre hier nicht
 | - delete_after: Löschfrist des Blatts, beim Ersetzen nie verlängert
 |
 | keep_replaced und keep_sheet: Wer vor diesem Update unterschrieben hat, dem war das sofortige Löschen beim Wiederöffnen
@@ -42,6 +43,7 @@ return new class extends Migration
             $t->uuid('document_code_id')->nullable();
             $t->timestamp('signed_at');
             $t->timestamp('superseded_at')->nullable();
+            $t->timestamp('transferred_at')->nullable();
             $t->timestamp('delete_after');
             $t->timestamps();
             $t->unique(['organization_id', 'id'], 'signed_originals_org_id_unique');
@@ -60,6 +62,7 @@ return new class extends Migration
             'signed_originals_key_ref_check' => '("document" = \'rueckseite\') = ("key_ref" = \'special_needs\') and "key_ref" in (\'app\', \'special_needs\')',
             'signed_originals_sha256_check' => 'length("sha256") = 64',
             'signed_originals_size_check' => '"size_bytes" between 1 and 22020096',
+            'signed_originals_transferred_check' => '"transferred_at" is null or "source" = \'deepsign\'',
             'signed_originals_state_check' => '("superseded_at" is null and "source" = \'onsite\') or ("superseded_at" is not null and "document" <> \'rueckseite\')',
         ]);
         DB::statement('create unique index "signed_originals_current_unique" on "signed_originals" ("organization_id", "transition_student_id", "document") where "superseded_at" is null');

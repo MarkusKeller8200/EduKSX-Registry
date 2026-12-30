@@ -1071,9 +1071,10 @@ Entscheid U45 (Markus 11.12.2026, Karte D4; ändert U29); Datenschutz-Auflagen 6
   `paper_scans` und `signed_documents`; Export, Escola, Zähler und Lehrpersonen lesen nur dort bzw. das geltende Blatt und sehen Ersetztes darum nie. Nach der
   letzten nötigen Unterschrift entsteht das Blatt einmal, in derselben Transaktion. `document_code_id` nennt den gedruckten Code und damit Formular- und
   Rechtsfassung. Beim Ersetzen wandert der Chiffretext mit Prüfsumme und Löschfrist unverändert. Ein bei Deepsign fertig unterschriebenes, noch nicht
-  abgeholtes Dokument wird vor dem Wiederöffnen geholt; gelingt das nicht, bleibt das Formular abgeschlossen. Bei geschützten Kontaktangaben geben die üblichen
+  abgeholtes Dokument wird vor dem Wiederöffnen geholt, auch wenn die Registry den Abschluss noch nicht kennt; gelingt das nicht, bleibt das Formular abgeschlossen. Bei geschützten Kontaktangaben geben die üblichen
   PDF-Knöpfe weiter das berechnete Blatt ohne Adresse aus. Bild und Name der Unterschrift bleiben bis zum Wiederöffnen gespeichert, weil bei einem Wechsel
-  einer Person die übrigen weiter gelten.
+  einer Person die übrigen weiter gelten. Fällt durch eine Änderung der Personen die fehlende Unterschrift weg, entsteht das Blatt gleich danach
+  (`SignedOriginals::settle`); kommt eine nötige dazu, gilt das bisherige nicht mehr.
 
 ## Umsetzungsnotizen Zusatzformular nur wenn erforderlich (#202, Paket Z7 aus #189)
 

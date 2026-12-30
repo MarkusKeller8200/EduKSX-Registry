@@ -18,7 +18,8 @@ use InvalidArgumentException;
  * wie PaperScan; Inhalt nie in Listen laden, Lesen nur über pdf() mit Recht und Leseprotokoll im Aufrufer.
  *
  * Ohne Datenhistorie: Der Zeitpunkt der Ablage zeigt, dass alle Anwesenden unterschrieben haben, und damit, wer am Gespräch
- * fehlte (Auflage 2244). Ersetzen, Löschen und Lesen stehen im Sicherheitsprotokoll.
+ * fehlte (Auflage 2244). Ersetzen, Löschen und Lesen stehen im Sicherheitsprotokoll,
+ * das Löschen nach Frist nur als Anzahl.
  *
  * @property string $id
  * @property string $organization_id
@@ -33,6 +34,7 @@ use InvalidArgumentException;
  * @property string|null $document_code_id
  * @property Carbon $signed_at bei einem Scan der Tag der Ablage
  * @property Carbon|null $superseded_at null: gilt
+ * @property Carbon|null $transferred_at liegt im Escola-Dossier (nur Deepsign)
  * @property Carbon $delete_after
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -44,7 +46,7 @@ class SignedOriginal extends Model
     use BelongsToOrganization, HasUuids;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'document', 'source', 'version', 'document_code_id', 'signed_at', 'superseded_at', 'delete_after'];
+    protected $fillable = ['transition_student_id', 'document', 'source', 'version', 'document_code_id', 'signed_at', 'superseded_at', 'transferred_at', 'delete_after'];
 
     /** @var list<string> */
     protected $hidden = ['content'];
@@ -57,6 +59,7 @@ class SignedOriginal extends Model
             'size_bytes' => 'integer',
             'signed_at' => 'datetime',
             'superseded_at' => 'datetime',
+            'transferred_at' => 'datetime',
             'delete_after' => 'datetime',
         ];
     }
@@ -104,7 +107,7 @@ class SignedOriginal extends Model
     public function scopeWithoutContent(Builder $query): void
     {
         $query->select(['id', 'organization_id', 'transition_student_id', 'document', 'source', 'version', 'key_ref', 'sha256', 'size_bytes',
-            'document_code_id', 'signed_at', 'superseded_at', 'delete_after', 'created_at', 'updated_at']);
+            'document_code_id', 'signed_at', 'superseded_at', 'transferred_at', 'delete_after', 'created_at', 'updated_at']);
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

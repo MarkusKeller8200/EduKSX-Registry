@@ -20,4 +20,19 @@ final class ContactProtection
             || TransitionGuardian::query()->where('transition_student_id', $student->id)->whereNotNull('no_delivery_at')->exists()
             || ParentAccess::query()->where('transition_student_id', $student->id)->whereNotNull('no_access_at')->exists();
     }
+
+    /**
+     * Dieselbe Regel für viele Kinder, mit je einer Abfrage.
+     *
+     * @param  array<array-key, mixed>  $ids
+     * @return array<string, true>
+     */
+    public static function among(array $ids): array
+    {
+        return array_fill_keys(array_map('strval', array_merge(
+            TransitionStudent::query()->whereIn('id', $ids)->whereNotNull('contact_protected_at')->pluck('id')->all(),
+            TransitionGuardian::query()->whereIn('transition_student_id', $ids)->whereNotNull('no_delivery_at')->pluck('transition_student_id')->all(),
+            ParentAccess::query()->whereIn('transition_student_id', $ids)->whereNotNull('no_access_at')->pluck('transition_student_id')->all(),
+        )), true);
+    }
 }

@@ -148,13 +148,17 @@ final class LearnerDeletion
 
     /**
      * Person mit Schullaufbahn löschen, wenn der Löschvorschlag gilt und keine Rekurs-Sperre besteht (erneut geprüft
-     * unter Zeilensperre).
+     * unter Zeilensperre) und die Archivierung in der Schulverwaltungsanwendung bestätigt ist (Auflage 2565).
      *
-     * @return array{result: 'deleted'|'not_due'|'held'|'restricted'|'gone', counts?: array<string, int>}
+     * @return array{result: 'deleted'|'not_archived'|'not_due'|'held'|'restricted'|'gone', counts?: array<string, int>}
      */
-    public function delete(Learner $learner, CarbonImmutable $asOf): array
+    public function delete(Learner $learner, CarbonImmutable $asOf, bool $archiveConfirmed): array
     {
-        return DB::transaction(function () use ($learner, $asOf): array {
+        if (! $archiveConfirmed) {
+            return ['result' => 'not_archived'];
+        }
+
+        return DB::transaction(function () use ($learner, $asOf, $archiveConfirmed): array {
             $locked = Learner::query()->whereKey($learner->id)->lockForUpdate()->first();
             if ($locked === null) {
                 return ['result' => 'gone'];
@@ -206,7 +210,8 @@ final class LearnerDeletion
                 'history' => $history,
                 'transition_links' => $links,
             ];
-            SecurityLog::record('career.learner_deleted', Organization::id(), ['learner_id' => $locked->id] + $counts);
+            // Archivierung in der Schulverwaltungsanwendung bestätigt: Voraussetzung jeder Löschung (Auflage 2565)
+            SecurityLog::record('career.learner_deleted', Organization::id(), ['learner_id' => $locked->id, 'archive_confirmed' => $archiveConfirmed] + $counts);
 
             return ['result' => 'deleted', 'counts' => $counts];
         });

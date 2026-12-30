@@ -822,6 +822,8 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Löschvorschlag der Schullaufbahn (#256, R9): eigenes Recht; Löschen einer Person mit frischem zweitem Faktor
         Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:learners.delete', 'can:career_events.read'])->group(function (): void {
             Route::get('/schullaufbahn/loeschvorschlag', [CareerDeletionController::class, 'index'])->name('schullaufbahn.loeschvorschlag');
+            Route::delete('/schullaufbahn/loeschvorschlag', [CareerDeletionController::class, 'destroyMany'])
+                ->middleware(['two-factor.fresh', 'throttle:20,1'])->name('schullaufbahn.loeschvorschlag.destroy');
             Route::delete('/schullaufbahn/{learner}', [CareerDeletionController::class, 'destroy'])
                 ->middleware(['two-factor.fresh', 'throttle:20,1'])->whereUuid('learner')->name('schullaufbahn.destroy');
         });
@@ -874,6 +876,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Übernahme aus der Einschulung (#81) und Löschvorschlag der Übertrittsdaten (R9)
         Route::middleware([EnsureFeatureEnabled::class.':'.Features::CAREER, 'can:transition_rounds.admin', 'can:career_events.write'])->group(function (): void {
             Route::get('/schullaufbahn/uebernahme', [CareerTakeoverController::class, 'index'])->name('schullaufbahn.uebernahme');
+            Route::get('/schullaufbahn/uebernahme/{round}/vorschau', [CareerTakeoverController::class, 'preview'])->whereUuid('round')->middleware('can:placement_decisions.read_sensitive')->name('schullaufbahn.uebernahme.preview');
             Route::post('/schullaufbahn/uebernahme/{round}', [CareerTakeoverController::class, 'store'])->whereUuid('round')->name('schullaufbahn.uebernahme.store');
             Route::delete('/schullaufbahn/uebernahme/{round}/uebertrittsdaten', [CareerTakeoverController::class, 'destroy'])->whereUuid('round')->name('schullaufbahn.uebernahme.destroy');
         });

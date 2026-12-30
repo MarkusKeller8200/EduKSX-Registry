@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Schullaufbahn neu gestaltet (0.10.0)
+
+| Punkt | Status |
+| --- | --- |
+| Übersicht (#1003), Zeitleiste je Person (#1004), Vorschau der Übernahme (#1005), mehrere löschen (#1006); U174–U176, Auflagen 2560–2566, keine Migration | Im Test |
+| Zuordnung von Ereignis und Zuteilung nur in `lib/career-timeline.ts`; die Regel der Übernahme nur in `TransitionTakeover::outcome` (Lauf und Vorschau) | – |
+| Neue Seite mit Titelbild: Eintrag in `title-pages.json`, danach `php artisan registry:standard-fassung` | – |
+
 ## Nachtrag 2026-12-30: Release 0.9.0
 
 | Punkt | Status |

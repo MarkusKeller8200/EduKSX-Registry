@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Verwaltung;
 
+use App\Access\HouseScope;
 use App\Career\TransitionTakeover;
 use App\Http\Controllers\Controller;
+use App\Models\Learner;
 use App\Models\TransitionRound;
+use App\Models\User;
+use App\Transition\ReadLog;
 use App\Transition\RoundStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +40,48 @@ class CareerTakeoverController extends Controller
             })->values()->all();
 
         return Inertia::render('verwaltung/schullaufbahn/uebernahme', ['rounds' => $rounds]);
+    }
+
+    /**
+     * Vorschau vor der Übernahme (#1005): Name, Vorname und Geburtsdatum der betroffenen Kinder und was mit ihnen geschieht, ohne
+     * Abteilung und Entscheide (Auflage 2563). Ändert nichts, schreibt nur das Leseprotokoll.
+     */
+    public function preview(Request $request, TransitionRound $round, TransitionTakeover $takeover): Response|RedirectResponse
+    {
+        if (! $round->isClosed()) {
+            return redirect()->route('verwaltung.schullaufbahn.uebernahme')->withErrors(['round' => 'Nur abgeschlossene Einschulungen lassen sich übernehmen.']);
+        }
+        /** @var User $user */
+        $user = $request->user();
+        $rows = $takeover->preview($round);
+        if ($rows !== []) {
+            // schon die Aufnahme in die Liste folgt aus den verschlüsselten Zuteilungen (Auflagen 14, 279, 2563)
+            ReadLog::placementDecisions('list', array_map(fn (array $row): string => $row['student']->id, $rows), $round->id);
+        }
+        $ids = array_values(array_filter(array_map(fn (array $row): ?string => $row['match']?->id, $rows)));
+        // bestehende Personen nur, soweit das Konto ihre Schullaufbahn sieht (#439)
+        $visible = $ids === [] ? [] : HouseScope::sight($user, 'career_events.read')->learners(Learner::query()->whereKey($ids))->pluck('id')->flip()->all();
+
+        return Inertia::render('verwaltung/schullaufbahn/uebernahme-vorschau', [
+            'round' => [
+                'id' => $round->id,
+                'name' => $round->name,
+                'entry_on' => TransitionTakeover::schoolYearBegin($round)->toDateString(),
+                'without_division' => TransitionTakeover::summary($round)['without_division'],
+            ],
+            'students' => array_map(fn (array $row): array => [
+                'id' => $row['student']->id,
+                'name' => $row['student']->family_name.', '.$row['student']->given_name,
+                'born_on' => $row['student']->born_on->toDateString(),
+                'action' => $row['action'],
+                'by_name' => $row['by_name'],
+                'reason' => $row['reason'],
+                'twin' => $row['twin'],
+                'match' => $row['match'] !== null && isset($visible[$row['match']->id])
+                    ? ['id' => $row['match']->id, 'name' => $row['match']->family_name.', '.$row['match']->given_name]
+                    : null,
+            ], $rows),
+        ]);
     }
 
     public function store(Request $request, TransitionRound $round, TransitionTakeover $takeover): RedirectResponse

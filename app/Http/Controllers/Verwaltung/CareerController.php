@@ -17,6 +17,7 @@ use App\Models\CareerClassAssignment;
 use App\Models\CareerEvent;
 use App\Models\CareerMeasure;
 use App\Models\Learner;
+use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Outbox\Outbox;
 use App\Retention\RetentionDates;
@@ -48,24 +49,38 @@ class CareerController extends Controller
 {
     private const PER_PAGE = 50;
 
+    /** Sortierbare Spalten der Übersicht (#1003) */
+    private const SORTS = ['name', 'born_on', 'placement', 'last_event', 'status'];
+
     public function index(Request $request): Response
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['active', 'exited', 'all'])],
-            'house' => ['nullable', Rule::in(['none'])],
+            // «none» = ohne Schulhaus, sonst die ID eines Schulhauses
+            'house' => ['nullable', 'string', 'max:36'],
+            'sort' => ['nullable', Rule::in(self::SORTS)],
+            'dir' => ['nullable', Rule::in(['asc', 'desc'])],
         ]);
         $search = trim((string) ($filters['q'] ?? ''));
         $status = $filters['status'] ?? 'active';
         $user = $this->user($request);
         $mayAssign = LearnerHouses::mayAssign($user);
+        $houses = $mayAssign ? LearnerHouses::choices() : [];
         $withoutHouse = $mayAssign && ($filters['house'] ?? null) === 'none';
+        // unbekannte oder nicht erlaubte Schulhäuser filtern nicht (Auflage 2560)
+        $house = in_array($filters['house'] ?? null, array_column($houses, 'id'), true) ? (string) $filters['house'] : null;
+        $sort = $filters['sort'] ?? 'name';
+        $descending = ($filters['dir'] ?? 'asc') === 'desc';
 
         // Liste, Suche und Trefferzahl nur mit den sichtbaren Personen (R2, R8)
         $query = HouseScope::sight($user, 'career_events.read')->learners(Learner::query())->with('timeline');
         if ($withoutHouse) {
             // wie eine Schulleitung ohne eigenes Schulhaus: sie sieht genau die Personen ohne (Auflage 2173)
             $query = (new HouseSight([]))->learners($query);
+        } elseif ($house !== null) {
+            // nur Personen, deren massgebendes Schulhaus bekannt und dieses ist
+            $query = (new HouseSight([$house]))->learners($query, true);
         }
         if ($search !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
@@ -75,16 +90,14 @@ class CareerController extends Controller
         }
         if ($status !== 'all') {
             // Stand = letztes Ereignis (Datum, dann Erfassung); «ausgetreten», wenn es ein Austritt ist
-            $last = CareerEvent::query()->select('event_type')
-                ->whereColumn('career_events.learner_id', 'learners.id')
-                ->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->limit(1);
+            $last = $this->lastEvent('event_type');
             // Unterabfrage aus dem Query-Builder (mit Bindungen und Organisations-Scope), kein Benutzertext im SQL
             // @phpstan-ignore argument.type
             $query->whereRaw('('.$last->toSql().') '.($status === 'exited' ? '=' : '<>').' ?', [...$last->getBindings(), CareerEventType::Exit->value]);
         }
+        $this->sort($query, $sort, $descending);
 
-        $page = $query->orderBy('family_name')->orderBy('given_name')->orderBy('id')
-            ->paginate(self::PER_PAGE)->withQueryString();
+        $page = $query->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('verwaltung/schullaufbahn/index', [
             'learners' => collect($page->items())->map(fn (Learner $learner): array => $this->learnerRow($learner))->values()->all(),
@@ -100,11 +113,63 @@ class CareerController extends Controller
             // Filter «ohne Schulhaus» nur, wer eines zuordnen kann (#805)
             'can_filter_house' => $mayAssign,
             // Schulhaus beim Erfassen (Auflage 2461)
-            'houses' => $mayAssign ? LearnerHouses::choices() : [],
-            'filters' => ['q' => $search, 'status' => $status, 'house' => $withoutHouse ? 'none' : ''],
+            'houses' => $houses,
+            'filters' => [
+                'q' => $search, 'status' => $status, 'house' => $withoutHouse ? 'none' : ($house ?? ''),
+                'sort' => $sort, 'dir' => $descending ? 'desc' : 'asc',
+            ],
             'options' => $this->options(),
             'today' => now('Europe/Zurich')->toDateString(),
         ]);
+    }
+
+    /**
+     * Spalte des letzten Ereignisses einer Person (Datum, dann Erfassung), als Unterabfrage zu `learners`.
+     *
+     * @return Builder<CareerEvent>
+     */
+    private function lastEvent(string $column): Builder
+    {
+        return CareerEvent::query()->select($column)
+            ->whereColumn('career_events.learner_id', 'learners.id')
+            ->orderByDesc('occurred_on')->orderByDesc('created_at')->orderByDesc('id')->limit(1);
+    }
+
+    /**
+     * Reihenfolge der Übersicht über alle Seiten (#1003); bei gleichem Wert nach Name. Sortiert wird nur nach Spalten, welche die
+     * Liste zeigt, nie nach Abteilung oder Bemerkung (Auflage 2561).
+     *
+     * @param  Builder<Learner>  $query
+     */
+    private function sort(Builder $query, string $sort, bool $descending): void
+    {
+        $direction = $descending ? 'desc' : 'asc';
+        if ($sort === 'born_on') {
+            $query->orderBy('born_on', $direction);
+        } elseif ($sort === 'last_event') {
+            $query->orderBy($this->lastEvent('occurred_on'), $direction);
+        } elseif ($sort === 'status' || $sort === 'placement') {
+            // Ausgetretene haben keine Stufe: beim Sortieren nach der Stufe immer am Schluss
+            $type = $this->lastEvent('event_type');
+            // @phpstan-ignore argument.type
+            $query->orderByRaw('case when ('.$type->toSql().') = ? then 1 else 0 end '.($sort === 'status' ? $direction : 'asc'), [...$type->getBindings(), CareerEventType::Exit->value]);
+        }
+        if ($sort === 'placement') {
+            // Wert «0» für Ausgetretene: Ihre frühere Stufe zeigt die Liste nicht, also ordnet sie auch nicht danach (Auflage 2561)
+            $type = $this->lastEvent('event_type');
+            $exited = [...$type->getBindings(), CareerEventType::Exit->value];
+            $level = $this->lastEvent('school_level')->whereNotNull('school_level');
+            $grade = $this->lastEvent('grade')->whereNotNull('school_level');
+            // @phpstan-ignore argument.type
+            $query->orderByRaw('case when ('.$type->toSql().') = ? then 0 else case ('.$level->toSql().') when ? then 1 when ? then 2 else 3 end end '.$direction, [
+                ...$exited, ...$level->getBindings(), SchoolLevel::Kindergarten->value, SchoolLevel::Primary->value,
+            ]);
+            // @phpstan-ignore argument.type
+            $query->orderByRaw('case when ('.$type->toSql().') = ? then 0 else ('.$grade->toSql().') end '.$direction, [...$exited, ...$grade->getBindings()]);
+        }
+
+        $names = $sort === 'name' ? $direction : 'asc';
+        $query->orderBy('family_name', $names)->orderBy('given_name', $names)->orderBy('id');
     }
 
     /** Zahl der Personen ohne Schulhaus; null bei nur einem Schulhaus oder für wen weder Schulhäuser pflegt noch zuordnet */
@@ -181,6 +246,8 @@ class CareerController extends Controller
             ],
             'events' => $events->map(fn (CareerEvent $event): array => $this->eventProps($event, $sensitive))->values()->all(),
             'sensitive' => $sensitive,
+            // Lernendendossier des Übertritts, solange es das Kind dort gibt und das Konto es sehen darf (Auflage 2562)
+            'dossier_url' => $this->dossierUrl($user, $learner),
             'options' => $this->options(),
             'today' => now('Europe/Zurich')->toDateString(),
             // Klasseneinteilung (#31, K8): Schulhaus und Klasse je Zeitraum, ohne Abteilung (Datenklasse P)
@@ -205,6 +272,17 @@ class CareerController extends Controller
             // Auskunft nach § 20 IDG (#267): nur mit der Zusatzrolle «Auskunft»
             'subject_access' => AccountRights::has($user, 'subject_access.export'),
         ]);
+    }
+
+    private function dossierUrl(User $user, Learner $learner): ?string
+    {
+        if (! AccountRights::has($user, 'placement_decisions.read')) {
+            return null;
+        }
+        $student = HouseScope::sight($user, 'placement_decisions.read')
+            ->students(TransitionStudent::query()->where('learner_id', $learner->id))->orderByDesc('created_at')->orderByDesc('id')->first();
+
+        return $student !== null ? route('verwaltung.kinder.show', $student, false) : null;
     }
 
     /**

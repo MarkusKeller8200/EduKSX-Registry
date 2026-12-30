@@ -38,7 +38,9 @@ final class TitlePicturesTest extends TestCase
     {
         $seasons = ['winter', 'fruehling', 'sommer', 'herbst'];
         $files = ['sekundarschule-briefkasten', 'sekundarschule-briefkasten-winter', 'bruecke-kinder', 'bruecke-kinder-winter',
-            'sekundarschule-kalender', 'sekundarschule-kalender-winter', 'sekundarschule-schild', 'sekundarschule-schild-winter'];
+            'sekundarschule-kalender', 'sekundarschule-kalender-winter', 'sekundarschule-schild', 'sekundarschule-schild-winter',
+            'sekundarschule-laufbahn', 'sekundarschule-laufbahn-winter', 'sekundarschule-uebernahme', 'sekundarschule-uebernahme-winter',
+            'sekundarschule-archiv', 'sekundarschule-archiv-winter'];
         foreach ($seasons as $season) {
             $files[] = "sekundarschule-eltern-{$season}";
         }

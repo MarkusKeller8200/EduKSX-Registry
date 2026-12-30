@@ -19,6 +19,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\Process\NotEnteringService;
+use App\Transition\ReadLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -203,6 +204,106 @@ final class CareerTakeoverTest extends TestCase
         $this->assertNull($student->refresh()->learner_id);
         $this->assertSame(1, Learner::query()->count());
         $this->assertTrue(DB::table('security_events')->where('action', 'career.takeover_conflict')->exists());
+    }
+
+    public function test_vorschau_zeigt_vorgehen_und_konflikte_ohne_etwas_zu_schreiben(): void
+    {
+        $person = function (string $given, string $born, ?string $platformId, ?string $exit): Learner {
+            $learner = Learner::factory()->create(['family_name' => 'Testkind', 'given_name' => $given, 'born_on' => $born, 'platform_id' => $platformId]);
+            CareerEvent::factory()->create(['learner_id' => $learner->id, 'occurred_on' => '2021-08-16', 'school_year_start' => 2021, 'event_type' => 'entry', 'school_level' => 'primary', 'grade' => 1]);
+            if ($exit !== null) {
+                CareerEvent::factory()->create(['learner_id' => $learner->id, 'occurred_on' => $exit, 'school_year_start' => (int) substr($exit, 0, 4), 'event_type' => 'exit', 'school_level' => null, 'grade' => null, 'division' => null]);
+            }
+
+            return $learner;
+        };
+        $known = $person('Bekannt', '2015-01-01', null, null);
+        $person('Fremd', '2015-01-02', '01937a00-0000-7000-8000-00000000c003', null);
+        $person('Spaet', '2015-01-03', null, '2027-09-10');
+        $person('Zurueck', '2015-01-04', null, '2025-07-01');
+        $this->child('Testkind', 'Bekannt', '2015-01-01', 'A');
+        $this->child('Testkind', 'Fremd', '2015-01-02', 'A', null, ['platform_id' => '01937a00-0000-7000-8000-00000000c004']);
+        $this->child('Testkind', 'Neu', '2015-01-05', 'B');
+        $this->child('Testkind', 'Spaet', '2015-01-03', 'A');
+        $this->child('Testkind', 'Zurueck', '2015-01-04', 'A');
+        // zweimal dasselbe Kind in der Einschulung: das zweite wird verknüpft
+        $this->child('Zwilling', 'Zora', '2015-01-06', 'A');
+        $this->child('Zwilling', 'Zora', '2015-01-06', 'A');
+        $this->child('Ohne', 'Olga', '2015-01-07', null);
+        $url = '/verwaltung/schullaufbahn/uebernahme/'.$this->round->id;
+
+        $this->signIn('admin');
+        $before = [Learner::query()->count(), CareerEvent::query()->count(), OutboxEvent::query()->count(), DB::table('data_changes')->count()];
+        $response = $this->get($url.'/vorschau')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('verwaltung/schullaufbahn/uebernahme-vorschau')
+            ->where('round.entry_on', '2027-08-01')->where('round.without_division', 1)
+            ->has('students', 7)
+            // nur Name, Geburtsdatum und Vorgehen; Abteilung und Entscheide bleiben weg (Auflage 2563)
+            ->has('students.0', fn (AssertableInertia $row) => $row->where('name', 'Testkind, Bekannt')->where('born_on', '2015-01-01')
+                ->where('action', 'link')->where('by_name', true)->where('reason', null)->where('twin', false)
+                ->where('match', ['id' => $known->id, 'name' => 'Testkind, Bekannt'])->has('id'))
+            ->where('students.1.action', 'conflict')->where('students.1.reason', 'platform_id')
+            ->where('students.2.action', 'create')->where('students.2.match', null)
+            ->where('students.3.action', 'conflict')->where('students.3.reason', 'timeline')
+            ->where('students.4.action', 'reenter')
+            ->where('students.5.action', 'create')
+            ->where('students.6.action', 'link')->where('students.6.twin', true));
+        $actions = array_count_values(array_column($response->viewData('page')['props']['students'], 'action'));
+        $this->assertSame($before, [Learner::query()->count(), CareerEvent::query()->count(), OutboxEvent::query()->count(), DB::table('data_changes')->count()]);
+        $this->assertSame(0, TransitionStudent::query()->whereNotNull('career_transferred_at')->count());
+
+        // Leseprotokoll ohne Namen (Auflage 2563)
+        $log = DB::table('security_events')->where('action', ReadLog::ACTION)->sole();
+        $this->assertStringContainsString($this->round->id, (string) $log->details);
+        $this->assertStringNotContainsString('Testkind', (string) $log->details);
+
+        // der Lauf macht genau das, was die Vorschau sagt
+        $this->post($url)->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'neu erfasst '.$actions['create'])
+            && str_contains($s, 'verknüpft '.($actions['link'] + $actions['reenter'])) && str_contains($s, 'Wiedereintritt '.$actions['reenter'])
+            && str_contains($s, 'von Hand zu klären '.$actions['conflict']));
+        // danach stehen nur noch die Konflikte in der Vorschau
+        $this->get($url.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page->has('students', 2)
+            ->where('students.0.action', 'conflict')->where('students.1.action', 'conflict'));
+    }
+
+    public function test_vorschau_zaehlt_wiedereintritt_bei_doppeltem_kind_nur_einmal(): void
+    {
+        $existing = Learner::factory()->create(['family_name' => 'Zwilling', 'given_name' => 'Zora', 'born_on' => '2015-01-06']);
+        CareerEvent::factory()->create(['learner_id' => $existing->id, 'occurred_on' => '2021-08-16', 'school_year_start' => 2021, 'event_type' => 'entry', 'school_level' => 'primary', 'grade' => 1]);
+        CareerEvent::factory()->create(['learner_id' => $existing->id, 'occurred_on' => '2025-07-01', 'school_year_start' => 2024, 'event_type' => 'exit', 'school_level' => null, 'grade' => null, 'division' => null]);
+        $this->child('Zwilling', 'Zora', '2015-01-06', 'A');
+        $this->child('Zwilling', 'Zora', '2015-01-06', 'A');
+        $url = '/verwaltung/schullaufbahn/uebernahme/'.$this->round->id;
+        $this->signIn('admin');
+
+        $actions = array_column($this->get($url.'/vorschau')->assertOk()->viewData('page')['props']['students'], 'action');
+        // der Lauf erfasst einen Wiedereintritt, das zweite Kind wird nur noch verknüpft
+        $this->post($url)->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'Wiedereintritt 1'));
+        $this->assertSame(['reenter', 'link'], $actions);
+    }
+
+    public function test_karte_zeigt_die_zahlen_der_einschulung(): void
+    {
+        $this->child('Testkind', 'Anna', '2015-02-03', 'A')->forceFill(['career_transferred_at' => now()])->save();
+        $this->child('Testkind', 'Ben', '2015-02-04', 'B');
+        $this->child('Testkind', 'Cleo', '2015-02-05', 'B');
+        $this->child('Testkind', 'Dario', '2015-02-06', null);
+        $this->signIn('admin');
+
+        $this->get('/verwaltung/schullaufbahn/uebernahme')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('rounds.0.students', 4)->where('rounds.0.transferred', 1)->where('rounds.0.open', 2)->where('rounds.0.without_division', 1));
+    }
+
+    public function test_vorschau_nur_abgeschlossen_und_nur_mit_recht(): void
+    {
+        $url = '/verwaltung/schullaufbahn/uebernahme/';
+        foreach (['editor', 'school_head', 'secretariat', 'reader'] as $role) {
+            $this->signIn($role);
+            $this->get($url.$this->round->id.'/vorschau')->assertForbidden();
+        }
+        $open = TransitionRound::factory()->open()->create(['school_year_start' => 2028]);
+        $this->signIn('admin');
+        $this->get($url.$open->id.'/vorschau')->assertRedirect('/verwaltung/schullaufbahn/uebernahme')->assertSessionHasErrors('round');
     }
 
     public function test_nur_abgeschlossene_einschulung_und_nur_admin(): void

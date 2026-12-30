@@ -61,8 +61,8 @@ export function CareerMeasures({
     measures: CareerMeasuresProps;
     canWrite: boolean;
     today: string;
-    /** Nummer des Abschnitts auf der Seite (Stil D) */
-    number: number;
+    /** Nummer des Abschnitts auf der Seite, nur in «Klassisch» */
+    number?: number;
 }) {
     // null = geschlossen, '' = neue Massnahme, sonst ID
     const [editing, setEditing] = useState<string | null>(null);

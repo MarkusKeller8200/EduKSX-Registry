@@ -9,6 +9,8 @@
 
 > 2026-12-30: Korrekturen für 0.9.0: deutsche Fehlertexte (#922, `lang/de/validation.php`), Rückfrage bei der Zurück-Taste (#929, `back-guard.ts`), Importprotokoll und Seite des Kindes für die Primar neutral (#908, #905, `delivery_withheld`), Texte nicht in der Historie (#971), Verlauf der Schulgemeinde (#918, `MunicipalityHistory`). Auflagen 2401–2403, eine Migration (`2026_12_30_110000`). Status: Im Test.
 >
+> 2026-12-30: Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829): Hinweis auf «Schulpflege und Rekurse», Aufgabe in der Zuteilung, Terminprüfung, «Zu klären» (U155, Auflagen 2430–2433, `Referrals`). Eine Migration (`2026_12_30_120000`). Status: Im Test.
+>
 > 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Neue Ausgaben der Standardformulare als Entwurf übernehmen (#962, Auflage 2357, `StandardForms`). Als Datei ausgeben und einlesen (#963, Auflagen 2358–2361, `StandardTransfer`). Signierte Eildatei zwischen zwei Updates (#969, Auflagen 2362–2365, `StandardPackages`, `EILDATEI.md`). Drei Migrationen (`2026_12_30_100000`, `100100`, `100200`). Status: Im Test.
 >
 > 2026-12-30: Übersetzungen des Elternzugangs verwalten (#968): Administration › Übersetzungen, je Sprache deutscher Text, Standard und eigene Fassung (`ParentTranslations`), Teil der Standardwerte.

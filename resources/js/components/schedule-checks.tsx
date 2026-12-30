@@ -4,7 +4,7 @@ import { ButtonRow } from '@/components/button-row';
 import { TextButton } from '@/components/text-button';
 import type { ScheduleCheck } from '@/lib/schedule-items';
 
-/** Offene Überschneidungen mit Ferien oder Wochenende (#666), nie sperrend. «Prüfen» öffnet die Detailansicht. */
+/** Termine in den Ferien, an einem Wochenende (#666) oder nach der gesetzlichen Frist (#828), nie sperrend. «Prüfen» öffnet die Detailansicht. */
 export function ScheduleChecks({
     checks,
     onReview,
@@ -13,7 +13,7 @@ export function ScheduleChecks({
 }: {
     checks: ScheduleCheck[];
     onReview: (check: ScheduleCheck) => void;
-    /** offene Überschneidungen in anderen Monaten */
+    /** offene Hinweise in anderen Monaten */
     more?: number;
     onMore?: () => void;
 }) {
@@ -52,8 +52,8 @@ export function ScheduleChecks({
                     <li className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2 text-sm">
                         <span>
                             {more === 1
-                                ? '1 Überschneidung in einem anderen Monat'
-                                : `${more} Überschneidungen in anderen Monaten`}
+                                ? '1 Hinweis in einem anderen Monat'
+                                : `${more} Hinweise in anderen Monaten`}
                         </span>
                         <TextButton onClick={onMore}>Anzeigen</TextButton>
                     </li>
@@ -92,18 +92,20 @@ export function CheckDetail({
             </h3>
             <p className="text-sm">{`«${check.label}» ${check.message}.`}</p>
             <p className="text-sm text-muted-foreground">
-                {check.confirmed
-                    ? 'Die Überschneidung ist gewollt. Ändern sich Termin oder Ferien, erscheint der Hinweis wieder.'
-                    : onConfirm
-                      ? 'Ist die Überschneidung gewollt, können Sie sie bestätigen. Sonst bitte den Termin anpassen. Die Ferien pflegt die Administration unter «Einstellungen › Stufenübertritt».'
-                      : 'Bestätigen können Personen, die Einschulungen bearbeiten dürfen.'}
+                {check.statutory
+                    ? 'Der Termin lässt sich speichern, der Hinweis bleibt aber stehen, bis er vor der gesetzlichen Frist liegt.'
+                    : check.confirmed
+                      ? 'Die Überschneidung ist gewollt. Ändern sich Termin oder Ferien, erscheint der Hinweis wieder.'
+                      : onConfirm
+                        ? 'Ist die Überschneidung gewollt, können Sie sie bestätigen. Sonst bitte den Termin anpassen. Die Ferien pflegt die Administration unter «Einstellungen › Stufenübertritt».'
+                        : 'Bestätigen können Personen, die Einschulungen bearbeiten dürfen.'}
             </p>
             {error ? (
                 <p role="alert" className="text-sm text-destructive-foreground">
                     {error}
                 </p>
             ) : null}
-            {onConfirm ? (
+            {onConfirm && !check.statutory ? (
                 <ButtonRow>
                     <Button
                         variant="outline"

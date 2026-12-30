@@ -75,6 +75,10 @@ final class RoundSchedule
         'links_valid_until_on' => 'Zugänge gültig bis',
     ];
 
+    /** Termine, die vor der gesetzlichen Frist für Einigung oder Überweisung liegen müssen (#828). */
+    private const BEFORE_REFERRAL = ['assessment_due_on', 'transfer_talks_from_on', 'transfer_talks_to_on', 'second_talk_report_due_on',
+        'second_talks_from_on', 'signatures_due_on', 'submission_due_on', 'second_submission_due_on'];
+
     /** Höchstlänge eines Hinweises je Termin (#573). */
     public const NOTE_MAX = 200;
 
@@ -225,7 +229,7 @@ final class RoundSchedule
      * Terminprüfung (#666): Termine und Zeiträume, die in die Ferien oder auf ein Wochenende fallen, nie sperrend. Eine
      * Bestätigung gilt, solange der Prüfwert über Termin und Ferien gleich bleibt.
      *
-     * @return list<array{key: string, label: string, date: string, until: string|null, message: string, fingerprint: string, confirmed: bool}>
+     * @return list<array{key: string, label: string, date: string, until: string|null, message: string, fingerprint: string, statutory: bool, confirmed: bool}>
      */
     public static function checks(TransitionRound $round): array
     {
@@ -249,15 +253,33 @@ final class RoundSchedule
             $message = $until === null
                 ? SchoolHolidays::warning(Carbon::parse($entry['date']), $periods)
                 : SchoolHolidays::rangeWarning(Carbon::parse($entry['date']), Carbon::parse($until), $periods);
+            $statutory = self::statutoryWarning($round, $key, $until ?? $entry['date']);
+            $message = implode(' und ', array_filter([$message, $statutory])) ?: null;
             if ($message === null) {
                 continue;
             }
             $fingerprint = hash('sha256', implode('|', [$key, $entry['date'], (string) $until, $message]));
             $checks[] = ['key' => $key, 'label' => $until === null ? $entry['label'] : $label, 'date' => $entry['date'], 'until' => $until,
-                'message' => $message, 'fingerprint' => $fingerprint, 'confirmed' => ($confirmed[$key] ?? null) === $fingerprint];
+                'message' => $message, 'fingerprint' => $fingerprint, 'statutory' => $statutory !== null,
+                // eine gesetzliche Frist lässt sich nicht als gewollt bestätigen (#828)
+                'confirmed' => $statutory === null && ($confirmed[$key] ?? null) === $fingerprint];
         }
 
         return $checks;
+    }
+
+    /**
+     * Gesetzliche Frist (#828): Termine, die Einigung oder Überweisung erst nach Ende April zulassen. Der Entscheid der Schulpflege darf
+     * später fallen, seine Termine gehören nicht dazu.
+     */
+    private static function statutoryWarning(TransitionRound $round, string $key, string $date): ?string
+    {
+        $deadline = Referrals::deadline($round);
+        if (! in_array($key, self::BEFORE_REFERRAL, true) || $date <= $deadline->toDateString()) {
+            return null;
+        }
+
+        return 'liegt nach dem '.$deadline->format('d.m.Y').'. Bis dann braucht es eine Einigung oder die Überweisung an die Schulpflege ('.Referrals::BASIS.')';
     }
 
     /** Bestätigung setzen oder zurücknehmen; überholte Bestätigungen fallen dabei weg. */

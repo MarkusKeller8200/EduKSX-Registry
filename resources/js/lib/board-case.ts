@@ -1,5 +1,15 @@
 import { hearingLabel, hearingNoticeState } from '@/components/board-hearing';
 import type { BoardCase, BoardStep, StepKey } from '@/types/board-case';
+import { formatDate } from '@/types/shared';
+
+/** Wer die Akten überweist (#829); verantwortlich ist die Schulleitung der Primarschule */
+export const REFERRAL_RESPONSIBLE = [
+    { value: 'primary_head', label: 'Schulleitung der Primarschule' },
+    {
+        value: 'on_behalf',
+        label: 'Schulverwaltung im Auftrag der Schulleitung',
+    },
+];
 
 /** Überschrift über den Eingaben eines Schritts */
 export const STEP_TITLES: Record<StepKey, string> = {
@@ -19,6 +29,10 @@ export const hearingPending = (c: BoardCase) => c.current_step === 'hearing';
 
 export const FILTERS = {
     all: { label: 'Alle Fälle', matches: () => true },
+    referral: {
+        label: 'Überweisung offen',
+        matches: (c: BoardCase) => c.board.referred_on === null,
+    },
     hearing: { label: 'Anhörung offen', matches: hearingPending },
     appeal: {
         label: 'Rekurse',
@@ -44,6 +58,14 @@ const joined = (...parts: (string | null | false)[]) =>
 export function stepDetail(c: BoardCase, { key }: BoardStep): string | null {
     const b = c.board;
     switch (key) {
+        case 'referral':
+            return joined(
+                b.referral_responsible_label,
+                b.referral_recorded_on !== null &&
+                    b.referral_recorded_on !== b.referred_on &&
+                    `erfasst am ${formatDate(b.referral_recorded_on)}`,
+                c.referral.state !== 'done' && c.referral.label,
+            );
         case 'hearing':
             return c.hearing && !c.hearing_held_on
                 ? joined(hearingLabel(c.hearing), hearingNoticeState(c.hearing))

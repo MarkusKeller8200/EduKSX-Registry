@@ -515,7 +515,7 @@ final class NotEnteringTest extends TestCase
         $this->get($base.'/entscheid-a.pdf')->assertNotFound();
         $this->get($base.'/unterschrift/signiert-formular.pdf')->assertNotFound();
         $this->post($base.'/wieder-oeffnen', ['reason' => 'other'])->assertSessionHasErrors('reason');
-        $this->put($base.'/schulpflege', ['lock_version' => 0, 'referred_on' => now()->toDateString()])->assertSessionHasErrors('board');
+        $this->put($base.'/schulpflege', ['lock_version' => 0, 'referral_responsible' => 'primary_head', 'referred_on' => now()->toDateString()])->assertSessionHasErrors('board');
         $this->assertSame(0, PlacementDecision::query()->where('transition_student_id', $this->student->id)->where('stage', 3)->count());
         $this->assertNotNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->value('submitted_at'));
     }

@@ -15,6 +15,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\ClassStatus;
 use App\Transition\ImportStatus;
+use App\Transition\Process\Referrals;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -182,6 +183,31 @@ final class RoundSnapshot
                 ]))->toBase()->first();
 
             return ['ze2' => (int) ($row->ze2 ?? 0), 'board' => (int) ($row->board ?? 0), 'appeals' => (int) ($row->appeals ?? 0), 'unopened' => (int) ($row->unopened ?? 0), 'pending' => (int) ($row->unopened ?? 0) + (int) ($row->open_appeals ?? 0)];
+        });
+    }
+
+    /**
+     * Frist 30. April für Einigung oder Überweisung (#828), nur Zahlen und nur mit read_sensitive (Auflage 242), sonst null.
+     *
+     * @return array{deadline: Carbon, passed: bool, soon: bool, undecided: int, open: int, clarify: int}|null
+     */
+    public function referrals(): ?array
+    {
+        if (! $this->sensitive()) {
+            return null;
+        }
+
+        return $this->remember('referrals', function (): array {
+            $overview = Referrals::overview($this->round, $this->sight('placement_decisions.read_sensitive'));
+
+            return [
+                'deadline' => $overview['deadline'],
+                'passed' => $overview['passed'],
+                'soon' => $overview['soon'],
+                'undecided' => $overview['undecided'],
+                'open' => $overview['open'],
+                'clarify' => count($overview['clarify']),
+            ];
         });
     }
 }

@@ -5,6 +5,7 @@ import {
     decisionDocument,
     personalDocuments,
 } from '@/components/form-documents';
+import { REFERRAL_RESPONSIBLE } from '@/lib/board-case';
 import { DOCUMENT_PATH } from '@/lib/document-path';
 import { ImageConsentResult } from '@/components/image-consent-result';
 import type { ImageConsent } from '@/components/image-consent-result';
@@ -338,6 +339,8 @@ type Board = {
     hearing_absence?: string | null;
     lock_version: number;
     referred_on: string | null;
+    referral_responsible: string | null;
+    referral_responsible_label: string | null;
     decided_on: string | null;
     division: string | null;
     /** Anforderungsstufe je Niveaufach (#124), z. B. { mathematics: 'II' } */
@@ -968,6 +971,7 @@ function StudentPage(props: Props) {
     const boardValues = () => ({
         lock_version: board?.lock_version ?? 0,
         referred_on: board?.referred_on ?? '',
+        referral_responsible: board?.referral_responsible ?? '',
         decided_on: board?.decided_on ?? '',
         division: board?.division ?? '',
         levels: { ...board?.levels } as Record<string, string>,
@@ -1486,8 +1490,13 @@ function StudentPage(props: Props) {
                         </Alert>
                     ) : null}
                     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-                        <dt className="font-medium">Überwiesen am</dt>
-                        <dd>{formatDate(board.referred_on)}</dd>
+                        <dt className="font-medium">Akten überwiesen am</dt>
+                        <dd>
+                            {formatDate(board.referred_on)}
+                            {board.referral_responsible_label
+                                ? `, ${board.referral_responsible_label}`
+                                : ''}
+                        </dd>
                         <dt className="font-medium">Entschieden am</dt>
                         <dd>{formatDate(board.decided_on)}</dd>
                         <dt className="font-medium">Zugeteilte Abteilung</dt>
@@ -2112,7 +2121,7 @@ function StudentPage(props: Props) {
                         </Alert>
                     ) : null}
                     <Field
-                        label="Überwiesen am"
+                        label="Akten überwiesen am"
                         error={boardForm.errors.referred_on}
                         required
                     >
@@ -2124,6 +2133,16 @@ function StudentPage(props: Props) {
                             }
                         />
                     </Field>
+                    <ChoiceGroup
+                        legend="Überwiesen durch"
+                        name="board-referral-responsible"
+                        value={boardForm.data.referral_responsible}
+                        options={REFERRAL_RESPONSIBLE}
+                        error={boardForm.errors.referral_responsible}
+                        onChange={(v) =>
+                            boardForm.setData('referral_responsible', v)
+                        }
+                    />
                     <Field
                         label="Entschieden am"
                         error={boardForm.errors.decided_on}

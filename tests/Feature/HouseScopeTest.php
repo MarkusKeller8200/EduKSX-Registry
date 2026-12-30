@@ -3,14 +3,17 @@
 namespace Tests\Feature;
 
 use App\Access\HouseScope;
+use App\Models\PlacementDecision;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Assistant\Assistant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
 
@@ -118,5 +121,35 @@ final class HouseScopeTest extends TestCase
         // fremdes Kind auch mit abgelaufener Bestätigung: 404 vor der Abfrage des Codes
         $this->travel(11)->minutes();
         $this->get('/verwaltung/kinder/'.$foreign->id.'/rueckseite.pdf')->assertNotFound();
+    }
+
+    /** Frist 30. April (#828, #829, Auflage 2430): Zahlen, Namen und Aufgabe nur aus dem eigenen Schulhaus */
+    public function test_frist_fuer_die_ueberweisung_nur_im_eigenen_schulhaus(): void
+    {
+        $this->houseRule($this->houseB);
+        $this->travelTo(now()->setDate(2027, 5, 10));
+        // Anna: Einigung nach der Frist ohne Unterschrift, Ben: Überweisung fehlt, Cleo: verspätet überwiesen
+        foreach (['Anna' => 'agreed', 'Ben' => 'disagreed', 'Cleo' => 'disagreed'] as $given => $consent) {
+            PlacementDecision::query()->where('transition_student_id', $this->kids[$given]->id)->firstOrFail()->forceFill(['parent_consent' => 'disagreed'])->save();
+            PlacementDecision::factory()->create(['transition_student_id' => $this->kids[$given]->id, 'stage' => 2, 'status' => 'submitted', 'division' => 'B',
+                'parent_consent' => $consent, 'parents_declared_on' => '2027-05-05']);
+        }
+        PlacementDecision::factory()->create(['transition_student_id' => $this->kids['Cleo']->id, 'stage' => 3, 'status' => 'submitted', 'division' => null,
+            'decided_on' => null, 'referred_on' => '2027-05-06']);
+        $url = '/verwaltung/einschulungen/'.$this->round->id.'/schulpflege';
+        $numbers = fn (User $user): array => app(Assistant::class)->snapshot($this->round->refresh(), $user)->referrals() ?? [];
+
+        $own = $this->schoolHead($this->houseB);
+        $this->withoutVite()->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('referrals.open', 1)->where('referrals.undecided', 1)->where('referrals.late', 2)
+            ->has('referrals.agreed_late', 1)->where('referrals.agreed_late.0.id', $this->kids['Anna']->id)
+            ->has('referrals.clarify', 3));
+        $this->assertSame([1, 1, 3], [$numbers($own)['open'], $numbers($own)['undecided'], $numbers($own)['clarify']]);
+
+        $foreign = $this->schoolHead($this->houseA);
+        $this->withoutVite()->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('referrals.open', 0)->where('referrals.undecided', 0)->where('referrals.late', 0)
+            ->has('referrals.agreed_late', 0)->has('referrals.clarify', 0));
+        $this->assertSame([0, 0, 0], [$numbers($foreign)['open'], $numbers($foreign)['undecided'], $numbers($foreign)['clarify']]);
     }
 }

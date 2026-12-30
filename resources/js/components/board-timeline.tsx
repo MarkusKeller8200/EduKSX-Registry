@@ -37,6 +37,7 @@ const CARD =
 
 const FILTER_ICONS: Record<FilterKey, LucideIcon> = {
     all: Layers,
+    referral: Landmark,
     hearing: Bell,
     appeal: Scale,
 };

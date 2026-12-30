@@ -58,6 +58,7 @@ use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\Process\HearingAbsence;
+use App\Transition\Process\ReferralResponsible;
 use App\Transition\Process\StudentStage;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
@@ -706,6 +707,8 @@ final class SubjectAccessReport
 
             return [$this->fields([
                 'Überwiesen an die Schulpflege am' => self::date($d->referred_on),
+                'Überwiesen durch' => $d->referral_responsible !== null ? ReferralResponsible::tryFrom($d->referral_responsible)?->label() : null,
+                'Überweisung erfasst am' => self::date($d->referral_recorded_at),
                 'Anhörung durchgeführt am' => self::date($d->hearing_held_on),
                 'Keine Anhörung, Grund' => $d->hearing_absence !== null ? HearingAbsence::tryFrom($d->hearing_absence)?->label() : null,
                 'Entscheid der Schulpflege am' => self::date($d->decided_on),

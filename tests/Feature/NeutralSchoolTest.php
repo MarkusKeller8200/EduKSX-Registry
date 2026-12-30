@@ -26,7 +26,8 @@ final class NeutralSchoolTest extends TestCase
         foreach (['app', 'config', 'database', 'docker', 'openapi', 'resources', 'routes'] as $directory) {
             foreach (File::allFiles(base_path($directory)) as $file) {
                 // amtliche Liste aller Gemeinden der Schweiz für den Heimatort (#874), kein Hinweis auf eine Schule
-                if ($file->getRelativePathname() === 'js/data/municipalities.json') {
+                // und des Kantons Zürich zum Auswählen (#967)
+                if (in_array($file->getRelativePathname(), ['js/data/municipalities.json', 'lists/gemeinden.csv'], true)) {
                     continue;
                 }
                 if (! in_array($file->getExtension(), ['php', 'ts', 'tsx', 'css', 'json', 'txt', 'csv', 'md', 'html', 'yaml', 'example', 'conf', 'sh'], true)) {

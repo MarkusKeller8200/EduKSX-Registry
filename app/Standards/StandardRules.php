@@ -11,6 +11,7 @@ use App\Support\CodeList;
 use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use App\Support\TitlePictures;
+use App\Transition\Parents\ParentTranslations;
 use Closure;
 use EduKSX\Core\Settings\Settings;
 use InvalidArgumentException;
@@ -66,6 +67,7 @@ final class StandardRules
         return match (true) {
             ! is_string($value) || self::entryKey($key) === null || self::listProblem($key, $value, false) !== null => $value,
             $key === SchoolHolidays::SETTING => SchoolHolidays::render(SchoolHolidays::parse($value)),
+            ParentTranslations::isKey($key) => ParentTranslations::render(ParentTranslations::parse($value)),
             default => CodeList::render(CodeList::parse($value)),
         };
     }
@@ -76,6 +78,7 @@ final class StandardRules
         return match (true) {
             $key === SchoolHolidays::SETTING => SchoolHolidays::problem($value, $names),
             isset(CodeList::LISTS[$key]) => CodeList::problem($key, $value),
+            ParentTranslations::isKey($key) => ParentTranslations::problem($value),
             default => null,
         };
     }
@@ -90,6 +93,7 @@ final class StandardRules
         return match (true) {
             $key === SchoolHolidays::SETTING => fn (string $entry): string => (string) array_key_first(SchoolHolidays::years(SchoolHolidays::parse($entry))),
             isset(CodeList::LISTS[$key]) => fn (string $entry): string => explode(' ', $entry, 2)[0],
+            ParentTranslations::isKey($key) => fn (string $entry): string => explode("\n", $entry, 2)[0],
             default => null,
         };
     }

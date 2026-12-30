@@ -35,7 +35,7 @@ use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentSession;
-use App\Transition\Parents\ParentLanguages;
+use App\Transition\Parents\ParentTranslations;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\BoardCases;
 use Closure;
@@ -121,8 +121,8 @@ class HandleInertiaRequests extends Middleware
             ...(ParentAccessService::enabled() && $request->is('uebertritt', 'uebertritt/*') ? ['parentAccess' => true] : []),
             // Menüpunkt «Einteilungsgesuch» im Elternzugang (#746) und unter «Ansicht der Eltern» (#913): nur mit dem Systemschalter, sonst fehlt die Angabe ganz
             ...(($request->is('eltern/*') || ($user instanceof User && ParentAccessService::enabled() && AccountRights::has($user, 'parent_access.write'))) && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
-            // Freigegebene Sprachen des Elternzugangs (#842): fehlt ohne Freigabe; die Wahl selbst bleibt im Browser (Auflage 2223)
-            ...($request->is('eltern', 'eltern/*') && ($languages = ParentLanguages::released()) !== [] ? ['parentLanguages' => $languages] : []),
+            // Freigegebene Sprachen des Elternzugangs (#842): fehlt ohne Freigabe; dazu die eigenen Übersetzungen aller Sprachen (#968); die Wahl selbst bleibt im Browser (Auflage 2223)
+            ...($request->is('eltern', 'eltern/*') ? ParentTranslations::props() : []),
             // Elternzugang ohne Brief (#745): kürzeres Menü; der Zugang steht erst nach der Prüfung der Sitzung fest
             ...($request->is('eltern/*') && LoginWithoutLetter::allowed() ? ['parentLimited' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access)] : []),
             // nur informationsberechtigt (#877): Menü ohne Termin, Rückmeldung und Gesuch

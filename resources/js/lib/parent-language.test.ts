@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { CATALOGS } from '@/locales/parents';
 import { PARENT_LANGUAGES, parentTexts } from '@/lib/parent-language';
+import texts from '@/locales/parents/texts.json';
 import {
     compare,
     germanTexts,
+    protectedTexts,
     LANGUAGES,
 } from '../../../scripts/eltern-sprachen.mjs';
 
@@ -47,6 +49,53 @@ describe('Texte des Elternzugangs', () => {
         const { t } = parentTexts('en', catalog);
 
         expect(t('Guten Tag, {0}', '$& {0}')).toBe('Hello $& {0}');
+    });
+
+    it('zeigt eigene Fassungen der Schule vor dem Standard', () => {
+        const own = {
+            Angaben: 'Your details',
+            '«{0}» ist geprüft.': 'Checked: {0}',
+        };
+        const { t, ts, ui } = parentTexts('en', catalog, own);
+
+        expect(t(' Angaben')).toBe(' Your details');
+        expect(t('Guten Tag, {0}', 'Petra')).toBe('Hello Petra');
+        expect(ts('«Schule und Unterricht» ist geprüft.')).toBe(
+            'Checked: School',
+        );
+        expect(ui?.texts.Angaben).toBe('Your details');
+        expect(parentTexts('de', null, own).t('Angaben')).toBe('Angaben');
+    });
+
+    // sonst: node scripts/eltern-sprachen.mjs --geschuetzt
+    it('nennt dem Server die Texte zum Datenschutz', () => {
+        expect(texts.protected).toEqual(protectedTexts());
+        // nicht nur, was die Wortregel findet: diese Texte müssen dabei sein
+        for (const text of [
+            'Möchten Sie Ihren Namen und Ihre E-Mail-Adresse freigeben?',
+            'Name und E-Mail-Adresse freigeben',
+            'Freigabe aufheben',
+            'Ihre Freigabe ist aufgehoben.',
+            'Die andere erziehungsberechtigte Person darf Ihren Namen und Ihre E-Mail-Adresse sehen.',
+            'Bitte keine Angaben zur Gesundheit.',
+            'Die andere erziehungsberechtigte Person sieht Ihre Antwort nicht.',
+            'Datenschutz in Kürze',
+        ]) {
+            expect(texts.protected).toContain(text);
+        }
+        for (const start of [
+            'Die andere Person sieht dann beides',
+            'Die Schule braucht Ihre Angaben, um zu prüfen',
+            'Die Schule prüft Ihr Gesuch bei der Einteilung.',
+            'Haben Sie einen Wunsch, wie Ihr Kind',
+            'Angaben zu Gesundheit, Ernährung, Konfession',
+            'Sie können die zweite erziehungsberechtigte Person einladen.',
+        ]) {
+            expect(
+                texts.protected.some((text) => text.startsWith(start)),
+                start,
+            ).toBe(true);
+        }
     });
 
     it('kennt überall dieselben Sprachen', () => {

@@ -12,6 +12,7 @@ use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Delivery\InvitationText;
 use App\Transition\LevelSubject;
 use App\Transition\Parents\ParentLanguages;
+use App\Transition\Parents\ParentTranslations;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\SchoolModel;
 use EduKSX\Core\Mail\MailConnection;
@@ -530,6 +531,7 @@ final class RegistrySettings
         ]);
         // Sprachen des Elternzugangs (#842, U123): Vorgabe an, je Sprache ausschaltbar (#888, Auflage 2224)
         ParentLanguages::define($settings);
+        ParentTranslations::define($settings);
         // Erscheinungsbild (#251, #785, DS11): Vorgaben und wählbare Themes der Schule
         Appearance::define($settings);
         // Mail-Vorlagen und Signatur der Sek (#315): unter Administration › Mail - Kommunikation

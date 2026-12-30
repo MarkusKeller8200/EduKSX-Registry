@@ -17,6 +17,8 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolHolidays;
 use App\Support\TitlePictures;
 use App\Transition\LevelSubject;
+use App\Transition\Parents\ParentLanguages;
+use App\Transition\Parents\ParentTranslations;
 use EduKSX\Core\Settings\Settings;
 
 /**
@@ -41,6 +43,8 @@ final class StandardCatalog
 
     public const PICTURES = 'pictures';
 
+    public const TRANSLATIONS = 'translations';
+
     /** Bereiche in der Reihenfolge der Seite: Bezeichnung und was Zurückstellen bewirkt */
     public const SECTIONS = [
         self::MAILS => ['Mailvorlagen', 'Gilt ab der nächsten Mail. Zu Mailvorlagen und Signatur gibt es keine früheren Fassungen: Ihr eigener Text lässt sich danach nicht wiederherstellen.'],
@@ -50,6 +54,7 @@ final class StandardCatalog
         self::MORE => ['Abteilungen und Erscheinungsbild', 'Abteilungen und Niveaus gelten für neue Einschulungen, das Erscheinungsbild sofort für alle, die nichts anderes gewählt haben.'],
         self::PICTURES => ['Titelbilder', 'Gilt sofort für alle. Eigene Bilder bleiben gespeichert und lassen sich unter «Titelbilder» wieder wählen.'],
         self::LISTS => ['Länder und Sprachen', 'Gilt sofort für Import, Eingabe und neue Blätter. Eigene Einträge fallen weg: Bei Lernenden mit einem solchen Kürzel steht danach nur noch das Kürzel. Frühere Fassungen gibt es nicht.'],
+        self::TRANSLATIONS => ['Übersetzungen des Elternzugangs', 'Gilt sofort für alle Eltern, die diese Sprache lesen. Eigene Übersetzungen fallen weg, frühere Fassungen gibt es nicht.'],
     ];
 
     /**
@@ -162,6 +167,9 @@ final class StandardCatalog
         }
         foreach (CodeList::LISTS as $key => [$label]) {
             $single(self::LISTS, 'Listen', $key, $label, '/admin/listen');
+        }
+        foreach (ParentLanguages::NAMES as $code => $label) {
+            $single(self::TRANSLATIONS, 'Sprachen', ParentTranslations::key($code), 'Übersetzungen '.$label, "/admin/uebersetzungen/{$code}");
         }
         foreach (TitlePictures::items() as $key => ['area' => $area, 'label' => $label]) {
             $single(self::PICTURES, $area, $key, $label, '/admin/titelbilder');

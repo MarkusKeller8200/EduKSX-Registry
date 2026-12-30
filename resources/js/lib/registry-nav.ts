@@ -87,6 +87,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/rollenantraege': UserCheck,
     '/admin/titelbilder': Images,
     '/admin/listen': Languages,
+    '/admin/uebersetzungen': MessageSquareText,
     '/admin/ferien': CalendarDays,
     '/sitemap': Network,
 };

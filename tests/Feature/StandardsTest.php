@@ -85,7 +85,7 @@ final class StandardsTest extends TestCase
         $this->post(self::RESET, ['items' => ['rounds.info_event']])->assertForbidden();
         $this->signIn('admin');
         $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
-        $this->get(self::URL)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('admin/standardwerte')->has('sections', 7)
+        $this->get(self::URL)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('admin/standardwerte')->has('sections', 8)
             ->where('sections.0.items', fn ($items) => collect($items)->every(fn (array $item): bool => $item['state'] === 'standard')));
         app(StandardSettings::class)->set(['rounds.info_event' => '01-30']);
         $this->post(self::RESET, ['items' => ['rounds.info_event']])->assertRedirect();

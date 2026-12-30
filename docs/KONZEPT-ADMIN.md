@@ -341,3 +341,4 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - 2026-12-30: AD95 ergänzt um neue Ausgaben der Standardformulare (#962); Auflage 2357.
 - 2026-12-30: AD95 ergänzt um Ausgeben und Einlesen als Datei (#963); Auflagen 2358–2361.
 - 2026-12-30: AD95 ergänzt um Titelbilder (#964), Länder und Sprachen (#965) und Ferien (#966); Auflagen 2366–2368.
+- 2026-12-30: AD95 ergänzt um Übersetzungen des Elternzugangs (#968) und Gemeindeverzeichnis (#967); Auflagen 2369–2371.

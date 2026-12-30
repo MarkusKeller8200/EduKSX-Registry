@@ -134,7 +134,10 @@ export default function CodeLists({
                 </div>
             </div>
             <TablePanel>
-                <Table scrollLabel={list.label}>
+                <Table
+                    scrollLabel={list.label}
+                    className="[&_th]:whitespace-normal"
+                >
                     <TableCaption className="sr-only">
                         {list.label} mit Kürzel, Schreibweisen und Stand
                     </TableCaption>

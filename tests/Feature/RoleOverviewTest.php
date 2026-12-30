@@ -136,8 +136,8 @@ final class RoleOverviewTest extends TestCase
         $page = $this->page('Zuteilungsentscheid 1');
         $this->assertSame(RoleOverview::HOUSE, $page['access']['school_head']['scope']);
         $this->assertSame(RoleOverview::SCHOOL, $page['access']['special_needs']['scope']);
-        // Varianten der Einteilung legt nur an, wer alle Schulhäuser sieht
-        $this->assertSame(['read', 'update'], $this->access('Lernende einteilen', 'school_head'));
+        // Varianten der Einteilung legt sie für ihr Schulhaus an (#801)
+        $this->assertSame(['read', 'create', 'update', 'delete'], $this->access('Lernende einteilen', 'school_head'));
         $this->assertSame(['read', 'create', 'update', 'delete'], $this->access('Lernende einteilen', 'admin'));
         $this->assertSame(RoleOverview::SCHOOL, $this->page('Rollenanträge')['access']['school_head']['scope']);
     }

@@ -9,6 +9,7 @@ use App\Career\CareerEventType;
 use App\Career\CareerReadLog;
 use App\Career\CareerTimeline;
 use App\Career\LearnerDeletion;
+use App\Career\LearnerHouses;
 use App\Career\MeasureReadLog;
 use App\Career\SchoolLevel;
 use App\Http\Controllers\Controller;
@@ -52,12 +53,20 @@ class CareerController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['active', 'exited', 'all'])],
+            'house' => ['nullable', Rule::in(['none'])],
         ]);
         $search = trim((string) ($filters['q'] ?? ''));
         $status = $filters['status'] ?? 'active';
+        $user = $this->user($request);
+        $mayAssign = LearnerHouses::mayAssign($user);
+        $withoutHouse = $mayAssign && ($filters['house'] ?? null) === 'none';
 
         // Liste, Suche und Trefferzahl nur mit den sichtbaren Personen (R2, R8)
-        $query = HouseScope::sight($this->user($request), 'career_events.read')->learners(Learner::query())->with('timeline');
+        $query = HouseScope::sight($user, 'career_events.read')->learners(Learner::query())->with('timeline');
+        if ($withoutHouse) {
+            // wie eine Schulleitung ohne eigenes Schulhaus: sie sieht genau die Personen ohne (Auflage 2173)
+            $query = (new HouseSight([]))->learners($query);
+        }
         if ($search !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
             $query->where(fn (Builder $q) => $q
@@ -87,17 +96,21 @@ class CareerController extends Controller
                 'next_url' => $page->nextPageUrl(),
             ],
             // Verwaltung: Personen, die alle Schulleitungen sehen (Auflage 2173)
-            'without_house' => $this->withoutHouse($this->user($request)),
-            'filters' => ['q' => $search, 'status' => $status],
+            'without_house' => $this->withoutHouse($user),
+            // Filter «ohne Schulhaus» nur, wer eines zuordnen kann (#805)
+            'can_filter_house' => $mayAssign,
+            // Schulhaus beim Erfassen (Auflage 2461)
+            'houses' => $mayAssign ? LearnerHouses::choices() : [],
+            'filters' => ['q' => $search, 'status' => $status, 'house' => $withoutHouse ? 'none' : ''],
             'options' => $this->options(),
             'today' => now('Europe/Zurich')->toDateString(),
         ]);
     }
 
-    /** Zahl der Personen ohne Schulhaus; null bei nur einem Schulhaus oder ohne das Recht, Schulhäuser zu pflegen */
+    /** Zahl der Personen ohne Schulhaus; null bei nur einem Schulhaus oder für wen weder Schulhäuser pflegt noch zuordnet */
     private function withoutHouse(User $user): ?int
     {
-        if (HouseScope::single() || ! AccountRights::has($user, HouseScope::MANAGE) || HouseScope::sight($user, 'career_events.read')->limited()) {
+        if (HouseScope::single() || ! (AccountRights::has($user, HouseScope::MANAGE) || LearnerHouses::mayAssign($user)) || HouseScope::sight($user, 'career_events.read')->limited()) {
             return null;
         }
 
@@ -112,8 +125,13 @@ class CareerController extends Controller
             throw ValidationException::withMessages(['occurred_on' => 'Das Datum liegt vor dem Geburtsdatum.']);
         }
 
-        $learner = DB::transaction(function () use ($person, $event, $request): Learner {
+        $user = $this->user($request);
+        $house = $this->validatedHouse($request);
+        $learner = DB::transaction(function () use ($person, $event, $house, $user, $request): Learner {
             $learner = Learner::query()->create($person);
+            if ($house !== null) {
+                LearnerHouses::assign($learner, $house, (string) $event['occurred_on'], $user, true);
+            }
             $entry = $learner->events()->create($event + ['recorded_by_id' => $request->user()?->getAuthIdentifier()]);
             Outbox::careerEvent('registry.learner.enrolled', $learner, $entry);
 
@@ -123,11 +141,33 @@ class CareerController extends Controller
         return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Person mit Eintritt erfasst.');
     }
 
+    /**
+     * Mit mehreren Schulhäusern ist eines Pflicht (#805, Auflage 2461): Eine Person ohne Schulhaus sähen alle Schulleitungen.
+     *
+     * @throws ValidationException
+     */
+    private function validatedHouse(Request $request): ?string
+    {
+        if (HouseScope::single()) {
+            return null;
+        }
+        $choices = array_column(LearnerHouses::choices(), 'id');
+        if ($choices === []) {
+            throw ValidationException::withMessages(['house_id' => 'Alle Schulhäuser sind archiviert. Bitte zuerst eines wieder aktivieren.']);
+        }
+
+        return (string) $request->validate(['house_id' => ['required', Rule::in($choices)]], [
+            'house_id.required' => 'Bitte ein Schulhaus wählen.',
+            'house_id.in' => 'Dieses Schulhaus lässt sich nicht wählen. Bitte die Seite neu laden.',
+        ])['house_id'];
+    }
+
     public function show(Request $request, Learner $learner): Response
     {
         $user = $this->user($request);
         $sensitive = HouseScope::grantedLearner($user, $learner, 'career_events.read_sensitive');
         $events = $learner->timeline()->get();
+        $mayAssign = LearnerHouses::mayAssign($user);
         if ($sensitive && $events->isNotEmpty()) {
             CareerReadLog::sensitive('detail', [$learner->id]);
         }
@@ -152,7 +192,9 @@ class CareerController extends Controller
                     'ends_on' => $a->ends_on?->toDateString(),
                     'school_house_name' => $a->school_house_name,
                     'class_name' => $a->class_name,
-                ])->values()->all(),
+                ] + ($mayAssign ? ['house_id' => $a->secondary_school_house_id, 'lock_version' => $a->lock_version] : []))->values()->all(),
+            // Schulhaus von Hand (#805): null = nicht zuordnen
+            'house_choices' => $mayAssign ? LearnerHouses::choices() : null,
             // Löschvorschlag (#256, R9): nur mit learners.delete; null, solange die Person nicht ausgetreten ist
             'deletion' => HouseScope::grantedLearner($user, $learner, 'learners.delete') ? $this->deletionState($user, $learner) : null,
             // #83: nur mit career_measures.read, sonst gar nicht geliefert (auch nicht über Partial Reload)

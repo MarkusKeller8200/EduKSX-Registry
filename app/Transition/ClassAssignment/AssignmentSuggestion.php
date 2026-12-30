@@ -2,8 +2,8 @@
 
 namespace App\Transition\ClassAssignment;
 
-use App\Access\HouseSight;
 use App\Models\PlacementWish;
+use App\Models\SecondaryClassAssignment;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
@@ -19,6 +19,9 @@ use App\Transition\Process\WishOutcome;
  * Trennungswunsch, als «Berücksichtigt» vermerkter Schulhauswunsch (#861), Schulhausregel, übrige Wünsche, gleiche Klassengrösse, Mischung nach Geschlecht.
  *
  * Das Geschlecht wird nur hier gelesen und verlässt diese Klasse nie (Auflage 2053). Freitexte und besondere Angaben werden nicht gelesen.
+ * Für ein Schulhaus (#801, Auflage 2467) zählen nur seine Klassen, seine Kinder und deren Wünsche. Verteilt wird, wessen Schulhaus
+ * feststeht; ohne Schulhaus oder mit bewilligtem Wunsch in ein anderes bleibt ein Kind offen.
+ *
  * Ob ein Wunsch in der Oberfläche als erfüllt gilt, sagt allein resources/js/lib/wish-check.ts.
  */
 final class AssignmentSuggestion
@@ -68,15 +71,18 @@ final class AssignmentSuggestion
     /**
      * @return array{places: array<string, array{house_id: string, class_id: string|null}>, suggested: int, gender_used: bool}
      */
-    public static function for(TransitionRound $round): array
+    public static function for(TransitionRound $round, ?string $houseId = null): array
     {
-        return (new self)->run($round);
+        return (new self)->run($round, $houseId);
     }
 
     /** @return array{places: array<string, array{house_id: string, class_id: string|null}>, suggested: int, gender_used: bool} */
-    private function run(TransitionRound $round): array
+    private function run(TransitionRound $round, ?string $only): array
     {
         foreach (ClassAssignmentOverview::houses($round) as $house) {
+            if ($only !== null && $house->id !== $only) {
+                continue;
+            }
             foreach ($house->classes as $class) {
                 $this->classes[$class->id] = [
                     'house' => $house->id,
@@ -87,10 +93,13 @@ final class AssignmentSuggestion
                 $this->balance[$class->id] = 0;
             }
         }
-        $students = ClassAssignmentOverview::students($round, HouseSight::everyone(), ['transitionClass'])
+        $students = ClassAssignmentVariants::learners($round, $only, ['transitionClass'])
             ->filter(fn (TransitionStudent $s): bool => EffectivePlacement::of($s) !== null || $s->classAssignment?->secondary_class_id !== null)->sortBy('id')->values();
-        $this->readWishes($round);
+        $this->readWishes($round, $only === null ? null : array_fill_keys($students->modelKeys(), true));
         $this->readGender($students->modelKeys());
+        if ($only !== null) {
+            $this->reserveUnseen($round, $students->modelKeys());
+        }
 
         $suggest = SecondaryHouseRules::suggester($round);
         $places = [];
@@ -112,6 +121,9 @@ final class AssignmentSuggestion
             $rule = $suggest($student->transitionClass?->sending_school_id);
             if ($house === null && $rule !== null) {
                 $this->rule[$student->id] = $rule;
+            }
+            if ($only !== null && $house === null && ($this->grantedElsewhere($student->id, $only) ?? $rule !== $only)) {
+                continue;
             }
             $division = EffectivePlacement::of($student)->division->value;
             $this->options[$student->id] = array_keys(array_filter(
@@ -138,7 +150,30 @@ final class AssignmentSuggestion
         return ['places' => $places, 'suggested' => $suggested, 'gender_used' => $this->gender !== []];
     }
 
-    private function readWishes(TransitionRound $round): void
+    /**
+     * Plätze, die Kinder belegen, welche die Variante nicht zeigt: nur als Zahl.
+     *
+     * @param  array<array-key, mixed>  $shown
+     */
+    private function reserveUnseen(TransitionRound $round, array $shown): void
+    {
+        $taken = SecondaryClassAssignment::query()->where('transition_round_id', $round->id)->whereIn('secondary_class_id', array_keys($this->classes))
+            ->whereNotIn('transition_student_id', $shown)->whereHas('student', fn ($q) => $q->placeable())->pluck('secondary_class_id');
+        foreach ($taken as $class) {
+            $this->size[(string) $class]++;
+        }
+    }
+
+    /** Bewilligter Schulhauswunsch: true = in ein anderes Schulhaus, false = in dieses, null = keiner */
+    private function grantedElsewhere(string $student, string $only): ?bool
+    {
+        $granted = array_column(array_filter($this->wishes[$student] ?? [], fn (array $w): bool => $w['weight'] === self::GRANTED_HOUSE), 'house');
+
+        return $granted === [] ? null : ! in_array($only, $granted, true);
+    }
+
+    /** @param  array<string, true>|null  $only  Kinder, deren Wünsche zählen; null = alle */
+    private function readWishes(TransitionRound $round, ?array $only): void
     {
         $teachers = ClassTeachers::of($round);
         $wishes = PlacementWish::query()->visibleTo(true)->where('transition_round_id', $round->id)
@@ -146,7 +181,7 @@ final class AssignmentSuggestion
             ->get(['id', 'transition_student_id', 'kind', 'secondary_school_house_id', 'target_student_id', 'teacher_name', 'outcome']);
         foreach ($wishes as $wish) {
             $kind = WishKind::tryFrom($wish->kind);
-            if ($kind === null || $kind->isLegacy()) {
+            if ($kind === null || $kind->isLegacy() || ($only !== null && ! isset($only[$wish->transition_student_id]))) {
                 continue;
             }
             $entry = [

@@ -16,6 +16,15 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Frist und «Zu klären» berechnet nur `Referrals`; neue Hinweise zum Klären nur in `Referrals::clarify` | – |
 | Rechtsgrundlagen je Runde (#832) und unterschriebene Fassungen erhalten (#833): warten auf je einen Entscheid von Projektverantwortliche:r | Offen |
 
+## Nachtrag 2026-12-30: Schulhäuser (0.9.0)
+
+| Punkt | Status |
+| --- | --- |
+| Schulhaus einer Person von Hand (#805, U160, Auflagen 2460–2463, keine Migration): nur über `LearnerHouses` | Im Test |
+| Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code Einteilung oder Regel, ruft er `releaseMoved()` in derselben Transaktion auf; nach einer Änderung in der Schullaufbahn filtert die Variante beim Lesen und löscht beim nächsten Speichern | Im Test |
+| Entscheide vom 30.12.2026: Schulhaus beim Erfassen ist Pflicht (bei mehreren); Schulleitungen desselben Schulhauses teilen Varianten, die Verwaltung sieht mit, beim Wechsel fällt ein Kind heraus | Erledigt |
+| Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzen (#821) | Offen |
+
 ## Nachtrag 2026-12-30: Standardwerte
 
 | Punkt | Status |

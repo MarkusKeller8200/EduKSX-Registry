@@ -7,6 +7,7 @@ use App\Access\HouseSight;
 use App\Career\TransitionTakeover;
 use App\Http\Middleware\OwnSchoolHouse;
 use App\Models\CareerClassAssignment;
+use App\Models\ClassAssignmentVariant;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryClassAssignment;
 use App\Models\SecondaryHouseRule;
@@ -16,6 +17,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Process\EffectivePlacement;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Collection;
@@ -50,6 +52,14 @@ final class ClassAssignmentService
     public static function sight(User $user): HouseSight
     {
         return HouseScope::sight($user, 'class_assignments.write', 'placement_decisions.read_sensitive');
+    }
+
+    /** Erreicht das Konto diese Variante? Eine Schulleitung nur jene ihrer Schulhäuser, nie die der ganzen Schule (Auflage 2464). */
+    public static function reaches(User $user, ClassAssignmentVariant $variant): bool
+    {
+        $sight = self::sight($user);
+
+        return ! $sight->limited() || ($variant->secondary_school_house_id !== null && $sight->includesHouse($variant->secondary_school_house_id));
     }
 
     /**
@@ -188,6 +198,9 @@ final class ClassAssignmentService
                         'round_id' => $round->id, 'from' => $from === '' ? null : $from, 'to' => $to === '' ? null : $to, 'student_ids' => $ids,
                     ]);
                 }
+                if ($moves !== []) {
+                    ClassAssignmentVariants::releaseMoved($round);
+                }
             });
         } catch (StaleModel|UniqueConstraintViolationException) {
             // gleichzeitig eingeteilt: die zweite Zeile je Kind scheitert am UNIQUE
@@ -206,7 +219,7 @@ final class ClassAssignmentService
      *
      * @param  list<string>  $ids
      */
-    private static function logForeign(TransitionRound $round, array $ids, HouseSight $sight): void
+    public static function logForeign(TransitionRound $round, array $ids, HouseSight $sight): void
     {
         if (! $sight->limited()) {
             return;
@@ -417,8 +430,21 @@ final class ClassAssignmentService
         if ($student->learner_id === null || CareerClassAssignment::query()->where('learner_id', $student->learner_id)->exists()) {
             return;
         }
+        $origin = self::houseOfTransition($student->learner_id);
+        if ($origin !== null) {
+            self::writeCareer($student->learner_id, $origin['begin'], $origin['house'], $origin['class'], null);
+        }
+    }
+
+    /**
+     * Schulhaus aus dem Übertritt, solange die Schullaufbahn keines kennt: aus der Einteilung, sonst aus der Regel.
+     *
+     * @return array{house: SecondarySchoolHouse, class: SecondaryClass|null, begin: string, assigned: bool}|null
+     */
+    public static function houseOfTransition(string $learnerId): ?array
+    {
         // mehrere verknüpfte Kinder: die späteste Einschulung, die eines bestimmt, sonst öffnete das Löschen des früheren das spätere Kind
-        $students = TransitionStudent::query()->where('learner_id', $student->learner_id)->with(['round', 'transitionClass'])->get()
+        $students = TransitionStudent::query()->where('learner_id', $learnerId)->with(['round', 'transitionClass'])->get()
             ->sortByDesc(fn (TransitionStudent $s): string => $s->round->school_year_start.$s->created_at?->toIso8601String().$s->id);
         foreach ($students as $linked) {
             $assignment = SecondaryClassAssignment::query()->where('transition_student_id', $linked->id)->with(['house', 'secondaryClass'])->first();
@@ -428,11 +454,11 @@ final class ClassAssignmentService
                 $house = SecondarySchoolHouse::query()->whereKey($rule->value('secondary_school_house_id'))->first();
             }
             if ($house !== null) {
-                self::writeCareer($student->learner_id, TransitionTakeover::schoolYearBegin($linked->round)->toDateString(), $house, $assignment?->secondaryClass, null);
-
-                return;
+                return ['house' => $house, 'class' => $assignment?->secondaryClass, 'begin' => TransitionTakeover::schoolYearBegin($linked->round)->toDateString(), 'assigned' => $assignment !== null];
             }
         }
+
+        return null;
     }
 
     /**
@@ -447,6 +473,9 @@ final class ClassAssignmentService
 
             return;
         }
+        // ein früherer, von Hand erfasster Zeitraum ohne Ende (#805) endet am Vortag
+        $open = CareerClassAssignment::query()->where('learner_id', $learnerId)->whereDate('starts_on', '<', $begin)->whereNull('ends_on')->orderByDesc('starts_on')->first();
+        $open?->forceFill(['ends_on' => CarbonImmutable::parse($begin)->subDay()->toDateString()])->save();
         ($existing ?? new CareerClassAssignment)->forceFill([
             'learner_id' => $learnerId,
             'school_year_start' => (int) substr($begin, 0, 4),

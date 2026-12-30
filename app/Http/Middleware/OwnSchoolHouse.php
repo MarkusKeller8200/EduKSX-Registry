@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Access\AccountRights;
 use App\Access\HouseScope;
+use App\Models\ClassAssignmentVariant;
 use App\Models\Learner;
 use App\Models\PlacementWish;
 use App\Models\SecondTalkRequest;
@@ -11,6 +12,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\ClassAssignment\ClassAssignmentService;
 use Closure;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +50,14 @@ final class OwnSchoolHouse
 
                     continue;
                 }
+                if ($parameter instanceof ClassAssignmentVariant) {
+                    // Varianten der ganzen Schule und anderer Schulhäuser (#801, Auflage 2464)
+                    if (! ClassAssignmentService::reaches($user, $parameter)) {
+                        self::deny($route, $parameter, 'variant_id');
+                    }
+
+                    continue;
+                }
                 $student = match (true) {
                     $parameter instanceof TransitionStudent => $parameter,
                     $parameter instanceof PlacementWish, $parameter instanceof SecondTalkRequest => $parameter->student,
@@ -69,7 +79,7 @@ final class OwnSchoolHouse
     }
 
     /** @throws ModelNotFoundException dieselbe Antwort wie bei einer unbekannten ID, auch als JSON (R8) */
-    private static function deny(Route $route, Model $parameter, string $key, ?string $id = null): never
+    public static function deny(Route $route, Model $parameter, string $key, ?string $id = null): never
     {
         SecurityLog::record('access.foreign_house', Organization::id(), ['route' => $route->getName(), $key => $id ?? (string) $parameter->getKey()]);
         throw (new ModelNotFoundException)->setModel($parameter::class, [(string) $parameter->getKey()]);

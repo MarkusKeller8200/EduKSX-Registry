@@ -122,6 +122,9 @@ final class SecondaryHouseRules
                 $rule ??= (new SecondaryHouseRule)->forceFill(['transition_round_id' => $round->id, 'sending_school_id' => $school]);
                 $rule->forceFill(['secondary_school_house_id' => $house])->save();
             }
+            if ($changes !== []) {
+                ClassAssignmentVariants::releaseMoved($round);
+            }
         });
         SecurityLog::record('class_assignment.house_rules_changed', Organization::id(), ['round_id' => $round->id, 'count' => count($changes), 'changes' => $changes]);
 

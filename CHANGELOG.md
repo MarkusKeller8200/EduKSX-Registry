@@ -44,6 +44,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   werden mit dem richtig geschriebenen Namen angelegt, schon erfasste erkannt und andere Schreibweisen angezeigt. Domain und Kontakt erfasst die Schule.
 - **Titelbilder in den Standardwerten (#964):** Titelbilder lassen sich je Seite oder alle zusammen auf den Standard zurückstellen und vergleichen. Eigene Bilder
   gehen einzeln und mit Bestätigung in die Datei für eine andere Installation. **Vor dem Update:** eine Migration.
+- **Varianten der Klasseneinteilung je Schulhaus (#801):** Mit mehreren Schulhäusern legen Schulleitungen unter «Lernende einteilen» eigene Varianten für ihr
+  Schulhaus an, auch als automatischen Vorschlag. Die Übernahme ändert nur dieses Schulhaus. Die Schulverwaltung sieht die Varianten mit. **Vor dem Update:**
+  eine Migration.
+- **Schulhaus in der Schullaufbahn zuordnen (#805):** Wer Personen von Hand erfasst, wählt bei mehreren Schulhäusern neu das Schulhaus. Bestehenden Personen
+  lässt es sich ab einem Datum zuordnen und korrigieren; der Filter «Ohne Schulhaus» zeigt, wo es fehlt.
 
 ### Geändert
 

@@ -1,6 +1,6 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-30 (Version 0.9.0)** – Release 0.9.0 vom 30.12.2026, nächste Version 0.10.0 (Meilenstein Nr. 16),
+Stand: **2026-12-30 (Version 0.10.0)** – Release 0.10.0 vom 30.12.2026, nächste Version 0.11.0 (Meilenstein Nr. 17),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
 aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
@@ -8,14 +8,22 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Release 0.10.0
+
+| Punkt | Status |
+| --- | --- |
+| Release 0.10.0, freigegeben durch Projektverantwortliche:r am 30.12.2026, eine Migration seit 0.9.0 (2026_12_30_140000) | Erledigt |
+| Alle 18 Issues auf Auftrag abgehakt und geschlossen; die Testlisten sind nicht einzeln von Hand durchgespielt | Erledigt |
+| 0.11.0 «Anbindung an andere Module» (Nr. 17): 25 freigegebene Issues, warten auf andere Module oder die Schule | Offen |
+
 ## Nachtrag 2026-12-30: Datenschutzpunkte für 0.10.0
 
 | Punkt | Status |
 | --- | --- |
 | Datenschutzfragen legt der Agent immer zuerst als Kachel vor (Projektverantwortliche:r, 30.12.2026) | – |
-| Unterschriebene Originale (#992): Einzelunterschriften bleiben bis zum Wiederöffnen (2441), «falsche Person» ist bei eingeschränkter Bearbeitung gesperrt (2437) | Im Test |
-| Geschützte Kontaktangaben in Briefen und Exporten (#1012, 2523), AHV-Nummer als Spaltenname (#1010, 2500), Historie gelöschter Formularfassungen (#988, 905) | Im Test |
-| Deepsign: eben fertig unterschriebenes Dokument übernehmen statt zurückziehen (#989, `SignedMeanwhile`) | Im Test |
+| Unterschriebene Originale (#992): Einzelunterschriften bleiben bis zum Wiederöffnen (2441), «falsche Person» ist bei eingeschränkter Bearbeitung gesperrt (2437) | Erledigt |
+| Geschützte Kontaktangaben in Briefen und Exporten (#1012, 2523), AHV-Nummer als Spaltenname (#1010, 2500), Historie gelöschter Formularfassungen (#988, 905) | Erledigt |
+| Deepsign: eben fertig unterschriebenes Dokument übernehmen statt zurückziehen (#989, `SignedMeanwhile`) | Erledigt |
 | Gewöhnliches Wiederöffnen bei eingeschränkter Bearbeitung löscht einzelne Blätter (2437, #783) | Offen |
 | Aus #992 zur abschliessenden Prüfung (#45): Information für Deepsign-Dokumente von vor dem Update (2435), Aufbewahrung ersetzter Fassungen in die Datenschutz-Folgenabschätzung | Offen |
 
@@ -23,7 +31,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Übersicht (#1001), Personenzuordnung, Übertragungsprotokoll, Schnittstellenstatus (#1002), Sammellauf in drei Schritten (#1007), U177, Auflagen 2580–2584, keine Migration | Im Test |
+| Übersicht (#1001), Personenzuordnung, Übertragungsprotokoll, Schnittstellenstatus (#1002), Sammellauf in drei Schritten (#1007), U177, Auflagen 2580–2584, keine Migration | Erledigt |
 | Einrichtung und was fehlt nur über `EscolaSetup::for()`, Stand je Person nur über `EscolaState`; Bausteine der Seiten in `escola-parts.tsx`. Neue Zahlen nie «teilweise übertragen» einzeln nennen (2580) | – |
 | Restschluss auf die Beilage «Fördermassnahmen»: angenommen (Projektverantwortliche:r, 30.12.2026, #1014, Auflage 2584) | Erledigt |
 | Vor dem Einschalten von `REGISTRY_ESCOLA_TRANSFER`: Berechtigungen (Beilage, geschützte Kontaktangaben) und Löschung in Escola prüfen, Restschluss in die Datenschutz-Folgenabschätzung (#45) | Offen |
@@ -32,7 +40,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Übersicht (#1003), Zeitleiste je Person (#1004), Vorschau der Übernahme (#1005), mehrere löschen (#1006); U174–U176, Auflagen 2560–2566, keine Migration | Im Test |
+| Übersicht (#1003), Zeitleiste je Person (#1004), Vorschau der Übernahme (#1005), mehrere löschen (#1006); U174–U176, Auflagen 2560–2566, keine Migration | Erledigt |
 | Zuordnung von Ereignis und Zuteilung nur in `lib/career-timeline.ts`; die Regel der Übernahme nur in `TransitionTakeover::outcome` (Lauf und Vorschau) | – |
 | Neue Seite mit Titelbild: Eintrag in `title-pages.json`, danach `php artisan registry:standard-fassung` | – |
 
@@ -40,24 +48,24 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Importprofil der Schulgemeinde in sieben Bereichen mit Suche, Warnung bei doppelten Spaltennamen und fixer Leiste (#998, AD115, Auflage 2500, keine Migration) | Im Test |
-| AHV-Nummer als Spaltenname ablehnen (#1010) | Im Test |
+| Importprofil der Schulgemeinde in sieben Bereichen mit Suche, Warnung bei doppelten Spaltennamen und fixer Leiste (#998, AD115, Auflage 2500, keine Migration) | Erledigt |
+| AHV-Nummer als Spaltenname ablehnen (#1010) | Erledigt |
 | Neues Feld in `ImportFields`: in `ImportProfileAreas` einer Untergruppe zuteilen (Test meldet es) | – |
 
 ## Nachtrag 2026-12-30: Dossier der Lernenden
 
 | Punkt | Status |
 | --- | --- |
-| Seite des Kindes als Dossier mit sechs Registern (#999, U168, Auflagen 2520–2525, keine Migration). Register über `?reiter=uebersicht`, `personalien`, `eltern`, `zuteilung`, `dokumente`, `verwaltung` | Im Test |
+| Seite des Kindes als Dossier mit sechs Registern (#999, U168, Auflagen 2520–2525, keine Migration). Register über `?reiter=uebersicht`, `personalien`, `eltern`, `zuteilung`, `dokumente`, `verwaltung` | Erledigt |
 | Neue Ausgabe mit Adresse, Telefon oder E-Mail für die Verwaltung: Abruf mit `StudentView::denyHiddenContacts()` bzw. `denyHiddenSheet()` sperren, Anzeige und Listen mit `contactsHidden()` bzw. `sheetHidden()` | – |
 | Neue Funktion auf der Seite: Zeile oder Abschnitt einmal anlegen und in beiden Stilen einsetzen; neue Aufgabe in `lib/dossier-tasks.ts`, nur mit dem Recht dazu | – |
-| Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, Auflage 2523): Export beim Sekretariat oder der Administration, Briefe bei der Administration | Im Test |
+| Übrige Ausgaben der Schulleitung bei geschützten Kontaktangaben (#1012, Auflage 2523): Export beim Sekretariat oder der Administration, Briefe bei der Administration | Erledigt |
 
 ## Nachtrag 2026-12-30: Klassenliste der Sekundarschule
 
 | Punkt | Status |
 | --- | --- |
-| Klassenliste neu gestaltet mit Klassenwechsler (#1000, U171, Auflage 2550, keine Migration). Wechsler für Listen gleicher Art: `EntrySwitch`; farbige Abteilung: `DivisionBadge` | Im Test |
+| Klassenliste neu gestaltet mit Klassenwechsler (#1000, U171, Auflage 2550, keine Migration). Wechsler für Listen gleicher Art: `EntrySwitch`; farbige Abteilung: `DivisionBadge` | Erledigt |
 | `PictureHero` und `ClassicBand` kennen neu `subtitle` (Zeile unter dem Titel statt der Überzeile) | – |
 
 ## Nachtrag 2026-12-30: Release 0.9.0
@@ -66,7 +74,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Release 0.9.0, freigegeben durch Projektverantwortliche:r am 30.12.2026, neun Migrationen seit 0.8.0 | Erledigt |
 | Nach dem Update auf PROD: Ferien prüfen, Sportferien ergänzen, Rechtsgrundlagen der laufenden Einschulung prüfen | Offen |
-| Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996): behoben mit 5.20.2 und 4.1.7, 0.10.0 | Im Test |
+| Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996): behoben mit 5.20.2 und 4.1.7, 0.10.0 | Erledigt |
 | 0.10.0 heisst neu «Neue Seiten und Datenschutz» (Nr. 16). Was auf andere Module oder die Schule wartet, steht freigegeben in 0.11.0 «Anbindung an andere Module» (Nr. 17, 25 Issues, Projektverantwortliche:r 30.12.2026); offene Datenschutzfragen darin zuerst als Kachel | Offen |
 
 ## Nachtrag 2026-12-30: Issues im Test abgeschlossen
@@ -124,7 +132,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966), Auflagen 2366–2368, Migration 2026_12_30_100300. Vorgaben in `resources/lists` und `resources/title-pages.json`, danach `registry:standard-fassung` | Erledigt |
 | Gemeindeverzeichnis unter Übertritt › Schulgemeinden (#967, Auflage 2369, keine Migration): `resources/lists/gemeinden.csv`, bei Gemeindefusionen aus den Gebietsstammdaten des Kantons neu erzeugen. Bekannte Spaltennamen von Klassenlisten kommen weiter über `ImportFields` mit jedem Update | Erledigt |
 | Eigene Übersetzungen des Elternzugangs (#968, Auflagen 2370, 2371, keine Migration): `ParentTranslations`, Administration › Übersetzungen. Nach neuen Texten zum Datenschutz `node scripts/eltern-sprachen.mjs --geschuetzt` ausführen (Test) | Erledigt |
-| `title_picture_choices` ist seit #964 unbenutzt: mit Migration 2026_12_30_140000 entfernt (#978, 0.10.0) | Im Test |
+| `title_picture_choices` ist seit #964 unbenutzt: mit Migration 2026_12_30_140000 entfernt (#978, 0.10.0) | Erledigt |
 | Ferien nach 2032/33 in `resources/lists/ferien.txt` ergänzen, sobald der Kanton sie veröffentlicht (Quelle: `SchoolHolidays::SOURCE`) | Offen |
 | #967, #968 (Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Erledigt |
 

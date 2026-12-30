@@ -78,6 +78,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   sichtbaren Angabe. Ein erneuter Import der Primarschule bringt Entferntes nicht zurück. **Vor dem Update:** eine Migration.
 - **Texte der Mailvorlagen und Signaturen nicht mehr in der Historie (#971):** Die Historie hält nur fest, dass ein Text geändert wurde. Frühere Einträge leert der
   Lösch-Job 30 Tage nach der Änderung.
+- **Freie Texte der Schulangaben nicht mehr in der Historie (#983):** Bei «Beigezogene Dritte» und «Zuständiger Bezirksrat» hält die Historie nur noch fest, dass der
+  Text geändert wurde. Frühere Einträge leert der Lösch-Job 30 Tage nach der Änderung.
 
 ## [0.8.0] – 2026-12-30
 

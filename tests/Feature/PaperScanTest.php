@@ -514,6 +514,10 @@ final class PaperScanTest extends TestCase
             $scan->setPdf('%PDF-1.4 erfunden');
             $scan->save();
         }
+        if (DB::getDriverName() === 'pgsql') {
+            // aufgeschobene Fremdschlüssel (#832) jetzt prüfen: Der Umbau läuft hier in der Transaktion des Tests
+            DB::statement('set constraints all immediate');
+        }
         // spätere Migration mit der Spalte in der Eindeutigkeit zuerst zurück (#556)
         (require database_path('migrations/2026_12_28_100200_allow_new_code_for_old_forms.php'))->down();
         /** @var Migration $migration */

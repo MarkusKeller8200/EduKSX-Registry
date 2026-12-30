@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Fristen und Rechtsgrundlagen (0.9.0)
+
+| Punkt | Status |
+| --- | --- |
+| Frist 30. April für Einigung oder Überweisung (#828) und Nachweis der Überweisung (#829), U155, Auflagen 2430–2433, Migration 2026_12_30_120000. Muss vor April 2027 auf PROD sein | Im Test |
+| Frist und «Zu klären» berechnet nur `Referrals`; neue Hinweise zum Klären nur in `Referrals::clarify` | – |
+| Rechtsgrundlagen je Runde (#832) und unterschriebene Fassungen erhalten (#833): warten auf je einen Entscheid von Projektverantwortliche:r | Offen |
+
 ## Nachtrag 2026-12-30: Standardwerte
 
 | Punkt | Status |
@@ -43,7 +51,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
 | 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
 | 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (`triage`) | Offen |
-| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (`triage`) | Offen |
+| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (freigegeben, Nachtrag oben) | In Arbeit |
 | 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (`triage`) | Offen |
 | 0.9.0, nur noch zu prüfen und zu schliessen: #909 (Code mit #950 erledigt), #727 (gebaut mit 0.7.0) | Im Test |
 | 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |

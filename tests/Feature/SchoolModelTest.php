@@ -208,7 +208,7 @@ final class SchoolModelTest extends TestCase
         $this->signIn('admin');
 
         $this->put('/verwaltung/kinder/'.$student->id.'/schulpflege', [
-            'lock_version' => 0, 'referred_on' => now()->toDateString(), 'decided_on' => now()->toDateString(), 'division' => 'C',
+            'lock_version' => 0, 'referral_responsible' => 'primary_head', 'referred_on' => now()->toDateString(), 'decided_on' => now()->toDateString(), 'division' => 'C',
         ])->assertSessionHasErrors('division');
     }
 }

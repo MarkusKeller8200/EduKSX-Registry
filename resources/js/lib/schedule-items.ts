@@ -78,6 +78,8 @@ export type ScheduleCheck = {
     message: string;
     /** Prüfwert über Termin und Ferien; bestätigt wird genau dieser Stand */
     fingerprint: string;
+    /** nach der gesetzlichen Frist (#828): lässt sich nicht bestätigen */
+    statutory: boolean;
     confirmed: boolean;
 };
 

@@ -15,6 +15,7 @@ import {
     StepPanel,
     stepTitle,
 } from '@/components/board-timeline';
+import { ReferralPanel } from '@/components/referral-panel';
 import { ChoiceGroup } from '@/components/choice-group';
 import { InputWindow } from '@/components/input-window';
 import { SplitPane } from '@/components/split-pane';
@@ -23,7 +24,12 @@ import { RoundPicker } from '@/components/round-picker';
 import { RuleDetails } from '@/components/rule-notes';
 import { STEP_HEADING, useBoardCases } from '@/hooks/use-board-cases';
 import AdminLayout from '@/layouts/admin-layout';
-import type { BoardCase, SchoolModel, StepKey } from '@/types/board-case';
+import type {
+    BoardCase,
+    ReferralOverview,
+    SchoolModel,
+    StepKey,
+} from '@/types/board-case';
 
 const RULES = [
     'Begründung, Akten und Inhalt der Anhörung bleiben bei der Schulpflege.',
@@ -40,6 +46,7 @@ export default function BoardCases({
     round,
     rounds,
     cases,
+    referrals,
     can_write: canWrite,
     places,
     school_model: model,
@@ -47,6 +54,7 @@ export default function BoardCases({
     round: { id: string; name: string };
     rounds: { id: string; school_year: string }[];
     cases: BoardCase[];
+    referrals: ReferralOverview;
     can_write: boolean;
     places: string[];
     school_model: SchoolModel;
@@ -101,6 +109,11 @@ export default function BoardCases({
                     {failed}
                 </Alert>
             ) : null}
+            <ReferralPanel
+                roundId={round.id}
+                referrals={referrals}
+                classic={classic}
+            />
             {classic ? (
                 <BoardCasesClassic
                     total={cases.length}

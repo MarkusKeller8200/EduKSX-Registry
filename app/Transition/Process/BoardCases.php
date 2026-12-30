@@ -48,6 +48,7 @@ final class BoardCases
             ->with(['transitionClass.school', 'form', 'placementDecisions', ...($hearings ? ['boardHearing', 'secondTalkPlan', 'guardians'] : [])])
             ->orderBy('family_name')->orderBy('given_name')->get()
             ->filter(fn (TransitionStudent $s): bool => StudentStage::of($s, true)->needsBoard())->values();
+        $deadline = Referrals::deadline($round);
         ReadLog::placementDecisions('list', $students->pluck('id')->values()->all(), $round->id);
 
         $withoutAccess = $hearings ? BoardDecisionLetter::withoutAccess($students->pluck('id')->values()->all()) : collect();
@@ -55,7 +56,7 @@ final class BoardCases
         // Der Abschluss löscht die Vermerke zum Elternzugang: Danach ein allgemeiner Hinweis, ohne etwas aufzubewahren (#771)
         $general = $hearings ? ['letters_access_gone' => $round->isClosed() || $round->reopened_at !== null] : [];
 
-        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings, $withoutAccess) + $general)->all());
+        return array_values($students->map(fn (TransitionStudent $s): array => self::props($s, $hearings, $withoutAccess, $deadline) + $general)->all());
     }
 
     /** Anzahl Fälle mit offenem Schritt, ohne Namen (Menü). */
@@ -88,6 +89,10 @@ final class BoardCases
         return [
             'lock_version' => $board->lock_version ?? 0,
             'referred_on' => $board?->referred_on?->toDateString(),
+            // Nachweis der Überweisung (#829)
+            'referral_responsible' => $board?->referral_responsible,
+            'referral_responsible_label' => ReferralResponsible::tryFrom((string) $board?->referral_responsible)?->label(),
+            'referral_recorded_on' => $board?->referral_recorded_at?->toDateString(),
             'decided_on' => $board?->decided_on?->toDateString(),
             'division' => $board?->division,
             // Anforderungsstufen je Niveaufach (#124): Werte für das Formular und Kurztext für die Anzeige
@@ -110,8 +115,9 @@ final class BoardCases
      * @param  Collection<int, string>  $withoutAccess  Personen mit gesperrtem oder widerrufenem Elternzugang
      * @return array<string, mixed>
      */
-    private static function props(TransitionStudent $student, bool $hearings, Collection $withoutAccess): array
+    private static function props(TransitionStudent $student, bool $hearings, Collection $withoutAccess, Carbon $deadline): array
     {
+        $referral = (string) Referrals::state($student, $deadline);
         $stage = StudentStage::of($student, true);
         $board = BoardDecisionService::decision($student);
         $steps = self::steps($board, $hearings, $hearings ? $student->boardHearing : null);
@@ -124,6 +130,8 @@ final class BoardCases
             'class' => $student->className(),
             'status' => $stage->value,
             'status_label' => $stage->label(),
+            // gesetzliche Frist für die Überweisung (#828)
+            'referral' => ['state' => $referral, 'label' => Referrals::label($referral, $deadline)],
             'steps' => $steps,
             'current_step' => $current,
             // Stand nur zum Erfassen: Er steigt auch mit einer festgehaltenen Anhörung (Auflage 1932)
@@ -212,6 +220,8 @@ final class BoardCases
         }
 
         return [
+            // Schulleitung aus dem ZE2, verantwortlich für die Überweisung (#829)
+            'referral_head' => $student->placementDecisions->firstWhere('stage', 2)?->school_head_name,
             'hearing' => $hearing === null ? null : [
                 'lock_version' => $hearing->lock_version,
                 'date' => $hearing->scheduled_at->format('Y-m-d'),

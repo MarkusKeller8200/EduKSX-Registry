@@ -127,6 +127,11 @@ export function BoardCasesClassic({
                         <TableCell>{row.status_label}</TableCell>
                         <TableCell>
                             {formatDate(row.board.referred_on)}
+                            {row.referral.state === 'done' ? null : (
+                                <span className="block text-sm">
+                                    {row.referral.label}
+                                </span>
+                            )}
                         </TableCell>
                         <TableCell>
                             {formatDate(row.board.decided_on)}

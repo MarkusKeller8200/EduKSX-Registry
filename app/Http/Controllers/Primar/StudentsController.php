@@ -13,6 +13,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\User;
+use App\Support\HashKey;
 use App\Transition\Access\TransitionCodes;
 use App\Transition\Bista;
 use App\Transition\Delivery\DeliveryFields;
@@ -418,8 +419,8 @@ class StudentsController extends Controller
     private static function guardiansVersion(TransitionStudent $student): string
     {
         // mit Schlüssel: Sonst wäre der Wert ohne Personen immer derselbe und verriete, dass niemand erfasst ist (2401)
-        return hash_hmac('sha256', $student->id.(string) json_encode($student->guardians()->orderBy('position')->get()
-            ->map(fn (TransitionGuardian $guardian): array => [$guardian->id, $guardian->lock_version, $guardian->delivery_fields])->all()), (string) config('app.key'));
+        return hash_hmac('sha256', 'primary-guardians|'.$student->id.(string) json_encode($student->guardians()->orderBy('position')->get()
+            ->map(fn (TransitionGuardian $guardian): array => [$guardian->id, $guardian->lock_version, $guardian->delivery_fields])->all()), HashKey::get());
     }
 
     /** Hat die Arbeit am Übertritt begonnen (Formular, Entscheid, Unterschrift, Gespräch, Wunsch, Massnahme, Personalien geprüft)? */

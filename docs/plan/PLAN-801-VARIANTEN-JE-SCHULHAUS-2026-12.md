@@ -7,9 +7,9 @@ Datenschutz: Auflagen 2464–2469. Kein neues Recht, kein neuer Zweck, keine neu
 
 | Frage | Vorschlag | Status |
 | --- | --- | --- |
-| Sieht die Verwaltung die Varianten der Schulleitungen? | Ja, mit denselben Möglichkeiten wie bei der gültigen Einteilung | Offen (Kachel 30.12.2026) |
-| Ein Kind wechselt das Schulhaus | Es fällt aus der Variante, mit einem Hinweis ohne Namen | Offen (Kachel 30.12.2026) |
-| Arbeiten zwei Schulleitungen desselben Schulhauses gemeinsam? | Ja | Offen (Kachel 30.12.2026) |
+| Sieht die Verwaltung die Varianten der Schulleitungen? | Ja, mit denselben Möglichkeiten wie bei der gültigen Einteilung | Erledigt: Entscheid Projektverantwortliche:r 30.12.2026 (Kachel) |
+| Ein Kind wechselt das Schulhaus | Es fällt aus der Variante, mit einem Hinweis ohne Namen | Erledigt: Entscheid Projektverantwortliche:r 30.12.2026 (Kachel) |
+| Arbeiten zwei Schulleitungen desselben Schulhauses gemeinsam? | Ja | Erledigt: Entscheid Projektverantwortliche:r 30.12.2026 (Kachel) |
 
 ## Ansatz
 

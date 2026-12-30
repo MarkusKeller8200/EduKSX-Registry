@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\CareerClassAssignment;
 use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
+use App\Models\Learner;
 use App\Models\PlacementWish;
 use App\Models\SecondaryClass;
 use App\Models\SecondaryHouseRule;
@@ -17,10 +19,12 @@ use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\Concerns\ClassAssignmentFixtures;
 use Tests\TestCase;
 
@@ -212,6 +216,8 @@ final class HouseVariantTest extends TestCase
             $this->moveIn($variant, $this->foreign, $this->houseA, $this->class1a)->assertSessionHasErrors('student_ids');
         }
         $this->assertSame(0, $variant->places()->count());
+        // nur der Versuch der Schulleitung, nicht jener der Verwaltung
+        $this->assertSame(1, DB::table('security_events')->where('action', 'access.foreign_house')->where('details', 'like', '%'.$this->foreign->id.'%')->count());
     }
 
     public function test_verwaltung_sieht_mit_und_uebernimmt_nach_denselben_regeln(): void
@@ -231,6 +237,8 @@ final class HouseVariantTest extends TestCase
         $this->assertSame([$this->houseA->id, null], $this->placeOf($this->kids['Anna']));
         $this->assertSame([$this->houseB->id, $this->class2a->id], $this->placeOf($this->foreign));
         $this->delete($this->url($variant))->assertRedirect($this->assignmentUrl('/varianten?schulhaus='.$this->houseA->id));
+        // keine Variante des Schulhauses mehr: ganze Schule statt 404
+        $this->get($this->assignmentUrl('/varianten?schulhaus='.$this->houseA->id))->assertInertia(fn (AssertableInertia $p) => $p->where('scope', null)->has('scopes', 1));
     }
 
     public function test_vorschlag_nur_mit_kindern_und_klassen_des_schulhauses(): void
@@ -295,5 +303,40 @@ final class HouseVariantTest extends TestCase
         app(SecondaryHouseRules::class)->save($this->round, [$this->primaryClass->sending_school_id => $this->houseB->id]);
         $this->assertNull($this->draftOf($variant, $this->kids['Anna']));
         $this->assertSame(1, $variant->fresh()?->left_count);
+    }
+
+    public function test_wechsel_in_der_schullaufbahn_zaehlt_und_geht_beim_naechsten_speichern(): void
+    {
+        [$anna, $ben] = [$this->kids['Anna'], $this->kids['Ben']];
+        $variant = $this->variant($this->houseA);
+        $this->signIn('admin');
+        $this->moveIn($variant, $anna, $this->houseA, $this->class1a)->assertSessionHasNoErrors();
+        $learner = Learner::factory()->create();
+        $anna->forceFill(['learner_id' => $learner->id])->save();
+        (new CareerClassAssignment)->forceFill(['learner_id' => $learner->id, 'school_year_start' => 2026, 'starts_on' => '2026-08-01', 'secondary_school_house_id' => $this->houseB->id, 'school_house_name' => 'Schulhaus Birke'])->save();
+        $this->get($this->assignmentUrl('/varianten?schulhaus='.$this->houseA->id))->assertInertia(fn (AssertableInertia $p) => $p->where('variants.0.left', 1)->where('variants.0.dropped', []));
+        $this->moveIn($variant, $ben, $this->houseA, $this->class1a)->assertSessionHasNoErrors();
+        $this->assertNull($this->draftOf($variant, $anna));
+        $this->assertNotNull($this->draftOf($variant, $ben));
+    }
+
+    public function test_uebernehmen_mit_veralteter_liste_abgelehnt(): void
+    {
+        $variant = $this->variant($this->houseA);
+        $this->schoolHead($this->houseA);
+        $rows = collect($this->rows($this->assignmentUrl('/varianten')));
+        $this->place([$this->kids['Anna']], $this->houseB, null);
+        $this->post($this->url($variant, '/uebernehmen'), ['lock_version' => $variant->fresh()?->lock_version, 'confirmed' => true,
+            'versions' => $rows->pluck('lock_version', 'id')->all(), 'eligible' => $rows->where('eligible', true)->pluck('id')->values()->all()])->assertSessionHasErrors(['versions' => ClassAssignmentService::STALE]);
+        $this->assertSame([$this->houseB->id, null], $this->placeOf($this->kids['Anna']));
+    }
+
+    public function test_migration_zurueck_nur_ohne_varianten_eines_schulhauses(): void
+    {
+        $this->variant($this->houseA);
+        /** @var Migration $migration */
+        $migration = require base_path('database/migrations/2026_12_30_130000_add_house_to_class_assignment_variants.php');
+        $this->expectException(RuntimeException::class);
+        $migration->down();
     }
 }

@@ -17,6 +17,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Process\EffectivePlacement;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Collection;
@@ -218,7 +219,7 @@ final class ClassAssignmentService
      *
      * @param  list<string>  $ids
      */
-    private static function logForeign(TransitionRound $round, array $ids, HouseSight $sight): void
+    public static function logForeign(TransitionRound $round, array $ids, HouseSight $sight): void
     {
         if (! $sight->limited()) {
             return;
@@ -472,6 +473,9 @@ final class ClassAssignmentService
 
             return;
         }
+        // ein früherer, von Hand erfasster Zeitraum ohne Ende (#805) endet am Vortag
+        $open = CareerClassAssignment::query()->where('learner_id', $learnerId)->whereDate('starts_on', '<', $begin)->whereNull('ends_on')->orderByDesc('starts_on')->first();
+        $open?->forceFill(['ends_on' => CarbonImmutable::parse($begin)->subDay()->toDateString()])->save();
         ($existing ?? new CareerClassAssignment)->forceFill([
             'learner_id' => $learnerId,
             'school_year_start' => (int) substr($begin, 0, 4),

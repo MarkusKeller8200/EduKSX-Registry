@@ -9,6 +9,7 @@ use App\Models\CareerClassAssignment;
 use App\Models\Learner;
 use App\Models\User;
 use EduKSX\Core\Eloquent\StaleModel;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,11 @@ class CareerHouseController extends Controller
     {
         $user = $this->authorizeAssign($request);
         $data = $this->validated($request);
-        LearnerHouses::assign($learner, $data['house_id'], $data['starts_on'], $user);
+        try {
+            LearnerHouses::assign($learner, $data['house_id'], $data['starts_on'], $user);
+        } catch (StaleModel|UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['starts_on' => 'Die Angaben wurden inzwischen geändert. Bitte die Seite neu laden.']);
+        }
 
         return redirect()->route('verwaltung.schullaufbahn.show', $learner)->with('status', 'Schulhaus zugeordnet.');
     }

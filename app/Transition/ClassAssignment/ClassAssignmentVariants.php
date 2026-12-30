@@ -106,9 +106,9 @@ final class ClassAssignmentVariants
      *
      * @throws ValidationException
      */
-    public function move(ClassAssignmentVariant $variant, int $lockVersion, array $targets): int
+    public function move(ClassAssignmentVariant $variant, int $lockVersion, array $targets, User $user): int
     {
-        return $this->guarded(function () use ($variant, $lockVersion, $targets): int {
+        $move = fn (): int => $this->guarded(function () use ($variant, $lockVersion, $targets): int {
             $round = $this->lockRound($variant->round);
             $placing = array_filter($targets, fn (array $t): bool => $t['house_id'] !== null);
             $students = $this->service->lockStudents($round, array_keys($targets), array_keys($placing), self::sight($variant->secondary_school_house_id));
@@ -130,6 +130,13 @@ final class ClassAssignmentVariants
 
             return count($targets);
         });
+        try {
+            return $move();
+        } catch (ValidationException $e) {
+            // erst nach dem Zurückrollen, wie bei der gültigen Einteilung (#439 R8)
+            ClassAssignmentService::logForeign($variant->round, array_keys($targets), ClassAssignmentService::sight($user));
+            throw $e;
+        }
     }
 
     /**

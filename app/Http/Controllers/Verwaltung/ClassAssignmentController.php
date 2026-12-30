@@ -104,14 +104,14 @@ class ClassAssignmentController extends Controller
         unset($board['not_placed']);
         /** @var list<string> $shown */
         $shown = array_column($board['students'], 'id');
-        $sight = ClassAssignmentVariants::sight($houseId);
+        $within = $houseId === null ? [] : ClassAssignmentVariants::learners($round, $houseId)->modelKeys();
         $variants = [];
         foreach (ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->where('secondary_school_house_id', $houseId)->with('house')->orderBy('label')->get() as $variant) {
             $places = ClassAssignmentVariants::places($variant);
             $dropped = array_values(array_diff(array_keys($places), $shown));
             if ($houseId !== null) {
                 // Wer das Schulhaus wechselte, erscheint nur in der Zahl «left» (Auflage 2469)
-                $dropped = array_values(array_intersect($dropped, $sight->idsIn($round->id)->pluck('id')->all()));
+                $dropped = array_values(array_intersect($dropped, $within));
                 foreach ($board['students'] as $row) {
                     if (! isset($places[$row['id']]) && $row['in_house']) {
                         $places[$row['id']] = ['house_id' => $houseId, 'class_id' => null];
@@ -148,7 +148,11 @@ class ClassAssignmentController extends Controller
         if (! is_string($wanted) || $wanted === '') {
             return ['house' => $scopes[0]['id'], 'scopes' => $scopes];
         }
-        abort_unless($houses->contains('id', $wanted), 404);
+        if (! $houses->contains('id', $wanted)) {
+            abort_if($sight->limited(), 404);
+            // letzte Variante dieses Schulhauses gelöscht oder übernommen und abgeschlossen: zurück zur ganzen Schule
+            $wanted = null;
+        }
 
         return ['house' => $wanted, 'scopes' => $scopes];
     }
@@ -434,7 +438,7 @@ class ClassAssignmentController extends Controller
     public function moveVariant(Request $request, ClassAssignmentVariant $variant): RedirectResponse
     {
         $data = $request->validate(['lock_version' => ['required', 'integer', 'min:0']]);
-        $count = $this->variants->move($variant, (int) $data['lock_version'], $this->moves($request));
+        $count = $this->variants->move($variant, (int) $data['lock_version'], $this->moves($request), $this->user($request));
 
         return back()->with('status', self::learners($count).' in Variante '.$variant->label.' verschoben. Die aktuelle Einteilung bleibt unverändert.');
     }

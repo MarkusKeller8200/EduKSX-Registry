@@ -227,7 +227,7 @@ export default function ClassAssignmentVariants({
                 />
             ) : (
                 <Alert variant="info">
-                    {`Varianten für ${house.name} legt die Schulleitung des Schulhauses an. Sie können sie ansehen, ändern und übernehmen.`}
+                    {`Hier lassen sich die Varianten für ${house.name} ansehen, ändern und übernehmen. Neue legt eine Schulleitung dieses Schulhauses an, Varianten für alle entstehen unter «Ganze Schule».`}
                 </Alert>
             )}
             {house ? (

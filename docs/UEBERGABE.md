@@ -13,8 +13,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Schulhaus einer Person von Hand (#805, U160, Auflagen 2460–2463, keine Migration): nur über `LearnerHouses` | Im Test |
-| Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code das Schulhaus eines Kindes, ruft er `releaseMoved()` in derselben Transaktion auf | Im Test |
-| Entscheide: Schulhaus beim Erfassen Pflicht? Sieht die Verwaltung Varianten der Schulhäuser? Gebaut ist je die Empfehlung (ja) | Offen |
+| Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code Einteilung oder Regel, ruft er `releaseMoved()` in derselben Transaktion auf; nach einer Änderung in der Schullaufbahn filtert die Variante beim Lesen und löscht beim nächsten Speichern | Im Test |
+| Entscheide vom 30.12.2026: Schulhaus beim Erfassen ist Pflicht (bei mehreren); Schulleitungen desselben Schulhauses teilen Varianten, die Verwaltung sieht mit, beim Wechsel fällt ein Kind heraus | Erledigt |
 | Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzen (#821) | Offen |
 
 ## Nachtrag 2026-12-30: Standardwerte

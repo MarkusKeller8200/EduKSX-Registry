@@ -213,6 +213,39 @@ final class LearnerHouseTest extends TestCase
         $this->post('/verwaltung/schullaufbahn', $this->newPerson($this->houseA->id))->assertSessionHasNoErrors();
     }
 
+    /** Auch über den Beginn wird das eigene Schulhaus nicht massgebend (Auflage 2460) */
+    public function test_eigenes_schulhaus_gilt_durch_eine_korrektur_nie_frueher_oder_laenger(): void
+    {
+        $this->switchOn();
+        $user = $this->login($this->account('administration.pupils', 'pedagogy.principal'));
+        (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $this->houseA->id, 'user_id' => $user->id])->save();
+        $put = fn (CareerClassAssignment $p, string $begin) => $this->put($this->url.'/schulhaus/'.$p->id, ['house_id' => $p->secondary_school_house_id, 'starts_on' => $begin, 'lock_version' => $p->refresh()->lock_version]);
+        // vorziehen: heute in B, später in A
+        $this->period($this->houseB, '2026-08-01', '2028-07-31');
+        $own = $this->period($this->houseA, '2028-08-01');
+        foreach (['2027-10-15', '2028-05-01'] as $begin) {
+            $put($own, $begin)->assertSessionHasErrors(['starts_on' => LearnerHouses::OWN_PERIOD]);
+        }
+        $put($own, '2028-09-01')->assertSessionHasNoErrors();
+        // zurückholen: bis gestern in A, seit heute in B
+        CareerClassAssignment::query()->delete();
+        $this->period($this->houseA, '2026-08-01', '2027-10-14');
+        $current = $this->period($this->houseB, '2027-10-15');
+        $before = $this->periods();
+        $put($current, '2028-08-01')->assertSessionHasErrors(['starts_on' => LearnerHouses::OWN_PERIOD]);
+        $this->assertSame($before, $this->periods());
+        $this->assertFalse(HouseScope::hasLearner($user, $this->learner, 'career_measures.read'));
+        $put($current, '2027-10-01')->assertSessionHasNoErrors();
+    }
+
+    public function test_kuenftiger_wechsel_nur_mit_heute_gueltigem_zeitraum(): void
+    {
+        $this->signIn('editor');
+        $this->period($this->houseA, '2026-08-01', '2027-07-31');
+        $this->post($this->url.'/schulhaus', ['house_id' => $this->houseB->id, 'starts_on' => '2028-08-01'])->assertSessionHasErrors('starts_on');
+        $this->assertCount(1, $this->periods());
+    }
+
     public function test_kuenftiger_wechsel_gilt_erst_ab_beginn(): void
     {
         $this->signIn('editor');

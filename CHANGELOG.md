@@ -113,6 +113,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   ändern. Klassenlehrperson und Sekretariat sehen, was gilt. Antworten zwei Personen verschieden, gilt Nein. **Vor dem Update:** eine Migration.
 - **Stil und Theme im Elternzugang (#876):** Der Elternzugang erscheint in der Vorgabe der Schule, ab Werk «Campus» und «EduKSX - Blau», statt immer in
   Grün. Eltern wählen im Fenster «Erscheinungsbild» etwas anderes. Der Stand der Angaben behält in jedem Theme dieselben Farben.
+- **Bauwerkzeug aktualisiert:** `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (ersetzt PR 936).
 
 ### Behoben
 

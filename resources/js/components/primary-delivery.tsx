@@ -70,7 +70,7 @@ export function StatusRow({
             {status ? (
                 <div className="min-w-[min(100%,20rem)] flex-1">{status}</div>
             ) : null}
-            <ButtonRow>{children}</ButtonRow>
+            <ButtonRow className="sm:w-fit">{children}</ButtonRow>
         </div>
     );
 }

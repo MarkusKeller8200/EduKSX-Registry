@@ -49,7 +49,7 @@ export function ClassicBand({
                     {title}
                 </h1>
                 {action || tools ? (
-                    <ButtonRow className="ml-auto w-auto">
+                    <ButtonRow className="ml-auto max-sm:w-auto max-sm:flex-col sm:w-fit">
                         {action}
                         {tools}
                     </ButtonRow>

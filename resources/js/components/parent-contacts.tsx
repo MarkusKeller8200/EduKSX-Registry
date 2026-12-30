@@ -516,7 +516,7 @@ function ClassButtons({
     onPrintAll,
 }: Omit<ViewProps, 'view'>) {
     return (
-        <ButtonRow>
+        <ButtonRow className="sm:w-fit">
             <Button
                 variant={confirmable > 0 ? 'default' : 'outline'}
                 disabled={confirmable === 0}

@@ -284,7 +284,7 @@ function Buttons({
     const letters = preview.letters + preview.code_letters;
 
     return (
-        <ButtonRow>
+        <ButtonRow className="sm:w-fit">
             {preview.codes_printed > 0 ? (
                 <Button
                     variant="outline"

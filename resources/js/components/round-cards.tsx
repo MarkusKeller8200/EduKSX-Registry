@@ -147,7 +147,7 @@ export function RoundCard({ round }: { round: RoundSummary }) {
                     </Figure>
                 </dl>
                 <div className="flex flex-col gap-3 border-t border-border pt-5">
-                    <ButtonRow>
+                    <ButtonRow className="max-sm:flex-col sm:w-fit">
                         <Link
                             href={page}
                             aria-label={`Einschulung öffnen: ${round.name}`}
@@ -208,7 +208,7 @@ export function EarlierRoundList({ rounds }: { rounds: RoundSummary[] }) {
                                 {formatDate(round.links_valid_until_on)}
                             </p>
                         </div>
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             <Link
                                 href={page}
                                 aria-label={`Ansehen: ${round.name}`}

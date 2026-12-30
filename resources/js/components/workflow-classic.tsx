@@ -45,7 +45,7 @@ export function WorkflowClassic({
                     label: round.name,
                 }}
                 actions={
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <RoundPicker
                             rounds={rounds}
                             current={round.id}

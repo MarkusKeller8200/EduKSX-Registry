@@ -152,7 +152,7 @@ function ClassSwitch({
     );
 
     return classic ? (
-        <ButtonRow className="ml-auto w-auto flex-col">
+        <ButtonRow className="ml-auto max-sm:w-auto max-sm:flex-col sm:w-fit">
             {step(classes[index - 1], 'Vorherige')}
             {menu}
             {step(classes[index + 1], 'Nächste')}
@@ -455,7 +455,7 @@ export default function ClassShow({
                                 className={
                                     students.length > 0
                                         ? BUTTON_COLUMNS[1]
-                                        : undefined
+                                        : 'sm:w-fit'
                                 }
                             >
                                 {students.length === 0 && !closed ? (

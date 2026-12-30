@@ -64,7 +64,7 @@ export function ReviewBar({
                     </span>
                     <TextLink href={queue.list_url}>Zur Liste</TextLink>
                 </div>
-                <ButtonRow className="ml-auto max-sm:grid max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+                <ButtonRow className="ml-auto max-sm:grid max-sm:grid-cols-2 sm:w-fit max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
                     {next !== null ? (
                         <Link
                             href={next}

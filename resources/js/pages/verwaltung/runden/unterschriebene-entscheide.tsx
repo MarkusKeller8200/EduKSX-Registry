@@ -143,7 +143,7 @@ export default function SignedDecisions({
             >
                 {groupings.length > 1 ? (
                     <nav aria-label="Einteilung">
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             {groupings.map((group) => (
                                 <Link
                                     key={group}
@@ -298,7 +298,7 @@ function ClassDecisions({
                 </Alert>
             ) : null}
             {selected.parts.length > 0 ? (
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     {selected.parts.map((count, index) => (
                         <Button
                             key={index}

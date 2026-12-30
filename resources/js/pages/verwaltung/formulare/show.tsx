@@ -572,7 +572,9 @@ function Editor({
                         panel={false}
                         description={<p>{form.text}</p>}
                     >
-                        <ButtonRow className="ml-auto">{actions}</ButtonRow>
+                        <ButtonRow className="ml-auto sm:w-fit">
+                            {actions}
+                        </ButtonRow>
                         {hints}
                         {editor}
                     </PageSection>
@@ -598,7 +600,7 @@ function Editor({
                                 {status}
                             </div>
                         </div>
-                        <ButtonRow>{actions}</ButtonRow>
+                        <ButtonRow className="sm:w-fit">{actions}</ButtonRow>
                     </div>
                     {hints}
                     {editor}

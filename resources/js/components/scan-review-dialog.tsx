@@ -51,7 +51,7 @@ export function ScanReviewDialog({
             size="lg"
             className="max-w-5xl"
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button
                         variant="outline"
                         icon={<ChevronLeft className="size-4" />}

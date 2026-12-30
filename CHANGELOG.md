@@ -52,6 +52,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- **Bausteine aus `@eduksx/ui` statt eigener (#821):** Knopfreihen, Textaktionen, Formularleiste, Hilfe im Formular und Anzahl im Menü kommen neu aus dem
+  gemeinsamen Baukasten. Sichtbar: Ein zugeklapptes Menü zeigt die Summe seiner offenen Einträge, auf dem Handy sind Knöpfe so breit wie die Seite und
+  lange Beschriftungen in Tabellen brechen um. Der Stil «Clay» wird automatisch auf Barrierefreiheit geprüft.
 - **Bauwerkzeug aktualisiert:** `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (ersetzt PR 936).
 
 ## [0.8.0] – 2026-12-30

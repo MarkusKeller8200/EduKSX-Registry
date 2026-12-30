@@ -634,7 +634,7 @@ function Progress({
                     {openCount} offen
                     {waived > 0 ? `, ${waived} mit Verzicht` : ''}
                 </p>
-                <ButtonRow className="sm:ml-auto">
+                <ButtonRow className="max-sm:flex-col sm:ml-auto sm:w-fit">
                     {parents ? (
                         <Button
                             disabled={toConfirm === 0}

@@ -267,7 +267,7 @@ export function ReviewClassic({
             </ClassicTable>
             {actions.canReview ? (
                 <div className="flex flex-col gap-2">
-                    <ButtonRow>
+                    <ButtonRow className="max-sm:flex-col sm:w-fit">
                         {m.status === 'checked' ? null : (
                             <Button
                                 disabled={blocked !== null}

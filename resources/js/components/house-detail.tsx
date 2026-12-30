@@ -131,7 +131,7 @@ function HeadsPanel({
                 />
             </div>
             <HeadsFields house={house} candidates={candidates} form={form} />
-            <ButtonRow className="ml-auto">
+            <ButtonRow className="ml-auto sm:w-fit">
                 <Button variant="outline" onClick={onClose}>
                     Abbrechen
                 </Button>

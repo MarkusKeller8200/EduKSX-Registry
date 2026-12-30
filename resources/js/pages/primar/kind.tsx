@@ -610,6 +610,7 @@ export default function PrimaryStudent({
                     )}
                 </PageSection>
 
+                {/* meldet die Höhe der Leiste für den Knopf «Begriffe auf dieser Seite» (#725) */}
                 <StickyActions>
                     <FormActions
                         sticky

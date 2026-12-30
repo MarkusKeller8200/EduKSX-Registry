@@ -221,7 +221,7 @@ export function AdoptDialog({
                     : `Danach gilt genau diese Variante${variant?.house ? `, aber nur für ${variant.house.name}. Andere Schulhäuser ändern sich nicht` : ''}. ${changes.added.length} neu eingeteilt, ${changes.moved.length} umgeteilt, ${changes.removed.length} nicht mehr eingeteilt.`
             }
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button
                         variant="outline"
                         disabled={saving}

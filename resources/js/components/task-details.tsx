@@ -82,7 +82,7 @@ export function TaskLinks({
     primary?: boolean;
 }) {
     return (
-        <ButtonRow>
+        <ButtonRow className="sm:w-fit">
             {task.links.map((link, index) => (
                 <Link
                     key={link.href}

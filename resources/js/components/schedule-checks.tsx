@@ -105,7 +105,7 @@ export function CheckDetail({
                 </p>
             ) : null}
             {onConfirm && !check.statutory ? (
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button
                         variant="outline"
                         loading={loading}

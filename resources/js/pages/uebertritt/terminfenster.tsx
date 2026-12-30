@@ -244,7 +244,7 @@ export default function SlotPlanning({
     ];
 
     const actions = locked ? null : (
-        <ButtonRow>
+        <ButtonRow className="max-sm:flex-col sm:w-fit">
             <Button
                 icon={<Sparkles className="size-4" aria-hidden />}
                 onClick={() => setPanel({ kind: 'suggestion' })}

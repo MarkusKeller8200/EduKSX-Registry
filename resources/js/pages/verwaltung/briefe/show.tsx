@@ -235,7 +235,7 @@ export default function LetterShow({
                             </p>
                         }
                     >
-                        <ButtonRow className="ml-auto">
+                        <ButtonRow className="ml-auto sm:w-fit">
                             <LetterDownloads
                                 roundId={round.id}
                                 letter={letter}

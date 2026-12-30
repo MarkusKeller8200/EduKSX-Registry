@@ -214,7 +214,7 @@ export function SlotEditSheet({
                     <Input maxLength={200} {...set('place')} />
                 </Field>
                 {slot ? (
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         {onSeries ? (
                             <Button
                                 variant="outline"

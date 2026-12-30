@@ -531,7 +531,9 @@ export default function ImportPreview({
                             </h3>
                             <div className="flex flex-wrap items-center gap-3">
                                 {classic ? (
-                                    <ButtonRow>{clarifyButtons}</ButtonRow>
+                                    <ButtonRow className="sm:w-fit">
+                                        {clarifyButtons}
+                                    </ButtonRow>
                                 ) : (
                                     clarifyButtons
                                 )}

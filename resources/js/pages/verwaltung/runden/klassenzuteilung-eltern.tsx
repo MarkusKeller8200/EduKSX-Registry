@@ -465,7 +465,7 @@ function Persons({
                     {mail.body}
                 </p>
             </div>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <Button
                     disabled={!open || selected.mails === 0}
                     loading={busy}

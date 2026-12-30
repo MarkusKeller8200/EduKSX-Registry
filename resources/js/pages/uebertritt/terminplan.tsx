@@ -318,7 +318,7 @@ export default function TeacherSchedule({
                         ))}
                     </NativeSelect>
                 </div>
-                <ButtonRow className="sm:ml-auto">
+                <ButtonRow className="sm:ml-auto sm:w-fit">
                     <ScheduleSubscription
                         subscription={subscription}
                         url="/uebertritt/terminplan/abo"

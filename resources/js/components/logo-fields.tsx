@@ -269,7 +269,7 @@ function LogoField({
                             options={PLACEMENTS}
                         />
                     ) : null}
-                    <ButtonRow className="mt-auto">
+                    <ButtonRow className="mt-auto max-sm:flex-col sm:w-fit">
                         <Button
                             type="button"
                             loading={busy}

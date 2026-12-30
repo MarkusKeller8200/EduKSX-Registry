@@ -271,7 +271,7 @@ export default function SecondaryClasses({
                 </ul>
                 <div className="flex items-center gap-2 max-sm:w-full">
                     {classic ? (
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             {listed ? (
                                 <Link
                                     href={`/verwaltung/einschulungen/${round.id}/klasseneinteilung`}

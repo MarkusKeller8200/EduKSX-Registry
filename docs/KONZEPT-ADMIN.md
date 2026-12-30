@@ -181,13 +181,13 @@ erfassen) ist ein eigenes Recht, damit es später eingeschränkt werden kann (Au
 - Stil «Klassisch» auf den Seiten unter «Übertritt» (#653, Entscheid vom 27.12.2026): ursprüngliche Darstellung mit Kopfband ohne Bild
   (`classic-band.tsx`, gleich hoch auf jeder Seite), nummerierten Abschnitten untereinander und Tabellen (`classic-table.tsx`) statt
   Karten, Reiter und Symbolmenüs. Funktionen und Rechte sind dieselben wie in «Campus»: `useStil()` verzweigt nur die Darstellung,
-  Seitenblätter, Rückfragen und Aufrufe sind gemeinsam. Knöpfe nebeneinander sind immer gleich gross (`button-row.tsx`), auch über die
+  Seitenblätter, Rückfragen und Aufrufe sind gemeinsam. Knöpfe nebeneinander sind immer gleich gross (`ButtonRow` aus `@eduksx/ui`), auch über die
   Zeilen einer Tabelle; Gesperrtes bleibt mit Grund sichtbar (`classic-actions.tsx`).
 - Vorgaben der Schule (#251, #785, DS11): Einstellungen › «Erscheinungsbild», `App\Support\Appearance` (Schlüssel `appearance.*`), je Theme
   «zur Wahl» (`appearance.theme_<schlüssel>`); gemeinsame Angabe `appearance` und `data-*` am `<html>`, damit die Vorgabe schon beim ersten Zeichnen
   gilt. Orange und das vorgegebene Theme sind immer wählbar; eigene Farben der Schule gibt es noch nicht. `@eduksx/ui` kennt für die Ausrichtung keine
   Vorgabe von aussen: darum `use-page-align.ts` statt `useViewAlign`, `page-align-toggle.tsx` statt `ViewAlignToggle` (gleiche Schlüssel im Browser).
-- Barrierefreiheit (#252, DS7): CI-Job «barrierefreiheit» mit `scripts/barrierefreiheit.mjs` (axe-core, Demo-Modus) im Stil «Campus», der Vorgabe (#791). Die Stile «Klassisch» und «Bühne» prüft `barrierefreiheit-stile.yml` jeden Montag und bei Änderungen an `package.json` (#557), «Clay» vorerst von Hand (#821).
+- Barrierefreiheit (#252, DS7): CI-Job «barrierefreiheit» mit `scripts/barrierefreiheit.mjs` (axe-core, Demo-Modus) im Stil «Campus», der Vorgabe (#791). Die Stile «Klassisch», «Bühne» und «Clay» (#821) prüft `barrierefreiheit-stile.yml` jeden Montag und bei Änderungen an `package.json` (#557).
 - Hinweis «Neue Version verfügbar» (DS30, `NewVersionNotice`): `public/version.json` aus `docker/entrypoint.sh`, Meta-Element `registry-version` aus `App\Support\AppVersion` (#250, Auflagen 861/862).
 - Inline-Skript in `resources/views/app.blade.php` vor `@vite` setzt die Klasse `dark` vor dem ersten Zeichnen; mit
   CSP-Nonce (`Vite::cspNonce()`), sobald eine Script-CSP gilt.

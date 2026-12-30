@@ -55,7 +55,7 @@ export function AllocationClassic({
                     </>
                 }
                 actions={
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         {rounds.length > 1 ? (
                             <RoundPicker
                                 rounds={rounds}

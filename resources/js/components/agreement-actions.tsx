@@ -157,7 +157,7 @@ export function AgreementCard({
     const count = gaps(agreement);
     const action = agreementNeedsAction(municipality, agreement);
     const link = (
-        <TextButton onClick={onDetails}>
+        <TextButton className="w-fit" onClick={onDetails}>
             {count > 0 ? 'Angaben ergänzen' : 'Vereinbarung öffnen'}
         </TextButton>
     );
@@ -473,7 +473,7 @@ export function AgreementClassic({
                     onEdit={onEdit}
                 />
             ) : null}
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <PdfPreviewLink
                     href={`${base}/vereinbarung.pdf?vorschau=1`}
                     subject="Vereinbarung"

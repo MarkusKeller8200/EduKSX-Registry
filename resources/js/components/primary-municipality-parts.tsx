@@ -176,7 +176,7 @@ export function SignatureForm({
                 </div>
             </div>
             {canManage ? (
-                <ButtonRow className="md:col-span-2">
+                <ButtonRow className="max-sm:flex-col sm:w-fit md:col-span-2">
                     <SaveButton
                         changed={form.isDirty}
                         type="submit"

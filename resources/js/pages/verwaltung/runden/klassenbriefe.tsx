@@ -331,7 +331,7 @@ function Letters({
                             label="Wir haben geprüft, ob alle Personen in dieser Liste den Brief erhalten dürfen."
                         />
                     ) : null}
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <PdfPreviewLink
                             href={`${action}/vorschau.pdf`}
                             subject="Brief mit Beispielangaben"

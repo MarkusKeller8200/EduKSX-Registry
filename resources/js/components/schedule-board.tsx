@@ -165,7 +165,11 @@ export function ScheduleBoard({
                             aria-label="Termine suchen"
                         />
                     </div>
-                    {classic ? <ButtonRow>{buttons}</ButtonRow> : buttons}
+                    {classic ? (
+                        <ButtonRow className="sm:w-fit">{buttons}</ButtonRow>
+                    ) : (
+                        buttons
+                    )}
                 </div>
             </div>
             <ToggleGroup<View>

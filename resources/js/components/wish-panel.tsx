@@ -110,7 +110,7 @@ function Panel({
                     </Button>
                 </div>
                 {children}
-                <ButtonRow className="ml-auto">
+                <ButtonRow className="ml-auto sm:w-fit">
                     <Button
                         type="button"
                         variant="outline"

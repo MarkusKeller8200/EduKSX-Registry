@@ -216,6 +216,7 @@ export default function TransitionGuide({
     const backToHits =
         searching && !showHits ? (
             <TextButton
+                className="w-fit"
                 icon={<Search aria-hidden />}
                 onClick={() => setListing(true)}
             >
@@ -478,7 +479,7 @@ function ChapterLinks({ chapter }: { chapter: GuideChapter }) {
     return (
         <div className="flex flex-col gap-2">
             <h3 className="font-semibold">Direkt öffnen</h3>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 {links.map((link) => (
                     <Link
                         key={link.href}

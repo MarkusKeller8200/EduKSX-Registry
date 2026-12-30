@@ -113,7 +113,7 @@ function CaseActions({
     const buttons = (
         <ButtonRow
             stack={!onEdit}
-            className={onEdit ? BUTTON_COLUMNS[1] : undefined}
+            className={onEdit ? BUTTON_COLUMNS[1] : 'sm:w-fit'}
         >
             {editable && onEdit ? (
                 <Button
@@ -324,7 +324,7 @@ function PlanCard({
                 }}
             >
                 <PlanFields plan={plan} />
-                <ButtonRow className="ml-auto">
+                <ButtonRow className="ml-auto sm:w-fit">
                     <Button
                         variant="outline"
                         disabled={!form.isDirty || form.processing}

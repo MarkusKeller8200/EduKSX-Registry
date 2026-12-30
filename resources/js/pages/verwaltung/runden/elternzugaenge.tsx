@@ -222,7 +222,7 @@ export default function ParentAccesses({
             canDeny={canDeny}
             actions={
                 accesses.length === 0 ? (
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Link
                             href={`/verwaltung/einschulungen/${round.id}/klassen`}
                             className={buttonClasses({

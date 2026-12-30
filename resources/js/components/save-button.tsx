@@ -9,6 +9,7 @@ const REASON = msg('Keine Änderungen zum Speichern');
  * «Speichern» aus `@eduksx/ui`, nur aktiv, wenn es etwas zu speichern gibt (#598). Der Baustein zeigt den Grund sonst als
  * Text neben dem Knopf; das schiebt gleich breite Knopfreihen auseinander. Hier steht er darum im Kurzhinweis und für
  * Bildschirmleser, im Elternzugang in der gewählten Sprache (#821).
+ * `disabled` kennt der Baustein nicht als Eigenschaft, er reicht es an den Knopf weiter.
  *
  * `changed`: `form.isDirty` oder `hasChanges(...)`. Vorbelegte Werte, die erst mit dem Speichern gelten, zählen als
  * Änderung. Nach einem Fehler oder der erneuten Bestätigung (#584) bleibt `isDirty` wahr, der Knopf also aktiv.

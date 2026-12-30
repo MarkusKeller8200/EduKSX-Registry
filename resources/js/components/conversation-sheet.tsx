@@ -168,7 +168,7 @@ export function ConversationSheet({
                                     }}
                                 />
                             ) : editable ? (
-                                <ButtonRow>
+                                <ButtonRow className="sm:w-fit">
                                     <Button
                                         variant="outline"
                                         disabled={saving}
@@ -307,7 +307,7 @@ function MoveForm({
                     ? 'Die neue Bestätigung senden Sie unter «Gespräche planen».'
                     : 'Bitte informieren Sie sie selbst.'}
             </p>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <Button type="button" variant="outline" onClick={onCancel}>
                     Abbrechen
                 </Button>

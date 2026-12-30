@@ -37,7 +37,7 @@ export function TeacherWorkflowClassic({
                 title={`Ablauf Klasse ${klass.name}`}
                 badges={<Badge variant="outline">{round}</Badge>}
                 actions={
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Link
                             href="/uebertritt/terminplan"
                             className={buttonClasses({ variant: 'outline' })}

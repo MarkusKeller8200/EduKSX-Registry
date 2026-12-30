@@ -45,7 +45,9 @@ export function ClassicActions({
             <ButtonRow
                 stack={columns === 'row'}
                 className={
-                    columns === 'row' ? undefined : BUTTON_COLUMNS[columns]
+                    columns === 'row'
+                        ? 'max-sm:flex-col sm:w-fit'
+                        : BUTTON_COLUMNS[columns]
                 }
             >
                 {items.map(({ label, blocked, run, primary, subject }) => (

@@ -300,7 +300,7 @@ export default function PrimaryClasses({
         </TextLink>
     );
     const schoolActions = (school: School) => (
-        <ButtonRow>
+        <ButtonRow className="max-sm:flex-col sm:w-fit">
             <Button
                 onClick={() => openClass(school.id, null)}
                 aria-label={`Neue Klasse im ${school.name}`}
@@ -390,7 +390,9 @@ export default function PrimaryClasses({
         <div className="flex flex-wrap items-center gap-2">
             <ButtonRow
                 className={
-                    classic ? undefined : 'sm:grid-flow-row sm:grid-cols-2'
+                    classic
+                        ? 'sm:w-fit'
+                        : 'sm:w-fit sm:grid-flow-row sm:grid-cols-2'
                 }
             >
                 <Button

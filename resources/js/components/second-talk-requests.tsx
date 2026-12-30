@@ -226,7 +226,7 @@ export function RequestsPanel({
                 >
                     <Participants request={current} />
                     {editable ? (
-                        <ButtonRow className="ml-auto">
+                        <ButtonRow className="ml-auto sm:w-fit">
                             <DoneButton request={current} />
                             {plannable(current.student_id) ? (
                                 <Button

@@ -260,7 +260,7 @@ function WishCard({
                     </div>
                 ) : null}
             </dl>
-            <ButtonRow className="ml-auto">
+            <ButtonRow className="ml-auto sm:w-fit">
                 {wish.editable ? (
                     <Button
                         variant={list.sensitive ? 'ghost' : 'outline'}

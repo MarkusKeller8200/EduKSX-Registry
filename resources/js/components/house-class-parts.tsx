@@ -246,7 +246,7 @@ export function HeadsDialog({
             onOpenChange={(open) => (open ? null : onClose())}
             title={`Schulleitung: ${house.name}`}
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>
@@ -290,7 +290,7 @@ export function HouseDialog({
                     : 'Schulhaus hinzufügen'
             }
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button variant="outline" onClick={onClose}>
                         Abbrechen
                     </Button>

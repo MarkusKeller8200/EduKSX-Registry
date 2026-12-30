@@ -100,7 +100,7 @@ function PrintSheets({
 }) {
     return sheets === 0 ? null : (
         <div className="flex flex-col items-start gap-2">
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <PdfPreviewLink
                     href="/uebertritt/unterschriften/blaetter.pdf?vorschau=1"
                     subject="Blätter der Klasse"

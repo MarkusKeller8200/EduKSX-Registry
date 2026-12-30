@@ -72,7 +72,7 @@ export function OwnCalendarSheet({
                                     />
                                     Verbunden mit {feed.provider}
                                 </p>
-                                <ButtonRow>
+                                <ButtonRow className="sm:w-fit">
                                     <Button
                                         variant="outline"
                                         loading={loading}
@@ -168,7 +168,7 @@ export function OwnCalendarSheet({
                             e.target.value = '';
                         }}
                     />
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Button
                             variant="outline"
                             icon={<Upload className="size-4" aria-hidden />}

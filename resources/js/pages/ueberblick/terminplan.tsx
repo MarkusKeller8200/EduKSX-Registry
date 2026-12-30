@@ -120,7 +120,7 @@ export default function Schedule(props: ScheduleProps) {
                     </Alert>
                     {/* ein bestehendes Abo lässt sich auch dann beenden */}
                     {props.subscription?.created_at ? (
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             <ScheduleSubscription
                                 subscription={props.subscription}
                             >
@@ -285,7 +285,7 @@ function Plan({
                     </NativeSelect>
                 </div>
                 {printing || editLink || subscription ? (
-                    <ButtonRow className="sm:ml-auto">
+                    <ButtonRow className="sm:ml-auto sm:w-fit">
                         {subscription ? (
                             <ScheduleSubscription subscription={subscription}>
                                 Interne Hinweise sind nicht dabei.

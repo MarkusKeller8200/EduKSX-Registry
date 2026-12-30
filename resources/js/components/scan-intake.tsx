@@ -275,7 +275,7 @@ function StackList({
     ];
 
     const process = (
-        <ButtonRow>
+        <ButtonRow className="sm:w-fit">
             <Button
                 variant="outline"
                 icon={<Trash2 className="size-4" />}

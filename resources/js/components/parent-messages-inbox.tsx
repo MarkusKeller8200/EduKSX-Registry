@@ -237,7 +237,7 @@ function MessageReview({
                         {`Alle ${siblings.length} Meldungen zu ${message.student} übernehmen`}
                     </TextButton>
                 ) : null}
-                <ButtonRow className="ml-auto">
+                <ButtonRow className="ml-auto sm:w-fit">
                     <Button
                         variant="outline"
                         disabled={busy}

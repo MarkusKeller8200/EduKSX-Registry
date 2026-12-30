@@ -118,7 +118,7 @@ function Deadlines({ class: klass }: Pick<CockpitPage, 'class'>) {
                     </li>
                 ) : null}
             </ul>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <Link
                     href="/uebertritt/leitfaden"
                     className={buttonClasses({ variant: 'outline' })}

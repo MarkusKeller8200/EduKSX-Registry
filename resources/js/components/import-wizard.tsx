@@ -106,7 +106,7 @@ export function WizardCard({
                 {back || note || next ? (
                     <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t border-border pt-4">
                         {note}
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             {back}
                             {next}
                         </ButtonRow>

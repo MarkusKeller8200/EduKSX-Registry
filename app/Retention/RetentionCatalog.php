@@ -169,11 +169,11 @@ final class RetentionCatalog
                 'source' => 'R9, Story 22-8, Auflagen 128, 970',
             ],
             'template_history' => [
-                'label' => 'Texte der Dokumentvorlagen in der Historie der Einstellungen',
+                'label' => 'Texte der Vorlagen und Signaturen in der Historie',
                 'tables' => [],
                 'retention' => '30 Tage nach der Änderung, danach nur noch «changed»',
                 'status' => 'beschlossen',
-                'source' => 'Entscheid 27.12.2026, #649, Auflage 1757',
+                'source' => 'Entscheid 27.12.2026, #649, #971, Auflagen 1757, 2402',
             ],
             'form_template_drafts' => [
                 'label' => 'Liegen gebliebene Entwürfe der Übertrittsformulare',

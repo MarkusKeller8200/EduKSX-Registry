@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Access\AccountAdministration;
+use App\Access\AccountLog;
+use App\Access\MunicipalityHistory;
 use App\Access\PrimaryStaff;
 use App\Auth\TwoFactor;
 use App\Mail\AccountInvitationMail;
@@ -13,13 +15,16 @@ use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
@@ -86,6 +91,78 @@ final class PrimaryStaffTest extends TestCase
             'phone_direct' => '000 000 00 01',
             'note' => self::NOTE,
         ]);
+    }
+
+    /** Verlauf auf der Seite «Schulgemeinde» (#918, Auflage 2403). */
+    public function test_verlauf_zeigt_nur_die_eigene_gemeinde_und_nie_inhalte(): void
+    {
+        $sek = $this->signIn('admin');
+        $sek->forceFill(['name' => 'Sabine Sekundar'])->save();
+        $foreign = $this->person('admin@musterdorf.example', 'primary_office_admin', $this->other);
+        $this->actAs($foreign);
+        $this->put('/primar/gemeinde/signatur', ['signature' => 'Schulverwaltung Musterdorf'])->assertSessionHasNoErrors();
+
+        $admin = $this->admin();
+        $admin->forceFill(['name' => 'Alma Admin'])->save();
+        $this->actAs($admin);
+        $this->createPerson()->assertSessionHasNoErrors();
+        $person = User::query()->where('email', 'n.muster@beispielhausen.example')->firstOrFail();
+        $this->put("/primar/gemeinde/personen/{$person->id}", ['given_name' => 'Nora', 'family_name' => 'Muster', 'note' => self::NOTE.'-neu', 'lock_version' => $person->primaryProfile?->lock_version])->assertSessionHasNoErrors();
+        $this->put('/primar/gemeinde/signatur', ['signature' => 'Signatur-Erfunden-8Z'])->assertSessionHasNoErrors();
+        app(PrimaryStaff::class)->confirm($sek, $person->refresh());
+
+        // erst auf Abruf, nicht mit der Seite
+        $this->get('/primar/gemeinde')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->missing('history'));
+        $history = $this->history();
+        $this->assertSame([
+            [MunicipalityHistory::SECONDARY, 'Person bestätigt', 'Nora Muster'],
+            ['Alma Admin', 'Signatur in Mails geändert', null],
+            ['Alma Admin', 'Angaben der Person geändert', 'Nora Muster'],
+            ['Alma Admin', 'Person erfasst', 'Nora Muster'],
+        ], array_map(fn (array $e): array => [$e['actor'], $e['change'], $e['person']], $history['entries']));
+        $this->assertSame(['on', 'actor', 'change', 'person'], array_keys($history['entries'][0]));
+        $this->assertSame(today()->toDateString(), $history['entries'][0]['on']);
+        $text = (string) json_encode($history, JSON_UNESCAPED_UNICODE);
+        foreach ([self::NOTE, 'Signatur-Erfunden-8Z', 'Sabine Sekundar', $person->id, $admin->id] as $secret) {
+            $this->assertStringNotContainsString($secret, $text);
+        }
+
+        // die andere Gemeinde sieht nur ihre eigene Änderung
+        $this->actAs($foreign);
+        $this->assertSame(['Signatur in Mails geändert'], array_column($this->history()['entries'] ?? [], 'change'));
+
+        // ohne Admin gar kein Verlauf
+        $this->actAs($this->person('ohne@beispielhausen.example'));
+        $this->assertNull($this->history());
+
+        // älter als zwölf Monate: nicht mehr auf der Seite
+        $this->travel(13)->months();
+        $this->assertSame([], MunicipalityHistory::of($this->municipality)['entries']);
+    }
+
+    /** @return array{entries: list<array<string, string|null>>}|null Verlauf, wie ihn die Seite nachlädt */
+    private function history(): ?array
+    {
+        $history = null;
+        $this->get('/primar/gemeinde')->assertInertia(function (AssertableInertia $page) use (&$history): void {
+            $page->reloadOnly('history', function (AssertableInertia $reload) use (&$history): void {
+                $history = $reload->toArray()['props']['history'];
+            });
+        });
+
+        return $history;
+    }
+
+    /** Gelöschtes Konto: der Eintrag bleibt ohne Namen. Tag in Schweizer Zeit, das Protokoll führt UTC. */
+    public function test_verlauf_ohne_name_nach_dem_loeschen_und_mit_schweizer_datum(): void
+    {
+        $this->travelTo(Carbon::parse('2027-07-02 00:30', 'Europe/Zurich'));
+        AccountLog::record('primary_staff.password_reset', $this->municipality->organization_id, ['user_id' => (string) Str::uuid(), 'municipality_id' => $this->municipality->id], actor: new Actor('user', (string) Str::uuid()));
+        // ohne Gemeinde (vor #918): nicht zuordenbar, erscheint nicht
+        AccountLog::record('primary_staff.updated', $this->municipality->organization_id, ['user_id' => $this->admin()->id], actor: new Actor('user', (string) Str::uuid()));
+
+        $this->assertSame([['on' => '2027-07-02', 'actor' => MunicipalityHistory::GONE, 'change' => 'Passwort zurückgesetzt', 'person' => MunicipalityHistory::GONE]],
+            MunicipalityHistory::of($this->municipality)['entries']);
     }
 
     public function test_checks_der_datenbank(): void

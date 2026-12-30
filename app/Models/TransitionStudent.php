@@ -57,6 +57,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $exit_outcome_at
  * @property string|null $exit_outcome_by_id
  * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
+ * @property list<string>|null $delivery_withheld von anderer Seite geleerte Felder (#905, Auflage 2401), nur Namen
  * @property int $lock_version
  * @property int|null $escola_student_id
  * @property Carbon|null $escola_link_confirmed_at
@@ -129,7 +130,7 @@ class TransitionStudent extends Model
             }
             // neue Gemeinde: auch die Vermerke der Erziehungsberechtigten gelten nicht mehr (RS9)
             if ($student->wasChanged('sending_municipality_id')) {
-                TransitionGuardian::query()->where('transition_student_id', $student->id)->toBase()->update(['delivery_fields' => null]);
+                TransitionGuardian::query()->where('transition_student_id', $student->id)->toBase()->update(['delivery_fields' => null, 'delivery_withheld' => null]);
             }
         });
     }
@@ -157,6 +158,7 @@ class TransitionStudent extends Model
             'exit_outcome_at' => 'datetime',
             'bista_missing_mask' => 'integer',
             'delivery_fields' => 'array',
+            'delivery_withheld' => 'array',
         ];
     }
 

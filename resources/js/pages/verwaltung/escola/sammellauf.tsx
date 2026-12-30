@@ -15,6 +15,7 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import EscolaLogin, {
     type EscolaSetup,
     type EscolaState,
@@ -24,6 +25,9 @@ import AdminLayout from '@/layouts/admin-layout';
 import { kinder, kindern } from '@/lib/kinder';
 import { postJson } from '@/lib/post-json';
 import { isStepUpRequest, requestStepUp } from '@/lib/step-up';
+
+const LEAVE_RUNNING =
+    'Der Sammellauf läuft noch. Seite verlassen und den Sammellauf abbrechen? Die Escola-Anmeldung wird beendet.';
 
 type StudentRef = { id: string; name: string; class_name: string };
 
@@ -301,9 +305,7 @@ export default function EscolaBatch(props: Props) {
             if (!runningRef.current) {
                 return;
             }
-            const leave = window.confirm(
-                'Der Sammellauf läuft noch. Seite verlassen und den Sammellauf abbrechen? Die Escola-Anmeldung wird beendet.',
-            );
+            const leave = window.confirm(LEAVE_RUNNING);
             if (!leave) {
                 event.preventDefault();
 
@@ -320,6 +322,13 @@ export default function EscolaBatch(props: Props) {
             }
         };
     }, []);
+
+    // auch bei der Zurück-Taste (#929); beenden übernimmt das Verlassen der Seite
+    useBackGuard(runningRef, (go) => {
+        if (window.confirm(LEAVE_RUNNING)) {
+            go();
+        }
+    });
 
     const refresh = useCallback(() => {
         router.reload({

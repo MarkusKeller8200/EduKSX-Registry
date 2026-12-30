@@ -1,5 +1,6 @@
 import { normalizeSearch } from '@eduksx/ui';
 import { useCallback, useRef, useState } from 'react';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import { FILTERS, FILTER_KEYS, type FilterKey } from '@/lib/board-case';
 import type { BoardCase, BoardStep, StepKey } from '@/types/board-case';
 
@@ -24,6 +25,7 @@ export function useBoardCases(cases: BoardCase[]) {
     const [kept, setKept] = useState<string | null>(null);
     const dirty = useRef(false);
     const [waiting, setWaiting] = useState<(() => void) | null>(null);
+    useBackGuard(dirty, (go) => setWaiting(() => go));
 
     const query = normalizeSearch(search.trim());
     const found = cases.filter((c) =>

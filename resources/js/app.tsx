@@ -6,6 +6,7 @@ import {
 } from '@eduksx/ui';
 import type { ColorScheme } from '@eduksx/ui';
 import { migrateLegacyViewWidth } from '@/hooks/use-view-width';
+import { installBackGuard } from '@/lib/back-guard';
 import { takeLinkToken } from '@/lib/link-token';
 import { parentLanguageReady } from '@/lib/parent-language';
 import { mountNewVersionNotice } from '@/new-version';
@@ -23,6 +24,9 @@ migrateLegacyViewWidth();
 
 // Token aus dem persönlichen Link entfernen, bevor Inertia die Adresse liest
 takeLinkToken();
+
+// Rückfrage bei der Zurück-Taste (#929): muss vor dem Start von Inertia angemeldet sein
+installBackGuard();
 
 const pages = import.meta.glob('./pages/**/*.tsx');
 

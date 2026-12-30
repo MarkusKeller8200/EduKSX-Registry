@@ -16,6 +16,8 @@ import { LogoFields } from '@/components/logo-fields';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { PrimaryBand } from '@/components/primary-band';
 import {
+    ChangeHistoryPanel,
+    LOGGED,
     ONLY_ADMIN,
     SAMPLE_LETTER,
     STATUS,
@@ -33,6 +35,7 @@ export function MunicipalityClassic({
     rounds,
     canManage,
     pendingDays,
+    history,
     accountError,
     onNew,
     onEdit,
@@ -274,9 +277,19 @@ export function MunicipalityClassic({
                     classic
                 />
             </PageSection>
+            {canManage ? (
+                <PageSection
+                    id="verlauf"
+                    number={7}
+                    title="Verlauf der Änderungen"
+                    columns={1}
+                >
+                    <ChangeHistoryPanel history={history} />
+                </PageSection>
+            ) : null}
             <p className="text-sm text-muted-foreground">
                 {canManage ? null : `${ONLY_ADMIN} `}
-                Änderungen an Personen und Einstellungen werden protokolliert.
+                {LOGGED}
             </p>
         </>
     );

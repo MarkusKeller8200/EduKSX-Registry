@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Primar;
 
 use App\Access\AccountRights;
+use App\Access\MunicipalityHistory;
 use App\Access\PrimaryStaff;
 use App\Http\Controllers\Controller;
 use App\Mail\Templates\MailSignatures;
@@ -42,6 +43,8 @@ class MunicipalityController extends Controller
         $municipality = MunicipalityDeliveries::municipalityOf($user);
         $people = $municipality === null ? collect() : AccountRights::primaryOffices()
             ->where('sending_municipality_id', $municipality->id)->with('primaryProfile')->orderBy('name')->get();
+
+        $canManage = $municipality !== null && $user->isPrimaryOfficeAdmin() && AccountRights::has($user, 'primary_staff.manage');
 
         return Inertia::render('primar/gemeinde', [
             'municipality' => $municipality === null ? null : [
@@ -84,7 +87,9 @@ class MunicipalityController extends Controller
                 ->map(fn (MunicipalityDelivery $d): array => [
                     'name' => $d->round->name, 'classes_url' => route('primar.klassen', $d->round, false),
                 ])->values()->all(),
-            'can_manage' => $municipality !== null && $user->isPrimaryOfficeAdmin() && AccountRights::has($user, 'primary_staff.manage'),
+            'can_manage' => $canManage,
+            // Verlauf der Änderungen (#918, Auflage 2403): nur wer Personen verwalten darf, erst auf Abruf
+            'history' => Inertia::optional(fn (): ?array => $canManage ? MunicipalityHistory::of($municipality) : null),
             'pending_days' => PrimaryStaff::PENDING_DAYS,
         ]);
     }

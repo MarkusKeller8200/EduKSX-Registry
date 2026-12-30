@@ -61,10 +61,7 @@ final class TemplateStore
             if ($own !== null) {
                 $own->fill(['body' => $body])->save();
             } else {
-                $setting = DocumentTemplates::key($key);
-                if ($this->standards->set([$setting => $body], $actorId) !== []) {
-                    self::withoutText($setting);
-                }
+                $this->standards->set([DocumentTemplates::key($key) => $body], $actorId);
             }
             $this->keep($key, $own, $body);
             $stale = $this->versions($key)->slice(self::KEEP_VERSIONS)->modelKeys();
@@ -135,7 +132,7 @@ final class TemplateStore
 
     /**
      * Der Dienst der Einstellungen schreibt alten und neuen Text in die Historie. Bei Freitext bleibt dort nur, dass er sich
-     * geändert hat (Auflagen 1755, 1757). In derselben Transaktion wie das Speichern aufrufen.
+     * geändert hat (Auflagen 1755, 1757, 2402). `StandardSettings::set()` ruft das in derselben Transaktion auf.
      */
     public static function withoutText(string $setting): void
     {

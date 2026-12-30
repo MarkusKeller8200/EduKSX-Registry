@@ -267,6 +267,9 @@ final class OnsiteSignatures
                 }
                 // unter der Sperre noch einmal: Eine andere Anfrage könnte die letzte Unterschrift eben gespeichert haben
                 $student->load(['form', 'guardians', 'placementDecisions'])->unsetRelation('onsiteSignatures');
+                if (! isset(self::signers($student, $document)[$role])) {
+                    throw ValidationException::withMessages(['onsite' => self::STALE]);
+                }
                 if (self::signedElsewhere($student, $document, $kind)) {
                     throw ValidationException::withMessages(['onsite' => self::ALREADY_SIGNED]);
                 }
@@ -436,7 +439,7 @@ final class OnsiteSignatures
     }
 
     /** Dokument schon mit Deepsign (unterschrieben bzw. abgelegt) oder auf Papier unterschrieben? */
-    private static function signedElsewhere(TransitionStudent $student, string $document, string $kind): bool
+    public static function signedElsewhere(TransitionStudent $student, string $document, string $kind): bool
     {
         if (PaperConfirmation::confirmedOn($student, $document) !== null) {
             return true;

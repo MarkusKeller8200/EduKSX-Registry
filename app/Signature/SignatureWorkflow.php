@@ -856,7 +856,7 @@ final class SignatureWorkflow
             }
             $this->fetch($request);
             if (SignatureRequest::query()->whereKey($request->id)->value('status') === 'completed') {
-                throw new InvalidArgumentException('Ein unterschriebenes Dokument liess sich bei Deepsign noch nicht abholen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen. Gelingt es nicht, wählen Sie «falsche Person»: Dann wird ohne das unterschriebene Dokument geöffnet.');
+                throw new InvalidArgumentException('Ein unterschriebenes Dokument liess sich bei Deepsign noch nicht abholen. Das Formular bleibt abgeschlossen. Bitte später erneut versuchen. Gelingt es nicht, wählen Sie bei «Formular wieder öffnen» die Angabe «falsche Person»: Dann wird ohne das unterschriebene Dokument geöffnet.');
             }
         }
     }

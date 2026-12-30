@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\Templates\FormTemplateIncomplete;
+use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
@@ -100,11 +102,19 @@ final class SignedOriginals
             if ($student === null || $student->not_entering_at !== null || $student->form?->submitted_at === null) {
                 return;
             }
-            foreach (array_intersect(array_keys(OnsiteSignatures::documents($student)), $documents) as $document) {
+            foreach (OnsiteSignatures::documents($student) as $document => $kind) {
+                if (! in_array($document, $documents, true)) {
+                    continue;
+                }
                 $complete = OnsiteSignatures::completedAt($student, $document) !== null;
                 $current = self::current($studentId, $document) !== null;
-                if ($complete && ! $current) {
-                    app(self::class)->storeOnsite($student, $document);
+                if ($complete && ! $current && ! OnsiteSignatures::signedElsewhere($student, $document, $kind)) {
+                    try {
+                        app(self::class)->storeOnsite($student, $document);
+                    } catch (FormTemplateWithdrawn|FormTemplateIncomplete) {
+                        // Fassung des Formulars gelöscht: Dieses Blatt lässt sich nicht mehr erzeugen, es gab es auch nie
+                        continue;
+                    }
                 } elseif (! $complete && $current) {
                     self::supersede($studentId, $document);
                 }

@@ -83,6 +83,8 @@ class TransitionGuardian extends Model
             if (! $guardian->parental()) {
                 $guardian->logAuthority();
             }
+            // muss sie unterschreiben, gilt ein fertiges Blatt nicht mehr (#833)
+            SignedOriginals::settleAfterCommit($guardian->transition_student_id);
         });
         static::deleted(fn (self $guardian) => DeliveryFields::trackGuardian($guardian, true));
         static::updated(function (self $guardian): void {

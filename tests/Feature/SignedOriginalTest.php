@@ -785,6 +785,34 @@ final class SignedOriginalTest extends TestCase
         $this->assertNotNull($sheet->refresh()->superseded_at);
         $second->delete();
         $this->assertSame(2, SignedOriginal::query()->whereNull('superseded_at')->sole()->version);
+
+        // neu erfasst: Ihre Unterschrift fehlt
+        $this->secondGuardian();
+        $this->assertSame(0, SignedOriginal::query()->whereNull('superseded_at')->count());
+    }
+
+    public function test_schon_auf_papier_unterschrieben_entsteht_kein_zweites_blatt(): void
+    {
+        $this->submitted();
+        $second = $this->secondGuardian();
+        $this->signOnsite();
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->update(['form_paper_confirmed_at' => now()]);
+        $second->update(['authority' => 'information']);
+        $this->assertSame(0, SignedOriginal::query()->count());
+    }
+
+    public function test_geloeschte_formularfassung_haelt_das_wiederoeffnen_nicht_auf(): void
+    {
+        $this->submitted();
+        $this->useV8();
+        $this->signAll('ze1');
+        // Blatt nie entstanden, Fassung inzwischen gelöscht
+        SignedOriginal::query()->delete();
+        $template = FormTemplate::query()->create(['document' => 'ze1', 'version' => 1, 'released_at' => now(), 'withdrawn_at' => now()]);
+        DocumentCode::query()->where('document', 'ze1')->whereNotNull('signed_at')->sole()->forceFill(['form_template_id' => $template->id])->save();
+        $this->reopenAsEditor();
+        $this->assertSame(0, SignedOriginal::query()->count());
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->sole()->submitted_at);
     }
 
     public function test_protokoll_nennt_weder_art_der_unterschrift_noch_kinder_beim_loeschen_nach_frist(): void

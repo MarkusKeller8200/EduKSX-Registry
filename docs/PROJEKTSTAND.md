@@ -7,25 +7,25 @@
 
 ## Umgesetzt
 
-> 2026-12-30: Korrekturen für 0.9.0: deutsche Fehlertexte (#922, `lang/de/validation.php`), Rückfrage bei der Zurück-Taste (#929, `back-guard.ts`), Importprotokoll und Seite des Kindes für die Primar neutral (#908, #905, `delivery_withheld`), Texte nicht in der Historie (#971), Verlauf der Schulgemeinde (#918, `MunicipalityHistory`). Auflagen 2401–2403, eine Migration (`2026_12_30_110000`). Status: Im Test.
+> 2026-12-30: Korrekturen für 0.9.0: deutsche Fehlertexte (#922, `lang/de/validation.php`), Rückfrage bei der Zurück-Taste (#929, `back-guard.ts`), Importprotokoll und Seite des Kindes für die Primar neutral (#908, #905, `delivery_withheld`), Texte nicht in der Historie (#971), Verlauf der Schulgemeinde (#918, `MunicipalityHistory`). Auflagen 2401–2403, eine Migration (`2026_12_30_110000`). Status: Erledigt.
 >
-> 2026-12-30: Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829): Hinweis auf «Schulpflege und Rekurse», Aufgabe in der Zuteilung, Terminprüfung, «Zu klären» (U155, Auflagen 2430–2433, `Referrals`). Eine Migration (`2026_12_30_120000`). Status: Im Test.
+> 2026-12-30: Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829): Hinweis auf «Schulpflege und Rekurse», Aufgabe in der Zuteilung, Terminprüfung, «Zu klären» (U155, Auflagen 2430–2433, `Referrals`). Eine Migration (`2026_12_30_120000`). Status: Erledigt.
 >
-> 2026-12-30: Rechtsgrundlagen je Einschulung (#832): Übertritt › Rechtsgrundlagen mit mitgelieferten und eigenen Fassungen, Freigabe mit Gültigkeitstag, Vorschau und Verlauf (U156, Auflage 2443). Im Test.
+> 2026-12-30: Rechtsgrundlagen je Einschulung (#832): Übertritt › Rechtsgrundlagen mit mitgelieferten und eigenen Fassungen, Freigabe mit Gültigkeitstag, Vorschau und Verlauf (U156, Auflage 2443). Erledigt.
 >
-> 2026-12-30: Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzt, «Clay» in der automatischen Prüfung der Barrierefreiheit (#821). Keine Migration. Status: Im Test.
+> 2026-12-30: Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzt, «Clay» in der automatischen Prüfung der Barrierefreiheit (#821). Keine Migration. Status: Erledigt.
 >
-> 2026-12-30: Unterschriebene Originale (#833): vor Ort unterschriebene Blätter bleiben unverändert gespeichert, nach einer Korrektur bleibt das alte Blatt als «Ersetzt» (U157, Auflagen 2434–2442, `SignedOriginals`). Im Test.
+> 2026-12-30: Unterschriebene Originale (#833): vor Ort unterschriebene Blätter bleiben unverändert gespeichert, nach einer Korrektur bleibt das alte Blatt als «Ersetzt» (U157, Auflagen 2434–2442, `SignedOriginals`). Erledigt.
 >
-> 2026-12-30: Varianten und Vorschlag der Klasseneinteilung je Schulhaus für die Schulleitung (#801, U161, Auflagen 2464–2469, Migration `2026_12_30_130000`), Schulhaus einer Person der Schullaufbahn von Hand (#805, U160, Auflagen 2460–2463, `LearnerHouses`). Status: Im Test.
+> 2026-12-30: Varianten und Vorschlag der Klasseneinteilung je Schulhaus für die Schulleitung (#801, U161, Auflagen 2464–2469, Migration `2026_12_30_130000`), Schulhaus einer Person der Schullaufbahn von Hand (#805, U160, Auflagen 2460–2463, `LearnerHouses`). Status: Erledigt.
 >
-> 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Neue Ausgaben der Standardformulare als Entwurf übernehmen (#962, Auflage 2357, `StandardForms`). Als Datei ausgeben und einlesen (#963, Auflagen 2358–2361, `StandardTransfer`). Signierte Eildatei zwischen zwei Updates (#969, Auflagen 2362–2365, `StandardPackages`, `EILDATEI.md`). Drei Migrationen (`2026_12_30_100000`, `100100`, `100200`). Status: Im Test.
+> 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Neue Ausgaben der Standardformulare als Entwurf übernehmen (#962, Auflage 2357, `StandardForms`). Als Datei ausgeben und einlesen (#963, Auflagen 2358–2361, `StandardTransfer`). Signierte Eildatei zwischen zwei Updates (#969, Auflagen 2362–2365, `StandardPackages`, `EILDATEI.md`). Drei Migrationen (`2026_12_30_100000`, `100100`, `100200`). Status: Erledigt.
 >
 > 2026-12-30: Übersetzungen des Elternzugangs verwalten (#968): Administration › Übersetzungen, je Sprache deutscher Text, Standard und eigene Fassung (`ParentTranslations`), Teil der Standardwerte.
 >
 > 2026-12-30: Gemeindeverzeichnis (#967): Übertritt › Schulgemeinden › «Aus Verzeichnis», 160 Gemeinden des Kantons Zürich (`MunicipalityDirectory`), legt nur gewählte Gemeinden mit dem Namen an.
 >
-> 2026-12-30: Standardwerte erweitert: Administration › Länder und Sprachen (#965, `CodeList`), Administration › Ferien je Schuljahr bis 2032/33 (#966, `SchoolHolidays`), Titelbilder und eigene Bilder in Zurückstellen, Vergleich und Datei (#964). Auflagen 2366–2368. Eine Migration (`2026_12_30_100300`), Tabelle `title_picture_choices` eine Version später entfernen. Status: Im Test.
+> 2026-12-30: Standardwerte erweitert: Administration › Länder und Sprachen (#965, `CodeList`), Administration › Ferien je Schuljahr bis 2032/33 (#966, `SchoolHolidays`), Titelbilder und eigene Bilder in Zurückstellen, Vergleich und Datei (#964). Auflagen 2366–2368. Eine Migration (`2026_12_30_100300`), Tabelle `title_picture_choices` eine Version später entfernen. Status: Erledigt.
 >
 > 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Erledigt.
 >
@@ -57,7 +57,7 @@
 >
 > 2026-12-29: Seite «Schulgemeinde» der Primar mit zwei Registern, Musterbrief und Zurücksetzen (#907, U139, Auflage 2275). Keine Migration. Status: Erledigt.
 >
-> 2026-12-29: Klassenlisten aus der Escola der Primarschule laden, Teil Registry (#896, U138, Auflagen 2280–2292), Schalter `REGISTRY_ESCOLA_LISTS` ab Werk aus. Eine Migration. Der Abruf in EduKSX-Connectors fehlt noch, mit echter Escola ist nichts erprobt. Status: Im Test.
+> 2026-12-29: Klassenlisten aus der Escola der Primarschule laden, Teil Registry (#896, U138, Auflagen 2280–2292), Schalter `REGISTRY_ESCOLA_LISTS` ab Werk aus. Eine Migration. Der Abruf in EduKSX-Connectors fehlt noch, mit echter Escola ist nichts erprobt. Status: Erledigt.
 >
 > 2026-12-29: Verzicht auf das Übertrittsgespräch mit Schalter je Schulgemeinde, ab Werk aus (#879, U135, Auflage 2259), Datenschutz in Kürze in den Sprachen des Elternzugangs (#891, Auflage 2260). Eine Migration. Status: Erledigt.
 >

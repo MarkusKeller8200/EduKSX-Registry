@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Escola-Übertragung neu gestaltet (0.10.0)
+
+| Punkt | Status |
+| --- | --- |
+| Übersicht (#1001), Personenzuordnung, Übertragungsprotokoll, Schnittstellenstatus (#1002), Sammellauf in drei Schritten (#1007), U177, Auflagen 2580–2584, keine Migration | Im Test |
+| Einrichtung und was fehlt nur über `EscolaSetup::for()`, Stand je Person nur über `EscolaState`; Bausteine der Seiten in `escola-parts.tsx`. Neue Zahlen nie «teilweise übertragen» einzeln nennen (2580) | – |
+| Restschluss auf die Beilage «Fördermassnahmen» vor dem Einschalten von `REGISTRY_ESCOLA_TRANSFER` klären (#1014, Auflage 2584) | Offen |
+
 ## Nachtrag 2026-12-30: Schullaufbahn neu gestaltet (0.10.0)
 
 | Punkt | Status |

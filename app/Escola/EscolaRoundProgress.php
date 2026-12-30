@@ -120,15 +120,19 @@ final readonly class EscolaRoundProgress
         return $this->total > 0 && $this->transferred === $this->total;
     }
 
-    /** @return array{total: int, transferred: int, partial: int, without_link: int, pending: int, without_documents: int, not_entering: int, label: string, complete: bool} */
+    /**
+     * Für die Oberfläche: «teilweise übertragen» steckt in `ready` und steht nie einzeln, es verriete eine offene Beilage
+     * «Fördermassnahmen» (Auflagen 632, 2580).
+     *
+     * @return array{total: int, transferred: int, ready: int, without_link: int, without_documents: int, not_entering: int, label: string, complete: bool}
+     */
     public function toArray(): array
     {
         return [
             'total' => $this->total,
             'transferred' => $this->transferred,
-            'partial' => $this->partial,
+            'ready' => $this->pending + $this->partial,
             'without_link' => $this->withoutLink,
-            'pending' => $this->pending,
             'without_documents' => $this->withoutDocuments,
             'not_entering' => $this->notEntering,
             'label' => $this->label(),

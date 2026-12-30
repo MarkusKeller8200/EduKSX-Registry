@@ -8,6 +8,7 @@ use App\Escola\EscolaBatch;
 use App\Escola\EscolaClient;
 use App\Escola\EscolaRoundProgress;
 use App\Escola\EscolaSession;
+use App\Escola\EscolaSetup;
 use App\Escola\EscolaTransfers;
 use App\Escola\FormRightMissingException;
 use App\Http\Controllers\Controller;
@@ -74,18 +75,21 @@ class EscolaBatchController extends Controller
 
         return Inertia::render('verwaltung/escola/sammellauf', [
             'escola' => $escola,
-            'setup' => EscolaController::setupFor($this->client),
+            'setup' => EscolaSetup::for($this->client),
             'round' => [
                 'id' => $round->id,
                 'name' => $round->name,
                 'school_year' => $round->schoolYearLabel('lang'),
             ],
+            'rounds' => EscolaPagesController::roundChoice(TransitionRound::query()->orderByDesc('school_year_start')->orderByDesc('created_at')->limit(10)->get()->all()),
             'ready' => $groups[EscolaRoundProgress::STATE_READY],
             'without_link' => $groups[EscolaRoundProgress::STATE_WITHOUT_LINK],
             'without_documents' => $groups[EscolaRoundProgress::STATE_WITHOUT_DOCUMENTS],
             'transferred' => $groups[EscolaRoundProgress::STATE_TRANSFERRED],
             'not_entering_count' => $notEntering,
             'progress' => EscolaRoundProgress::forRound($round)->toArray(),
+            // Protokoll eines Laufs nur mit Recht für die Beilage (Auflage 2581)
+            'batch_log' => EscolaPagesController::batchFilter($request),
             // laufender Lauf dieser Sitzung (z. B. nach dem Neuladen): nur Phase und Zahlen
             'batch' => $batch !== null && $batch['round_id'] === $round->id ? [
                 'id' => $batch['id'],

@@ -3,28 +3,26 @@
 Beschreibung des umgesetzten Stands von `resources/js/pages/verwaltung/escola/sammellauf.tsx` (Route
 `GET /verwaltung/escola/einschulungen/{round}/sammellauf`, Recht `escola_transfers.write`). Einstieg: Verwaltung ›
 Escola › Abschnitt «Sammellauf je Einschulung» (Liste der Einschulungen mit Stand). Datenschutz: DATENSCHUTZ § 8,
-Auflagen 270–279.
+Auflagen 270–279, 2580–2584.
 
-## Seitenaufbau
+## Seitenaufbau (neu mit #1007)
 
-1. Link «Zurück zur Übersicht Escola».
-2. Überschrift (h1) «Sammellauf für die ganze Einschulung», darunter Einschulung, Schuljahr und Kurzerklärung
-   (Probelauf, dann Bestätigung für alle; Escola-Anmeldung höchstens 15 Minuten, endet nach dem Lauf).
-3. Kennzahlen als Beschreibungsliste: Stand, Bereit, Ohne bestätigte Zuordnung, Ohne signierte Dokumente, Schon
-   übertragen, Nicht eintretend (nur Zahl).
-4. Warnhinweise (nur bei Bedarf): offener Lauf dieser Einschulung bzw. einer anderen Einschulung (mit Link und Knopf
-   «Offenen Sammellauf beenden»); Zielordner in Escola nicht eingerichtet.
-5. Escola-Anmeldung (`EscolaLogin`, nur vor und nach dem Lauf).
-6. Abschnitt «Probelauf» mit Knopf «Probelauf für alle (n Kinder)» und Hinweis «Der Probelauf schreibt nichts in
-   Escola.»; ohne bereite Kinder bzw. ohne Anmeldung ein erklärender Satz statt des Knopfs.
-7. Während des Laufs: Abschnitt «Probelauf läuft» bzw. «Übertragung läuft» mit Fortschrittsbalken, Text «x von n
-   Kindern geprüft/verarbeitet» und Knopf «Sammellauf abbrechen» («Wird angehalten …»).
-8. Nach dem Probelauf: Abschnitt «Probelauf beendet: nichts wurde in Escola geschrieben» mit Zahl der bereiten Kinder
-   (und der Kinder mit Fehler), Knopf «Dokumente übertragen …» und «Sammellauf beenden».
-9. Ergebnistabelle «Ergebnis des Probelaufs» bzw. «Ergebnis»: Kind (Link zur Seite des Kindes), Klasse (Primar),
-   Ergebnis, Grund; Fehler zuerst. Nach der Übertragung Hinweis, dass Rückgängig machen auf der Seite des Kindes geht.
-10. Vor und nach dem Lauf: «Kinder dieser Einschulung» als aufklappbare Gruppen (Bereit, Ohne bestätigte Zuordnung,
-    Ohne signierte Dokumente, Schon übertragen) mit Namen, Klasse und kurzem Hinweis.
+1. Kopf mit Titelbild, Link «Zur Escola-Übersicht», Einschulung und Wahl des Schuljahrs.
+2. Getrennte Hinweise: «Übertragung gesperrt» (was fehlt, technische Details zum Aufklappen) und «Testbetrieb».
+3. Bei Bedarf Warnung zu einem offenen Lauf dieser oder einer anderen Einschulung mit Knopf «Offenen Sammellauf beenden».
+4. Schrittanzeige: Anmeldung, Probelauf, Übertragung bestätigen (gesperrt bis zum Probelauf).
+5. Vor und nach dem Lauf: «Lernende dieser Einschulung» mit Fortschritt (Anzahl, Prozent) und aufklappbaren Gruppen (Bereit, Ohne
+   bestätigte Zuordnung, Ohne signierte Dokumente, Schon übertragen; Fehlendes farbig, sobald jemand darin steht), daneben die
+   Anmeldung mit Countdown und Höchstdauer, darunter «Probelauf».
+6. Während des Laufs und beim Prüfen: Countdown «Der Sammellauf muss enden in …» mit der Frist des Servers (kürzere Frist von
+   Escola-Anmeldung und zweitem Faktor), Fortschritt und «Sammellauf abbrechen».
+7. Nach dem Probelauf: Zahl der bereiten Kinder und der Kinder mit Fehler, «Dokumente übertragen …», «Sammellauf beenden». Läuft die
+   Frist hier ab, endet der Lauf mit Meldung.
+8. «Ergebnis des Probelaufs» bzw. «Ergebnisprotokoll»: Zahlen übertragen, übersprungen, fehlgeschlagen, nicht verarbeitet; Tabelle je
+   Kind mit Grund, Fehler zuerst. Wer den Probelauf nicht bestanden hat, bleibt mit «schon im Probelauf» stehen.
+9. Hinweis zum Datenschutz der Beilage «Fördermassnahmen».
+
+In «Klassisch» stehen die Abschnitte nummeriert untereinander, ohne Titelbild.
 
 ## Zustände
 

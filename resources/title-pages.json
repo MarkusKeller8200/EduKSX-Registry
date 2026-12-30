@@ -15,7 +15,8 @@
         "career": "Stufen mit Buch und Doktorhut",
         "takeover": "Mappe, Pfeil und Doktorhut",
         "archive": "Archivschachtel, Schild und Uhr",
-        "dossier": "Dossier mit Häkchen"
+        "dossier": "Dossier mit Häkchen",
+        "transfer": "Ordner mit unterschriebenem Blatt und Papierflieger"
     },
     "pages": {
         "dashboard": {
@@ -297,6 +298,11 @@
             "area": "Klassenlehrperson",
             "label": "Terminplan",
             "motif": "school"
+        },
+        "escola": {
+            "area": "Escola",
+            "label": "Übertragung an Escola (alle Seiten)",
+            "motif": "transfer"
         },
         "teacher_guide": {
             "area": "Klassenlehrperson",

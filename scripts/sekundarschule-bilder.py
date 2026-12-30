@@ -2,11 +2,11 @@
 """Erzeugt die Titelbilder der Sekundarschule in Ebenen: für «Vorbereitung und Planung» (#619), mit Briefkasten und
 fliegendem Brief für «Korrespondenzvorlagen» (#638) und mit einem Elternteil und einem Kind für «Elternzugänge» (#635),
 dazu mit Papierflieger für «Rückmeldungen der Eltern» (#658), mit zwei Kindern für «Dashboard» (#662), mit
-Wegweiser für «Ablauf» (#664), mit Kalender, Buch und Stift für die Schuljahre (#925) und mit Lehrperson und Eltern für «Meine Klasse» (#673).
+Wegweiser für «Ablauf» (#664), mit Kalender, Buch und Stift für die Schuljahre (#925), mit Ordner und Papierflieger für «Escola» (#1001) und mit Lehrperson und Eltern für «Meine Klasse» (#673).
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (archiv, briefkasten, dossier, eltern, flieger, kalender, kinder, laufbahn, schild, uebernahme, wegweiser bzw. gespraech), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (archiv, briefkasten, dossier, eltern, flieger, kalender, kinder, laufbahn, ordner, schild, uebernahme, wegweiser bzw. gespraech), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
@@ -190,6 +190,24 @@ def schild(winter):
     s.append('<path d="M496 146V136C496 120 520 120 520 136V146" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/><rect x="487" y="144" width="42" height="33" rx="6" fill="#fff"/><path d="M508 154a5 5 0 0 1 2.600 9.300l1.200 7h-7.600l1.200-7A5 5 0 0 1 508 154z" fill="#1d5fa8"/>')
     if winter:
         s.append('<path d="M452 107c2-8 20-3 34-11c10-6 14-15 22-15s12 9 22 15c14 8 32 3 34 11c-8 5-18-1-28-3s-16-9-28-9s-18 7-28 9s-20 8-28 3z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def ordner(winter):
+    """Ordner mit Blättern, unterschriebenes Blatt und Papierflieger (#1001), für die Übertragung an Escola."""
+    s = ['<ellipse cx="528" cy="217" rx="84" ry="6" fill="#2b4a35" opacity=".22"/>']
+    # Flugspur und Flieger
+    s.append('<path d="M598 128C606 96 580 84 566 98C554 112 580 126 604 104C622 86 624 62 640 48" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="7 5" stroke-linecap="round" opacity=".95"/>')
+    s.append('<g transform="translate(622 50) rotate(-14)" stroke="#5b3fb0" stroke-width=".8" stroke-linejoin="round"><path d="M0 0L64-26L20 9z" fill="#b79cf5"/><path d="M20 9L64-26L36 17z" fill="#8a63e6"/><path d="M20 9L23 23L29 13z" fill="#5f3fc0"/></g>')
+    # Ordner: Rückwand, zwei Blätter, Vorderseite
+    s.append('<path d="M450 122a6 6 0 0 1 6-6h28l9 10h57a6 6 0 0 1 6 6v80h-106z" fill="#1d5fa8"/>')
+    s.append('<g stroke="#b9c8d6" stroke-width=".8"><rect x="466" y="92" width="70" height="84" rx="3" fill="#eef3f8" transform="rotate(-7 501 134)"/><rect x="474" y="98" width="70" height="84" rx="3" fill="#fff" transform="rotate(4 509 140)"/></g>')
+    s.append('<path d="M487 114l46 3M486 122l46 3M485 130l34 2.400" stroke="#9fb0bf" stroke-width="2" stroke-linecap="round"/>')
+    s.append('<path d="M442 142a5 5 0 0 1 5-5h108a5 5 0 0 1 5 5l-5 69a5 5 0 0 1-5 5h-98a5 5 0 0 1-5-5z" fill="#4a9be0"/><path d="M442 142a5 5 0 0 1 5-5h108a5 5 0 0 1 5 5l-.4 5H442.400z" fill="#7bb8ec"/>')
+    # Unterschriebenes Blatt davor
+    s.append('<g transform="rotate(6 582 176)"><rect x="556" y="138" width="54" height="74" rx="4" fill="#fff" stroke="#b9c8d6" stroke-width=".8"/><path d="M564 150h38M564 158h38M564 166h26" stroke="#9fb0bf" stroke-width="2" stroke-linecap="round"/><path d="M564 196c4-14 10-14 8-4s-4 8 2 2s6-8 7-2s4 2 7-1s4 3 12-1" fill="none" stroke="#1d3f9e" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></g>')
+    if winter:
+        s.append('<path d="M440 141c8-7 18-3 30-6s26 3 40 0s30-2 50 6c-10 6-18 0-30 3s-24-3-38 0s-36 5-52-3z" fill="#fff"/>')
     return ''.join(s)
 
 
@@ -462,6 +480,8 @@ if __name__ == '__main__':
     schreibe('sekundarschule-kalender-winter', W, H, [kalender(True)])
     schreibe('sekundarschule-briefkasten', W, H, [briefkasten(False)])
     schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])
+    schreibe('sekundarschule-ordner', W, H, [ordner(False)])
+    schreibe('sekundarschule-ordner-winter', W, H, [ordner(True)])
     schreibe('sekundarschule-schild', W, H, [schild(False)])
     schreibe('sekundarschule-schild-winter', W, H, [schild(True)])
     for zusatz, zeichne in (('laufbahn', laufbahn), ('uebernahme', uebernahme), ('archiv', archiv)):

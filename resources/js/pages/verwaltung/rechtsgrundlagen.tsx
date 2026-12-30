@@ -8,7 +8,7 @@ import {
     TableRow,
     ValueBadge,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     CalendarClock,
     CircleCheck,
@@ -20,7 +20,6 @@ import {
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import {
     LEGAL_URL,
@@ -32,6 +31,7 @@ import {
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import AdminLayout from '@/layouts/admin-layout';
 import type {
     Edition,
@@ -285,7 +285,7 @@ export default function LegalBases({
                                     : ', Stand des mitgelieferten Formulars'}
                             </p>
                         </div>
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             <PdfPreviewLink
                                 href={
                                     current
@@ -428,7 +428,9 @@ function Rows({
                     <TableCell>{name(row)}</TableCell>
                     <TableCell>{row.badge}</TableCell>
                     <TableCell>
-                        <ButtonRow columns={3}>{row.actions}</ButtonRow>
+                        <ButtonRow stack={false} className={BUTTON_COLUMNS[3]}>
+                            {row.actions}
+                        </ButtonRow>
                     </TableCell>
                 </TableRow>
             ))}
@@ -447,7 +449,12 @@ function Rows({
                     >
                         <div className="min-w-60 flex-1">{name(row)}</div>
                         <div className="w-40">{row.badge}</div>
-                        <ButtonRow columns={columns}>{row.actions}</ButtonRow>
+                        <ButtonRow
+                            stack={false}
+                            className={BUTTON_COLUMNS[columns]}
+                        >
+                            {row.actions}
+                        </ButtonRow>
                     </li>
                 ))}
             </ul>

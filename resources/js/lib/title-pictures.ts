@@ -117,6 +117,10 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         layers: layers('sekundarschule', winterly('schild')),
     },
+    columns: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('tabelle')),
+    },
     bridge: {
         ...LANDSCAPE,
         sun: [350, 36],

@@ -157,6 +157,25 @@ def kalender(winter):
     return ''.join(s)
 
 
+def tabelle(winter):
+    """Tabelle mit zwei Pfeilen und Stift vor dem Schulhaus (#998), für die Zuordnung von Spalten; ohne Beschriftung."""
+    s = ['<ellipse cx="548" cy="218" rx="98" ry="6" fill="#2b4a35" opacity=".22"/>']
+    # Tabelle: Rückseite, Kopf mit zwei Punkten, Zellen
+    s.append('<rect x="462" y="116" width="104" height="100" rx="9" fill="#d5e3ea"/><rect x="458" y="112" width="104" height="100" rx="9" fill="#fff"/>')
+    s.append('<path d="M458 130v-9a9 9 0 0 1 9-9h86a9 9 0 0 1 9 9v9z" fill="#3fae8c"/><circle cx="470" cy="121" r="3.400" fill="#fff"/><circle cx="481" cy="121" r="3.400" fill="#fff"/>')
+    for zeile in range(4):
+        for spalte in range(4):
+            s.append(f'<rect x="{r(466 + spalte * 22.4)}" y="{r(138 + zeile * 17.2)}" width="20.400" height="15.200" rx="2" fill="{"#8fd3ba" if zeile == 0 else "#d3efe5"}"/>')
+    # Zwei Pfeile zur Tabelle
+    for y, farbe, dunkel in ((146, '#3b86db', '#2a6fc2'), (180, '#2f78cf', '#1f5fae')):
+        s.append(f'<path d="M572 {y}l19-15v9h27v14h-27v9z" fill="{dunkel}" transform="translate(1.500 2)"/><path d="M572 {y}l19-15v9h27v14h-27v9z" fill="{farbe}"/>')
+    # Stift im Gras
+    s.append('<g transform="translate(578 222) rotate(-14)"><path d="M0 0L14-5V5z" fill="#f0d2ab"/><path d="M0 0L5-1.800V1.800z" fill="#36424c"/><rect x="14" y="-5" width="48" height="10" fill="#f7c52b"/><path d="M14 1.500h48V5H14z" fill="#dba511"/><rect x="62" y="-5" width="5" height="10" fill="#b9c4ce"/><path d="M67-5h5a4 5 0 0 1 0 10h-5z" fill="#f08fb0"/></g>')
+    if winter:
+        s.append('<path d="M456 116c2-8 12-9 24-8s22-3 34-2s24-2 38 0c8 1 13 5 11 10c-8 4-15-1-26 1s-18 3-31 0s-37 5-50-1z" fill="#fff"/>')
+    return ''.join(s)
+
+
 def schild(winter):
     """Schild mit Schloss und offenes Buch auf der Wiese (#924), für den Datenschutz."""
     s = ['<ellipse cx="548" cy="217" rx="82" ry="6" fill="#2b4a35" opacity=".22"/>']
@@ -378,3 +397,5 @@ if __name__ == '__main__':
     schreibe('sekundarschule-briefkasten-winter', W, H, [briefkasten(True)])
     schreibe('sekundarschule-schild', W, H, [schild(False)])
     schreibe('sekundarschule-schild-winter', W, H, [schild(True)])
+    schreibe('sekundarschule-tabelle', W, H, [tabelle(False)])
+    schreibe('sekundarschule-tabelle-winter', W, H, [tabelle(True)])

@@ -1,8 +1,8 @@
 import { Alert, Button, Dialog, Field, Input } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ChevronLeft, ChevronRight } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { INTAKE_STATE, IntakeBadge } from '@/components/intake-badge';
 import { isException } from '@/hooks/use-scan-stack';
 import type { ScanStack, StackRow } from '@/hooks/use-scan-stack';
@@ -51,7 +51,7 @@ export function ScanReviewDialog({
             size="lg"
             className="max-w-5xl"
             footer={
-                <ButtonRow>
+                <ButtonRow className="sm:w-fit">
                     <Button
                         variant="outline"
                         icon={<ChevronLeft className="size-4" />}
@@ -168,7 +168,7 @@ function Review({
                     <CodeEntry row={row} stack={stack} onDone={onDone} />
                 ) : null}
                 {row.duplicatePages ? (
-                    <ButtonRow className="w-full sm:grid-flow-row">
+                    <ButtonRow className="sm:w-full sm:grid-flow-row">
                         <Button
                             disabled={stack.busy}
                             onClick={() => {

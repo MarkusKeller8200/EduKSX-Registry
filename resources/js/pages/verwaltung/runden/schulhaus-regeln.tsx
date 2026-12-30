@@ -12,7 +12,7 @@ import {
     TableRow,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     Check,
@@ -22,7 +22,6 @@ import {
     School,
 } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { HouseFlow } from '@/components/house-flow';
 import { HouseLabel } from '@/components/house-label';
@@ -44,6 +43,7 @@ import { SaveButton } from '@/components/save-button';
 import { TextLink } from '@/components/text-link';
 import { useFooterHeight } from '@/hooks/use-footer-height';
 import AdminLayout from '@/layouts/admin-layout';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { forecast, suggestion, takeOver, totalOf } from '@/lib/house-forecast';
 import type {
     Elsewhere,
@@ -391,7 +391,12 @@ export default function SchoolHouseRules({
                                         </TableCell>
                                         <TableCell>
                                             {manage ? (
-                                                <ButtonRow columns={1}>
+                                                <ButtonRow
+                                                    stack={false}
+                                                    className={
+                                                        BUTTON_COLUMNS[1]
+                                                    }
+                                                >
                                                     <Button
                                                         variant="outline"
                                                         aria-label={`Farbe von ${row.house.name} ändern`}

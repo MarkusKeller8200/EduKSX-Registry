@@ -1,7 +1,8 @@
 import { Button, TableCell, TableRow } from '@eduksx/ui';
-import { ButtonRow } from '@/components/button-row';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { SlotBadge } from '@/components/slot-look';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { clock, minutesOf } from '@/lib/day-time';
 import { weekday } from '@/lib/schedule-items';
 import type { Problem, Slot, SlotState } from '@/lib/slot-plan';
@@ -63,7 +64,10 @@ export function SlotList({
                             </div>
                         </TableCell>
                         <TableCell>
-                            <ButtonRow columns={2}>
+                            <ButtonRow
+                                stack={false}
+                                className={BUTTON_COLUMNS[2]}
+                            >
                                 <Button
                                     variant="outline"
                                     aria-label={`Fenster ${when} ${slot.booked_by || locked ? 'ansehen' : 'ändern'}`}

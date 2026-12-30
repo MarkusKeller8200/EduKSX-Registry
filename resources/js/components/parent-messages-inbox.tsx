@@ -9,6 +9,7 @@ import {
     TableRow,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
 import {
     Check,
     ChevronRight,
@@ -24,7 +25,6 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import {
     DECIDED_COLUMNS,
     DecidedRow,
@@ -32,7 +32,6 @@ import {
 } from '@/components/parent-message-parts';
 import { ParentMessagesPicture } from '@/components/parent-messages-picture';
 import { SplitPane } from '@/components/split-pane';
-import { TextButton } from '@/components/text-button';
 import { MESSAGE_HEADING } from '@/hooks/use-parent-messages';
 import { FOCUS_RING } from '@/lib/focus';
 import {
@@ -238,7 +237,7 @@ function MessageReview({
                         {`Alle ${siblings.length} Meldungen zu ${message.student} übernehmen`}
                     </TextButton>
                 ) : null}
-                <ButtonRow className="ml-auto max-sm:w-full">
+                <ButtonRow className="ml-auto sm:w-fit">
                     <Button
                         variant="outline"
                         disabled={busy}

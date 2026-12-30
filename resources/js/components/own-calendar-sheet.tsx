@@ -1,8 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { Alert, Button, Field, Input } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CalendarCheck, Upload } from '@eduksx/ui/lucide';
 import { useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { InputWindow } from '@/components/input-window';
 import type { CalendarFeed, OwnCalendar } from '@/hooks/use-own-calendar';
 
@@ -72,7 +72,7 @@ export function OwnCalendarSheet({
                                     />
                                     Verbunden mit {feed.provider}
                                 </p>
-                                <ButtonRow>
+                                <ButtonRow className="sm:w-fit">
                                     <Button
                                         variant="outline"
                                         loading={loading}
@@ -168,7 +168,7 @@ export function OwnCalendarSheet({
                             e.target.value = '';
                         }}
                     />
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Button
                             variant="outline"
                             icon={<Upload className="size-4" aria-hidden />}

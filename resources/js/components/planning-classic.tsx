@@ -1,14 +1,14 @@
 import { Link } from '@inertiajs/react';
 import {
     Badge,
+    Button,
     TableCell,
     TableRow,
-    Button,
     buttonClasses,
     todayIso,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicTable } from '@/components/classic-table';
 import { DeadlineBadge } from '@/components/deadline-badge';
 import { PageSection } from '@/components/page-layout';
@@ -84,7 +84,7 @@ export function PlanningClassic({
                         <p className="min-w-0 flex-1 basis-60 font-medium wrap-anywhere">
                             {nextStep}
                         </p>
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             <Link
                                 href={`${page}/ablauf`}
                                 className={buttonClasses({
@@ -174,7 +174,7 @@ export function PlanningClassic({
                     ]}
                 />
                 {onEditRound ? (
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Button
                             variant="outline"
                             onClick={() => onEditRound('year')}

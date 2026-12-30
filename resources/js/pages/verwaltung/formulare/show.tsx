@@ -11,11 +11,10 @@ import {
     TableRow,
     ToggleGroup,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { ArrowLeft, CircleCheck, Eye, Upload } from '@eduksx/ui/lucide';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { FieldLayer } from '@/components/form-field-layer';
 import type { Mark } from '@/components/form-field-layer';
@@ -42,6 +41,7 @@ import { collisions, openEntries, samePlacement } from '@/lib/form-placement';
 import type { Entry, Kind, Placement, Spot } from '@/lib/form-placement';
 import { fetchPdf } from '@/lib/post-pdf';
 import { formatDate } from '@/types/shared';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 type Props = {
     school_year: string | null;
@@ -572,7 +572,9 @@ function Editor({
                         panel={false}
                         description={<p>{form.text}</p>}
                     >
-                        <ButtonRow className="ml-auto">{actions}</ButtonRow>
+                        <ButtonRow className="ml-auto sm:w-fit">
+                            {actions}
+                        </ButtonRow>
                         {hints}
                         {editor}
                     </PageSection>
@@ -598,7 +600,7 @@ function Editor({
                                 {status}
                             </div>
                         </div>
-                        <ButtonRow>{actions}</ButtonRow>
+                        <ButtonRow className="sm:w-fit">{actions}</ButtonRow>
                     </div>
                     {hints}
                     {editor}
@@ -907,7 +909,10 @@ function Versions({
                         <TableCell>{row.note}</TableCell>
                         <TableCell>
                             {row.withdrawn ? null : (
-                                <ButtonRow columns={canEdit ? 3 : 1}>
+                                <ButtonRow
+                                    stack={false}
+                                    className={BUTTON_COLUMNS[canEdit ? 3 : 1]}
+                                >
                                     <PdfPreviewLink
                                         href={previewUrl(form.slug, row.id)}
                                         subject={`${form.title}, ${row.name}`}

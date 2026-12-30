@@ -1,9 +1,9 @@
 import { useForm } from '@inertiajs/react';
 import { Button, Combobox, Field, Input, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { CircleCheck, Info, X } from '@eduksx/ui/lucide';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import {
     ConflictAlert,
     WishHouseField,
@@ -110,7 +110,7 @@ function Panel({
                     </Button>
                 </div>
                 {children}
-                <ButtonRow className="ml-auto max-sm:w-full">
+                <ButtonRow className="ml-auto sm:w-fit">
                     <Button
                         type="button"
                         variant="outline"

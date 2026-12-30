@@ -14,6 +14,7 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     Ban,
     Check,
@@ -31,7 +32,6 @@ import {
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { Fragment, useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { EmptyResult } from '@/components/empty-result';
@@ -516,7 +516,7 @@ function ClassButtons({
     onPrintAll,
 }: Omit<ViewProps, 'view'>) {
     return (
-        <ButtonRow>
+        <ButtonRow className="sm:w-fit">
             <Button
                 variant={confirmable > 0 ? 'default' : 'outline'}
                 disabled={confirmable === 0}

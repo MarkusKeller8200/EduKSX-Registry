@@ -1,4 +1,5 @@
 import { Alert, Button, Field, Input, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     Check,
     ClipboardCheck,
@@ -7,7 +8,6 @@ import {
     ScanLine,
 } from '@eduksx/ui/lucide';
 import type { FormEvent, ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { INTAKE_STATE, IntakeBadge } from '@/components/intake-badge';
 import { IconCard } from '@/components/icon-card';
 import { PageSection } from '@/components/page-layout';
@@ -128,7 +128,7 @@ function CodeForm({ paper }: { paper: PaperCode }) {
                     autoFocus={!camera.open}
                 />
             </Field>
-            <ButtonRow>
+            <ButtonRow className="sm:w-fit">
                 <Button type="submit" loading={paper.busy === 'check'}>
                     Code prüfen
                 </Button>
@@ -194,7 +194,7 @@ function Result({ paper }: { paper: PaperCode }) {
                     </p>
                 ) : null}
             </div>
-            <ButtonRow>
+            <ButtonRow className="max-sm:flex-col sm:w-fit">
                 {result.state === 'recognized' ? (
                     <Button
                         icon={<Check className="size-4" />}

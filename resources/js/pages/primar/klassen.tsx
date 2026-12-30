@@ -4,7 +4,6 @@ import {
     AlertDialog,
     Badge,
     Button,
-    buttonClasses,
     Dialog,
     Field,
     Input,
@@ -18,11 +17,11 @@ import {
     TableHeader,
     TableRow,
     Textarea,
+    buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { User, Users } from '@eduksx/ui/lucide';
 import { useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ContactLink } from '@/components/contact-link';
 import { IconCard } from '@/components/icon-card';
 import { StatusRow } from '@/components/primary-delivery';
@@ -301,7 +300,7 @@ export default function PrimaryClasses({
         </TextLink>
     );
     const schoolActions = (school: School) => (
-        <ButtonRow>
+        <ButtonRow className="max-sm:flex-col sm:w-fit">
             <Button
                 onClick={() => openClass(school.id, null)}
                 aria-label={`Neue Klasse im ${school.name}`}
@@ -391,7 +390,9 @@ export default function PrimaryClasses({
         <div className="flex flex-wrap items-center gap-2">
             <ButtonRow
                 className={
-                    classic ? undefined : 'sm:grid-flow-row sm:grid-cols-2'
+                    classic
+                        ? 'sm:w-fit'
+                        : 'sm:w-fit sm:grid-flow-row sm:grid-cols-2'
                 }
             >
                 <Button

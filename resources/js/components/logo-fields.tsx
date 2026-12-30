@@ -8,8 +8,8 @@ import {
     RadioGroup,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { prepareLogo } from '@/lib/logo-file';
 
@@ -269,7 +269,7 @@ function LogoField({
                             options={PLACEMENTS}
                         />
                     ) : null}
-                    <ButtonRow className="mt-auto">
+                    <ButtonRow className="mt-auto max-sm:flex-col sm:w-fit">
                         <Button
                             type="button"
                             loading={busy}

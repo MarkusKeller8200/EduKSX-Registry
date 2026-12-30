@@ -36,7 +36,9 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Schulhaus einer Person von Hand (#805, U160, Auflagen 2460–2463, keine Migration): nur über `LearnerHouses` | Im Test |
 | Varianten und Vorschlag je Schulhaus (#801, U161, Auflagen 2464–2469, Migration 2026_12_30_130000): Regeln nur in `ClassAssignmentVariants`. Ändert neuer Code Einteilung oder Regel, ruft er `releaseMoved()` in derselben Transaktion auf; nach einer Änderung in der Schullaufbahn filtert die Variante beim Lesen und löscht beim nächsten Speichern | Im Test |
 | Entscheide vom 30.12.2026: Schulhaus beim Erfassen ist Pflicht (bei mehreren); Schulleitungen desselben Schulhauses teilen Varianten, die Verwaltung sieht mit, beim Wechsel fällt ein Kind heraus | Erledigt |
-| Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzen (#821) | Offen |
+| Bausteine aus `@eduksx/ui` 0.18.0 statt eigener (#821): `ButtonRow`, `TextButton`, `FormActions`, `HelpSheet`, `NavLink count`; `save-button.tsx` ist nur noch eine Hülle. «Clay» prüft der Ablauf `barrierefreiheit-stile` mit | Im Test |
+| Bewusst eigen (#821): `edit-sheet` (Eingabefenster, «Speichern und weitere erfassen»), `picture-hero` (bewegte Titelbilder, Band in «Klassisch»), `round-progress` und `task-status` (unterdrückte Werte, Farbe des Stands), `DivisionButtons` (Pfeiltasten ändern nichts), `review-bar` (Meldung des Servers) | – |
+| Falle: `ButtonRow` streckt sich in einer Spalte (`flex-col`), darum immer mit `sm:w-fit`; `cn` löst keine Klassenkonflikte. Auf dem Handy steht der letzte Knopf zuoberst; steht die Hauptaktion zuerst im Code, `max-sm:flex-col`. Tabellen: `BUTTON_COLUMNS` | – |
 
 ## Nachtrag 2026-12-30: Standardwerte
 
@@ -74,7 +76,7 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
 | 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (freigegeben am 30.12.2026) | Im Test |
 | 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (freigegeben, Nachtrag oben) | In Arbeit |
-| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (freigegeben am 30.12.2026) | In Arbeit |
+| 0.9.0, Schulhäuser und Bausteine: #801, #805 (PR 985), #821 | Im Test |
 | #909 (Code mit #950 erledigt) und #727 (gebaut mit 0.7.0) abgehakt und geschlossen | Erledigt |
 | 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |
 
@@ -251,7 +253,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026. Alle Issues des Meilensteins 0
 | Punkt | Status |
 | --- | --- |
 | `@eduksx/ui` 0.18.0: vierter Stil «Clay», Modul-Symbole je Stil, «Campus 3D» entfällt (eigene Wahl wird zu «Campus 2D», #785 war noch in keiner Version). Seiten in «Clay» sehen aufgebaut aus wie in «Campus», weil nur «Klassisch» eigene Fassungen hat | Im Test |
-| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (Speichern-Knopf, Bearbeiten im Seitenpanel, Knopfreihe, Seitenkopf mit Bild, Anzahl im Menü), #821, `triage`, 0.9.0 | Offen |
+| Eigene Bausteine durch die neuen aus `@eduksx/ui` ersetzen (#821): siehe Nachtrag «Schulhäuser (0.9.0)» | Im Test |
 
 ## Nachtrag 2026-12-28: Elternzugang ohne Brief
 
@@ -354,7 +356,7 @@ Freigabe Projektverantwortliche:r vom 28.12.2026: Version 0.6.0 sofort, der Rest
 | Klassenlisten prüfen (#690, U88, Auflagen 1890–1893, eine Migration): Menü unter «Übertritt», Adresse und Kennung `zuteilung-pruefliste` unverändert. Fehler in `ReviewBlockers`, Änderungen in `ReviewSnapshot`, zwei Fassungen: `review-municipality.tsx` und `review-classic.tsx` | Im Test |
 | Stil «Klassisch» in der Ursprungsfassung auf allen Seiten unter «Übertritt» (#653), Entscheid vom 27.12.2026. Neue Funktionen dieser Seiten immer in beiden Fassungen bauen: `useStil()` verzweigt nur die Darstellung, Fenster und Aktionen sind gemeinsam. Bausteine: `classic-band`, `classic-table`, `classic-actions`, `button-row` | Im Test |
 | Titelkacheln gleich hoch (#656): `PictureHero` hält den Platz fehlender Angaben frei. Neue Angaben im Kopf dort auch im Platzhalter ergänzen | Im Test |
-| Rückmeldungen der Eltern als Posteingang (#658, AD67, Auflagen 1780–1784). Die Anzahl im Menü kommt aus `navCounts`; `NavLink` in `@eduksx/ui` kennt noch keine Anzahl, darum setzt `nav-count.tsx` sie in die Beschriftung | Im Test |
+| Rückmeldungen der Eltern als Posteingang (#658, AD67, Auflagen 1780–1784). Die Anzahl im Menü kommt aus `navCounts` und steht über `withNavCounts` in `NavLink.count` | Im Test |
 | Abschluss und Datenübernahme (#644, #645, AD61, Auflagen 1760–1762): Dateien, Vergleich, Abschlusskontrolle. Offene Punkte warnen, sperren nicht. Bilder erzeugt `scripts/bruecke-bilder.py` | Im Test |
 | Titelbilder in Ebenen mit animierter Jahreszeit (#654) und Seite Administration › Titelbilder (#655), AD66. Neues Motiv: Skript unter `scripts/`, Eintrag in `lib/title-pictures.ts` | Im Test |
 | Dashboard, Statistik und Ablauf neu gestaltet (#662–#664, AD68, Auflagen 1569, 1790, 1791). Je Seite zwei Fassungen: `*-overview.tsx` bzw. `workflow-board.tsx` und `*-classic.tsx`. Farben der Schritte an einer Stelle: `step-status.tsx`. Statistik für Primar und Klassenlehrpersonen (`statistik.tsx`) unverändert | Im Test |
@@ -443,7 +445,7 @@ Projektverantwortliche:r hat am 26.12.2026 alle Issues von 0.6.0 freigegeben.
 | Warten auf andere Repositorys: #550 (`@eduksx/ui` 0.17.0), #783 (Core #523), #777, früher #510 Pakete 7 und 8 (E4, rechtliche Prüfung) | Offen |
 | Eingaben bleiben bei der erneuten Abfrage des zweiten Faktors stehen (#584, Auflagen 1600, 1601). Die Seiten der Rechteverwaltung aus dem Core (`/verwaltung/rechte`) nutzen weiter die eigene Bestätigungsseite | Im Test |
 | Zweiter Faktor im Alltag seltener (#590, Entscheid vom 26.12.2026, Auflage 1602) | Im Test |
-| «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. `components/form-actions.tsx` entfällt, sobald `FormActions` aus `@eduksx/ui` das selbst kann | Im Test |
+| «Speichern» nur bei Änderungen (#598, AD49): Baustein `SaveButton` und alle bestehenden Formulare, neue Formulare nutzen ihn auch. Leiste langer Formulare: `FormActions` aus `@eduksx/ui` (#821) | Im Test |
 | Übertrittsformular überschreibt nach einem Konflikt auch beim zweiten Speichern nichts (#604): Der Server nennt den Stand des eigenen Speicherns (`saved_version`), die Seite rechnet ihn nie selbst. Eingaben während des Speicherns bleiben stehen (#605): offene Formulare nutzen `useStoredValues` und `keepTyping` statt eines `key` | Im Test |
 | Leisten mit Knöpfen und «Begriffe auf dieser Seite» stehen über der Fusszeile (#717, #725). Neue Leisten immer mit `StickyActions` | Im Test |
 | Begriffe der Sek Bülach ersetzt (#612): Vorgaben, Formularvorlage, Demo und Testlisten mit «Musterhausen». Konzepte, Stories, Datenschutz-Register und Verlauf bleiben | Im Test |

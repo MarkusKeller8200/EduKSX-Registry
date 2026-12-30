@@ -8,9 +8,9 @@ import {
     NativeSelect,
     cn,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { Mail } from '@eduksx/ui/lucide';
 import { useId, useState } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { SaveButton } from '@/components/save-button';
 import {
     hintsFor,
@@ -345,7 +345,7 @@ export function AppointmentForm({
             {parents && letters > 0 && !inline ? (
                 <LetterNote student={student} letters={letters} />
             ) : null}
-            <ButtonRow>
+            <ButtonRow className="max-sm:flex-col sm:w-fit">
                 <SaveButton
                     changed={changed}
                     loading={busy && sent}

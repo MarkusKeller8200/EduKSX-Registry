@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Badge, TableCell, TableRow, buttonClasses } from '@eduksx/ui';
-import { ButtonRow } from '@/components/button-row';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ClassicTable } from '@/components/classic-table';
 import { PageBand, PageSection } from '@/components/page-layout';
 import { StepStatusBadge } from '@/components/step-status';
@@ -37,7 +37,7 @@ export function TeacherWorkflowClassic({
                 title={`Ablauf Klasse ${klass.name}`}
                 badges={<Badge variant="outline">{round}</Badge>}
                 actions={
-                    <ButtonRow>
+                    <ButtonRow className="sm:w-fit">
                         <Link
                             href="/uebertritt/terminplan"
                             className={buttonClasses({ variant: 'outline' })}

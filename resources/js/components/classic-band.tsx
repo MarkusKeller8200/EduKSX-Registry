@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { Badge, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { ChevronLeft } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { FOCUS_RING } from '@/lib/focus';
 
 /**
@@ -49,7 +49,7 @@ export function ClassicBand({
                     {title}
                 </h1>
                 {action || tools ? (
-                    <ButtonRow className="ml-auto">
+                    <ButtonRow className="ml-auto max-sm:w-auto max-sm:flex-col sm:w-fit">
                         {action}
                         {tools}
                     </ButtonRow>

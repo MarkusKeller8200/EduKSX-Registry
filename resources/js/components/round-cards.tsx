@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Card, buttonClasses, cn } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     CalendarDays,
@@ -15,7 +16,6 @@ import {
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import { ICON_TONES } from '@/components/icon-card';
 import type { IconTone } from '@/components/icon-card';
 import { StateBadge } from '@/components/state-badge';
@@ -147,7 +147,7 @@ export function RoundCard({ round }: { round: RoundSummary }) {
                     </Figure>
                 </dl>
                 <div className="flex flex-col gap-3 border-t border-border pt-5">
-                    <ButtonRow>
+                    <ButtonRow className="max-sm:flex-col sm:w-fit">
                         <Link
                             href={page}
                             aria-label={`Einschulung öffnen: ${round.name}`}
@@ -208,7 +208,7 @@ export function EarlierRoundList({ rounds }: { rounds: RoundSummary[] }) {
                                 {formatDate(round.links_valid_until_on)}
                             </p>
                         </div>
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             <Link
                                 href={page}
                                 aria-label={`Ansehen: ${round.name}`}

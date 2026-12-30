@@ -13,9 +13,9 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { ButtonRow } from '@eduksx/ui/experimental';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
-import { ButtonRow } from '@/components/button-row';
 import { TablePanel } from '@/components/page-layout';
 import {
     LeadInvitations,
@@ -25,6 +25,7 @@ import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
 import { RuleNote } from '@/components/rule-notes';
 import AdminLayout from '@/layouts/admin-layout';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 import { ensureStepUp } from '@/lib/step-up';
 import { formatDate } from '@/types/shared';
 
@@ -283,7 +284,10 @@ export default function TransitionProposals({
                                         ) : null}
                                     </TableCell>
                                     <TableCell>
-                                        <ButtonRow columns={1}>
+                                        <ButtonRow
+                                            stack={false}
+                                            className={BUTTON_COLUMNS[1]}
+                                        >
                                             {button(
                                                 p,
                                                 'weiterverfolgen',

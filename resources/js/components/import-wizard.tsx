@@ -1,9 +1,8 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Stepper, cn } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import type { ReactNode } from 'react';
 import ImportFrame, { type ImportLayout } from '@/components/import-frame';
-import { ButtonRow } from '@/components/button-row';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 
@@ -107,7 +106,7 @@ export function WizardCard({
                 {back || note || next ? (
                     <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t border-border pt-4">
                         {note}
-                        <ButtonRow>
+                        <ButtonRow className="sm:w-fit">
                             {back}
                             {next}
                         </ButtonRow>

@@ -13,7 +13,7 @@ import {
     buttonClasses,
     cn,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowRight,
     CalendarDays,
@@ -32,7 +32,6 @@ import {
 } from '@eduksx/ui/lucide';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ButtonRow } from '@/components/button-row';
 import {
     CategoryBadge,
     CategoryIcon,
@@ -51,7 +50,6 @@ import type { ScheduleSheetHead } from '@/components/schedule-print';
 import { ScheduleSubscription } from '@/components/schedule-subscription';
 import type { Subscription } from '@/components/schedule-subscription';
 import { TeacherSchedulePrint } from '@/components/teacher-schedule-print';
-import { TextButton } from '@/components/text-button';
 import { WeekGrid } from '@/components/week-grid';
 import { YearOverview } from '@/components/year-overview';
 import { useShownMonth } from '@/hooks/use-season';
@@ -320,7 +318,7 @@ export default function TeacherSchedule({
                         ))}
                     </NativeSelect>
                 </div>
-                <ButtonRow className="sm:ml-auto">
+                <ButtonRow className="sm:ml-auto sm:w-fit">
                     <ScheduleSubscription
                         subscription={subscription}
                         url="/uebertritt/terminplan/abo"

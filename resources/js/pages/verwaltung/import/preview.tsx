@@ -15,7 +15,7 @@ import {
     ToggleGroup,
     buttonClasses,
 } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, TextButton, useStil } from '@eduksx/ui/experimental';
 import {
     ArrowLeft,
     ArrowRight,
@@ -27,7 +27,6 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { plural } from '@/lib/class-review';
 import { classLabel } from '@/lib/primary-students';
-import { ButtonRow } from '@/components/button-row';
 import { ClassicActions } from '@/components/classic-actions';
 import { ImportBack } from '@/components/import-back';
 import { ImportChanges, willImport } from '@/components/import-changes';
@@ -40,7 +39,6 @@ import {
     WizardCard,
     type ImportUrls,
 } from '@/components/import-wizard';
-import { TextButton } from '@/components/text-button';
 import { formatDate } from '@/types/shared';
 
 type Row = {
@@ -533,7 +531,9 @@ export default function ImportPreview({
                             </h3>
                             <div className="flex flex-wrap items-center gap-3">
                                 {classic ? (
-                                    <ButtonRow>{clarifyButtons}</ButtonRow>
+                                    <ButtonRow className="sm:w-fit">
+                                        {clarifyButtons}
+                                    </ButtonRow>
                                 ) : (
                                     clarifyButtons
                                 )}

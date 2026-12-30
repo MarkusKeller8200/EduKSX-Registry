@@ -13,6 +13,8 @@
 >
 > 2026-12-30: Rechtsgrundlagen je Einschulung (#832): Übertritt › Rechtsgrundlagen mit mitgelieferten und eigenen Fassungen, Freigabe mit Gültigkeitstag, Vorschau und Verlauf (U156, Auflage 2443). Im Test.
 >
+> 2026-12-30: Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzt, «Clay» in der automatischen Prüfung der Barrierefreiheit (#821). Keine Migration. Status: Im Test.
+>
 > 2026-12-30: Varianten und Vorschlag der Klasseneinteilung je Schulhaus für die Schulleitung (#801, U161, Auflagen 2464–2469, Migration `2026_12_30_130000`), Schulhaus einer Person der Schullaufbahn von Hand (#805, U160, Auflagen 2460–2463, `LearnerHouses`). Status: Im Test.
 >
 > 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Neue Ausgaben der Standardformulare als Entwurf übernehmen (#962, Auflage 2357, `StandardForms`). Als Datei ausgeben und einlesen (#963, Auflagen 2358–2361, `StandardTransfer`). Signierte Eildatei zwischen zwei Updates (#969, Auflagen 2362–2365, `StandardPackages`, `EILDATEI.md`). Drei Migrationen (`2026_12_30_100000`, `100100`, `100200`). Status: Im Test.

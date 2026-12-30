@@ -1,8 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { Alert, Card, TableCell, TableRow, buttonClasses } from '@eduksx/ui';
-import { useStil } from '@eduksx/ui/experimental';
+import { ButtonRow, useStil } from '@eduksx/ui/experimental';
 import { Download, Eye, Pencil } from '@eduksx/ui/lucide';
-import { ButtonRow } from '@/components/button-row';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { FormPaper, usePdf } from '@/components/form-paper';
 import {
@@ -16,6 +15,7 @@ import {
 import { PdfPreviewLink } from '@/components/pdf-preview-link';
 import { PictureHero } from '@/components/picture-hero';
 import AdminLayout from '@/layouts/admin-layout';
+import { BUTTON_COLUMNS } from '@/lib/button-columns';
 
 /**
  * Übertritt › Übertrittsformulare (#933, U146): die Formulare, die Registry je Kind ausfüllt, mit Stand, Vorschau und leerem Blatt.
@@ -90,7 +90,10 @@ export default function Forms({
                                 </span>
                             </TableCell>
                             <TableCell>
-                                <ButtonRow columns={3}>
+                                <ButtonRow
+                                    stack={false}
+                                    className={BUTTON_COLUMNS[3]}
+                                >
                                     <FormActions
                                         form={form}
                                         canEdit={canEdit}

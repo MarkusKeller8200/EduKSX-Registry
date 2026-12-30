@@ -11,6 +11,7 @@ import {
     TableRow,
     VALUE_COLOR_CLASSES,
 } from '@eduksx/ui';
+import { TextButton } from '@eduksx/ui/experimental';
 import type { BadgeVariant } from '@eduksx/ui';
 import {
     ArrowRight,
@@ -43,7 +44,6 @@ import { ClassicActions } from '@/components/classic-actions';
 import { ACTIONS_WIDTH, ClassicTable } from '@/components/classic-table';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { ActionMenu, menuItem } from '@/components/school-card';
-import { TextButton } from '@/components/text-button';
 import { TextLink } from '@/components/text-link';
 import { formatDate } from '@/types/shared';
 
@@ -302,6 +302,7 @@ export function MunicipalityCard({
                         </ul>
                     ) : null}
                     <TextButton
+                        className="w-fit"
                         aria-label={`Konten verwalten, ${m.name}`}
                         onClick={() => actions.showAccounts(m)}
                     >

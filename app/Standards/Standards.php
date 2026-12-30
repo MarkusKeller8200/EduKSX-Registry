@@ -130,7 +130,7 @@ final class Standards
     {
         $entry = StandardRules::entryKey($key);
         // ein unlesbarer eigener Text lässt sich nur als Ganzes vergleichen
-        if ($entry === null || StandardRules::listProblem($key, $own) !== null) {
+        if ($entry === null || StandardRules::listProblem($key, $own, false) !== null) {
             return ThreeWay::compare($base, $standard, $own);
         }
         [$base, $standard, $own] = array_map(fn (?string $text): ?string => $text === null ? null : (string) StandardRules::canonical($key, $text), [$base, $standard, $own]);

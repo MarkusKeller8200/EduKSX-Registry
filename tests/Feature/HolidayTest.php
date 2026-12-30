@@ -16,6 +16,7 @@ use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -117,10 +118,10 @@ final class HolidayTest extends TestCase
 
     public function test_namen_ohne_web_adressen(): void
     {
-        foreach (['1. August', 'Auffahrt, Brücke', "Knabenschiessen & Chilbi's", 'Weiterbildung: schulfrei'] as $name) {
+        foreach (['1. August', 'Auffahrt, Brücke', "Knabenschiessen & Chilbi's", 'Weiterbildung: schulfrei', 'Brücke – Auffahrt', 'Schulsilvester!', 'Tag der «Offenen Tür»'] as $name) {
             $this->assertTrue(SchoolHolidays::validName($name), $name);
         }
-        foreach (['www.beispiel.example', 'Ferien boese.ch', 'https://boese.example', '<b>Frei</b>', "Frei\n", '-Frei'] as $name) {
+        foreach (['www.beispiel.example', 'Ferien boese.ch', 'boese.eu', 'bit.ly/abc', 'boese.swiss/x', 'https://boese.example', '<b>Frei</b>', "Frei\n", ' Frei', ''] as $name) {
             $this->assertFalse(SchoolHolidays::validName($name), $name);
         }
         $this->signIn('admin');
@@ -136,6 +137,29 @@ final class HolidayTest extends TestCase
         app(Settings::class)->flush();
         $this->put(self::URL.'/2027', ['periods' => self::sport()])->assertSessionHasErrors('periods');
         $this->assertStringContainsString('Herbst irgendwann', app(Settings::class)->string(SchoolHolidays::SETTING));
+    }
+
+    public function test_frueher_erfasste_namen_bleiben_beim_speichern_und_vergleichen(): void
+    {
+        $this->signIn('admin');
+        $old = 'Lager siehe schule.example 15.02.2027–26.02.2027';
+        app(Settings::class)->set([SchoolHolidays::SETTING => $old]);
+        $this->put(self::URL.'/2027', ['periods' => self::sport()])->assertSessionHasNoErrors();
+        $this->assertStringContainsString($old, app(Settings::class)->string(SchoolHolidays::SETTING));
+        $page = app(Standards::class)->compare($item = StandardCatalog::items()[SchoolHolidays::SETTING]);
+        $this->assertCount(7, $page['fields'][0]['chunks']);
+        // beim Übernehmen nennt die Meldung die Zeile, die zuerst unter «Ferien» zu ändern ist; bis dahin bleibt alles
+        try {
+            app(Standards::class)->take($item, [SchoolHolidays::SETTING => [6]], $page['stamp'], null);
+            $this->fail('Meldung fehlt.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('Lager siehe', $e->getMessage());
+        }
+        $this->put(self::URL.'/2026', ['periods' => [['name' => 'Lager', 'from' => '2027-02-15', 'until' => '2027-02-26']]])->assertSessionHasNoErrors();
+        $stamp = app(Standards::class)->compare($item)['stamp'];
+        app(Standards::class)->take($item, [SchoolHolidays::SETTING => [6]], $stamp, null);
+        $years = SchoolHolidays::years(SchoolHolidays::periods());
+        $this->assertSame([2026, 2027, 2032], array_keys($years));
     }
 
     public function test_historie_nur_mit_geaendert(): void

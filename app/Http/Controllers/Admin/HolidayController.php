@@ -24,7 +24,7 @@ use Inertia\Response;
  */
 class HolidayController extends Controller
 {
-    private const NAME = 'Name: höchstens '.SchoolHolidays::MAX_NAME.' Zeichen, mit einem Buchstaben oder einer Zahl am Anfang, ohne Web-Adresse und Sonderzeichen.';
+    private const NAME = 'Name: höchstens '.SchoolHolidays::MAX_NAME.' Zeichen, ohne Web-Adresse und ohne «<» oder «>». Nach einem Punkt steht ein Leerzeichen.';
 
     /** So viele Schuljahre über das letzte erfasste hinaus lassen sich ergänzen. */
     private const AHEAD = 1;
@@ -76,7 +76,7 @@ class HolidayController extends Controller
         }
         // direkt lesen: Was sich nicht lesen lässt, darf beim Speichern nicht still wegfallen
         $text = $settings->string(SchoolHolidays::SETTING);
-        if (($problem = SchoolHolidays::problem($text)) !== null) {
+        if (($problem = SchoolHolidays::problem($text, false)) !== null) {
             throw ValidationException::withMessages(['periods' => 'In den bisherigen Ferien stimmt eine Zeile nicht: '.$problem.' Stellen Sie die Ferien unter «Standardwerte» zurück und erfassen Sie sie neu.']);
         }
         $years = SchoolHolidays::years(SchoolHolidays::parse($text));
@@ -84,7 +84,7 @@ class HolidayController extends Controller
             'name' => trim($row['name']), 'from' => Carbon::parse($row['from'])->startOfDay(), 'to' => Carbon::parse($row['until'])->startOfDay(),
         ], $data['periods']);
         $text = SchoolHolidays::render(array_merge(...$years));
-        if (($problem = SchoolHolidays::problem($text)) !== null) {
+        if (($problem = SchoolHolidays::problem($text, false)) !== null) {
             throw ValidationException::withMessages(['periods' => $problem]);
         }
         $changed = $standards->set([SchoolHolidays::SETTING => $text], (string) $request->user()?->getAuthIdentifier());

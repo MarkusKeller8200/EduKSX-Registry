@@ -31,8 +31,11 @@ final class SchoolHolidays
     /** Abschnitte je Schuljahr */
     public const MAX_PERIODS = 20;
 
-    /** z. B. «1. August», «Weiterbildung, schulfrei»; ohne Auszeichnung und Zeilenumbruch */
-    public const NAME_PATTERN = '/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,:&+\'’()\/\-]*$/Du';
+    /** z. B. «1. August», «Brücke – Auffahrt»; ohne Auszeichnung und Steuerzeichen */
+    public const NAME_PATTERN = '/^[^\s<>\p{C}][^<>\p{C}]*$/Du';
+
+    /** Ein Punkt mitten im Wort, z. B. «beispiel.eu» */
+    private const DOMAIN = '/[\p{L}\p{N}\-]\.\p{L}{2}/u';
 
     private const MAX_LENGTH = 12_000;
 
@@ -79,18 +82,22 @@ final class SchoolHolidays
     /** Der Name steht im Terminplan und im Kalender-Abo: keine Web-Adressen, viele Kalender machen daraus Links (Auflage 2367). */
     public static function validName(string $name): bool
     {
-        return preg_match(self::NAME_PATTERN, $name) === 1 && ! MailTemplates::containsUrl($name);
+        return preg_match(self::NAME_PATTERN, $name) === 1 && ! MailTemplates::containsUrl($name) && preg_match(self::DOMAIN, $name) !== 1;
     }
 
-    /** Fehler im Text, sonst null: jede Zeile muss lesbar sein, damit nichts still verloren geht. */
-    public static function problem(string $text): ?string
+    /**
+     * Fehler im Text, sonst null: jede Zeile muss lesbar sein, damit nichts still verloren geht.
+     *
+     * @param  bool  $names  auch die Namen prüfen; früher erfasste Ferien durften jeden Namen haben und bleiben
+     */
+    public static function problem(string $text, bool $names = true): ?string
     {
         if (mb_strlen($text) > self::MAX_LENGTH) {
             return 'Die Ferien haben zusammen mehr als '.self::MAX_LENGTH.' Zeichen.';
         }
         foreach (preg_split('/\R/u', $text) ?: [] as $line) {
             $period = self::parse($line)[0] ?? null;
-            if (trim($line) !== '' && ($period === null || mb_strlen($period['name']) > self::MAX_NAME || ! self::validName($period['name']))) {
+            if (trim($line) !== '' && ($period === null || $names && (mb_strlen($period['name']) > self::MAX_NAME || ! self::validName($period['name'])))) {
                 return '«'.mb_strimwidth(trim($line), 0, 60, '…').'»: Name, Beginn oder Ende stimmt nicht.';
             }
         }

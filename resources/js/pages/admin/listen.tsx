@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -26,7 +26,6 @@ import { EmptyResult } from '@/components/empty-result';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
-import type { SharedProps } from '@/types/shared';
 
 type Entry = {
     code: string;
@@ -78,7 +77,6 @@ export default function CodeLists({
     lists: List[];
     max: { name: number; also: number };
 }) {
-    const errors = Object.values(usePage<SharedProps>().props.errors ?? {});
     const [tab, setTab] = usePageTab(lists.map((list) => list.path));
     const [view, setView] = useState<View>('all');
     const [query, setQuery] = useState('');
@@ -86,6 +84,8 @@ export default function CodeLists({
     const [editing, setEditing] = useState<{ entry: Entry | null } | null>(
         null,
     );
+    /** Meldung zum letzten Zurückstellen */
+    const [failed, setFailed] = useState<string | null>(null);
     const [resetting, setResetting] = useState<Entry | null>(null);
 
     const list = lists.find((l) => l.path === tab) ?? lists[0];
@@ -234,8 +234,8 @@ export default function CodeLists({
                 Erstsprache. Der Import der Klassenlisten erkennt Namen und
                 weitere Schreibweisen, Blätter zeigen den Namen zum Kürzel.
             </PageBand>
-            {editing === null && errors.length > 0 ? (
-                <Alert variant="destructive">{String(errors[0])}</Alert>
+            {failed !== null ? (
+                <Alert variant="destructive">{failed}</Alert>
             ) : null}
             <PageTabs
                 label="Listen"
@@ -269,10 +269,16 @@ export default function CodeLists({
                 onConfirm={() => {
                     const code = resetting?.code;
                     setResetting(null);
+                    setFailed(null);
                     router.post(
                         `/admin/listen/${list.path}/${code}/standard`,
                         {},
-                        { preserveScroll: true, preserveState: true },
+                        {
+                            preserveScroll: true,
+                            preserveState: true,
+                            onError: (errors) =>
+                                setFailed(Object.values(errors)[0] ?? null),
+                        },
                     );
                 }}
             />

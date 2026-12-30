@@ -64,17 +64,17 @@ final class StandardRules
     public static function canonical(string $key, mixed $value): mixed
     {
         return match (true) {
-            ! is_string($value) || self::entryKey($key) === null || self::listProblem($key, $value) !== null => $value,
+            ! is_string($value) || self::entryKey($key) === null || self::listProblem($key, $value, false) !== null => $value,
             $key === SchoolHolidays::SETTING => SchoolHolidays::render(SchoolHolidays::parse($value)),
             default => CodeList::render(CodeList::parse($value)),
         };
     }
 
-    /** Fehler in Ländern, Sprachen oder Ferien, sonst null */
-    public static function listProblem(string $key, string $value): ?string
+    /** Fehler in Ländern, Sprachen oder Ferien, sonst null; ohne `$names` nur, was sich nicht lesen lässt */
+    public static function listProblem(string $key, string $value, bool $names = true): ?string
     {
         return match (true) {
-            $key === SchoolHolidays::SETTING => SchoolHolidays::problem($value),
+            $key === SchoolHolidays::SETTING => SchoolHolidays::problem($value, $names),
             isset(CodeList::LISTS[$key]) => CodeList::problem($key, $value),
             default => null,
         };

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { formMenu, menuSteps, openFormMenu } from '@/components/form-menu';
-import { neighbours } from '@/components/person-switch';
+import { neighbours } from '@/components/entry-switch';
 import { matchNav, TEACHER_PLACEMENT, teacherNav } from '@/lib/registry-nav';
 
 const progress = {

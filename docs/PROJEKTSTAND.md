@@ -9,6 +9,8 @@
 
 > 2026-12-30: Schullaufbahn neu gestaltet: Übersicht mit Filter und Sortierung (#1003), Zeitleiste je Person (#1004), Vorschau und Fortschritt der Übernahme (#1005), Löschvorschlag mit Mehrfachauswahl (#1006). U174–U176, Auflagen 2560–2566, keine Migration. Status: Im Test.
 >
+> 2026-12-30: Klassenliste der Sekundarschule neu gestaltet, mit Klassenwechsler (#1000, U171, Auflage 2550, `EntrySwitch`, `DivisionBadge`). Keine Migration. Status: Im Test.
+>
 > 2026-12-30: «Beigezogene Dritte» und «Zuständiger Bezirksrat» stehen in der Änderungshistorie nur noch als «geändert» (#983, Auflage 2404, `RegistrySettings::FREE_TEXTS`); der Lösch-Job leert frühere Einträge nach 30 Tagen. Keine Migration. Status: Erledigt.
 >
 > 2026-12-30: Korrekturen für 0.9.0: deutsche Fehlertexte (#922, `lang/de/validation.php`), Rückfrage bei der Zurück-Taste (#929, `back-guard.ts`), Importprotokoll und Seite des Kindes für die Primar neutral (#908, #905, `delivery_withheld`), Texte nicht in der Historie (#971), Verlauf der Schulgemeinde (#918, `MunicipalityHistory`). Auflagen 2401–2403, eine Migration (`2026_12_30_110000`). Status: Erledigt.

@@ -20,6 +20,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **Schullaufbahn: Übersicht (#1003):** Filter nach Schulhaus, Schnellfilter «Ohne Schulhaus», sortierbare Spalten und farbiger Stand. Die vier Seiten der
   Schullaufbahn haben in «Campus» eigene Titelbilder; «Klassisch» behält die bisherige Darstellung mit denselben Funktionen.
+- **Klassenliste der Sekundarschule neu gestaltet (#1000):** Kopf mit Schulhaus, Einschulung, Abteilung und Anzahl Lernende, Tabelle mit Initialen und
+  farbiger Abteilung, «Drucken» direkt über der Liste, Vertraulichkeitshinweis darunter. Mit «Klasse wechseln» geht es direkt zur nächsten oder zu einer
+  gewählten Klasse, ohne Umweg über die Übersicht.
 
 ## [0.9.0] – 2026-12-30
 

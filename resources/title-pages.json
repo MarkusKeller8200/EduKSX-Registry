@@ -171,6 +171,11 @@
             "label": "Stand der Einteilung",
             "motif": "school"
         },
+        "class_list": {
+            "area": "Klasseneinteilung",
+            "label": "Klassenliste",
+            "motif": "school"
+        },
         "class_letters": {
             "area": "Klasseneinteilung",
             "label": "Klassenbriefe",

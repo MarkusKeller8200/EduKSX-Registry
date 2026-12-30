@@ -12,7 +12,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 
 | Punkt | Status |
 | --- | --- |
-| Klassenliste neu gestaltet mit Klassenwechsler (#1000, U171, Auflage 2550, keine Migration). Wechsler für Listen gleicher Art: `EntrySwitch`; farbige Abteilung: `DivisionBadge` | In Arbeit |
+| Klassenliste neu gestaltet mit Klassenwechsler (#1000, U171, Auflage 2550, keine Migration). Wechsler für Listen gleicher Art: `EntrySwitch`; farbige Abteilung: `DivisionBadge` | Im Test |
 | `PictureHero` und `ClassicBand` kennen neu `subtitle` (Zeile unter dem Titel statt der Überzeile) | – |
 
 ## Nachtrag 2026-12-30: Release 0.9.0

@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-30: Klassenliste der Sekundarschule neu gestaltet, mit Klassenwechsler (#1000, U171, Auflage 2550, `EntrySwitch`, `DivisionBadge`). Keine Migration. Status: In Arbeit.
+> 2026-12-30: Klassenliste der Sekundarschule neu gestaltet, mit Klassenwechsler (#1000, U171, Auflage 2550, `EntrySwitch`, `DivisionBadge`). Keine Migration. Status: Im Test.
 >
 > 2026-12-30: «Beigezogene Dritte» und «Zuständiger Bezirksrat» stehen in der Änderungshistorie nur noch als «geändert» (#983, Auflage 2404, `RegistrySettings::FREE_TEXTS`); der Lösch-Job leert frühere Einträge nach 30 Tagen. Keine Migration. Status: Erledigt.
 >

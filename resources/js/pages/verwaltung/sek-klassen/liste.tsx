@@ -150,7 +150,7 @@ export default function ClassList(props: Props) {
                 <Card
                     role="group"
                     aria-labelledby="class-list-title"
-                    className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 print:border-0 print:p-0"
+                    className="flex min-w-0 flex-col gap-4 p-4 sm:p-5 print:break-inside-auto! print:border-0 print:p-0"
                 >
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                         <h2

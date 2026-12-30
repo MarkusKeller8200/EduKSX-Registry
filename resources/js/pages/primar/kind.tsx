@@ -61,8 +61,9 @@ type Props = {
         class_id: string | null;
         class_locked: boolean;
         values: Record<StudentField, string | null>;
-        /** Felder mit einem Wert von anderer Seite: nicht sichtbar, nicht änderbar (RS9) */
+        /** nicht sichtbar, nicht änderbar (RS9); ob ein Wert da ist, weiss die Seite nicht (#905) */
         hidden: StudentField[];
+        /** Plätze für Personen, die sich hier nicht belegen lassen */
         hidden_guardians: number;
         guardians: {
             authority: string | null;
@@ -139,7 +140,7 @@ const MAX: Record<StudentField, number> = {
 };
 
 const HIDDEN_HINT =
-    'Diese Angabe hat die Sekundarschule ergänzt oder geändert, oder sie stammt aus einer früheren Lieferung. Ändern kann sie nur die Sekundarschule.';
+    'Hier nicht sichtbar. Ändern kann diese Angabe nur die Sekundarschule.';
 
 const id = (field: string) => `f-${field.replaceAll('.', '-')}`;
 
@@ -367,10 +368,9 @@ export default function PrimaryStudent({
                 >
                     {hiddenGuardians > 0 ? (
                         <Alert variant="info" className="sm:col-span-2">
-                            {hiddenGuardians === 1
-                                ? 'Eine erziehungsberechtigte Person ist schon erfasst, aber hier nicht sichtbar.'
-                                : 'Zwei erziehungsberechtigte Personen sind schon erfasst, aber hier nicht sichtbar.'}{' '}
-                            Ändern kann das nur die Sekundarschule.
+                            Die Angaben zu den Erziehungsberechtigten sind hier
+                            ganz oder teilweise nicht sichtbar. Ändern kann sie
+                            nur die Sekundarschule.
                         </Alert>
                     ) : null}
                     {form.data.guardians.map((g, index) => (
@@ -395,7 +395,7 @@ export default function PrimaryStudent({
                                 <NativeSelect
                                     placeholder={
                                         guardianHidden(g, 'authority')
-                                            ? 'Von der Sekundarschule festgelegt'
+                                            ? 'Nicht sichtbar'
                                             : undefined
                                     }
                                     disabled={guardianHidden(g, 'authority')}

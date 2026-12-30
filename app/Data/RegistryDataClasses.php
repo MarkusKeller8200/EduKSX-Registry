@@ -417,8 +417,8 @@ final class RegistryDataClasses
                 'agreement_sent_at' => self::I,
                 'archived_at' => self::I,
                 'sort_order' => self::I,
-                // Mail-Signatur der Schulverwaltung Primar (#315): Funktionsangaben, keine Personennamen (Hinweis)
-                'mail_signature' => self::I,
+                // Mail-Signatur der Schulverwaltung Primar (#315): Freitext, kann trotz Hinweis Namen enthalten; Historie ohne Wert (#971)
+                'mail_signature' => self::P,
                 // Verzicht auf das Übertrittsgespräch zugelassen (#879)
                 'talk_waiver_allowed' => self::I,
             ],
@@ -491,6 +491,8 @@ final class RegistryDataClasses
                 'bista_missing_mask' => self::P,
                 // von der Primarverwaltung selbst erfasste Felder (RS9): nur Feldnamen
                 'delivery_fields' => self::P,
+                // von anderer Seite geleerte Felder (#905): nur Feldnamen
+                'delivery_withheld' => self::P,
                 'import_run_id' => self::I,
                 'family_name' => self::P,
                 'given_name' => self::P,
@@ -537,6 +539,8 @@ final class RegistryDataClasses
             ],
             'transition_guardians' => $standard + [
                 'delivery_fields' => self::P,
+                // von anderer Seite geleerte Felder (#905): nur Feldnamen
+                'delivery_withheld' => self::P,
                 'transition_student_id' => self::I,
                 'import_run_id' => self::I,
                 'position' => self::I,

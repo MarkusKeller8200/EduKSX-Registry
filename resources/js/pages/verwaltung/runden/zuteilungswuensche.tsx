@@ -8,6 +8,7 @@ import {
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useRef, useState } from 'react';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import { PictureHero } from '@/components/picture-hero';
 import {
     WishDeleteDialog,
@@ -76,10 +77,11 @@ export default function PlacementWishesPage({
     );
     // zählt die geöffneten Karten: neue Karte = leeres Formular mit Fokus, beim Laden der Seite ohne
     const [turn, setTurn] = useState(0);
-    const [next, setNext] = useState<{ open: Open } | null>(null);
+    const [next, setNext] = useState<{ go: () => void } | null>(null);
     const [deleting, setDeleting] = useState<WishEntry | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const dirty = useRef(false);
+    useBackGuard(dirty, (go) => setNext({ go }));
 
     const show = (target: Open) => {
         setOpen(target);
@@ -94,7 +96,7 @@ export default function PlacementWishesPage({
     };
     /** Offene Eingaben gehen nur nach Rückfrage verloren */
     const request = (target: Open) =>
-        dirty.current ? setNext({ open: target }) : show(target);
+        dirty.current ? setNext({ go: () => show(target) }) : show(target);
 
     const wanted = normalizeSearch(search);
     const list: WishList = {
@@ -237,9 +239,8 @@ export default function PlacementWishesPage({
                 cancelLabel="Weiter bearbeiten"
                 tone="destructive"
                 onConfirm={() => {
-                    const target = next?.open ?? null;
                     setNext(null);
-                    show(target);
+                    next?.go();
                 }}
             />
         </AdminLayout>

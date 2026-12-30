@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-30: Korrekturen für 0.9.0: deutsche Fehlertexte (#922, `lang/de/validation.php`), Rückfrage bei der Zurück-Taste (#929, `back-guard.ts`), Importprotokoll und Seite des Kindes für die Primar neutral (#908, #905, `delivery_withheld`), Texte nicht in der Historie (#971), Verlauf der Schulgemeinde (#918, `MunicipalityHistory`). Auflagen 2401–2403, eine Migration (`2026_12_30_110000`). Status: Im Test.
+>
 > 2026-12-30: Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829): Hinweis auf «Schulpflege und Rekurse», Aufgabe in der Zuteilung, Terminprüfung, «Zu klären» (U155, Auflagen 2430–2433, `Referrals`). Eine Migration (`2026_12_30_120000`). Status: Im Test.
 >
 > 2026-12-30: Varianten und Vorschlag der Klasseneinteilung je Schulhaus für die Schulleitung (#801, U161, Auflagen 2464–2469, Migration `2026_12_30_130000`), Schulhaus einer Person der Schullaufbahn von Hand (#805, U160, Auflagen 2460–2463, `LearnerHouses`). Status: Im Test.

@@ -189,6 +189,12 @@ class DeliveryImportController extends ImportController
         return false;
     }
 
+    /** Die Primarschule erfährt nicht, welche Angaben schon erfasst waren (Auflage 2266, #908). */
+    protected function tellsCompleted(): bool
+    {
+        return false;
+    }
+
     protected function afterApply(Request $request, ImportRun $run): void
     {
         $delivery = MunicipalityDeliveries::openFor($this->user($request), $run->round);

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useBackGuard } from '@/hooks/use-back-guard';
 import { matchesName } from '@/lib/second-talk';
 import type { TalkCase, TalkState } from '@/types/second-talk';
 
@@ -21,6 +22,7 @@ export function useTalkList(rows: TalkCase[]) {
     // Fall mit nicht gespeicherten Eingaben: bleibt offen, auch wenn Suche oder Filter ihn ausblenden
     const [edited, setEdited] = useState<string | null>(null);
     const [discard, setDiscard] = useState<(() => void) | null>(null);
+    useBackGuard(edited !== null, (go) => setDiscard(() => go));
     const [editing, setEditing] = useState<string | null>(null);
     /** nach dem Speichern: Fokus auf die neu aufgebaute Planung */
     const refocus = useRef(false);

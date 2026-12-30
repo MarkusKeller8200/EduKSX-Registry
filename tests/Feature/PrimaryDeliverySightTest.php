@@ -20,6 +20,7 @@ use App\Transition\GuardianAuthority;
 use App\Transition\GuardianTwins;
 use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
+use App\Transition\Process\NotEnteringService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -383,5 +384,146 @@ final class PrimaryDeliverySightTest extends TestCase
         $this->assertStringNotContainsString(StudentsController::STUDENT_LOCKED, (string) json_encode(session('errors')?->get('student'), JSON_UNESCAPED_UNICODE));
         $error->assertRedirect();
         $this->assertSame(1, TransitionStudent::query()->count());
+    }
+
+    /** Entfernt die Sekundarschule Angaben, sieht das aus wie jede andere fremde Angabe (#905, Auflage 2401). */
+    public function test_entferntes_erscheint_wie_andere_fremde_angaben(): void
+    {
+        $student = $this->record();
+        $eva = TransitionGuardian::query()->sole();
+        $student->fill(['phone' => null, 'street_address' => 'Neuweg 1'])->save();
+        $eva->fill(['mobile_phone' => null])->save();
+        $page = fn (): TestResponse => $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.hidden', ['street_address', 'phone'])->where('student.values.phone', null)
+            ->where('student.guardians.0.hidden', ['mobile_phone'])->where('student.guardians.0.mobile_phone', null));
+        $page();
+        // die Gemeinde schreibt es nicht zurück
+        $this->change($student, ['street_address' => ''])->assertSessionHasNoErrors();
+        $this->assertSame([null, 'Neuweg 1'], [$student->refresh()->phone, $student->street_address]);
+        $this->assertNull($eva->refresh()->mobile_phone);
+        $page();
+
+        // fehlt eine Pflichtangabe, verlangen Liste und Seite sie gleich
+        $student->fill(['nationality_code' => null])->save();
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page->where('student.hidden', ['street_address', 'phone']));
+        $this->get($this->url('/kinder'))->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.missing', fn ($missing): bool => collect($missing)->contains('nationality_code')));
+
+        // erfasst die Sekundarschule wieder etwas, bleibt es verborgen; der Vermerk fällt weg
+        $student->fill(['phone' => '000 777 00 00'])->save();
+        $this->assertNull($student->refresh()->delivery_withheld);
+        $this->assertContains('phone', DeliveryFields::hidden($student));
+    }
+
+    /** Entfernt die Sekundarschule Angaben oder eine Person, bringt eine Liste der Primarschule sie nicht zurück (#905, Auflage 2401). */
+    public function test_import_der_primar_bringt_entferntes_nicht_zurueck(): void
+    {
+        $header = "Name;Vorname;Geburtsdatum;Strasse;PLZ;Ort;Telefon;Name Mutter;Vorname Mutter;E-Mail Mutter;Name Vater;Vorname Vater\r\n";
+        $row = "Neuimport;Lou;12.03.2015;Musterweg 1;8888;Musterhausen;000 000 00 07;Neuimport;Eva;eva@familie.example;Neuimport;Max\r\n";
+        $import = function (string $base, string $runs) use ($header, $row): void {
+            $location = (string) $this->post($base, ['file' => UploadedFile::fake()->createWithContent('liste.csv', $header.$row)])->headers->get('Location');
+            $run = ImportRun::query()->latest('id')->firstOrFail();
+            $this->assertStringContainsString($run->id, $location);
+            $this->post($runs.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertRedirect();
+            $this->post($runs.$run->id.'/uebernehmen')->assertSessionHasNoErrors();
+        };
+        $import($this->url('/liste'), '/primar/importe/');
+        $student = TransitionStudent::query()->sole();
+        $eva = $student->guardians()->where('position', 1)->sole();
+        $this->assertSame(['000 000 00 07', 'eva@familie.example'], [$student->phone, $eva->email]);
+        $student->fill(['phone' => null, 'street_address' => null])->save();
+        $eva->fill(['email' => null])->save();
+        $student->guardians()->where('position', 2)->sole()->delete();
+        $page = fn () => $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.hidden', ['street_address', 'phone'])->where('student.guardians.0.hidden', ['email'])
+            ->has('student.guardians', 1)->where('student.hidden_guardians', 1)->where('student.deletable', false));
+        $page();
+
+        $import($this->url('/liste'), '/primar/importe/');
+        $this->assertSame([null, null], [$student->refresh()->phone, $student->street_address]);
+        $this->assertNull($eva->refresh()->email);
+        $this->assertSame(1, $student->guardians()->count());
+        $page();
+        // ein weiteres Speichern der Sekundarschule behält den Vermerk zur Person
+        $student->fill(['locality' => null])->save();
+        $this->assertContains('guardian_2', $student->refresh()->delivery_withheld ?? []);
+
+        // die Sekundarschule darf den Platz wieder belegen, der Vermerk fällt weg
+        TransitionGuardian::query()->create(['transition_student_id' => $student->id, 'position' => 2, 'relationship_type' => 'father', 'last_name' => 'Neuimport', 'first_name' => 'Max']);
+        $this->assertNotContains('guardian_2', $student->refresh()->delivery_withheld ?? []);
+        $this->assertSame([1], DeliveryFields::freePositions($student, $student->guardians()->get()));
+    }
+
+    /** Eine entfernte Person verrät sich auch nicht über «Kind löschen» oder den Stand der Personen (2401). */
+    public function test_entfernte_person_bleibt_auch_beim_loeschen_verborgen(): void
+    {
+        $student = $this->record();
+        $this->post($this->url('/kinder'), $this->child(['given_name' => 'Zwei', 'born_on' => '2015-05-05', 'external_ref' => 'E-1002']))->assertSessionHasNoErrors();
+        $other = TransitionStudent::query()->where('external_ref', 'E-1002')->sole();
+        $this->assertTrue(StudentsController::deletable($student));
+        foreach ([$student, $other] as $child) {
+            $child->guardians()->get()->each(fn (TransitionGuardian $guardian) => $guardian->delete());
+        }
+        $this->assertFalse(StudentsController::deletable($student->refresh()));
+        $version = fn (TransitionStudent $child): string => $this->get($this->url('/kinder/'.$child->id))->viewData('page')['props']['student']['guardians_version'];
+        $this->assertNotSame($version($student), $version($other));
+    }
+
+    public function test_selbst_geleertes_bleibt_ein_leeres_feld(): void
+    {
+        $student = $this->record();
+        $this->change($student, ['phone' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($student->refresh()->delivery_withheld);
+        $this->assertSame([], DeliveryFields::hidden($student));
+    }
+
+    /** «Nicht eintretend» (#905): Seite, Nachtrag und Speichern verraten nichts und bringen nichts Gelöschtes zurück. */
+    public function test_nicht_eintretend_zeigt_die_seite_ohne_leere_felder(): void
+    {
+        $this->post($this->url('/kinder'), $this->child(['phone' => '']))->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        app(NotEnteringService::class)->mark($student);
+        $this->assertNull($student->refresh()->delivery_withheld);
+
+        $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('student.hidden', DeliveryFields::STUDENT)
+            ->where('student.hidden_guardians', 2)->has('student.guardians', 0)->where('student.deletable', false)
+            ->missing('student.not_entering_at'));
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['nationality_code' => 'Schweiz'])->assertSessionHasErrors('bista');
+        $this->change($student)->assertSessionHasErrors('student');
+        $this->change($student, ['guardians' => []])->assertSessionHasNoErrors();
+        $student->refresh();
+        $this->assertSame([null, null, null], [$student->nationality_code, $student->street_address, $student->phone]);
+        $this->assertSame(0, $student->guardians()->count());
+    }
+
+    /** Importprotokoll und Meldung (#908, Auflage 2266): gleich, ob etwas ergänzt wurde, nichts fehlte oder das Kind nicht eintritt. */
+    public function test_import_verraet_nicht_was_schon_erfasst_war(): void
+    {
+        $import = function (string $rows): array {
+            $location = (string) $this->post($this->url('/liste'), ['file' => UploadedFile::fake()->createWithContent('liste.csv', "Name;Vorname;Geburtsdatum;Name Mutter;Nationalität\r\n".$rows)])->headers->get('Location');
+            $run = ImportRun::query()->findOrFail(explode('/', $location)[5]);
+            $this->post('/primar/importe/'.$run->id.'/zuordnung', ['map' => ImportFields::suggest($run->source_columns, null), 'confirmed' => ImportFields::keys()])->assertRedirect();
+            $this->post('/primar/importe/'.$run->id.'/uebernehmen')->assertSessionHasNoErrors();
+            $status = (string) session('status');
+            $csv = (string) preg_replace('/^.*Importiert am.*$/m', '', $this->get('/primar/importe/'.$run->id.'/protokoll.csv')->assertOk()->streamedContent());
+
+            return [$status, $csv, $run->refresh()];
+        };
+        $import("Neuimport;Lou;12.03.2015;Elternteil;\r\n");
+        $student = TransitionStudent::query()->sole();
+        $full = "Neuimport;Lou;12.03.2015;Elternteil;Portugal\r\n";
+        [$completed, $completedCsv, $run] = $import($full);
+        $this->assertSame('PT', $student->refresh()->nationality_code);
+        [$unchanged, $unchangedCsv] = $import($full);
+        app(NotEnteringService::class)->mark($student);
+        [$notEntering, $notEnteringCsv] = $import($full);
+
+        $this->assertSame([$completed, $completed], [$unchanged, $notEntering]);
+        $this->assertSame([$completedCsv, $completedCsv], [$unchangedCsv, $notEnteringCsv]);
+        $this->assertStringContainsString('Schon vorhanden', $completedCsv);
+        $this->assertStringNotContainsString('ergänzt', $completed.$completedCsv);
+        // die Sekundarschule sieht es wie bisher
+        $this->signIn('secretariat');
+        $this->assertStringContainsString('Schon vorhanden, fehlende Angaben ergänzt', $this->get('/verwaltung/importe/'.$run->id.'/protokoll.csv')->assertOk()->streamedContent());
     }
 }

@@ -22,6 +22,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Release 0.9.0, freigegeben durch Projektverantwortliche:r am 30.12.2026, neun Migrationen seit 0.8.0 | Erledigt |
 | Nach dem Update auf PROD: Ferien prüfen, Sportferien ergänzen, Rechtsgrundlagen der laufenden Einschulung prüfen | Offen |
+| Sicherheitshinweise zu `openspout/openspout` und `nette/utils` (#996, triage, 0.10.0) | Offen |
 | 0.10.0 «Anbindung an andere Module» (Nr. 16): alle Issues sind noch freizugeben (triage) | Offen |
 
 ## Nachtrag 2026-12-30: Issues im Test abgeschlossen
@@ -31,7 +32,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Alle 25 Issues auf `_3 Beta-Test` im Auftrag von Projektverantwortliche:r abgehakt und geschlossen: 24 aus 0.9.0 und #896 | Erledigt |
 | Escola-Klassenlisten: Abruf in Connectors, Klärung und Versuch vor dem Einschalten (aus #896 ausgelagert, triage, 0.10.0) (#993) | Offen |
 | Freie Texte der Schulangaben nicht in der Historie (#983, Auflage 2404), freigegeben am 30.12.2026. Weitere freie Texte ausserhalb der Standardwerte: in `RegistrySettings::FREE_TEXTS` | Erledigt |
-| Frist von 30 Tagen für frühere Einträge der Schulangaben (2404) bestätigen, Vorgabe wie 2402 | Offen |
+| Frist von 30 Tagen für frühere Einträge der Schulangaben (2404) bestätigt durch Projektverantwortliche:r am 30.12.2026 (Kachel) | Erledigt |
 
 ## Nachtrag 2026-12-30: Korrekturen für 0.9.0
 

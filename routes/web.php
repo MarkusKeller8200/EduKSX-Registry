@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\TitlePictureController;
+use App\Http\Controllers\Admin\TranslationController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AccountConfirmationController;
 use App\Http\Controllers\Auth\FactorLinkController;
@@ -163,6 +164,7 @@ use App\Transition\Form\DocumentPath;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Parents\Info\SignatureInfo;
 use App\Transition\Parents\ParentDates;
+use App\Transition\Parents\ParentLanguages;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Planning\PlanningChecklist;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
@@ -1174,6 +1176,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/', 'index');
             Route::post('/{list}', 'store')->whereIn('list', array_keys(CodeListController::PATHS))->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.store');
             Route::post('/{list}/{code}/standard', 'reset')->whereIn('list', array_keys(CodeListController::PATHS))->where('code', '[A-Za-z]{2,3}')->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.reset');
+        });
+        // Übersetzungen des Elternzugangs (#968)
+        Route::controller(TranslationController::class)->prefix('uebersetzungen')->name('uebersetzungen')->middleware('can:settings.write')->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/{language}', 'index')->whereIn('language', array_keys(ParentLanguages::NAMES))->name('.sprache');
+            Route::post('/{language}', 'store')->whereIn('language', array_keys(ParentLanguages::NAMES))->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.store');
+            Route::post('/{language}/standard', 'reset')->whereIn('language', array_keys(ParentLanguages::NAMES))->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.reset');
         });
         // Ferien je Schuljahr (#966)
         Route::get('/ferien', [HolidayController::class, 'index'])->middleware('can:settings.write')->name('ferien');

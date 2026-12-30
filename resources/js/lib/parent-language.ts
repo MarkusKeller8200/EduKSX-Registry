@@ -68,15 +68,19 @@ export type ParentTexts = {
 export function parentTexts(
     language: ParentLanguage,
     catalog: ParentCatalog | null,
+    own: Record<string, string> = {},
 ): ParentTexts {
+    // eigene Fassung der Schule (#968) vor dem Standard
     const find = (text: string): string | undefined =>
         catalog === null
             ? undefined
-            : Object.hasOwn(catalog.pages, text)
-              ? catalog.pages[text]
-              : Object.hasOwn(catalog.server, text)
-                ? catalog.server[text]
-                : undefined;
+            : Object.hasOwn(own, text)
+              ? own[text]
+              : Object.hasOwn(catalog.pages, text)
+                ? catalog.pages[text]
+                : Object.hasOwn(catalog.server, text)
+                  ? catalog.server[text]
+                  : undefined;
     // ein Leerschlag am Anfang gehört zum Satzbau der Seite, nicht zum Schlüssel
     const page = (text: string): string => {
         const key = text.trimStart();
@@ -97,7 +101,7 @@ export function parentTexts(
             const match = test.exec(text);
             if (match) {
                 return fill(
-                    catalog?.server[key] ?? key,
+                    find(key) ?? key,
                     match.slice(1).map((value) => find(value) ?? value),
                 );
             }
@@ -111,7 +115,10 @@ export function parentTexts(
         locale:
             PARENT_LANGUAGES.find(({ code }) => code === language)?.locale ??
             'de-CH',
-        ui: catalog === null ? null : { code: language, texts: catalog.pages },
+        ui:
+            catalog === null
+                ? null
+                : { code: language, texts: { ...catalog.pages, ...own } },
         t: (text, ...values) => fill(page(text), values),
         tx: (text, ...values) =>
             createElement(
@@ -129,6 +136,27 @@ export function parentTexts(
 
 const GERMAN = parentTexts('de', null);
 const loaded = new Map<ParentLanguage, ParentTexts>([['de', GERMAN]]);
+const catalogs = new Map<ParentLanguage, ParentCatalog>();
+/** Texte mit eigenen Fassungen; ein Eintrag je Antwort des Servers und Sprache */
+const customized = new WeakMap<Record<string, string>, ParentTexts>();
+
+function textsOf(
+    language: ParentLanguage,
+    own: Record<string, string> | undefined,
+): ParentTexts | undefined {
+    const catalog = catalogs.get(language);
+    if (own === undefined || catalog === undefined) {
+        return loaded.get(language);
+    }
+    let texts = customized.get(own);
+    if (texts === undefined) {
+        texts = parentTexts(language, catalog, own);
+        customized.set(own, texts);
+    }
+
+    return texts;
+}
+
 const listeners = new Set<() => void>();
 let current: ParentLanguage = 'de';
 
@@ -148,6 +176,7 @@ async function load(language: ParentLanguage): Promise<boolean> {
     try {
         const { CATALOGS } = await import('@/locales/parents');
         for (const [code, catalog] of Object.entries(CATALOGS)) {
+            catalogs.set(code as ParentLanguage, catalog);
             loaded.set(
                 code as ParentLanguage,
                 parentTexts(code as ParentLanguage, catalog),
@@ -274,5 +303,10 @@ export function useParentText(): ParentTexts {
     );
     const released = useParentLanguages().some(({ code }) => code === chosen);
 
-    return (released ? loaded.get(chosen) : undefined) ?? GERMAN;
+    // eigene Fassungen kommen für alle Sprachen mit der Seite, nie auf eine Anfrage je Sprache (Auflage 2223)
+    const own = usePage<{
+        parentTranslations?: Record<string, Record<string, string>>;
+    }>().props.parentTranslations;
+
+    return (released ? textsOf(chosen, own?.[chosen]) : undefined) ?? GERMAN;
 }

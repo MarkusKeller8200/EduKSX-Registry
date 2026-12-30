@@ -102,6 +102,8 @@ export type SharedProps = {
     parentReadOnly?: boolean;
     /** freigegebene Sprachen des Elternzugangs (#842), nur auf dessen Seiten */
     parentLanguages?: string[];
+    /** Eigene Übersetzungen der Schule je Sprache (#968): deutscher Text → eigene Fassung */
+    parentTranslations?: Record<string, Record<string, string>>;
     /** Demo-Modus (#162): nur auf der Demo-Instanz */
     demo?: {
         entered: boolean;

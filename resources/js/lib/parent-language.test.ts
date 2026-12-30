@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { CATALOGS } from '@/locales/parents';
 import { PARENT_LANGUAGES, parentTexts } from '@/lib/parent-language';
+import texts from '@/locales/parents/texts.json';
 import {
     compare,
     germanTexts,
+    protectedTexts,
     LANGUAGES,
 } from '../../../scripts/eltern-sprachen.mjs';
 
@@ -47,6 +49,27 @@ describe('Texte des Elternzugangs', () => {
         const { t } = parentTexts('en', catalog);
 
         expect(t('Guten Tag, {0}', '$& {0}')).toBe('Hello $& {0}');
+    });
+
+    it('zeigt eigene Fassungen der Schule vor dem Standard', () => {
+        const own = {
+            Angaben: 'Your details',
+            '«{0}» ist geprüft.': 'Checked: {0}',
+        };
+        const { t, ts, ui } = parentTexts('en', catalog, own);
+
+        expect(t(' Angaben')).toBe(' Your details');
+        expect(t('Guten Tag, {0}', 'Petra')).toBe('Hello Petra');
+        expect(ts('«Schule und Unterricht» ist geprüft.')).toBe(
+            'Checked: School',
+        );
+        expect(ui?.texts.Angaben).toBe('Your details');
+        expect(parentTexts('de', null, own).t('Angaben')).toBe('Angaben');
+    });
+
+    // sonst: node scripts/eltern-sprachen.mjs --geschuetzt
+    it('nennt dem Server die Texte zum Datenschutz', () => {
+        expect(texts.protected).toEqual(protectedTexts());
     });
 
     it('kennt überall dieselben Sprachen', () => {

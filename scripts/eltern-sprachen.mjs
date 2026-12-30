@@ -4,12 +4,13 @@
  *   node scripts/eltern-sprachen.mjs                       fehlende und überzählige Texte je Sprache (Fehlercode 1, wenn etwas offen ist)
  *   node scripts/eltern-sprachen.mjs --liste sq > sq.csv   Prüfliste für die sprachkundige Person
  *   node scripts/eltern-sprachen.mjs --liste sq --seit v0.8.0   nur Texte, die seither neu oder geändert sind
+ *   node scripts/eltern-sprachen.mjs --geschuetzt          Texte zum Datenschutz in texts.json nachführen (#968)
  *
  * Deutsche Texte stehen in den Seiten (`t`, `tx`, `msg` aus lib/parent-language.ts). Was der Server und die Bausteine aus @eduksx/ui
  * schreiben, steht in locales/parents/texts.json.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,13 +30,14 @@ const CALL =
 const CHOICE = /(?<![\w.])t\(\s*[\w.?]+\s*\?\?\s*'((?:[^'\\]|\\.)*)'/g;
 
 /** Texte der Seiten mit der Datei, in der sie zuerst stehen */
-export function pageTexts() {
+export function pageTexts(only = /./) {
     const texts = new Map();
     for (const file of files(SOURCE).sort()) {
         const source = readFileSync(file, 'utf8');
         if (
             !source.includes("'@/lib/parent-language'") ||
-            /\.test\.tsx?$/.test(file)
+            /\.test\.tsx?$/.test(file) ||
+            !only.test(file)
         ) {
             continue;
         }
@@ -72,6 +74,29 @@ export function germanTexts() {
                 .map((text) => [text, 'Meldungen und Bezeichnungen']),
         ),
     };
+}
+
+const PROTECTED_FILES =
+    /(^|\/)(eltern\/datenschutz|parent-image-consent)\.tsx$/;
+const PROTECTED_WORDS =
+    /verbindlich|datenschutz|lösch|widerruf|einwillig|brauchen es nur/i;
+
+/**
+ * Texte zum Datenschutz und zur verbindlichen Fassung: Die Schule kann ihre Übersetzung nicht selbst ändern (#968, Auflage 2371).
+ * Steht als `protected` in texts.json, damit der Server sie kennt; der Test vergleicht beides.
+ */
+export function protectedTexts() {
+    const { pages, server } = germanTexts();
+    const texts = new Set(
+        [...pageTexts(PROTECTED_FILES).keys()].filter((t) => pages.has(t)),
+    );
+    for (const text of [...pages.keys(), ...server.keys()]) {
+        if (PROTECTED_WORDS.test(text)) {
+            texts.add(text);
+        }
+    }
+
+    return [...texts].toSorted((a, b) => (a < b ? -1 : 1));
 }
 
 export const catalogOf = (language) =>
@@ -153,7 +178,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         return index < 0 ? undefined : process.argv[index + 1];
     };
     const language = option('--liste');
-    if (language !== undefined) {
+    if (process.argv.includes('--geschuetzt')) {
+        const path = `${FOLDER}/texts.json`;
+        const texts = {
+            ...JSON.parse(read(path)),
+            protected: protectedTexts(),
+        };
+        writeFileSync(join(ROOT, path), `${JSON.stringify(texts, null, 4)}\n`);
+        console.log(`${texts.protected.length} geschützte Texte`);
+    } else if (language !== undefined) {
         if (!LANGUAGES.includes(language)) {
             throw new Error(`Sprachen: ${LANGUAGES.join(', ')}`);
         }

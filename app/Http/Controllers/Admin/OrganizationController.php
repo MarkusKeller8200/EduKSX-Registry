@@ -64,7 +64,7 @@ class OrganizationController extends Controller
             'numbers' => ['required', 'array', 'list', 'max:'.count(MunicipalityDirectory::all())],
             'numbers.*' => ['required', 'integer', Rule::in(array_keys(MunicipalityDirectory::all()))],
         ], ['numbers' => 'Bitte mindestens eine Gemeinde aus dem Verzeichnis wählen.', 'numbers.*' => 'Diese Gemeinde steht nicht im Verzeichnis.']);
-        $added = MunicipalityDirectory::add(array_map(intval(...), $data['numbers']));
+        $added = MunicipalityDirectory::add(array_values(array_map(intval(...), $data['numbers'])));
 
         return back()->with('status', match ($added) {
             0 => 'Diese Schulgemeinden sind schon erfasst.',

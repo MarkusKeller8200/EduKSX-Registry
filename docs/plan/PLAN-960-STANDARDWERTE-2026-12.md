@@ -13,7 +13,7 @@ Freigabe Projektverantwortliche:r am 30.12.2026 («Alles, dazu Eildatei von EduK
 | Signierte Standarddatei zwischen zwei Updates (#969), Ablauf in `docs/EILDATEI.md` | Im Test |
 | Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966) | Im Test |
 | Gemeinden (#967) | Im Test |
-| Übersetzungen (#968) | Offen |
+| Übersetzungen (#968) | Im Test |
 
 ## Grundsatz
 

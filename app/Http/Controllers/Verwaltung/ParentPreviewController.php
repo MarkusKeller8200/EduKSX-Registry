@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
 use App\Support\RegistrySettings;
-use App\Transition\Parents\ParentLanguages;
 use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\ParentTranslations;
 use App\Transition\Parents\Preview\ExampleFamily;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,7 +33,7 @@ final class ParentPreviewController extends Controller
                 default => ParentPortal::privacy(),
             },
             'parentPreview' => true,
-            'parentLanguages' => ParentLanguages::released(),
+            ...ParentTranslations::props(),
         ]);
     }
 }

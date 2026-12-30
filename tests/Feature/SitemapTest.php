@@ -73,6 +73,7 @@ final class SitemapTest extends TestCase
         // unbekannte Adresse: Seite «Seite nicht gefunden» (#308)
         '/{fallbackPlaceholder}',
         // feste Menüadressen und alte Adressen: Weiterleitung
+        '/admin/uebersetzungen/{language}',   // Auswahl auf derselben Seite (#968)
         '/admin/statistik',   // seit #564 /verwaltung/statistik
         '/verwaltung/zuteilung/papier', '/verwaltung/zuteilung/scan',   // seit #707 /verwaltung/zuteilung/dokumenteneingang
         '/uebertritt/klasse',   // seit #673 /uebertritt/uebersicht

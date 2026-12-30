@@ -145,6 +145,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
         recht: 'settings.write',
         ready: true,
     },
+    // Übersetzungen des Elternzugangs (#968)
+    {
+        href: '/admin/uebersetzungen',
+        label: 'Übersetzungen',
+        recht: 'settings.write',
+        ready: true,
+    },
     // Titelbilder (#655, #932): ohne Personendaten, darum ansehen nur mit «Administration öffnen»; austauschen mit `settings.write`
     {
         href: '/admin/titelbilder',

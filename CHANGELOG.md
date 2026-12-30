@@ -7,6 +7,23 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+## [0.9.0] – 2026-12-30
+
+**In Kürze**
+
+- Die Administration zeigt neu, was EduKSX mitliefert und was die Schule angepasst hat. Alles lässt sich vergleichen und zurückstellen.
+- Die Schule kann ihre Vorlagen und Termine als Datei ausgeben und in einer anderen Installation einlesen.
+- Ferien, Länder, Sprachen und die Übersetzungen des Elternzugangs pflegt die Schule selbst.
+- Schulgemeinden lassen sich aus einem Verzeichnis wählen.
+- Die Frist vom 30. April ist sichtbar: Was ist offen, was muss an die Schulpflege?
+- Die Schule gibt frei, welche Rechtsgrundlagen auf den Zuteilungsentscheiden stehen.
+- Unterschriebene Blätter bleiben genau so erhalten, wie sie unterschrieben wurden.
+- Schulleitungen planen die Klassen ihres Schulhauses mit eigenen Varianten.
+- Die Zurück-Taste fragt nach, bevor Eingaben verloren gehen.
+- Eigene Texte wie Mailvorlagen und Signaturen stehen nicht mehr in der Änderungshistorie.
+- **Vor dem Update:** Datenbank sichern. Das Update bringt neun Migrationen mit.
+- **Nach dem Update:** Ferien prüfen und Sportferien ergänzen. Unter «Übertritt › Rechtsgrundlagen» die Fassung für die laufende Einschulung prüfen.
+
 ### Neu
 
 - **Übertritt: Frist 30. April im Blick (#828):** Bis Ende April braucht es eine Einigung oder die Überweisung an die Schulpflege (§ 34 Abs. 2 VSV). «Schulpflege

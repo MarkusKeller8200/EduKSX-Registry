@@ -1,6 +1,6 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-30: Version **0.8.0** (Release vom 30.12.2026, neu gestaltete Seiten, geklärte Fragen, eigene Formulare und Titelbilder); nächste Version 0.9.0 (Meilenstein Nr. 15), daneben Meilenstein
+> Stand 2026-12-30: Version **0.9.0** (Release vom 30.12.2026, Standardwerte, Fristen und Rechtsgrundlagen, Varianten je Schulhaus); nächste Version 0.10.0 (Meilenstein Nr. 16), daneben Meilenstein
 > «Echtbetrieb» (Nr. 5). Neu mit 0.7.0: siehe Einträge vom 28.12.2026. Neu mit 0.6.0, unter anderem: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
 > aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
 > `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.

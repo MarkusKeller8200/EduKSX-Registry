@@ -1,12 +1,28 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-29 (Version 0.7.1)** – Release 0.7.1 vom 29.12.2026, nächste Version 0.8.0 (Meilenstein Nr. 13),
+Stand: **2026-12-30 (Version 0.8.0)** – Release 0.8.0 vom 30.12.2026, nächste Version 0.9.0 (Meilenstein Nr. 15),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
 aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
+
+## Nachtrag 2026-12-30: Release 0.8.0 und Planung 0.9.0
+
+Freigabe Projektverantwortliche:r vom 30.12.2026. Alle Issues des Meilensteins 0.8.0 sind geschlossen; «Im Test» in den Nachträgen unten gilt für sie als erledigt.
+Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0 steht, gilt diese Tabelle.
+
+| Punkt | Status |
+| --- | --- |
+| Vor dem Update: Datenbank sichern, zehn Migrationen (2026_12_28_101400 bis 2026_12_29_070000) | Offen |
+| Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
+| 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
+| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (`triage`) | Offen |
+| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (`triage`) | Offen |
+| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (`triage`) | Offen |
+| 0.9.0, nur noch zu prüfen und zu schliessen: #909 (Code mit #950 erledigt), #727 (gebaut mit 0.7.0) | Im Test |
+| 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |
 
 ## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
 

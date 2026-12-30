@@ -69,7 +69,7 @@ final class ImportProfileAreas
                 'key' => $area,
                 'label' => $label,
                 'restricted' => $area === 'special',
-                'groups' => array_values(array_map(fn (string $title, array $keys): array => [
+                'groups' => array_map(fn (string $title, array $keys): array => [
                     'label' => $title,
                     'fields' => array_map(fn (string $key): array => [
                         'key' => $key,
@@ -77,7 +77,7 @@ final class ImportProfileAreas
                         'column' => $profile[$key] ?? '',
                         'recognized' => isset($recognized[$key]),
                     ], $keys),
-                ], array_keys(array_filter($groups)), array_filter($groups))),
+                ], array_keys(array_filter($groups)), array_filter($groups)),
             ];
         }
 

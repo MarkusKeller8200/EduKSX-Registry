@@ -360,6 +360,22 @@ export default function Standards({ sections }: { sections: Section[] }) {
                         ) : null}
                     </>
                 }
+                actions={
+                    <span className="grid w-full gap-2 sm:w-auto sm:auto-cols-fr sm:grid-flow-col">
+                        <Link
+                            href="/admin/standardwerte/ausgeben"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Als Datei ausgeben
+                        </Link>
+                        <Link
+                            href="/admin/standardwerte/einlesen"
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Datei einlesen
+                        </Link>
+                    </span>
+                }
             >
                 EduKSX liefert diese Vorlagen und Vorgaben mit. Was Ihre Schule
                 nicht anpasst, folgt mit jedem Update dem neusten Standard.

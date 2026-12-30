@@ -9,7 +9,7 @@ Freigabe Projektverantwortliche:r am 30.12.2026 («Alles, dazu Eildatei von EduK
 | Übersicht und auf Standard zurückstellen (#960) | Im Test |
 | Eigene Anpassungen mit dem aktuellen Standard vergleichen (#961) | Im Test |
 | Fassung des Standards fest am Übertrittsformular vermerken (#962) | Im Test |
-| Exportieren und importieren (#963) | Offen |
+| Exportieren und importieren (#963) | Im Test |
 | Signierte Standarddatei zwischen zwei Updates (#969) | Offen |
 | Titelbilder (#964), Länder und Sprachen (#965), Ferien (#966), Gemeinden (#967), Übersetzungen (#968) | Offen |
 

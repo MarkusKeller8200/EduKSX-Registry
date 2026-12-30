@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\RoleOverviewController;
 use App\Http\Controllers\Admin\SchoolApprovalController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StandardController;
+use App\Http\Controllers\Admin\StandardTransferController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\StepUpController;
 use App\Http\Controllers\Admin\SystemController;
@@ -1154,6 +1155,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/standardwerte', [StandardController::class, 'index'])->middleware('can:settings.write')->name('standardwerte');
         Route::post('/standardwerte/zuruecksetzen', [StandardController::class, 'reset'])->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->name('standardwerte.zuruecksetzen');
         Route::post('/standardwerte/behalten', [StandardController::class, 'keep'])->middleware(['can:settings.write', 'throttle:30,1'])->name('standardwerte.behalten');
+        // als Datei ausgeben und einlesen (#963); die Prüfung einer Datei speichert nichts
+        Route::controller(StandardTransferController::class)->prefix('standardwerte')->name('standardwerte.')->middleware('can:settings.write')->group(function (): void {
+            Route::get('/ausgeben', 'export')->name('ausgeben');
+            Route::post('/ausgeben', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('datei');
+            Route::get('/einlesen', 'import')->name('einlesen');
+            Route::post('/einlesen/pruefen', 'check')->middleware('throttle:30,1')->name('pruefen');
+            Route::post('/einlesen/vorschau', 'preview')->middleware('throttle:30,1')->name('vorschau');
+            Route::post('/einlesen', 'store')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('uebernehmen');
+        });
         Route::get('/standardwerte/vergleich/{item}', [StandardController::class, 'compare'])->where('item', '[a-z0-9:._-]+')->middleware('can:settings.write')->name('standardwert');
         Route::post('/standardwerte/vergleich/{item}', [StandardController::class, 'take'])->where('item', '[a-z0-9:._-]+')->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->name('standardwert.uebernehmen');
         // Mail - Kommunikation (#315): Verbindungen, Versand nach Mailart, Vorlagen und Mail-Protokoll an einem Ort.

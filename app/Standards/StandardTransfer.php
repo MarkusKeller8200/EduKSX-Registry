@@ -1,0 +1,410 @@
+<?php
+
+namespace App\Standards;
+
+use App\Documents\DocumentTemplateCatalog;
+use App\Documents\DocumentTemplates;
+use App\Documents\TemplateStore;
+use App\Mail\MailSettingsChangedMail;
+use App\Models\LetterTemplate;
+use App\Support\Organization;
+use App\Support\RegistrySettings;
+use App\Transition\Form\Templates\FormBackground;
+use App\Transition\Form\Templates\FormCatalog;
+use App\Transition\Form\Templates\FormLayout;
+use App\Transition\Form\Templates\FormTemplates;
+use App\Transition\LevelSubject;
+use App\Transition\SchoolModel;
+use EduKSX\Core\Security\SecurityLog;
+use EduKSX\Core\Settings\Settings;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+/**
+ * Standardwerte als Datei ausgeben und einlesen (#963). Enthalten sein kann nur, was `StandardCatalog` nennt, dazu eigene
+ * Korrespondenzvorlagen und eigene Übertrittsformulare; keine Zugänge, Angaben der Schule, Konten oder Personen (Auflage 2358). Was
+ * jemand einliest, zählt als Anpassung der Schule, nie als Standard von EduKSX (Auflage 2360).
+ *
+ * @phpstan-import-type StandardItem from StandardCatalog
+ * @phpstan-import-type FileItem from StandardFile
+ *
+ * @phpstan-type ExportEntry array{id: string, section: string, group: string, label: string, state: string, review: bool, stamp: string, preview: string|null, fields: list<array{label: string, value: string}>}
+ * @phpstan-type ImportEntry array{id: string, section: string, group: string, label: string, status: string, reason: string|null, approval: bool, draft: bool, stamp: string, fields: list<array{label: string, file: string, own: string|null}>, value: mixed}
+ */
+final class StandardTransfer
+{
+    public const LETTERS = 'letters';
+
+    public const FORMS = 'forms';
+
+    public const SECTIONS = [self::LETTERS => 'Eigene Korrespondenzvorlagen', self::FORMS => 'Übertrittsformulare'];
+
+    public const NEW = 'new';
+
+    public const CHANGED = 'changed';
+
+    public const UNCHANGED = 'unchanged';
+
+    /** im Zielsystem angepasst, bleibt ohne ausdrückliche Wahl */
+    public const CUSTOMIZED = 'customized';
+
+    public const REJECTED = 'rejected';
+
+    public function __construct(
+        private readonly Settings $settings,
+        private readonly Standards $standards,
+        private readonly TemplateStore $documents,
+        private readonly FormTemplates $forms,
+    ) {}
+
+    /** @return list<array{key: string, label: string}> */
+    public static function sections(): array
+    {
+        $sections = [];
+        foreach (array_map(fn (array $section): string => $section[0], StandardCatalog::SECTIONS) + self::SECTIONS as $key => $label) {
+            $sections[] = ['key' => $key, 'label' => $label];
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Was sich ausgeben lässt; eigene Texte und Formulare muss die Person zuerst ansehen (`review`).
+     *
+     * @param  bool  $forms  darf die Übertrittsformulare bearbeiten
+     * @return list<ExportEntry>
+     */
+    public function exportable(bool $forms): array
+    {
+        $entries = [];
+        foreach ($this->entries($forms) as $entry) {
+            unset($entry['data']);
+            $entries[] = $entry;
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param  array<string, string>  $stamps  Prüfwert je gewählter ID, wie die Seite sie gezeigt hat
+     *
+     * @throws ValidationException
+     */
+    public function export(array $stamps, bool $forms, bool $confirmed): string
+    {
+        $entries = array_intersect_key($this->entries($forms), $stamps);
+        foreach ($stamps as $id => $stamp) {
+            // sonst stünde etwas in der Datei, das niemand angesehen hat (Auflage 2359)
+            if (! isset($entries[$id]) || ! hash_equals($entries[$id]['stamp'], $stamp)) {
+                throw ValidationException::withMessages(['items' => 'Ein Eintrag hat sich inzwischen geändert. Bitte laden Sie die Seite neu und sehen Sie ihn nochmals an.']);
+            }
+        }
+        if (! $confirmed && in_array(true, array_column($entries, 'review'), true)) {
+            throw ValidationException::withMessages(['confirmed' => 'Bitte bestätigen Sie, dass die Datei keine Personendaten enthält.']);
+        }
+        $items = array_map(fn (array $entry): array => $entry['data'], $entries);
+        // Hintergrund erst jetzt laden, nur für gewählte Formulare
+        foreach ($items as $id => $data) {
+            if (isset($data['template'])) {
+                $template = $data['template'];
+                $items[$id] = ['background' => $template->ownBackground() ? base64_encode($template->background()) : null, 'layout' => FormTemplates::placement($template)];
+            }
+        }
+        try {
+            $file = StandardFile::encode($items);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['items' => $e->getMessage()]);
+        }
+        SecurityLog::record('standards.exported', Organization::id(), ['items' => array_keys($items), 'sha256' => hash('sha256', $file)]);
+
+        return $file;
+    }
+
+    /**
+     * Was die Datei hier bewirken würde; speichert nichts.
+     *
+     * @return array{version: string, created_on: string, items: list<ImportEntry>}
+     *
+     * @throws ValidationException
+     */
+    public function preview(string $content, bool $forms): array
+    {
+        try {
+            $file = StandardFile::decode($content);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['content' => $e->getMessage()]);
+        }
+        $catalog = StandardCatalog::items();
+        $entries = [];
+        foreach ($file['items'] as $id => $data) {
+            $entries[] = match (true) {
+                isset($catalog[$id]) => $this->setting($catalog[$id], $data),
+                str_starts_with($id, 'letter:') => $this->letter($id, $data),
+                str_starts_with($id, 'form:') => $this->form($id, $data, $forms),
+                default => self::rejected($id, '', '', 'Unbekannter Eintrag', 'Diese Installation kennt den Eintrag nicht.'),
+            };
+        }
+
+        return ['version' => $file['version'], 'created_on' => $file['created_on'], 'items' => $entries];
+    }
+
+    /**
+     * Gewählte Einträge übernehmen.
+     *
+     * @param  array<string, string>  $stamps  Prüfwert je gewählter ID aus der Vorschau
+     * @return array{changed: int, drafts: int}
+     *
+     * @throws ValidationException
+     */
+    public function import(string $content, array $stamps, bool $forms, ?string $actorId): array
+    {
+        $entries = array_filter(array_column($this->preview($content, $forms)['items'], null, 'id'), fn (array $entry): bool => isset($stamps[$entry['id']]));
+        if (count($entries) !== count($stamps) || array_any($entries, fn (array $entry): bool => ! hash_equals($entry['stamp'], $stamps[$entry['id']])
+            || ! in_array($entry['status'], [self::NEW, self::CHANGED, self::CUSTOMIZED], true))) {
+            throw ValidationException::withMessages(['take' => 'Inzwischen hat sich hier etwas geändert. Bitte prüfen Sie die Datei nochmals.']);
+        }
+        $catalog = StandardCatalog::items();
+        $items = array_intersect_key($catalog, $entries);
+        $values = array_merge([], ...array_map(fn (string $id): array => (array) $entries[$id]['value'], array_keys($items)));
+        $this->assertSubjects($values);
+        SecurityLog::record('standards.imported', Organization::id(), ['items' => array_keys($entries), 'sha256' => hash('sha256', $content)]);
+        $changed = 0;
+        if ($items !== []) {
+            $keys = array_merge(...array_column($items, 'keys'));
+            $saved = $this->standards->import($items, $values, array_combine($keys, array_map($this->settings->get(...), $keys)), $actorId);
+            $changed += count(array_filter($items, fn (array $item): bool => array_intersect($item['keys'], $saved) !== []));
+        }
+        $drafts = 0;
+        foreach ($entries as $id => $entry) {
+            if ($entry['section'] === self::LETTERS) {
+                $this->saveLetter($entry['value'], $actorId);
+                $changed++;
+            } elseif ($entry['section'] === self::FORMS) {
+                $draft = $this->forms->import($entry['value']['document'], $entry['value']['background'], $entry['value']['layout']);
+                SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['form.template'], 'template' => $draft->document, 'change' => 'imported', 'version_id' => $draft->id, 'sha256' => $draft->sha256]);
+                $drafts++;
+            }
+        }
+
+        return ['changed' => $changed, 'drafts' => $drafts];
+    }
+
+    /** @return array<string, array{id: string, section: string, group: string, label: string, state: string, review: bool, stamp: string, preview: string|null, fields: list<array{label: string, value: string}>, data: array<string, mixed>}> */
+    private function entries(bool $forms): array
+    {
+        $entries = [];
+        /**
+         * @param  list<array{label: string, value: string}>  $fields
+         * @param  array<string, mixed>  $data
+         */
+        $add = function (string $id, string $section, string $group, string $label, string $state, bool $review, array $fields, array $data, mixed $stamp, ?string $preview = null) use (&$entries): void {
+            $entries[$id] = compact('id', 'section', 'group', 'label', 'state', 'review', 'preview', 'fields', 'data') + ['stamp' => StandardSettings::hash($stamp)];
+        };
+        foreach (StandardCatalog::items() as $id => $item) {
+            $state = $this->standards->state($item);
+            if ($state === Standards::STANDARD) {
+                $add($id, $item['section'], $item['group'], $item['label'], $state, false, [], ['standard' => true], [$state]);
+
+                continue;
+            }
+            $values = [];
+            foreach ($item['keys'] as $key) {
+                $values[$key] = $this->settings->get($key);
+            }
+            $add($id, $item['section'], $item['group'], $item['label'], $state, array_any($item['keys'], $this->isText(...)), array_map(
+                fn (string $key): array => ['label' => $this->label($item, $key), 'value' => $this->show($key, $values[$key])], $item['keys'],
+            ), ['values' => $values], [$state, $values]);
+        }
+        foreach (LetterTemplate::query()->orderBy('label')->get() as $letter) {
+            $data = ['label' => $letter->label, 'recipients' => $letter->recipients, 'body' => $letter->body];
+            $add('letter:'.substr(hash('sha256', mb_strtolower($letter->label)), 0, 16), self::LETTERS, '', $letter->label, Standards::CUSTOMIZED, true, [
+                ['label' => 'Name', 'value' => $letter->label], ['label' => 'Empfänger', 'value' => $letter->recipients], ['label' => 'Text', 'value' => $letter->body],
+            ], $data, $data);
+        }
+        foreach ($forms ? FormCatalog::inUse() : [] as $slug => $document) {
+            $current = FormTemplates::current($document);
+            if ($current !== null && ($current->ownBackground() || $current->layout !== null)) {
+                $add('form:'.$document, self::FORMS, '', FormCatalog::TITLES[$document][0], Standards::CUSTOMIZED, true, [], ['template' => $current], [$current->id, $current->sha256], "/verwaltung/formulare/{$slug}/vorschau/aktuell.pdf");
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param  StandardItem  $item
+     * @param  FileItem  $data
+     * @return ImportEntry
+     */
+    private function setting(array $item, array $data): array
+    {
+        $state = $this->standards->state($item);
+        $reject = fn (string $reason): array => self::rejected($item['id'], $item['section'], $item['group'], $item['label'], $reason);
+        if ($state === Standards::LOCKED) {
+            return $reject('Der Server gibt den Wert vor.');
+        }
+        $own = array_combine($item['keys'], array_map($this->settings->get(...), $item['keys']));
+        $standard = array_combine($item['keys'], array_map(fn (string $key): mixed => $this->settings->definition($key)->defaultValue(), $item['keys']));
+        if (($data['standard'] ?? null) === true) {
+            $values = $standard;
+        } else {
+            $given = $data['values'] ?? null;
+            if (! is_array($given) || array_diff_key($given, $own) !== [] || array_diff_key($own, $given) !== []) {
+                return $reject('Die Angaben passen nicht zu dieser Version von EduKSX-Registry.');
+            }
+            try {
+                $values = array_combine($item['keys'], array_map(fn (string $key): mixed => StandardRules::check($item, $key, $given[$key]), $item['keys']));
+            } catch (InvalidArgumentException $e) {
+                return $reject($e->getMessage());
+            }
+        }
+
+        return [
+            'id' => $item['id'], 'section' => $item['section'], 'group' => $item['group'], 'label' => $item['label'],
+            'status' => match (true) {
+                $values === $own => self::UNCHANGED,
+                $state === Standards::CUSTOMIZED => self::CUSTOMIZED,
+                default => self::CHANGED,
+            },
+            'reason' => null, 'approval' => $item['approval'], 'draft' => false,
+            'stamp' => StandardSettings::hash([$own, $values]),
+            'fields' => array_map(fn (string $key): array => ['label' => $this->label($item, $key), 'file' => $this->show($key, $values[$key]), 'own' => $this->show($key, $own[$key])], $item['keys']),
+            'value' => $values,
+        ];
+    }
+
+    /**
+     * @param  FileItem  $data
+     * @return ImportEntry
+     */
+    private function letter(string $id, array $data): array
+    {
+        $value = [];
+        foreach (['label', 'recipients', 'body'] as $field) {
+            $text = $data[$field] ?? null;
+            $value[$field] = is_string($text) ? trim(str_replace(["\r\n", "\r"], "\n", $text)) : '';
+        }
+        $label = mb_substr($value['label'], 0, LetterTemplate::MAX_LABEL);
+        $problem = LetterTemplate::problem($value['label'], $value['recipients']) ?? DocumentTemplates::letterProblem($value['body']);
+        if ($problem === null && in_array(mb_strtolower($value['label']), array_map(mb_strtolower(...), array_column(DocumentTemplateCatalog::all(), 'label')), true)) {
+            $problem = 'Eine mitgelieferte Vorlage heisst gleich.';
+        }
+        if ($problem !== null) {
+            return self::rejected($id, self::LETTERS, '', $label === '' ? 'Vorlage ohne Namen' : $label, $problem);
+        }
+        $existing = self::existing($value['label']);
+        $own = $existing === null ? null : ['label' => $existing->label, 'recipients' => $existing->recipients, 'body' => $existing->body];
+
+        return [
+            'id' => $id, 'section' => self::LETTERS, 'group' => '', 'label' => $label,
+            'status' => $own === null ? self::NEW : ($own === $value ? self::UNCHANGED : self::CUSTOMIZED),
+            'reason' => null, 'approval' => false, 'draft' => false, 'stamp' => StandardSettings::hash([$own, $value]),
+            'fields' => [
+                ['label' => 'Empfänger', 'file' => $value['recipients'], 'own' => $own['recipients'] ?? null],
+                ['label' => 'Text', 'file' => $value['body'], 'own' => $own['body'] ?? null],
+            ],
+            'value' => $value,
+        ];
+    }
+
+    /**
+     * @param  FileItem  $data
+     * @return ImportEntry
+     */
+    private function form(string $id, array $data, bool $allowed): array
+    {
+        $document = substr($id, strlen('form:'));
+        $label = FormCatalog::TITLES[$document][0] ?? null;
+        $reject = fn (string $reason): array => self::rejected($id, self::FORMS, '', $label ?? 'Unbekanntes Formular', $reason);
+        if ($label === null || ! in_array($document, FormCatalog::inUse(), true)) {
+            return $reject('Ihre Schule verwendet dieses Formular nicht.');
+        }
+        if (! $allowed) {
+            return $reject('Dafür fehlt Ihnen das Recht, Übertrittsformulare zu bearbeiten.');
+        }
+        if (FormTemplates::draft($document) !== null) {
+            return $reject('Es gibt schon einen Entwurf. Geben Sie ihn zuerst frei oder verwerfen Sie ihn.');
+        }
+        try {
+            $layout = FormLayout::clean($document, $data['layout'] ?? null);
+            $background = $data['background'] ?? null;
+            if ($background !== null) {
+                $bytes = is_string($background) ? base64_decode($background, true) : false;
+                $background = FormBackground::normalize($bytes === false ? '' : $bytes);
+            }
+        } catch (ValidationException|InvalidArgumentException $e) {
+            return $reject($e->getMessage());
+        }
+        $current = FormTemplates::current($document);
+        $own = $current !== null && ($current->ownBackground() || $current->layout !== null);
+        $same = $current?->sha256 === ($background === null ? null : hash('sha256', $background)) && FormTemplates::placement($current, $document) == $layout;
+
+        return [
+            'id' => $id, 'section' => self::FORMS, 'group' => '', 'label' => $label,
+            'status' => $same ? self::UNCHANGED : ($own ? self::CUSTOMIZED : self::CHANGED),
+            'reason' => null, 'approval' => false, 'draft' => true,
+            'stamp' => StandardSettings::hash([$current?->id, $data]), 'fields' => [],
+            'value' => ['document' => $document, 'background' => $background, 'layout' => $layout],
+        ];
+    }
+
+    /** @param  array{label: string, recipients: string, body: string}  $value */
+    private function saveLetter(array $value, ?string $actorId): void
+    {
+        $letter = self::existing($value['label']);
+        if ($letter === null) {
+            $letter = $this->documents->create($value['label'], $value['recipients'], $value['body']);
+            $change = 'created';
+        } else {
+            $this->documents->describe($letter, $value['label'], $value['recipients']);
+            $this->documents->save($letter->key(), $value['body'], TemplateStore::stamp($letter->body), $actorId);
+            $change = 'updated';
+        }
+        // ohne Text und Bezeichnung (Auflage 1753)
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['document.template.own'], 'template' => $letter->key(), 'change' => $change]);
+        MailSettingsChangedMail::notify();
+    }
+
+    private static function existing(string $label): ?LetterTemplate
+    {
+        return LetterTemplate::query()->get()->first(fn (LetterTemplate $letter): bool => mb_strtolower($letter->label) === mb_strtolower($label));
+    }
+
+    /**
+     * Höchstens drei Niveaufächer, wie beim Speichern der Einstellungen (#826)
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function assertSubjects(array $values): void
+    {
+        $keys = array_map(fn (LevelSubject $subject): string => RegistrySettings::LEVEL_SUBJECT_PREFIX.$subject->value, LevelSubject::cases());
+        $after = array_filter($keys, fn (string $key): bool => (bool) ($values[$key] ?? $this->settings->bool($key)));
+        if (count($after) > SchoolModel::MAX_SUBJECTS && array_any($after, fn (string $key): bool => ! $this->settings->bool($key))) {
+            throw ValidationException::withMessages(['take' => SchoolModel::TOO_MANY_SUBJECTS]);
+        }
+    }
+
+    /** @param  StandardItem  $item */
+    private function label(array $item, string $key): string
+    {
+        $label = $this->settings->definition($key)->label;
+
+        return count($item['keys']) > 1 ? (string) preg_replace('/^.*: /', '', $label) : ($this->isText($key) ? 'Text' : 'Wert');
+    }
+
+    private function isText(string $key): bool
+    {
+        return Standards::isText($key, $this->settings->definition($key)->type);
+    }
+
+    private function show(string $key, mixed $value): string
+    {
+        return $this->isText($key) ? (string) $value : (string) $this->standards->display($key, $value);
+    }
+
+    /** @return ImportEntry */
+    private static function rejected(string $id, string $section, string $group, string $label, string $reason): array
+    {
+        return ['id' => $id, 'section' => $section, 'group' => $group, 'label' => $label, 'status' => self::REJECTED, 'reason' => $reason, 'approval' => false, 'draft' => false, 'stamp' => '', 'fields' => [], 'value' => null];
+    }
+}

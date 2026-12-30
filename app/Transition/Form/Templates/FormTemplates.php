@@ -108,13 +108,30 @@ final class FormTemplates
     {
         ['background' => $background, 'placement' => $placement] = StandardForms::edition($document, $edition);
 
-        return $this->locked($document, function () use ($document, $edition, $background, $placement): FormTemplate {
-            if (self::draft($document) !== null) {
-                throw ValidationException::withMessages(['layout' => 'Es gibt schon einen Entwurf. Geben Sie ihn frei oder verwerfen Sie ihn zuerst.']);
-            }
+        return $this->locked($document, fn (): FormTemplate => self::newDraft($document, $background, $placement, $edition));
+    }
 
-            return FormTemplate::query()->create(['document' => $document, 'layout' => $placement, 'content' => base64_encode($background), 'sha256' => hash('sha256', $background), 'edition' => $edition]);
-        });
+    /**
+     * Formular aus einer Datei als Entwurf übernehmen (#963), ohne Hintergrund mit jenem des mitgelieferten V8. Nie über einen bestehenden Entwurf.
+     *
+     * @param  Placement  $placement
+     */
+    public function import(string $document, ?string $background, array $placement): FormTemplate
+    {
+        return $this->locked($document, fn (): FormTemplate => self::newDraft($document, $background, $placement, null));
+    }
+
+    /** @param  Placement  $placement */
+    private static function newDraft(string $document, ?string $background, array $placement, ?int $edition): FormTemplate
+    {
+        if (self::draft($document) !== null) {
+            throw ValidationException::withMessages(['layout' => 'Es gibt schon einen Entwurf. Geben Sie ihn frei oder verwerfen Sie ihn zuerst.']);
+        }
+
+        return FormTemplate::query()->create([
+            'document' => $document, 'layout' => $placement, 'edition' => $edition,
+            'content' => $background === null ? null : base64_encode($background), 'sha256' => $background === null ? null : hash('sha256', $background),
+        ]);
     }
 
     /**

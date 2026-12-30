@@ -195,19 +195,24 @@ final class Standards
      */
     private function checked(array $item, string $key, mixed $value): mixed
     {
-        $definition = $this->settings->definition($key);
         try {
-            $value = $definition->validate($value);
+            return StandardRules::check($item, $key, $value);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['take' => $e->getMessage()]);
         }
-        $problem = match (true) {
-            $item['document'] !== null => DocumentTemplates::problem($item['document'], (string) $value),
-            $value === '' && $definition->defaultValue() !== '' => 'Der Text fehlt.',
-            default => null,
-        };
+    }
 
-        return $problem === null ? $value : throw ValidationException::withMessages(['take' => $problem]);
+    /**
+     * Werte aus einer Datei übernehmen (#963); sie zählen als Anpassung der Schule. Gilt die gezeigte Fassung nicht mehr, wird nichts gespeichert.
+     *
+     * @param  array<array-key, StandardItem>  $items
+     * @param  array<string, mixed>  $values  geprüft mit `StandardRules::check()`
+     * @param  array<string, mixed>  $expected
+     * @return list<string> geänderte Schlüssel
+     */
+    public function import(array $items, array $values, array $expected, ?string $actorId): array
+    {
+        return $this->save($items, $values, $actorId, 'standard_file_imported', $expected);
     }
 
     /**
@@ -272,7 +277,7 @@ final class Standards
         }
     }
 
-    private static function changed(): ValidationException
+    public static function changed(): ValidationException
     {
         return ValidationException::withMessages(['stamp' => 'Der Wert hat sich inzwischen geändert. Hier steht der neue Stand, bitte nochmals vergleichen.']);
     }
@@ -296,7 +301,7 @@ final class Standards
         SecurityLog::record('settings.updated', Organization::id(), ['keys' => $keys, 'standard_kept' => true]);
     }
 
-    private static function isText(string $key, string $type): bool
+    public static function isText(string $key, string $type): bool
     {
         return $type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true);
     }
@@ -311,7 +316,7 @@ final class Standards
     }
 
     /** @param  StandardItem  $item */
-    private function state(array $item): string
+    public function state(array $item): string
     {
         return match (true) {
             array_any($item['keys'], fn (string $key): bool => $this->settings->locked($key) !== null) => self::LOCKED,
@@ -321,7 +326,7 @@ final class Standards
     }
 
     /** Kurzer Wert zum Anzeigen; null bei Texten, die nur auf ihrer eigenen Seite stehen. */
-    private function display(string $key, mixed $value): ?string
+    public function display(string $key, mixed $value): ?string
     {
         $definition = $this->settings->definition($key);
         if (in_array($key, RegistrySettings::DAY_KEYS, true)) {

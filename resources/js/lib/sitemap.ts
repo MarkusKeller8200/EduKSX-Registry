@@ -358,6 +358,18 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Standardwerte › Vergleichen',
         },
+        {
+            path: '/admin/standardwerte/ausgeben',
+            label: 'Standardwerte als Datei ausgeben',
+            reach: 'link',
+            via: 'Standardwerte › Als Datei ausgeben',
+        },
+        {
+            path: '/admin/standardwerte/einlesen',
+            label: 'Standardwerte einlesen',
+            reach: 'link',
+            via: 'Standardwerte › Datei einlesen',
+        },
     ],
     '/admin/mail/dokumente': [
         {

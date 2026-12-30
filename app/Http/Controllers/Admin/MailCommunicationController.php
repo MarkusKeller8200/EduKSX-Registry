@@ -15,6 +15,7 @@ use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
 use App\Models\SendingMunicipality;
 use App\Standards\StandardCatalog;
+use App\Standards\StandardRules;
 use App\Standards\StandardSettings;
 use App\Support\MailRoutes;
 use App\Support\MailRouting;
@@ -247,15 +248,9 @@ class MailCommunicationController extends Controller
     public function updateSignature(Request $request, StandardSettings $standards): RedirectResponse
     {
         $text = str_replace(["\r\n", "\r"], "\n", trim((string) $request->input('signature', '')));
-        if (mb_strlen($text) > MailTemplates::MAX_SIGNATURE) {
-            throw ValidationException::withMessages(['signature' => 'Die Signatur ist zu lang (höchstens '.MailTemplates::MAX_SIGNATURE.' Zeichen).']);
-        }
-        $unknown = MailTemplates::unknown($text, MailTemplates::SIGNATURE_PLACEHOLDERS);
-        if ($unknown !== []) {
-            throw ValidationException::withMessages(['signature' => self::unknownMessage($unknown)]);
-        }
-        if (MailTemplates::containsUrl($text)) {
-            throw ValidationException::withMessages(['signature' => self::URL_MESSAGE]);
+        $problem = StandardRules::signature($text);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['signature' => $problem]);
         }
         $changed = $standards->set([MailTemplates::SIGNATURE_SECONDARY => $text === '' ? MailTemplates::DEFAULT_SIGNATURE : $text], (string) $request->user()?->getAuthIdentifier());
         if ($changed !== []) {
@@ -332,36 +327,12 @@ class MailCommunicationController extends Controller
         $default = $template['variants'][$variant] ?? abort(404);
         $subject = trim((string) preg_replace('/\s+/', ' ', (string) $request->input('subject', '')));
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
-        $errors = [];
-        if (in_array($key, StandardCatalog::FIXED_MAILS, true)) {
-            $errors['body'] = 'Dieser Text ist fest: Er meldet Änderungen und Anmeldungen, die niemand verändern soll.';
-        }
-        if ($subject === '') {
-            $errors['subject'] = 'Der Betreff fehlt.';
-        } elseif (mb_strlen($subject) > MailTemplates::MAX_SUBJECT) {
-            $errors['subject'] = 'Der Betreff ist zu lang (höchstens '.MailTemplates::MAX_SUBJECT.' Zeichen).';
-        }
-        if ($body === '') {
-            $errors['body'] = 'Der Text fehlt.';
-        } elseif (mb_strlen($body) > MailTemplates::MAX_BODY) {
-            $errors['body'] = 'Der Text ist zu lang (höchstens '.MailTemplates::MAX_BODY.' Zeichen).';
-        }
-        $known = MailTemplateCatalog::placeholders($key);
-        $unknownSubject = MailTemplates::unknown($subject, array_values(array_diff($known, MailTemplateCatalog::NOT_IN_SUBJECT)));
-        if (! isset($errors['subject']) && $unknownSubject !== []) {
-            // Auflage 1200: Betreff ohne Namen, Links, Codes und Signatur
-            $errors['subject'] = self::unknownMessage($unknownSubject).' Namen, Links, Codes und Signatur gehören nicht in den Betreff.';
-        }
-        $unknownBody = MailTemplates::unknown($body, $known);
-        if (! isset($errors['body']) && $unknownBody !== []) {
-            $errors['body'] = self::unknownMessage($unknownBody);
-        }
-        // Auflage 1203: Links setzt nur Registry über Platzhalter ein
-        foreach (['subject' => $subject, 'body' => $body] as $field => $text) {
-            if (! isset($errors[$field]) && MailTemplates::containsUrl($text)) {
-                $errors[$field] = self::URL_MESSAGE;
-            }
-        }
+        $errors = array_filter([
+            'subject' => StandardRules::mailSubject($key, $subject),
+            'body' => in_array($key, StandardCatalog::FIXED_MAILS, true)
+                ? 'Dieser Text ist fest: Er meldet Änderungen und Anmeldungen, die niemand verändern soll.'
+                : StandardRules::mailBody($key, $body),
+        ]);
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
@@ -408,15 +379,6 @@ class MailCommunicationController extends Controller
         usort($list, fn (array $a, array $b): int => $a['required'] <=> $b['required']);
 
         return $list;
-    }
-
-    /** Auflage 1203: keine eigenen Links in Vorlagen und Signaturen. */
-    public const URL_MESSAGE = 'Bitte keine Web-Adressen oder Links eintragen. Links setzt Registry selbst über Platzhalter ein; mehrere Mails dürfen gar keinen Link enthalten.';
-
-    /** @param  list<string>  $unknown */
-    private static function unknownMessage(array $unknown): string
-    {
-        return 'Unbekannte Platzhalter: '.implode(', ', array_map(fn (string $name): string => '{'.$name.'}', $unknown)).'.';
     }
 
     private function customized(Settings $settings, string $key): bool

@@ -15,6 +15,7 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\ReadLog;
 use App\Transition\Scan\PaperScans;
+use App\Transition\StudentView;
 use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +34,8 @@ class SignedOriginalController extends Controller
         $sheet = $this->find($request, $student, $original);
         /** @var User $user */
         $user = $request->user();
+        // zeigt die Kontaktangaben (#999, Auflage 2521)
+        abort_if(StudentView::sheetHidden($user, $student, $sheet->document), 403);
         AccountRights::authorizeStudent($user, 'transition_students.read_personal', $student->id);
         if ($sheet->document === DocumentCodes::FORM) {
             AccountRights::authorizeSignedForm($user, $student->id);

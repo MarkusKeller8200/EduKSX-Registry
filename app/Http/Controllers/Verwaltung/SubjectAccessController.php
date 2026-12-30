@@ -16,6 +16,7 @@ use App\Support\MemoryZip;
 use App\Support\Organization;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
+use App\Transition\StudentView;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
@@ -57,6 +58,7 @@ class SubjectAccessController extends Controller
     public function show(Request $request, TransitionStudent $student): Response
     {
         $user = $this->user($request);
+        self::denyProtected($user, $student);
         $personal = HouseScope::granted($user, $student, 'transition_students.read_personal');
         $guardians = $student->guardians()->orderBy('position')->get(['id', 'position', 'relationship_type'])
             ->map(fn (TransitionGuardian $g): array => [
@@ -93,6 +95,7 @@ class SubjectAccessController extends Controller
     public function export(Request $request, TransitionStudent $student, SubjectAccessPdf $pdf): HttpResponse
     {
         $user = $this->user($request);
+        self::denyProtected($user, $student);
         $positions = $student->guardians()->pluck('position')->map(fn (mixed $p): string => 'guardian_'.$p)->all();
         $data = $request->validate([
             'subject' => ['required', Rule::in(['student', ...$positions])],
@@ -177,6 +180,15 @@ class SubjectAccessController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'X-Robots-Tag' => 'noindex, nofollow',
         ]);
+    }
+
+    /**
+     * Die Auskunft enthält die Kontaktangaben und ist nur vollständig richtig (§ 20 IDG): Bei Schutz erstellt sie, wer sie sieht,
+     * auch mit der Zusatzrolle «Auskunft» (#999, Auflage 2522).
+     */
+    private static function denyProtected(User $user, TransitionStudent $student): void
+    {
+        abort_if(StudentView::contactsHidden($user, $student), 403, 'Die Kontaktangaben sind geschützt. Die Auskunft erstellt die Schulverwaltung.');
     }
 
     /** Auskunft über eine Person nur aus der Schullaufbahn (#267): Seite mit Auswahl, ohne Daten und ohne Protokoll. */

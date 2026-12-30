@@ -42,7 +42,7 @@ export function PictureHero(props: PictureHeroProps) {
 type PictureHeroProps = {
     /** Überzeile, z. B. «Primarschulgemeinde» */
     eyebrow?: string;
-    title: string;
+    title: ReactNode;
     /** Zeile unter dem Titel statt der Überzeile, z. B. Schulhaus und Einschulung */
     subtitle?: ReactNode;
     /** Seite aus `resources/title-pages.json`; ihr Bild wählt die Administration (#932) */

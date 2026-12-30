@@ -6,6 +6,8 @@ use App\Models\DocumentCode;
 use App\Models\PlacementDecision;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormsV8;
+use App\Transition\Form\Templates\FormTemplates;
 use App\Transition\SchoolModel;
 
 /**
@@ -24,7 +26,10 @@ final class PaperCodeState
             return false;
         }
 
-        return hash_equals($row->state_hash, DocumentCodes::stateHash($this->pdf->documentValues($student, $row->document), $row->document));
+        // neue Angaben zählen nur, wenn das Blatt sie zeigt (#977)
+        $values = FormsV8::state($student, $row->document, $this->pdf->documentValues($student, $row->document), FormTemplates::find($row->form_template_id));
+
+        return hash_equals($row->state_hash, DocumentCodes::stateHash($values, $row->document));
     }
 
     /**

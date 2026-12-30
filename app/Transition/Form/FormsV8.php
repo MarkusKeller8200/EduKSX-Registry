@@ -18,6 +18,7 @@ use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\CurrentRound;
 use App\Transition\Division;
+use App\Transition\Form\Templates\AddedFields;
 use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\Templates\FormTemplateIncomplete;
 use App\Transition\Form\Templates\FormTemplates;
@@ -176,7 +177,7 @@ final class FormsV8
     {
         $values ??= $this->values($student, $document);
         $signed = self::signed($student, $document);
-        $row = ($signed ? self::signedSheet($student, $document) : null) ?? $this->codes->lookup($student, $document, $values);
+        $row = ($signed ? self::signedSheet($student, $document) : null) ?? $this->printedSheet($student, $document, $values);
         if ($row === null) {
             // unterschrieben ohne vermerktes Blatt: nur vor #933 möglich (pin, pinPaper), damals gab es nur den Standard
             return $signed ? null : FormTemplates::current($document);
@@ -204,7 +205,7 @@ final class FormsV8
             return null;
         }
         $signed = self::signed($student, $document);
-        $row = ($signed ? self::signedSheet($student, $document) : null) ?? $this->codes->lookup($student, $document, $values ?? $this->values($student, $document));
+        $row = ($signed ? self::signedSheet($student, $document) : null) ?? $this->printedSheet($student, $document, $values ?? $this->values($student, $document));
         if ($row === null) {
             $student->loadMissing('round');
 
@@ -247,7 +248,7 @@ final class FormsV8
     public function pinPaper(TransitionStudent $student, string $document, ?DocumentCodeModel $sheet = null): void
     {
         $values = $this->values($student, $document);
-        $sheet ??= $this->codes->lookup($student, $document, $values)
+        $sheet ??= $this->printedSheet($student, $document, $values)
             ?? DocumentCodeModel::query()->where('transition_student_id', $student->id)->where('document', $document)->orderByDesc('created_at')->orderByDesc('id')->first()
             ?? $this->sheet($student, $document, $values, false)[0];
         $sheet->fill(['signed_at' => now()])->save();
@@ -268,7 +269,7 @@ final class FormsV8
             self::assertTicks($document, $template, $values);
         }
         $legal = $this->legal($student, $document, $values)?->id;
-        $row = $this->codes->rowFor($student, $document, $values, $template?->id, $legal);
+        $row = $this->codes->rowFor($student, $document, self::state($student, $document, $values, $template), $template?->id, $legal);
         // unterschrieben ist ein Blatt mit anderem Rechtsstand: Es gilt auch für diesen Stand; sonst behält das gedruckte seinen
         if ($row->round_legal_basis_id !== $legal && self::signed($student, $document)) {
             $row->fill(['round_legal_basis_id' => $legal])->save();
@@ -283,6 +284,40 @@ final class FormsV8
         }
 
         return [$row, $template];
+    }
+
+    /**
+     * Einträge, die zum Stand eines Blatts zählen: Neue Angaben (#977) nur, wenn die Fassung sie zeigt. So bleiben die Codes aller anderen
+     * Blätter gültig (Auflage 2373).
+     *
+     * @param  array<string, string|bool|null>  $values
+     * @return array<string, string|bool|null>
+     */
+    public static function state(TransitionStudent $student, string $document, array $values, ?FormTemplate $template): array
+    {
+        $placed = $template?->layout['fields'] ?? [];
+        if ($placed === []) {
+            return $values;
+        }
+        $keys = array_map(fn (string $id): string => substr($id, (int) strpos($id, '.') + 1), array_map(strval(...), array_keys($placed)));
+
+        return $values + Arr::only(AddedFields::values($student, $document), $keys);
+    }
+
+    /**
+     * Schon gedrucktes Blatt zu diesem Stand, jedes an seiner eigenen Fassung gemessen.
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    private function printedSheet(TransitionStudent $student, string $document, array $values): ?DocumentCodeModel
+    {
+        if (AddedFields::values($student, $document) === []) {
+            return $this->codes->lookup($student, $document, $values);
+        }
+
+        return DocumentCodeModel::query()->where('transition_student_id', $student->id)->where('document', $document)->where('may_show_social_security_number', false)
+            ->orderByDesc('created_at')->orderByDesc('id')->get()
+            ->first(fn (DocumentCodeModel $row): bool => hash_equals($row->state_hash, DocumentCodes::stateHash(self::state($student, $document, $values, FormTemplates::find($row->form_template_id)), $document)));
     }
 
     /**
@@ -364,7 +399,7 @@ final class FormsV8
         [$row, $template] = $view->output === Output::Preview ? [null, $this->template($student, $document, $values)] : $this->sheet($student, $document, $values);
         self::assertTicks($document, $template, $values);
         $legal = $row === null ? $this->legal($student, $document, $values) : self::legalOf($row);
-        $values = self::limit($student, $document, $values, $view) + self::schoolValues();
+        $values = self::limit($student, $document, $values + AddedFields::values($student, $document), $view) + self::schoolValues();
         $marks = [];
         // Datei zum Hochladen: unterschrieben wird erst digital (Auflagen 607, 2196)
         if ($view->onsite && $view->remarks && $view->output !== Output::Upload && $document !== DocumentCodes::PERSONAL_DATA) {
@@ -451,6 +486,20 @@ final class FormsV8
         if (isset($all['level_mathematics_i']) && ! $has('/^level_/')) {
             $labels['title'] = ['x' => 74, 'y' => $all['level_mathematics_i']['y'] - 6.2, 'w' => 70, 'h' => 5];
         }
+        // eine neue Ausgabe nennt ihre Beschriftungen selbst (#977)
+        $shown = array_filter(array_keys($values), fn (string $key): bool => $values[$key] === true);
+        $shows = fn (string $pattern): bool => preg_grep($pattern, [...$boxes, ...$shown]) !== [];
+        foreach ($layout['labels'] ?? [] as $index => $label) {
+            $pattern = match (true) {
+                FormCatalog::decides($label['for']) => '/^'.$label['for'].'$/',
+                $label['for'] === 'levels' => '/^level_/',
+                Level::tryFrom(strtoupper($label['for'])) !== null => '/^level_[a-z]+_'.$label['for'].'$/',
+                default => '/^level_'.$label['for'].'_i+$/',
+            };
+            if (! $shows($pattern)) {
+                $labels['label_'.$index] = ['x' => $label['x'], 'y' => $label['y'], 'w' => $label['w'], 'h' => $label['h']];
+            }
+        }
         $blanks = [];
         foreach ($labels as $name => $area) {
             $blanks['blank_'.$name] = ['type' => 'blank'] + $area;
@@ -487,6 +536,7 @@ final class FormsV8
      */
     public static function limit(TransitionStudent $student, string $document, array $values, FormView $view): array
     {
+        $values = AddedFields::limit($student, $document, $values, $view);
         if ($document !== DocumentCodes::PERSONAL_DATA) {
             if (! $view->remarks) {
                 $values = Arr::except($values, self::REMARKS);

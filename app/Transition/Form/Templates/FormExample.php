@@ -46,6 +46,9 @@ final class FormExample
                 $result[$entry['key']] = $values[$entry['key']] ?? null;
             }
         }
+        foreach (AddedFields::of($document) as $key => $field) {
+            $result[$key] = $field['example'] ?? $values[$key] ?? null;
+        }
 
         return $result;
     }

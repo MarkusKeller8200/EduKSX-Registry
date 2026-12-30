@@ -28,6 +28,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Neue Standardformulare erst nach Freigabe der Schule (#962):** Liefert EduKSX eine neue Ausgabe eines Übertrittsformulars, erscheint unter «Übertritt ›
   Übertrittsformulare» ein Hinweis mit Vorschau. Die Schule übernimmt sie als Entwurf und gibt sie frei oder behält das bisherige Formular. Gedruckte und
   unterschriebene Blätter sehen auch danach gleich aus.
+- **Neue Standardformulare mit eigenen Feldern (#977):** Eine neue Ausgabe von EduKSX kann Felder enthalten, die es bisher nicht gab. Abteilungen, Fächer und
+  Stufen, welche die Schule nicht führt, erscheinen auch darauf nicht. Heute gibt es noch keine neue Ausgabe, bestehende Formulare bleiben unverändert.
 - **Standardwerte als Datei (#963):** Unter «Administration › Standardwerte» lassen sich Vorlagen, Termine, eigene Briefe und Übertrittsformulare als Datei
   ausgeben und in einer anderen Installation einlesen. Eigene Texte sieht man vor dem Ausgeben an. Beim Einlesen zeigt eine Vorschau, was neu, geändert oder
   abgelehnt ist; Angepasstes bleibt, ausser man wählt es einzeln. Der Vergleich mit dem Standard prüft Texte jetzt gleich streng wie das Speichern von Hand.

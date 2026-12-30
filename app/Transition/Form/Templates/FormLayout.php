@@ -2,8 +2,11 @@
 
 namespace App\Transition\Form\Templates;
 
+use App\Transition\Division;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\OverlayPdf;
+use App\Transition\Level;
+use App\Transition\LevelSubject;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,7 +17,8 @@ use Illuminate\Validation\ValidationException;
  * @phpstan-import-type Entry from FormCatalog
  *
  * @phpstan-type Spot array{page: int, x: float, y: float, w: float, h: float}
- * @phpstan-type Placement array{fields: array<string, Spot>, signatures: array<string, Spot>, code: array<int, array{x: float, y: float}>, omitted: list<string>}
+ * @phpstan-type Placement array{fields: array<string, Spot>, signatures: array<string, Spot>, code: array<int, array{x: float, y: float}>, omitted: list<string>, labels?: list<Label>}
+ * @phpstan-type Label array{for: string, page: int, x: float, y: float, w: float, h: float}
  */
 final class FormLayout
 {
@@ -35,6 +39,8 @@ final class FormLayout
     public const MIN = ['text' => [5.0, 2.5], 'area' => [15.0, 4.0], 'box' => [2.0, 2.0], 'logo' => [10.0, 5.0], 'signature' => [30.0, 10.0]];
 
     private const MAX_BOX = 10.0;
+
+    private const MAX_LABELS = 100;
 
     /**
      * Stellen des mitgelieferten Formulars.
@@ -76,7 +82,7 @@ final class FormLayout
             self::fail('Die Angaben zu den Feldern fehlen.');
         }
         $placement = ['fields' => [], 'signatures' => [], 'code' => [], 'omitted' => []];
-        $entries = FormCatalog::entries($document);
+        $entries = FormCatalog::all($document);
         $seen = [];
         foreach (is_array($input['fields'] ?? null) ? $input['fields'] : [] as $id => $spot) {
             $entry = $entries[$id] ?? null;
@@ -109,8 +115,64 @@ final class FormLayout
             }
             $placement['omitted'][] = $id;
         }
+        $labels = is_array($input['labels'] ?? null) ? array_values($input['labels']) : [];
+        if (count($labels) > self::MAX_LABELS) {
+            self::fail('Das Formular nennt zu viele Beschriftungen.');
+        }
+        foreach ($labels as $label) {
+            $for = is_array($label) ? $label['for'] ?? null : null;
+            if (! is_string($for) || ! in_array($for, self::labels(), true)) {
+                self::fail('Das Formular nennt eine unbekannte Beschriftung.');
+            }
+            // nur wenn vorhanden: Fassungen ohne sie bleiben gleich
+            $placement['labels'][] = ['for' => $for] + self::spot($label, 'area', 'Beschriftung', false);
+        }
 
         return $placement;
+    }
+
+    /**
+     * Beschriftungen, die auf dem Hintergrund einer Ausgabe stehen können (#977): je Abteilung, Fach und Stufe, je Kästchen und `levels` für alles
+     * zu den Anforderungsstufen. Abgedeckt wird, was die Schule nicht führt (FormsV8::offered).
+     *
+     * @return list<string>
+     */
+    public static function labels(): array
+    {
+        $divisions = array_map(fn (Division $division): string => 'division_'.strtolower($division->value), Division::cases());
+        $subjects = array_map(fn (LevelSubject $subject): string => $subject->value, LevelSubject::cases());
+        $levels = array_map(fn (Level $level): string => strtolower($level->value), Level::cases());
+        $boxes = [];
+        foreach ($subjects as $subject) {
+            foreach ($levels as $level) {
+                $boxes[] = "level_{$subject}_{$level}";
+            }
+        }
+
+        return [...$divisions, ...$subjects, ...$levels, ...$boxes, 'levels'];
+    }
+
+    /**
+     * Beschriftungen, die eine Ausgabe nennen muss, damit keine Schule Abteilungen, Fächer oder Stufen sieht, die sie nicht führt.
+     *
+     * @param  Placement  $placement
+     * @return list<string>
+     */
+    public static function missingLabels(string $document, array $placement): array
+    {
+        $needed = [];
+        foreach (FormCatalog::entries($document, false) as $id => $entry) {
+            if (! isset($placement['fields'][$id]) || ! FormCatalog::decides($entry['key'])) {
+                continue;
+            }
+            if (preg_match('/^level_([a-z]+)_(i{1,3})$/', $entry['key'], $part) === 1) {
+                array_push($needed, $part[1], $part[2]);
+            } else {
+                $needed[] = $entry['key'];
+            }
+        }
+
+        return array_values(array_diff(array_unique($needed), array_column($placement['labels'] ?? [], 'for')));
     }
 
     /**
@@ -122,7 +184,7 @@ final class FormLayout
     public static function problems(string $document, array $placement): array
     {
         $problems = [];
-        $entries = FormCatalog::entries($document);
+        $entries = FormCatalog::all($document);
         $open = self::open($document, $placement);
         if ($open !== []) {
             $problems[] = count($open) === 1 ? '«'.$entries[$open[0]]['label'].'» ist noch nicht platziert.' : count($open).' Felder sind noch nicht platziert.';
@@ -176,7 +238,7 @@ final class FormLayout
      */
     public static function layouts(string $document, array $placement): array
     {
-        $entries = FormCatalog::entries($document, false);
+        $entries = FormCatalog::all($document, false);
         $labels = FormsV8::signatures($document);
         $layouts = [];
         foreach (FormsV8::layouts($document) as $layout) {
@@ -190,6 +252,7 @@ final class FormLayout
                     $layout['fields'][$entries[$id]['key']] = self::field($entries[$id], $spot);
                 }
             }
+            $layout['labels'] = array_values(array_filter($placement['labels'] ?? [], fn (array $label): bool => $label['page'] === $page));
             $layout['signatures'] = [];
             foreach ($placement['signatures'] as $key => $spot) {
                 if ($spot['page'] === $page && isset($labels[$key])) {

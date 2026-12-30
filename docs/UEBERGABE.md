@@ -50,10 +50,10 @@ Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0
 | Vor dem Update: Datenbank sichern, zehn Migrationen (2026_12_28_101400 bis 2026_12_29_070000) | Offen |
 | Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
 | 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
-| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (`triage`) | Offen |
+| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (freigegeben am 30.12.2026) | In Arbeit |
 | 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (freigegeben, Nachtrag oben) | In Arbeit |
-| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (`triage`) | Offen |
-| 0.9.0, nur noch zu prüfen und zu schliessen: #909 (Code mit #950 erledigt), #727 (gebaut mit 0.7.0) | Im Test |
+| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (freigegeben am 30.12.2026) | In Arbeit |
+| #909 (Code mit #950 erledigt) und #727 (gebaut mit 0.7.0) abgehakt und geschlossen | Erledigt |
 | 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |
 
 ## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
@@ -156,7 +156,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Ansicht der Eltern im Menü (#913, U141, Auflagen 2300–2302). Neue Angaben einer Elternseite auch in `ExampleFamily` ergänzen, sonst scheitert `ParentPreviewTest` | Erledigt |
 | Elternzugänge der Verwaltung: ansehen, Verlauf, neu auslösen (#916, AD92, Auflagen 2310–2313, Migration 2026_12_29_050000). Was die Verwaltung auslösen darf, entscheidet nur `OfficeAccess::blocked` | Erledigt |
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
-| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
+| Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908) | Offen |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
 | Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2342, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 

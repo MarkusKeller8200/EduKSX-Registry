@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Eine Migration (`2026_12_30_100000`). Status: Im Test.
+> 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Eine Migration (`2026_12_30_100000`). Status: Im Test.
 >
 > 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Im Test.
 >

@@ -13,6 +13,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    buttonClasses,
 } from '@eduksx/ui';
 import type { StatValue } from '@eduksx/ui';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
@@ -76,6 +77,7 @@ export default function AdminOverview({
     municipalities,
     totals,
     counts,
+    standard_news: standardNews,
     system,
 }: {
     /** Fachrecht vorhanden: ohne keine Zahlen zu Klassen und Kindern (#322) */
@@ -84,6 +86,8 @@ export default function AdminOverview({
     municipalities: Municipality[];
     totals: Totals | null;
     counts: Counts | null;
+    /** angepasste Werte mit neuem Standard; 0 ohne Recht auf Einstellungen */
+    standard_news: number;
     system: System | null;
 }) {
     return (
@@ -102,6 +106,31 @@ export default function AdminOverview({
                     ) : undefined
                 }
             />
+
+            {standardNews > 0 ? (
+                <Alert
+                    variant="info"
+                    title={
+                        standardNews === 1
+                            ? 'Neuer Standard zu 1 Wert'
+                            : `Neuer Standard zu ${standardNews} Werten`
+                    }
+                    action={
+                        <Link
+                            href="/admin/standardwerte"
+                            className={buttonClasses({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            Vergleichen
+                        </Link>
+                    }
+                >
+                    EduKSX hat Vorlagen oder Vorgaben geändert, zu denen Ihre
+                    Schule eine eigene Fassung hat. Ihre Fassung gilt weiter.
+                </Alert>
+            ) : null}
 
             <PageSection number={1} title="Aktuelle Einschulung" columns={1}>
                 {!roundsVisible ? (

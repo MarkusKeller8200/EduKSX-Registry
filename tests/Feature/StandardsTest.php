@@ -24,7 +24,7 @@ use RuntimeException;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
 
-/** Standardwerte: Übersicht und Zurückstellen (#960). */
+/** Standardwerte: Übersicht, Zurückstellen (#960) und Vergleich (#961). */
 final class StandardsTest extends TestCase
 {
     use RefreshDatabase;
@@ -178,14 +178,14 @@ final class StandardsTest extends TestCase
     {
         app(Settings::class)->set(['rounds.info_event' => '01-30', 'school.name' => 'Schule Musterhausen']);   // wie vor #960
         $this->artisan('registry:standardwerte-nachtragen')->expectsOutputToContain('1 Anpassungen')->assertSuccessful();
-        $base = StandardBase::query()->sole();
+        $base = StandardBase::query()->where('item_key', 'rounds.info_event')->sole();
         $this->assertNull($base->base_sha256);
         $this->assertNull($base->base_value);
         $this->assertSame(StandardSettings::hash('01-21'), $base->seen_sha256);
         $this->artisan('registry:standardwerte-nachtragen')->expectsOutputToContain('0 Anpassungen')->assertSuccessful();
         // eine weitere Änderung erfindet keine Grundlage
         app(StandardSettings::class)->set(['rounds.info_event' => '01-31']);
-        $this->assertNull(StandardBase::query()->sole()->base_sha256);
+        $this->assertNull(StandardBase::query()->where('item_key', 'rounds.info_event')->sole()->base_sha256);
     }
 
     public function test_vom_standard_eingeholt_folgt_wieder_den_updates(): void
@@ -194,7 +194,7 @@ final class StandardsTest extends TestCase
         $standards->set(['rounds.info_event' => '01-25']);
         $this->newStandard('01-25');
         $this->artisan('registry:standardwerte-nachtragen')->expectsOutputToContain('0 Anpassungen')->assertSuccessful();
-        $this->assertSame(0, StandardBase::query()->count());
+        $this->assertSame(0, StandardBase::query()->where('item_key', 'rounds.info_event')->count());
         $this->newStandard('01-26');
         $this->assertSame('01-26', app(Settings::class)->get('rounds.info_event'));
     }
@@ -242,6 +242,161 @@ final class StandardsTest extends TestCase
         $this->assertTrue($this->item('document:'.DocumentTemplateCatalog::BOARD_DECISION)['approval']);
         $this->assertFalse($this->item('document:terminplan')['approval']);
         $this->assertTrue(SchoolApprovals::needsApproval(DocumentTemplateCatalog::CLASS_ASSIGNMENT));
+    }
+
+    /** Neuer Standard einer Mail- oder Dokumentvorlage, wie nach einem Update */
+    private function newText(string $key, string $text): void
+    {
+        $definition = app(Settings::class)->definition($key);
+        app(Settings::class)->define($key, ['type' => 'text', 'label' => $definition->label, 'default' => $text, 'max' => $definition->max]);
+    }
+
+    /** @return array{0: string, 1: string, 2: list<string>} ID, Schlüssel des Texts und Absätze des Standards */
+    private function customizedMail(): array
+    {
+        $body = MailTemplates::keys('liste-geliefert', MailTemplateCatalog::STANDARD)[1];
+        $default = (string) app(Settings::class)->definition($body)->defaultValue();
+        $paragraphs = explode("\n\n", $default);
+        $this->assertGreaterThan(2, count($paragraphs));
+        app(StandardSettings::class)->set([$body => $default."\n\nEigener Satz."]);
+        $this->newText($body, implode("\n\n", ['Neuer Gruss', ...array_slice($paragraphs, 1)]));
+
+        return ['mail:liste-geliefert:'.MailTemplateCatalog::STANDARD, $body, $paragraphs];
+    }
+
+    public function test_neuer_standard_absatzweise_uebernehmen(): void
+    {
+        $this->signIn('admin');
+        [$id, $body, $paragraphs] = $this->customizedMail();
+        $this->artisan('registry:standardwerte-nachtragen')->assertSuccessful();
+        $this->assertTrue($this->item($id)['news']);
+        $this->assertStringContainsString('Eigener Satz', app(Settings::class)->string($body));
+        $this->get('/admin')->assertInertia(fn (AssertableInertia $page) => $page->where('standard_news', 1));
+
+        $url = '/admin/standardwerte/vergleich/'.$id;
+        $stamp = '';
+        $this->get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use (&$stamp): void {
+            $page->component('admin/standardwert')->where('comparison.news', true)->where('comparison.fields.0.label', 'Betreff')->where('comparison.fields.1.label', 'Text')
+                ->where('comparison.fields.1.base_known', true)->where('comparison.fields.1.chunks.0.kind', 'standard')->where('comparison.fields.1.chunks.0.standard', ['Neuer Gruss']);
+            $stamp = $page->toArray()['props']['comparison']['stamp'];
+        });
+        $this->post($url, ['stamp' => str_repeat('0', 64), 'take' => [['key' => $body, 'places' => [0]]]])->assertSessionHasErrors('stamp');
+        $this->post($url, ['stamp' => $stamp, 'take' => [['key' => 'school.name', 'places' => [0]]]])->assertSessionHasErrors('take.0.key');
+        $this->post($url, ['stamp' => $stamp, 'take' => [['key' => $body, 'places' => [0]]]])->assertRedirect(self::URL.'?reiter=mails')->assertSessionHas('status', 'Standard übernommen.');
+
+        $this->assertSame(implode("\n\n", ['Neuer Gruss', ...array_slice($paragraphs, 1), 'Eigener Satz.']), app(Settings::class)->string($body));
+        $this->assertSame([Standards::CUSTOMIZED, false], [$this->item($id)['state'], $this->item($id)['news']]);
+        $this->assertSame(0, app(Standards::class)->countNews());
+        $log = DB::table('security_events')->get()->toJson();
+        $this->assertStringContainsString('standard_merged', $log);
+        $this->assertStringNotContainsString('Neuer Gruss', $log);
+        $this->assertStringNotContainsString('Eigener Satz', (string) DB::table(DataChanges::table())->orderByDesc('event_id')->value('changes'));
+    }
+
+    public function test_alles_uebernehmen_folgt_wieder_dem_standard(): void
+    {
+        [$id, $body] = $this->customizedMail();
+        $standards = app(Standards::class);
+        $comparison = $standards->compare(StandardCatalog::items()[$id]);
+        $this->assertSame([$body], $standards->take(StandardCatalog::items()[$id], [$body => array_keys($comparison['fields'][1]['chunks'])], $comparison['stamp'], null));
+        $this->assertSame(Standards::STANDARD, $this->item($id)['state']);
+        $this->assertSame(0, StandardBase::query()->count());
+    }
+
+    public function test_eigene_fassung_behalten_bis_zur_naechsten_aenderung(): void
+    {
+        $this->signIn('admin');
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
+        app(StandardSettings::class)->set(['rounds.info_event' => '01-30']);
+        $keep = '/admin/standardwerte/behalten';
+        $this->post($keep, ['items' => ['rounds.info_event']])->assertSessionHas('status', 'Keine Änderung.');
+        $this->newStandard('01-25');
+        $this->assertTrue($this->item('rounds.info_event')['news']);
+        $chunk = app(Standards::class)->compare(StandardCatalog::items()['rounds.info_event'])['fields'][0]['chunks'][0];
+        $this->assertSame(['both', ['21.01.'], ['25.01.'], ['30.01.']], [$chunk['kind'], $chunk['base'], $chunk['standard'], $chunk['own']]);
+
+        $this->post($keep, ['items' => ['rounds.info_event']])->assertRedirect(self::URL.'?reiter=dates');
+        $this->assertSame('01-30', app(Settings::class)->get('rounds.info_event'));
+        $this->assertFalse($this->item('rounds.info_event')['news']);
+        $this->assertSame('"01-25"', StandardBase::query()->sole()->base_value);
+        $this->newStandard('01-26');
+        $this->assertTrue($this->item('rounds.info_event')['news']);
+    }
+
+    public function test_grundlage_unbekannt(): void
+    {
+        app(Settings::class)->set(['rounds.info_event' => '01-30']);
+        app(StandardSettings::class)->adopt();
+        $this->assertFalse($this->item('rounds.info_event')['news']);
+        $this->newStandard('01-25');
+        $this->assertTrue($this->item('rounds.info_event')['news']);
+        $field = app(Standards::class)->compare(StandardCatalog::items()['rounds.info_event'])['fields'][0];
+        $this->assertFalse($field['base_known']);
+        $this->assertSame(['unknown'], array_column($field['chunks'], 'kind'));
+    }
+
+    public function test_brief_mit_rechtsmitteln_behaelt_den_bisherigen_standard(): void
+    {
+        $key = DocumentTemplates::key(DocumentTemplateCatalog::BOARD_DECISION);
+        $other = DocumentTemplates::key('terminplan');
+        $before = DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION);
+        $adopt = fn () => $this->artisan('registry:standardwerte-nachtragen')->expectsOutputToContain('0 Anpassungen')->assertSuccessful();
+        $adopt();
+        $this->assertSame(count(StandardCatalog::HELD), StandardBase::query()->count());
+        $this->newText($key, 'Neuer Entscheid');
+        $this->newText($other, 'Neuer Terminplan');
+        $adopt();
+        $adopt();
+        $this->assertSame($before, DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION));
+        $this->assertSame('Neuer Terminplan', DocumentTemplates::text('terminplan'));
+        $item = $this->item('document:'.DocumentTemplateCatalog::BOARD_DECISION);
+        $this->assertSame([true, true], [$item['news'], $item['held']]);
+        $this->assertStringContainsString('standard_held', DB::table('security_events')->get()->toJson());
+        $this->assertStringNotContainsString('Rechtsmittelbelehrung', DB::table(DataChanges::table())->pluck('changes')->implode(' '));
+
+        app(Standards::class)->reset(['document:'.DocumentTemplateCatalog::BOARD_DECISION], null);
+        $this->assertSame('Neuer Entscheid', DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION));
+        $this->assertSame(json_encode('Neuer Entscheid'), StandardBase::query()->where('item_key', $key)->value('base_value'));
+        // auch danach gilt der nächste Standard erst nach der Übernahme
+        $this->newText($key, 'Noch neuer');
+        $adopt();
+        $this->assertSame('Neuer Entscheid', DocumentTemplates::text(DocumentTemplateCatalog::BOARD_DECISION));
+    }
+
+    public function test_eigener_brieftext_vom_standard_eingeholt(): void
+    {
+        $key = DocumentTemplates::key(DocumentTemplateCatalog::CLASS_ASSIGNMENT);
+        app(StandardSettings::class)->adopt();
+        app(TemplateStore::class)->save(DocumentTemplateCatalog::CLASS_ASSIGNMENT, 'Gleicher Text', null, null);
+        $this->newText($key, 'Gleicher Text');
+        app(StandardSettings::class)->adopt();
+        $this->assertSame('Gleicher Text', DocumentTemplates::text(DocumentTemplateCatalog::CLASS_ASSIGNMENT));
+        $this->assertSame(Standards::STANDARD, $this->item('document:'.DocumentTemplateCatalog::CLASS_ASSIGNMENT)['state']);
+    }
+
+    public function test_schreiben_mit_rechtlichem_inhalt_sind_gehalten(): void
+    {
+        foreach (DocumentTemplateCatalog::all() as $key => $template) {
+            if (SchoolApprovals::needsApproval($key) || preg_match('/Rekurs|Rechtsmittel|Datenschutz|IDG|ihre dienstliche E-Mail/iu', $template['body']) === 1) {
+                $this->assertContains($key, StandardCatalog::HELD, "«{$key}» in StandardCatalog::HELD aufnehmen.");
+            }
+        }
+    }
+
+    public function test_uebernehmen_nur_mit_recht_und_zweitem_faktor(): void
+    {
+        app(StandardSettings::class)->set(['rounds.info_event' => '01-30']);
+        $url = '/admin/standardwerte/vergleich/rounds.info_event';
+        $this->signIn('secretariat');
+        $this->get($url)->assertForbidden();
+        $this->post($url)->assertForbidden();
+        $this->post('/admin/standardwerte/behalten', ['items' => ['rounds.info_event']])->assertForbidden();
+        $this->signIn('admin');
+        $this->get('/admin/standardwerte/vergleich/school.name')->assertNotFound();
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subHour()->getTimestamp()]);
+        $stamp = app(Standards::class)->compare(StandardCatalog::items()['rounds.info_event'])['stamp'];
+        $this->post($url, ['stamp' => $stamp, 'take' => [['key' => 'rounds.info_event', 'places' => [0]]]])->assertRedirect();
+        $this->assertSame('01-30', app(Settings::class)->get('rounds.info_event'));
     }
 
     private function newStandard(string $day): void

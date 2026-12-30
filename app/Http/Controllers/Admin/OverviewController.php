@@ -12,6 +12,7 @@ use App\Models\ImportRun;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
+use App\Standards\Standards;
 use App\Statistics\SmallCounts;
 use App\Transition\CurrentRound;
 use App\Transition\ImportStatus;
@@ -45,6 +46,7 @@ class OverviewController extends Controller
             'round' => $round !== null ? $this->roundProps($round) : null,
             ...$this->countsByMunicipality($round, $sight),
             'counts' => $round !== null && ! $sight->limited() ? $this->counts($round) : null,
+            'standard_news' => AccountRights::granted($user, 'settings.write') ? app(Standards::class)->countNews() : 0,
             'system' => AccountRights::granted(request()->user(), 'system.read') ? $this->system() : null,
         ]);
     }

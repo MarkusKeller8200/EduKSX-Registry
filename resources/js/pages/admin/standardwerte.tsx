@@ -15,6 +15,7 @@ import {
     TableHeader,
     TableRow,
     ToggleGroup,
+    buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { EmptyResult } from '@/components/empty-result';
@@ -32,6 +33,10 @@ type StandardItem = {
     href: string;
     /** locked: der Server gibt den Wert vor */
     state: 'standard' | 'customized' | 'locked';
+    /** EduKSX hat den Standard geändert, seit die Schule ihn zuletzt gesehen hat */
+    news: boolean;
+    /** Dokument mit dem bisherigen Standard, nicht mit eigenem Text */
+    held: boolean;
     /** Brief, der nach einer Änderung eine neue Bestätigung der Schule braucht */
     approval: boolean;
     /** kurzer Wert; null bei Texten */
@@ -58,11 +63,32 @@ const NAMES = 6;
 
 const isCustomized = (item: StandardItem) => item.state === 'customized';
 
-/** Administration › Standardwerte (#960): was EduKSX mitliefert, was die Schule angepasst hat, und zurück zum Standard. */
+type View = 'all' | 'customized' | 'news';
+
+const VIEWS: Record<View, (item: StandardItem) => boolean> = {
+    all: () => true,
+    customized: isCustomized,
+    news: (item) => item.news,
+};
+
+function StateBadges({ item }: { item: StandardItem }) {
+    return (
+        <span className="flex flex-wrap gap-1">
+            {item.held ? (
+                <Badge variant="info">Bisheriger Standard</Badge>
+            ) : (
+                STATES[item.state]
+            )}
+            {item.news ? <Badge variant="warning">Neuer Standard</Badge> : null}
+        </span>
+    );
+}
+
+/** Administration › Standardwerte (#960, #961): was EduKSX mitliefert, was die Schule angepasst hat, was neu ist, und zurück zum Standard. */
 export default function Standards({ sections }: { sections: Section[] }) {
     const { errors } = usePage<SharedProps>().props;
     const [tab, setTab] = usePageTab(sections.map((s) => s.key));
-    const [view, setView] = useState<'all' | 'customized'>('all');
+    const [view, setView] = useState<View>('all');
     const [query, setQuery] = useState('');
     const [chosen, setChosen] = useState<string[]>([]);
     /** Werte in der Rückfrage */
@@ -71,6 +97,7 @@ export default function Standards({ sections }: { sections: Section[] }) {
 
     const all = sections.flatMap((s) => s.items);
     const customized = all.filter(isCustomized).length;
+    const news = all.filter(VIEWS.news).length;
     // nach dem Zurückstellen ist nichts davon mehr wählbar
     const selected = all.filter(
         (item) => isCustomized(item) && chosen.includes(item.id),
@@ -79,7 +106,7 @@ export default function Standards({ sections }: { sections: Section[] }) {
     const needle = query.trim().toLocaleLowerCase('de-CH');
     const shown = section.items.filter(
         (item) =>
-            (view === 'all' || isCustomized(item)) &&
+            VIEWS[view](item) &&
             `${item.group} ${item.label}`
                 .toLocaleLowerCase('de-CH')
                 .includes(needle),
@@ -114,6 +141,17 @@ export default function Standards({ sections }: { sections: Section[] }) {
         );
     };
 
+    const keep = () =>
+        router.post(
+            '/admin/standardwerte/behalten',
+            { items: selected.filter(VIEWS.news).map((item) => item.id) },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setChosen([]),
+            },
+        );
+
     const panel = (
         <div className="flex min-w-0 flex-col gap-4 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -129,6 +167,10 @@ export default function Standards({ sections }: { sections: Section[] }) {
                         {
                             value: 'customized',
                             label: `Angepasst (${section.items.filter(isCustomized).length})`,
+                        },
+                        {
+                            value: 'news',
+                            label: `Neuer Standard (${section.items.filter(VIEWS.news).length})`,
                         },
                     ]}
                 />
@@ -194,7 +236,11 @@ export default function Standards({ sections }: { sections: Section[] }) {
                         <TableBody>
                             <TableEmpty colSpan={columns}>
                                 {needle === '' ? (
-                                    'In diesem Bereich ist nichts angepasst.'
+                                    view === 'news' ? (
+                                        'In diesem Bereich gibt es keinen neuen Standard.'
+                                    ) : (
+                                        'In diesem Bereich ist nichts angepasst.'
+                                    )
                                 ) : (
                                     <EmptyResult
                                         text="Keine Treffer in diesem Bereich."
@@ -254,7 +300,7 @@ export default function Standards({ sections }: { sections: Section[] }) {
                                             </Link>
                                         </TableHead>
                                         <TableCell>
-                                            {STATES[item.state]}
+                                            <StateBadges item={item} />
                                         </TableCell>
                                         {values ? (
                                             <>
@@ -271,17 +317,16 @@ export default function Standards({ sections }: { sections: Section[] }) {
                                         ) : null}
                                         <TableCell>
                                             {isCustomized(item) ? (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    disabled={resetting}
-                                                    aria-label={`${item.label} zurückstellen`}
-                                                    onClick={() =>
-                                                        setAsking([item.id])
-                                                    }
+                                                <Link
+                                                    href={`/admin/standardwerte/vergleich/${item.id}`}
+                                                    aria-label={`${item.label} vergleichen`}
+                                                    className={buttonClasses({
+                                                        variant: 'outline',
+                                                        size: 'sm',
+                                                    })}
                                                 >
-                                                    Zurückstellen …
-                                                </Button>
+                                                    Vergleichen
+                                                </Link>
                                             ) : null}
                                         </TableCell>
                                     </TableRow>
@@ -304,12 +349,18 @@ export default function Standards({ sections }: { sections: Section[] }) {
                         <Badge variant={customized > 0 ? 'info' : 'secondary'}>
                             {customized} angepasst
                         </Badge>
+                        {news > 0 ? (
+                            <Badge variant="warning">
+                                {news} mit neuem Standard
+                            </Badge>
+                        ) : null}
                     </>
                 }
             >
                 EduKSX liefert diese Vorlagen und Vorgaben mit. Was Ihre Schule
                 nicht anpasst, folgt mit jedem Update dem neusten Standard.
-                Angepasste Werte bleiben, bis Sie sie zurückstellen.
+                Angepasste Werte bleiben. Hat EduKSX den Standard dazu geändert,
+                vergleichen Sie beide und übernehmen, was Sie brauchen.
             </PageBand>
             {Object.keys(errors).length > 0 ? (
                 <Alert variant="destructive">{Object.values(errors)[0]}</Alert>
@@ -325,6 +376,9 @@ export default function Standards({ sections }: { sections: Section[] }) {
                         id: s.key,
                         title: s.label,
                         count: count > 0 ? count : undefined,
+                        attention: s.items.some(VIEWS.news)
+                            ? 'neuer Standard'
+                            : false,
                         content: s === section ? panel : null,
                     };
                 })}
@@ -336,10 +390,19 @@ export default function Standards({ sections }: { sections: Section[] }) {
                             ? '1 Wert gewählt'
                             : `${selected.length} Werte gewählt`}
                     </span>
-                    <span className="grid grid-cols-2 gap-2">
+                    <span className="grid w-full gap-2 sm:w-auto sm:auto-cols-fr sm:grid-flow-col">
                         <Button variant="outline" onClick={() => setChosen([])}>
                             Auswahl aufheben
                         </Button>
+                        {selected.some(VIEWS.news) ? (
+                            <Button
+                                variant="outline"
+                                disabled={resetting}
+                                onClick={keep}
+                            >
+                                Eigene behalten
+                            </Button>
+                        ) : null}
                         <Button
                             loading={resetting}
                             onClick={() =>

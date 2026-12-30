@@ -172,4 +172,21 @@ final class DocumentTemplates
             return false;   // unlesbare Einstellungen: Vorgabe, wie in text()
         }
     }
+
+    /** Warum sich dieser Text nicht als Vorlage speichern lässt; null = in Ordnung. */
+    public static function problem(string $key, string $body): ?string
+    {
+        $unknown = MailTemplates::unknown($body, DocumentTemplateCatalog::placeholders($key));
+        $signatures = '{'.DocumentTemplateCatalog::SIGNATURES.'}';
+
+        return match (true) {
+            $body === '' => 'Der Text fehlt.',
+            mb_strlen($body) > self::MAX_BODY => 'Der Text ist zu lang (höchstens '.self::MAX_BODY.' Zeichen).',
+            $unknown !== [] => 'Unbekannte Platzhalter: '.implode(', ', array_map(fn (string $name): string => '{'.$name.'}', $unknown)).'.',
+            self::looseBraces($body) => 'Geschweifte Klammern gelten nur für Platzhalter aus der Liste, klein geschrieben.',
+            self::looseBrackets($body) => 'Eckige Klammern gelten nur für offene Punkte in der Form «[OFFEN: …]», jeweils mit Schlussklammer.',
+            (DocumentTemplateCatalog::get($key)['signatures'] ?? false) && (substr_count($body, $signatures) > 1 || (str_contains($body, $signatures) && preg_match('/^[ \t]*'.preg_quote($signatures, '/').'[ \t]*$/m', $body) !== 1)) => $signatures.' darf nur einmal vorkommen und muss allein auf einer Zeile stehen.',
+            default => null,
+        };
+    }
 }

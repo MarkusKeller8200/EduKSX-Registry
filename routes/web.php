@@ -1146,9 +1146,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::put('/einstellungen/bestaetigungen/{subject}', [SchoolApprovalController::class, 'store'])->whereIn('subject', SchoolApprovals::subjects())->name('bestaetigungen.store');
             Route::delete('/einstellungen/bestaetigungen/{subject}', [SchoolApprovalController::class, 'destroy'])->whereIn('subject', SchoolApprovals::subjects())->name('bestaetigungen.destroy');
         });
-        // Standardwerte (#960): Übersicht und zurück zum Standard
+        // Standardwerte (#960, #961): Übersicht, Vergleich und zurück zum Standard
         Route::get('/standardwerte', [StandardController::class, 'index'])->middleware('can:settings.write')->name('standardwerte');
         Route::post('/standardwerte/zuruecksetzen', [StandardController::class, 'reset'])->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->name('standardwerte.zuruecksetzen');
+        Route::post('/standardwerte/behalten', [StandardController::class, 'keep'])->middleware(['can:settings.write', 'throttle:30,1'])->name('standardwerte.behalten');
+        Route::get('/standardwerte/vergleich/{item}', [StandardController::class, 'compare'])->where('item', '[a-z0-9:._-]+')->middleware('can:settings.write')->name('standardwert');
+        Route::post('/standardwerte/vergleich/{item}', [StandardController::class, 'take'])->where('item', '[a-z0-9:._-]+')->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:30,1'])->name('standardwert.uebernehmen');
         // Mail - Kommunikation (#315): Verbindungen, Versand nach Mailart, Vorlagen und Mail-Protokoll an einem Ort.
         // Ändern nur mit frisch bestätigtem zweitem Faktor; vorher zur Bestätigung und zurück zur Seite (#107, UI-Befund S1)
         Route::prefix('mail')->name('mail.')->group(function (): void {

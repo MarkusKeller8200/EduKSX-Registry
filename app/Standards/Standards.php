@@ -5,16 +5,22 @@ namespace App\Standards;
 use App\Documents\DocumentTemplates;
 use App\Documents\TemplateStore;
 use App\Mail\MailSettingsChangedMail;
+use App\Models\StandardBase;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
- * Übersicht aller Standardwerte und Zurückstellen auf den Standard (#960).
+ * Übersicht aller Standardwerte, Zurückstellen auf den Standard (#960) und Vergleich mit dem aktuellen (#961).
  *
  * @phpstan-import-type StandardItem from StandardCatalog
+ * @phpstan-import-type Chunk from ThreeWay
+ *
+ * @phpstan-type Field array{key: string, label: string, text: bool, base_known: bool, chunks: list<Chunk>}
  */
 final class Standards
 {
@@ -31,15 +37,19 @@ final class Standards
         private readonly TemplateStore $documents,
     ) {}
 
-    /** @return list<array{key: string, label: string, hint: string, items: list<array{id: string, group: string, label: string, href: string, state: string, approval: bool, standard: string|null, own: string|null}>}> */
+    /** @return list<array{key: string, label: string, hint: string, items: list<array{id: string, group: string, label: string, href: string, state: string, news: bool, held: bool, approval: bool, standard: string|null, own: string|null}>}> */
     public function overview(): array
     {
         $items = [];
+        $bases = StandardSettings::bases();
         foreach (StandardCatalog::items() as $item) {
             $state = $this->state($item);
             $key = $item['keys'][0];
             $items[$item['section']][] = [
                 'id' => $item['id'], 'group' => $item['group'], 'label' => $item['label'], 'href' => $item['href'], 'state' => $state,
+                'news' => $state === self::CUSTOMIZED && $this->news($item, $bases),
+                // Dokument mit dem bisherigen Standard, nicht mit eigenem Text
+                'held' => $state === self::CUSTOMIZED && $item['held'] && StandardSettings::baseValue($bases[$key] ?? null) === $this->settings->get($key),
                 'approval' => $item['approval'],
                 'standard' => $this->display($key, $this->settings->definition($key)->defaultValue()),
                 'own' => $state === self::STANDARD ? null : $this->display($key, $this->settings->get($key)),
@@ -64,14 +74,148 @@ final class Standards
     {
         $items = array_filter(array_intersect_key(StandardCatalog::items(), array_flip($ids)), fn (array $item): bool => $this->state($item) === self::CUSTOMIZED);
         $values = [];
-        $documents = [];
         foreach ($items as $item) {
             foreach ($item['keys'] as $key) {
-                if ($item['document'] !== null) {
-                    $documents[$item['document']] = (string) $this->settings->definition($key)->defaultValue();
-                } else {
-                    $values[$key] = $this->settings->definition($key)->defaultValue();
-                }
+                $values[$key] = $this->settings->definition($key)->defaultValue();
+            }
+        }
+
+        return $this->save($items, $values, $actorId, 'standard_restored');
+    }
+
+    /** Anzahl angepasster Werte, zu denen EduKSX einen neuen Standard geliefert hat */
+    public function countNews(): int
+    {
+        $bases = StandardSettings::bases();
+
+        return $bases === [] ? 0 : count(array_filter(StandardCatalog::items(), fn (array $item): bool => $this->state($item) === self::CUSTOMIZED && $this->news($item, $bases)));
+    }
+
+    /**
+     * Vergleich eines Werts: bisheriger Standard, heutiger Standard und eigene Fassung, Texte je Absatz.
+     *
+     * @param  StandardItem  $item
+     * @return array{state: string, news: bool, stamp: string, fields: list<Field>}
+     */
+    public function compare(array $item): array
+    {
+        $bases = StandardSettings::bases();
+        $fields = [];
+        $values = [];
+        foreach ($item['keys'] as $key) {
+            $definition = $this->settings->definition($key);
+            $base = StandardSettings::baseValue($bases[$key] ?? null);
+            [$standard, $own] = [$definition->defaultValue(), $this->settings->get($key)];
+            $values[$key] = [$base, $standard, $own];
+            $text = self::isText($key, $definition->type);
+            $show = fn (mixed $value): string => $text ? (string) $value : (string) $this->display($key, $value);
+            // ohne eigene Fassung gibt es nichts zu vergleichen
+            $base ??= $standard === $own ? $standard : null;
+            $fields[] = [
+                'key' => $key, 'label' => count($item['keys']) > 1 ? (string) preg_replace('/^.*: /', '', $definition->label) : $item['label'],
+                'text' => $text, 'base_known' => $base !== null,
+                'chunks' => ThreeWay::compare($base === null ? null : $show($base), $show($standard), $show($own)),
+            ];
+        }
+        $state = $this->state($item);
+
+        return [
+            'state' => $state, 'news' => $state === self::CUSTOMIZED && $this->news($item, $bases),
+            'stamp' => StandardSettings::hash($values), 'fields' => $fields,
+        ];
+    }
+
+    /**
+     * Den Standard an den gewählten Stellen übernehmen, sonst die eigene Fassung behalten; beides gilt als verglichen.
+     *
+     * @param  StandardItem  $item
+     * @param  array<string, list<int>>  $take  Stellen je Schlüssel
+     * @return list<string> geänderte Schlüssel
+     *
+     * @throws ValidationException
+     */
+    public function take(array $item, array $take, string $stamp, ?string $actorId): array
+    {
+        $comparison = $this->compare($item);
+        if ($comparison['state'] !== self::CUSTOMIZED || ! hash_equals($comparison['stamp'], $stamp)) {
+            throw ValidationException::withMessages(['stamp' => 'Der Wert hat sich inzwischen geändert. Bitte die Seite neu laden und nochmals vergleichen.']);
+        }
+        $values = [];
+        foreach ($comparison['fields'] as $field) {
+            $key = $field['key'];
+            $different = array_keys(array_filter($field['chunks'], fn (array $chunk): bool => $chunk['kind'] !== ThreeWay::SAME));
+            $taken = array_values(array_intersect($different, $take[$key] ?? []));
+            if ($taken === []) {
+                continue;
+            }
+            $value = $taken === $different ? $this->settings->definition($key)->defaultValue() : ThreeWay::merge($field['chunks'], $taken);
+            $values[$key] = $this->checked($item, $key, $value);
+        }
+        $changed = $values === [] ? [] : $this->save([$item], $values, $actorId, 'standard_merged');
+        $this->standards->seen($item['keys']);
+        if ($changed === []) {
+            self::reportKept($item['keys']);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Eigene Fassungen behalten: Der Hinweis auf den neuen Standard verschwindet bis zur nächsten Änderung.
+     *
+     * @param  list<string>  $ids  bekannte IDs aus `StandardCatalog::items()`
+     * @return int Anzahl Werte mit einem neuen Standard
+     */
+    public function keep(array $ids): int
+    {
+        $bases = StandardSettings::bases();
+        $items = array_filter(array_intersect_key(StandardCatalog::items(), array_flip($ids)), fn (array $item): bool => $this->state($item) === self::CUSTOMIZED && $this->news($item, $bases));
+        $keys = array_merge(...array_column($items, 'keys'));
+        if ($keys !== []) {
+            $this->standards->seen($keys);
+            self::reportKept($keys);
+        }
+
+        return count($items);
+    }
+
+    /**
+     * @param  StandardItem  $item
+     *
+     * @throws ValidationException
+     */
+    private function checked(array $item, string $key, mixed $value): mixed
+    {
+        $definition = $this->settings->definition($key);
+        try {
+            $value = $definition->validate($value);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['take' => $e->getMessage()]);
+        }
+        $problem = match (true) {
+            $item['document'] !== null => DocumentTemplates::problem($item['document'], (string) $value),
+            $value === '' && $definition->defaultValue() !== '' => 'Der Text fehlt.',
+            default => null,
+        };
+
+        return $problem === null ? $value : throw ValidationException::withMessages(['take' => $problem]);
+    }
+
+    /**
+     * Einstellungen in einem Schritt, Dokumentvorlagen einzeln; hält Protokoll und Mitteilung fest.
+     *
+     * @param  array<array-key, StandardItem>  $items
+     * @param  array<string, mixed>  $values
+     * @return list<string> geänderte Schlüssel
+     */
+    private function save(array $items, array $values, ?string $actorId, string $event): array
+    {
+        $documents = [];
+        foreach ($items as $item) {
+            $key = $item['keys'][0];
+            if ($item['document'] !== null && array_key_exists($key, $values)) {
+                $documents[$item['document']] = (string) $values[$key];
+                unset($values[$key]);
             }
         }
         $changed = [];
@@ -79,7 +223,7 @@ final class Standards
             $changed = DB::transaction(function () use ($values, $actorId): array {
                 $changed = $this->standards->set($values, $actorId);
                 foreach ($changed as $key) {
-                    if ($this->settings->definition($key)->type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true)) {
+                    if (self::isText($key, $this->settings->definition($key)->type)) {
                         TemplateStore::withoutText($key);
                     }
                 }
@@ -92,23 +236,43 @@ final class Standards
                 }
             }
         } finally {
-            // auch wenn eine Dokumentvorlage scheitert: Was davor lag, ist zurückgestellt (Auflage 2353)
-            self::report($changed);
+            // auch wenn eine Dokumentvorlage scheitert: Was davor lag, ist gespeichert (Auflage 2353)
+            self::report($changed, $event);
         }
 
         return $changed;
     }
 
     /** @param  list<string>  $changed */
-    private static function report(array $changed): void
+    private static function report(array $changed, string $event): void
     {
         if ($changed === []) {
             return;
         }
-        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, 'standard_restored' => true]);
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $changed, $event => true]);
         if (array_any($changed, fn (string $key): bool => preg_match('/^(mail|document|invitation)\./', $key) === 1)) {
             MailSettingsChangedMail::notify();
         }
+    }
+
+    /** @param  list<string>  $keys */
+    private static function reportKept(array $keys): void
+    {
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => $keys, 'standard_kept' => true]);
+    }
+
+    private static function isText(string $key, string $type): bool
+    {
+        return $type === 'text' && ! in_array($key, RegistrySettings::DAY_KEYS, true);
+    }
+
+    /**
+     * @param  StandardItem  $item
+     * @param  array<string, StandardBase>  $bases
+     */
+    private function news(array $item, array $bases): bool
+    {
+        return array_any($item['keys'], fn (string $key): bool => $this->standards->news($key, $bases));
     }
 
     /** @param  StandardItem  $item */

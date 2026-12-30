@@ -20,7 +20,7 @@ use EduKSX\Core\Settings\Settings;
  * Welche Werte EduKSX als Standard ausliefert (#960). Feste Liste: Eine neue Einstellung gehört nur dazu, wenn sie hier steht,
  * sonst in {@see self::EXCLUDED} mit Grund (Auflage 2351, Test `StandardsTest`).
  *
- * @phpstan-type StandardItem array{id: string, section: string, group: string, label: string, keys: list<string>, href: string, document: string|null, approval: bool}
+ * @phpstan-type StandardItem array{id: string, section: string, group: string, label: string, keys: list<string>, href: string, document: string|null, approval: bool, held: bool}
  */
 final class StandardCatalog
 {
@@ -35,9 +35,17 @@ final class StandardCatalog
     /** Bereiche in der Reihenfolge der Seite: Bezeichnung und was Zurückstellen bewirkt */
     public const SECTIONS = [
         self::MAILS => ['Mailvorlagen', 'Gilt ab der nächsten Mail. Zu Mailvorlagen und Signatur gibt es keine früheren Fassungen: Ihr eigener Text lässt sich danach nicht wiederherstellen.'],
-        self::DOCUMENTS => ['Korrespondenz und Dokumente', 'Gilt für neu erzeugte Briefe. Der eigene Text einer Vorlage bleibt dort unter «Frühere Fassungen». Absender- und Fusszeile des Briefpapiers haben keine Fassungen und lassen sich danach nicht wiederherstellen.'],
+        self::DOCUMENTS => ['Korrespondenz und Dokumente', 'Gilt für neu erzeugte Briefe. Der eigene Text einer Vorlage bleibt dort unter «Frühere Fassungen». Absender- und Fusszeile des Briefpapiers haben keine Fassungen und lassen sich danach nicht wiederherstellen. Schreiben mit Rechtsmitteln, Pflichten oder Datenschutzhinweis behalten nach einem Update den bisherigen Standard, bis Sie den neuen übernehmen.'],
         self::DATES => ['Termine und Fristen', 'Vorschläge für ein neues Schuljahr. Bestehende Schuljahre behalten ihre Termine.'],
         self::MORE => ['Abteilungen und Erscheinungsbild', 'Abteilungen und Niveaus gelten für neue Einschulungen, das Erscheinungsbild sofort für alle, die nichts anderes gewählt haben.'],
+    ];
+
+    /**
+     * Dokumente mit Rechtsmitteln, vertraglichen Pflichten oder Datenschutzhinweis: Ein neuer Standard gilt erst, wenn die Schule
+     * ihn übernimmt; bis dahin bleibt der bisherige (#961, Auflage 2354).
+     */
+    public const HELD = [
+        DocumentTemplateCatalog::BOARD_DECISION, DocumentTemplateCatalog::CLASS_ASSIGNMENT, DocumentTemplateCatalog::AGREEMENT, 'vorinformation-primar',
     ];
 
     /** Texte, die Änderungen und Anmeldungen melden und fest sind */
@@ -91,6 +99,7 @@ final class StandardCatalog
             $items[$id] = [
                 'id' => $id, 'section' => $section, 'group' => $group, 'label' => $label, 'keys' => array_values($keys), 'href' => $href,
                 'document' => $document, 'approval' => $document !== null && SchoolApprovals::needsApproval($document),
+                'held' => in_array($document, self::HELD, true),
             ];
         };
         foreach (MailTemplateCatalog::all() as $key => $template) {
@@ -143,6 +152,12 @@ final class StandardCatalog
     public static function keys(): array
     {
         return array_merge(...array_column(self::items(), 'keys'));
+    }
+
+    /** Gilt ein neuer Standard hier erst nach der Übernahme? */
+    public static function held(string $key): bool
+    {
+        return in_array($key, array_map(DocumentTemplates::key(...), self::HELD), true);
     }
 
     /** Ausdrücklich kein Standard? Feste Mailtexte eingerechnet. */

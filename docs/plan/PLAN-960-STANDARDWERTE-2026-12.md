@@ -7,7 +7,7 @@ Freigabe Projektverantwortliche:r am 30.12.2026 («Alles, dazu Eildatei von EduK
 | Schritt | Status |
 |---|---|
 | Übersicht und auf Standard zurückstellen (#960) | Im Test |
-| Eigene Anpassungen mit dem aktuellen Standard vergleichen (#961) | Offen |
+| Eigene Anpassungen mit dem aktuellen Standard vergleichen (#961) | Im Test |
 | Fassung des Standards fest am Übertrittsformular vermerken (#962) | Offen |
 | Exportieren und importieren (#963) | Offen |
 | Signierte Standarddatei zwischen zwei Updates (#969) | Offen |
@@ -30,6 +30,9 @@ gilt als Anpassung der Schule. Nur die signierte Datei von EduKSX (#969) ersetzt
 
 Der Vermerk entsteht mit der ersten Anpassung, bleibt bei weiteren und fällt mit dem Zurückstellen weg, immer in derselben
 Transaktion wie der Wert.
+
+Schreiben aus `StandardCatalog::HELD` haben den Vermerk immer, auch ohne Anpassung: Ändert sich ihr Standard, schreibt
+`registry:standardwerte-nachtragen` nach dem Update den bisherigen Text als Wert der Schule fest (#961).
 
 ## Rückweg
 

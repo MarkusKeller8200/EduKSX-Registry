@@ -190,7 +190,7 @@ final class PageAccess
             'Administration' => [
                 'Übersicht' => ['read' => ['admin.uebersicht'], 'house' => true],
                 'Einstellungen' => ['read' => ['admin.einstellungen'], 'update' => ['admin.einstellungen.update', 'admin.einstellungen.logo.*']],
-                'Standardwerte' => ['read' => ['admin.standardwerte'], 'update' => ['admin.standardwerte.zuruecksetzen']],
+                'Standardwerte' => ['read' => ['admin.standardwerte', 'admin.standardwert'], 'update' => ['admin.standardwerte.zuruecksetzen', 'admin.standardwerte.behalten', 'admin.standardwert.uebernehmen']],
                 'Bestätigungen' => ['read' => ['admin.bestaetigungen'], 'create' => ['admin.bestaetigungen.store'], 'delete' => ['admin.bestaetigungen.destroy']],
                 'System' => ['read' => ['admin.system'], 'update' => ['admin.system.retry']],
                 'Entwickler und Umgebungsvariablen' => ['read' => ['admin.entwickler', 'admin.entwickler.umgebung']],

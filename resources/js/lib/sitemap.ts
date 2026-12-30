@@ -351,6 +351,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Vorlagen › Mail',
         },
     ],
+    '/admin/standardwerte': [
+        {
+            path: '/admin/standardwerte/vergleich/{item}',
+            label: 'Vergleich mit dem aktuellen Standard',
+            reach: 'link',
+            via: 'Standardwerte › Vergleichen',
+        },
+    ],
     '/admin/mail/dokumente': [
         {
             path: '/admin/mail/dokumente/{key}',

@@ -77,6 +77,11 @@ final class LearnerHouses
             }
             $origin = CareerClassAssignment::query()->where('learner_id', $learner->id)->exists() ? null : ClassAssignmentService::houseOfTransition($learner->id);
             if ($origin !== null && $origin['begin'] < $begin) {
+                $own = HouseScope::housesOf($user);
+                // mit mehreren verknüpften Kindern sah das Konto die Person vielleicht noch nicht: Auch das Festhalten darf nichts öffnen
+                if (! $new && in_array($origin['house']->id, $own, true) && ! (new HouseSight($own))->includesLearner($learner, true)) {
+                    throw ValidationException::withMessages(['starts_on' => self::OWN_PERIOD]);
+                }
                 ClassAssignmentService::writeCareer($learner->id, $origin['begin'], $origin['house'], $origin['class'], null);
             }
             $before = self::neighbour($learner, $begin, true);

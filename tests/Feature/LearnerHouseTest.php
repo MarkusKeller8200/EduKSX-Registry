@@ -261,9 +261,9 @@ final class LearnerHouseTest extends TestCase
         $this->assertTrue((new HouseSight([$this->houseB->id]))->includesLearner($this->learner));
     }
 
-    private function linkedChild(): TransitionStudent
+    private function linkedChild(int $year = 2027): TransitionStudent
     {
-        $round = TransitionRound::factory()->open()->create(['school_year_start' => 2027]);
+        $round = TransitionRound::factory()->open()->create(['school_year_start' => $year]);
         $class = TransitionClass::factory()->create(['transition_round_id' => $round->id]);
         $child = TransitionStudent::factory()->create(['transition_class_id' => $class->id]);
         $child->forceFill(['learner_id' => $this->learner->id])->save();
@@ -281,6 +281,21 @@ final class LearnerHouseTest extends TestCase
         $this->assertSame([[$this->houseA->id, $begin, '2028-01-31', null], [$this->houseB->id, '2028-02-01', null, null]], $this->periods());
         $this->assertTrue((new HouseSight([$this->houseA->id]))->includesLearner($this->learner));
         $this->assertSame($this->houseA->id, json_decode((string) DB::table('security_events')->where('action', 'career.house_changed')->value('details'), true)['from']);
+    }
+
+    /** Zwei verknüpfte Kinder: Das Festhalten des Schulhauses aus dem Übertritt öffnet die Person nicht (Auflage 2460) */
+    public function test_festhalten_aus_dem_uebertritt_oeffnet_das_eigene_schulhaus_nicht(): void
+    {
+        $this->switchOn();
+        $user = $this->login($this->account('administration.pupils', 'pedagogy.principal'));
+        (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $this->houseA->id, 'user_id' => $user->id])->save();
+        foreach ([[2026, $this->houseB], [2027, $this->houseA]] as [$year, $house]) {
+            $child = $this->linkedChild($year);
+            (new SecondaryClassAssignment)->forceFill(['transition_round_id' => $child->transition_round_id, 'transition_student_id' => $child->id, 'secondary_school_house_id' => $house->id, 'assigned_at' => now()])->save();
+        }
+        $this->post($this->url.'/schulhaus', ['house_id' => $this->houseB->id, 'starts_on' => '2099-01-01'])->assertSessionHasErrors(['starts_on' => LearnerHouses::OWN_PERIOD]);
+        $this->assertSame([], $this->periods());
+        $this->assertFalse(HouseScope::hasLearner($user, $this->learner, 'career_measures.read'));
     }
 
     public function test_was_die_klasseneinteilung_fuehrt_nur_dort_aendern(): void

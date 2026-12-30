@@ -14,7 +14,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Im Test |
 | `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Im Test |
-| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341) bestätigen, zusammen mit 2339 | Offen |
+| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341): die letzten zehn, bestätigt am 30.12.2026 | Erledigt |
 
 ## Nachtrag 2026-12-29: Übertrittsformulare hochladen
 
@@ -110,7 +110,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
-| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2341, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2342, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

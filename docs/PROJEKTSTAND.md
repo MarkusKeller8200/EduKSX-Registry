@@ -1,15 +1,15 @@
 # EduKSX-Registry – Projektstand
 
-> Stand 2026-12-29: Version **0.7.1** (Release vom 29.12.2026, Korrekturen und neuer Elternzugang); nächste Version 0.8.0 (Meilenstein Nr. 13), daneben Meilenstein
+> Stand 2026-12-30: Version **0.8.0** (Release vom 30.12.2026, neu gestaltete Seiten, geklärte Fragen, eigene Formulare und Titelbilder); nächste Version 0.9.0 (Meilenstein Nr. 15), daneben Meilenstein
 > «Echtbetrieb» (Nr. 5). Neu mit 0.7.0: siehe Einträge vom 28.12.2026. Neu mit 0.6.0, unter anderem: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436, ab Werk
 > aus), Rollenmodell aus dem Core (#322, ab Werk aus), Sicherheitsprotokoll mit Halt (#410, #415), Auskunft zum Konto (#486), Demo
 > `registry-demo` (#242), lokaler Test im Docker (#501). Mit echtem Ident ist nichts erprobt. Älteres: PROJEKTSTAND-ARCHIV.md.
 
 ## Umgesetzt
 
-> 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Im Test.
+> 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Erledigt.
 >
-> 2026-12-29: Übertrittsformulare unter «Übertritt › Übertrittsformulare» als PDF hochladen, Felder platzieren, Beispiel ansehen, freigeben, frühere Fassungen (#933, U146, Auflagen 2331–2340, `App\Transition\Form\Templates`). Eine Migration (`2026_12_29_070000`), Manifest unverändert. Status: Im Test.
+> 2026-12-29: Übertrittsformulare unter «Übertritt › Übertrittsformulare» als PDF hochladen, Felder platzieren, Beispiel ansehen, freigeben, frühere Fassungen (#933, U146, Auflagen 2331–2340, `App\Transition\Form\Templates`). Eine Migration (`2026_12_29_070000`), Manifest unverändert. Status: Erledigt.
 >
 > 2026-12-29: Ablauf von Sekundarschule und Klassenlehrperson in der gemeinsamen Zeitachse (#902, `workflow-timeline.tsx`, `workflow-board.tsx`, `teacher-steps.tsx`, `teacher-tasks.tsx`). Nur Oberfläche, keine Migration. Status: Erledigt.
 >

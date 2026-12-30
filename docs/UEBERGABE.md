@@ -1,6 +1,6 @@
 # Übergabe an einen neuen Chat – EduKSX-Registry
 
-Stand: **2026-12-29 (Version 0.7.1)** – Release 0.7.1 vom 29.12.2026, nächste Version 0.8.0 (Meilenstein Nr. 13),
+Stand: **2026-12-30 (Version 0.8.0)** – Release 0.8.0 vom 30.12.2026, nächste Version 0.9.0 (Meilenstein Nr. 15),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
 aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
@@ -15,19 +15,35 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (Alias und `overrides.vite`), ersetzt PR 936: Dependabot hebt nur `vite-plus` an, der Build bricht dann ab | Erledigt |
 | TCPDF 7.0.34 (PR 515) geschlossen, nicht übernommen; weiter im Nachtrag «Release 0.7.0» | Erledigt |
 
+## Nachtrag 2026-12-30: Release 0.8.0 und Planung 0.9.0
+
+Freigabe Projektverantwortliche:r vom 30.12.2026. Alle Issues des Meilensteins 0.8.0 sind geschlossen; «Im Test» in den Nachträgen unten gilt für sie als erledigt.
+Wo in den Nachträgen unten für die hier genannten Issues noch 0.8.0 oder 0.9.0 steht, gilt diese Tabelle.
+
+| Punkt | Status |
+| --- | --- |
+| Vor dem Update: Datenbank sichern, zehn Migrationen (2026_12_28_101400 bis 2026_12_29_070000) | Offen |
+| Nach dem Update: Personen ohne Erziehungsberechtigung anpassen (#877), Lernende ohne erfasste Person ergänzen (#942), Sprachen prüfen (#888), Escola-Wert für «divers» eintragen (#880) | Offen |
+| 0.9.0 «Standardwerte und Fristen» (Nr. 15): Standardwerte (#960–#969, freigegeben) | In Arbeit |
+| 0.9.0, Korrekturen: #922, #929, #908, #905, #918, #971 (`triage`) | Offen |
+| 0.9.0, Fristen und Recht: #828, #829 (nötig vor April 2027), #832, #833 (`triage`) | Offen |
+| 0.9.0, Schulhäuser und Bausteine: #801, #805, #821 (`triage`) | Offen |
+| 0.9.0, nur noch zu prüfen und zu schliessen: #909 (Code mit #950 erledigt), #727 (gebaut mit 0.7.0) | Im Test |
+| 0.10.0 «Anbindung an andere Module», wartet auf Core, Ident, Connectors, connect oder Entscheide ausserhalb: #28, #144, #145, #264, #355, #435, #438, #440, #539, #547, #586, #646, #726, #728, #729, #777, #779, #783, #793, #817, #835, #896 | Offen |
+
 ## Nachtrag 2026-12-30: Befunde aus dem Codex-Review
 
 | Punkt | Status |
 | --- | --- |
-| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Im Test |
-| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Im Test |
-| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341) bestätigen, zusammen mit 2339 | Offen |
+| 20 Befunde aus der Durchsicht von v0.7.1 bis `main` behoben (#937–#956), mit Tests, ohne Migration. Neu nur Auflage 2341 | Erledigt |
+| `TransitionFormService::missing()` braucht immer die Relation `guardians`: Ohne erziehungsberechtigte Person ist kein Formular vollständig (#942) | Erledigt |
+| Aufbewahrung früherer Fassungen der Übertrittsformulare (Auflage 2341): die letzten zehn, bestätigt am 30.12.2026 | Erledigt |
 
 ## Nachtrag 2026-12-29: Übertrittsformulare hochladen
 
 | Punkt | Status |
 | --- | --- |
-| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Im Test |
+| Vier Formulare V8 als PDF hochladen, Felder platzieren, freigeben, Fassungen (#933, U146, Auflagen 2331–2340, Migration 2026_12_29_070000). Bilder des Vorschlags freigegeben | Erledigt |
 | Welche Fassung ein Blatt erhält, entscheidet nur `FormsV8::template`; welche Angaben ein Formular tragen darf, nur `FormCatalog`. Ein neues Feld in `resources/forms/v8-*.php` braucht dort eine Bezeichnung, sonst scheitert `FormTemplateTest` | – |
 | Eigene Fassungen behalten ihre Stellen, auch wenn ein Update den Standard ändert. Blätter mit Standard drucken nach einem Update mit dem neuen Hintergrund (wie bisher) | – |
 | Darf die Schule eigene Formulare für die Entscheide verwenden, und genügen sie rechtlich? (Auflage 2339, #45) | Offen |
@@ -106,7 +122,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Mit der Schulpflege klären, ob der Verzicht zulässig ist, erst dann einschalten (#45) | Offen |
 | Datenschutz in Kürze in den Sprachen des Elternzugangs unter `/eltern/datenschutz` (#891, Auflagen 2225, 2260). Bei Änderungen an `/datenschutz` mitführen | Erledigt |
 | Dieselbe Seite mit Themen zum Aufklappen, Titelbild und Version der ausführlichen Fassung (#924, U144, Auflage 2320). Bei geändertem Text von `/datenschutz` `PrivacyNotice::VERSION` und `UPDATED` anpassen, sonst scheitert `PublicPagesTest`. | Erledigt |
-| Neue Übersetzungen seit 0.7.1 vor dem Release als Stichprobe prüfen (`--seit`, #957) | Offen |
+| Stichprobe der neuen Übersetzungen seit 0.7.1 (#957): am 30.12.2026 auf Entscheid Projektverantwortliche:r ohne weitere Prüfung geschlossen | Erledigt |
 | Stichprobe der neuen Übersetzungen (Auflage 2260): Texte seit 0.7.1 am 29.12.2026 geprüft (jeder fünfte gelesen, Platzhalter und Zahlen aller Texte verglichen), keine Abweichung. Kommen bis zum Release Texte dazu, mit `--seit v0.7.1` ergänzen | Erledigt |
 | Neue Bilder der Anleitung zum Elternzugang (#892), 14 Bilder im Stand 0.8.0 | Erledigt |
 | Frist 30. April und Aktenüberweisung (#828, #829) stehen in 0.9.0, nötig vor April 2027 | Offen |
@@ -117,7 +133,7 @@ Prüft ein Controller mehr als `can:` der Route, gehört das in `PageAccess::CHE
 | Seiten der Schulverwaltung der Primarschule: Übersicht, «Lernende prüfen», «Schulhäuser und Klassen» (#903, #904, #906, U136, Auflagen 2261–2265, keine Migration). Der Stand der Lieferung kommt nur aus `PrimaryDeliveryState`, die passende Aktion aus `lib/primary-delivery.ts` | Erledigt |
 | Importprotokoll verrät der Primarschule je Zeile, ob etwas ergänzt wurde (Auflage 2266, #908); Übernahme und Wiederöffnen der Lieferung in einer Transaktion (#909) | Offen |
 | Telefonnummern zum Antippen immer mit `PhoneLink` bzw. `phoneHref` (#928) | Erledigt |
-| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2341, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
+| Freie Nummern: Auflagen 2294–2299, 2303–2309, 2321–2329 und ab 2342, Konzept U140, U142, U145 und ab U147, Architektur AD91 und ab AD94 (2261–2292 und U136–U139 sind für laufende Arbeiten reserviert) | – |
 
 ## Nachtrag 2026-12-29: Release 0.7.1
 

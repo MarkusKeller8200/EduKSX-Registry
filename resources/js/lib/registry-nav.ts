@@ -53,6 +53,7 @@ import {
     Users,
     Variable,
     Workflow,
+    Scale,
 } from '@eduksx/ui/lucide';
 import type { LucideIcon } from '@eduksx/ui/lucide';
 import { createElement } from 'react';
@@ -286,6 +287,13 @@ export function sekNav(
                 label: 'Übertrittsformulare',
                 href: '/verwaltung/formulare',
                 icon: icon(FileText),
+            },
+            // Rechtsstand auf den Zuteilungsentscheiden je Einschulung (#832)
+            has(can, 'transition_rounds.write') && {
+                id: 'rechtsgrundlagen',
+                label: 'Rechtsgrundlagen',
+                href: '/verwaltung/rechtsgrundlagen',
+                icon: icon(Scale),
             },
             // Dateien und Abschluss einer Einschulung (#572, #644): Rechte wie die Route
             has(

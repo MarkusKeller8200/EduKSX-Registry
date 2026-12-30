@@ -98,6 +98,11 @@
             "label": "Übertrittsformulare",
             "motif": "letters"
         },
+        "legal_bases": {
+            "area": "Vorbereitung",
+            "label": "Rechtsgrundlagen",
+            "motif": "letters"
+        },
         "allocation": {
             "area": "Zuteilung",
             "label": "Zuteilung (Übersicht)",

@@ -51,17 +51,17 @@ final class RetentionCatalog
             ],
             'special_needs' => [
                 'label' => 'Beilage «Fördermassnahmen» (K4) mit Massnahmen, Codes, Unterschriften vor Ort, Scans, PDF, Grund des Wiederöffnens',
-                'tables' => ['transition_forms', 'transition_measures', 'document_codes', 'onsite_signatures', 'paper_scans', 'signature_requests', 'signed_documents'],
+                'tables' => ['transition_forms', 'transition_measures', 'document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals', 'signature_requests', 'signed_documents'],
                 'retention' => '31. Oktober des ersten Sek-Jahres, 00:00',
                 'status' => 'beschlossen',
                 'source' => 'U14 (2026-12-04), A2',
             ],
             'round_work' => [
-                'label' => 'Planung Zweitgespräch, Termine, geplantes Standortgespräch, Prüfstand, Quittungen, Hinweise je Termin, verantwortliche Personen, vorgesehene Klassenlehrpersonen und Varianten der Klasseneinteilung',
-                'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations', 'secondary_classes', 'class_assignment_variants', 'class_assignment_variant_places'],
+                'label' => 'Planung Zweitgespräch, Termine, geplantes Standortgespräch, Prüfstand, Quittungen, Hinweise je Termin, verantwortliche und freigebende Personen, vorgesehene Klassenlehrpersonen und Varianten der Klasseneinteilung',
+                'tables' => ['second_talk_plans', 'conversation_appointments', 'transition_forms', 'transition_municipality_reviews', 'transition_rounds', 'transition_planning_confirmations', 'round_legal_bases', 'secondary_classes', 'class_assignment_variants', 'class_assignment_variant_places'],
                 'retention' => 'Stichtag + 30 Tage',
                 'status' => 'beschlossen',
-                'source' => 'Entscheid 28.12.2026, Auflagen 247, 268, 1570, 1577, 1923, 2056',
+                'source' => 'Entscheid 28.12.2026, Auflagen 247, 268, 1570, 1577, 1923, 2056, 2443',
             ],
             'wishes' => [
                 'label' => 'Zuteilungswünsche',

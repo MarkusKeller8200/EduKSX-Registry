@@ -93,7 +93,7 @@ final class PageAccess
                     'read' => ['verwaltung.kinder.show'],
                     'create' => ['verwaltung.kinder.wishes.store'],
                     'update' => ['verwaltung.kinder.ssn', 'verwaltung.kinder.guardian-authority', 'verwaltung.kinder.image-withdrawal', 'verwaltung.kinder.no-delivery', 'verwaltung.kinder.contact-protection', 'verwaltung.kinder.address-release', 'verwaltung.wuensche.update', 'verwaltung.wuensche.outcome', 'verwaltung.kinder.pruefung', 'verwaltung.kinder.exit-outcome', 'verwaltung.kinder.reopen', 'verwaltung.kinder.confirm', 'verwaltung.kinder.signature.*', 'verwaltung.kinder.board', 'verwaltung.kinder.hearing', 'verwaltung.kinder.appeal', 'verwaltung.kinder.second_talk'],
-                    'delete' => ['verwaltung.kinder.not-entering', 'verwaltung.wuensche.destroy'],   // «nicht eintretend» löscht Angaben endgültig
+                    'delete' => ['verwaltung.kinder.not-entering', 'verwaltung.wuensche.destroy', 'verwaltung.kinder.signed-original.destroy'],   // «nicht eintretend» löscht Angaben endgültig
                     'house' => true, 'sub' => true,
                 ],
                 'Vorgeschlagene Zugänge' => [
@@ -110,6 +110,12 @@ final class PageAccess
                     'create' => ['verwaltung.formulare.upload', 'verwaltung.formulare.take'],
                     'update' => ['verwaltung.formulare.draft-preview', 'verwaltung.formulare.save', 'verwaltung.formulare.release', 'verwaltung.formulare.restore', 'verwaltung.formulare.keep'],
                     'delete' => ['verwaltung.formulare.discard', 'verwaltung.formulare.withdraw'],
+                ],
+                'Rechtsgrundlagen' => [
+                    'read' => ['verwaltung.rechtsgrundlagen', 'verwaltung.rechtsgrundlagen.preview'],
+                    'create' => ['verwaltung.rechtsgrundlagen.store'],
+                    'update' => ['verwaltung.rechtsgrundlagen.update', 'verwaltung.rechtsgrundlagen.release', 'verwaltung.rechtsgrundlagen.cancel'],
+                    'delete' => ['verwaltung.rechtsgrundlagen.destroy'],
                 ],
                 'Abschluss und Datenübernahme' => ['read' => ['verwaltung.abschluss'], 'update' => ['verwaltung.abschluss.transfer.*']],
                 'Importdateien für CMI und Escola' => ['read' => ['verwaltung.runden.escola-datei'], 'sub' => true],

@@ -6,6 +6,7 @@ use App\Http\Controllers\Verwaltung\PaperScanController;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\PaperScan;
 use App\Models\PlacementDecision;
+use App\Models\SignedOriginal;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Signature\PaperConfirmation;
@@ -514,6 +515,10 @@ final class PaperScanTest extends TestCase
             $scan->setPdf('%PDF-1.4 erfunden');
             $scan->save();
         }
+        if (DB::getDriverName() === 'pgsql') {
+            // aufgeschobene Fremdschlüssel (#832) jetzt prüfen: Der Umbau läuft hier in der Transaktion des Tests
+            DB::statement('set constraints all immediate');
+        }
         // spätere Migration mit der Spalte in der Eindeutigkeit zuerst zurück (#556)
         (require database_path('migrations/2026_12_28_100200_allow_new_code_for_old_forms.php'))->down();
         /** @var Migration $migration */
@@ -535,9 +540,12 @@ final class PaperScanTest extends TestCase
         $scan = PaperScan::query()->sole();
         $this->assertSame(sprintf('%04d-11-01', $student->round->school_year_start), $scan->delete_after->toDateString());
 
-        // Wiederöffnen: Papier passt nicht mehr sicher zum Stand
+        // Wiederöffnen: Papier passt nicht mehr sicher zum Stand, das Blatt bleibt als «Ersetzt» mit derselben Frist (#833)
         app(TransitionFormService::class)->reopen($student->refresh(), ReopenReason::cases()[0]);
         $this->assertSame(0, PaperScan::query()->count());
+        $replaced = SignedOriginal::query()->sole();
+        $this->assertSame($scan->sha256, $replaced->sha256);
+        $this->assertTrue($replaced->delete_after->equalTo($scan->delete_after));
 
         // nicht eintretend
         $scan = new PaperScan(['transition_student_id' => $student->id, 'document' => 'ze1', 'pages' => 1, 'delete_after' => now()->addYear()]);

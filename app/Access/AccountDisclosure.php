@@ -9,9 +9,11 @@ use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReplacement;
 use App\Access\Ident\IdentReturn;
 use App\Data\Purposes;
+use App\Models\LegalBasis;
 use App\Models\PlanningConfirmation;
 use App\Models\PrimaryOfficeProfile;
 use App\Models\RoleRequest;
+use App\Models\RoundLegalBasis;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionLeadBinding;
@@ -68,7 +70,7 @@ final class AccountDisclosure
         'absence' => ['Den Zugang ruhen lassen, wenn EduKSX-Ident das Konto oder die Funktion nicht mehr bestätigt.', self::SECURITY, 'Bis EduKSX-Ident die Person wieder bestätigt oder die Schule entscheidet, spätestens mit dem Konto.'],
         'blocks' => ['Verhindern, dass sich eine falsche Person mit dem Konto verknüpft oder ein zweites Konto entsteht.', self::SECURITY, 'Bis zur neuen Verknüpfung, der Prüfwert höchstens 12 Monate, spätestens mit dem Konto.'],
         'requests' => ['Ihre Anmeldung dem richtigen Konto zuordnen.', self::SECURITY, 'Bis zur neuen Verknüpfung, höchstens 7 Tage.'],
-        'planning' => ['Verantwortliche Personen je Einschulung benennen und die Planung vor dem Eröffnen nachweisen; Funktion und Telefon erscheinen in Briefen an Primarschulen.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis 30 Tage nach dem Stichtag der Einschulung, spätestens mit dem Konto.'],
+        'planning' => ['Verantwortliche Personen je Einschulung benennen und die Planung vor dem Eröffnen sowie die Freigabe der Rechtsgrundlagen nachweisen; Funktion und Telefon erscheinen in Briefen an Primarschulen.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis 30 Tage nach dem Stichtag der Einschulung, spätestens mit dem Konto.'],
         'factor_resets' => ['Einen verlorenen zweiten Faktor sicher ersetzen.', self::SECURITY, 'Anträge höchstens 7 Tage, abgeschlossene Vorgänge 30 Tage, der letzte bis zum neuen zweiten Faktor, spätestens mit dem Konto.'],
         'restriction' => ['Ihr Konto nicht löschen, solange seine Bearbeitung eingeschränkt ist.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', '30 Tage nach dem Ende der Einschränkung, spätestens mit dem Konto.'],
         'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
@@ -306,6 +308,21 @@ final class AccountDisclosure
                 'Einschulung' => (string) ($names[$confirmation->transition_round_id] ?? ''),
                 'Bestätigt' => PlanningChecklist::POINTS[$confirmation->point] ?? $confirmation->point,
                 'Bestätigt am' => self::time($confirmation->confirmed_at),
+            ];
+        }
+        $releases = RoundLegalBasis::query()->where('released_by_id', $user->id)->orderBy('released_at')->get();
+        $names = TransitionRound::query()->withTrashed()->whereKey($releases->pluck('transition_round_id'))->pluck('name', 'id');
+        foreach ($releases as $release) {
+            $entries[] = [
+                'Einschulung' => (string) ($names[$release->transition_round_id] ?? ''),
+                'Rechtsgrundlagen freigegeben' => $release->label,
+                'Freigegeben am' => self::time($release->released_at),
+            ];
+        }
+        foreach (LegalBasis::query()->where(fn ($q) => $q->where('created_by_id', $user->id)->orWhere('updated_by_id', $user->id))->orderBy('created_at')->get() as $basis) {
+            $entries[] = [
+                'Rechtsgrundlagen, eigene Fassung' => $basis->label,
+                'Angelegt oder geändert' => self::time($basis->updated_by_id === $user->id ? $basis->updated_at : $basis->created_at),
             ];
         }
 

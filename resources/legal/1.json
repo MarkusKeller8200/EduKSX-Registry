@@ -1,0 +1,27 @@
+{
+    "label": "Kanton Zürich, Stand 28. Dezember 2026",
+    "checked_on": "2026-12-28",
+    "laws": [
+        {
+            "heading": "Volksschulgesetz (VSG) vom 7. Februar 2005, LS 412.100 · § 32 Promotion und Übertritte",
+            "paragraphs": [
+                "1 Über die Promotion in die nächste Klasse, den Übertritt in die nächste Stufe und über den Wechsel innerhalb der Sekundarstufe entscheiden die betroffenen Lehrpersonen, die Schulleitung und die Eltern gemeinsam. Kann keine Einigung erzielt werden, entscheidet die Schulpflege, bei Übertritten in die Sekundarstufe die für die Oberstufe zuständige Schulpflege.",
+                "2 Ist es aufgrund von Leistung und Entwicklungsstand angezeigt, können Schülerinnen und Schüler Klassen wiederholen oder überspringen.",
+                "3 Schullaufbahnentscheide werden aufgrund einer Gesamtbeurteilung getroffen. Grundlage für die Gesamtbeurteilung bilden die Schulleistungen."
+            ]
+        },
+        {
+            "heading": "Volksschulverordnung (VSV) vom 28. Juni 2006, LS 412.101 · § 39 Übertritt an die Sekundarstufe",
+            "paragraphs": [
+                "1 Entscheide betreffend den Übertritt an die Sekundarstufe werden anlässlich eines Gesprächs vorbereitet, an dem wenigstens die Klassenlehrperson und ein Elternteil teilnehmen.",
+                "2 Sind sich die Klassenlehrperson und die Eltern nicht einig, findet ein weiteres Gespräch statt, an dem auch die Schulleitung und eine Lehrperson der Sekundarstufe teilnehmen.",
+                "3 Kann auch so keine Einigung erzielt werden, überweist die Schulleitung die Akten der für die Sekundarstufe zuständigen Schulpflege zur Entscheidung.",
+                "4 Die Zuteilung zu einer der Abteilungen erfolgt aufgrund einer Gesamtbeurteilung. Werden Anforderungsstufen geführt, erfolgt die Zuteilung zu einer der Anforderungsstufen nur aufgrund einer Leistungsbeurteilung im betreffenden Fach."
+            ]
+        }
+    ],
+    "supplement": "§§ 7 und 56 VSG sowie §§ 6, 33, 34 und 62 VSV",
+    "collection": "VSG Nachtrag 126, VSV Nachtrag 134",
+    "vsa_templates": "Volksschulamt Kanton Zürich, Frühjahr 2017",
+    "form_version": "V8 · 28.12.2026"
+}

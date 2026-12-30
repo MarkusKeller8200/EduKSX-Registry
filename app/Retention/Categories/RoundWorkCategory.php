@@ -15,6 +15,7 @@ use App\Retention\RetentionCount;
 use App\Retention\RetentionDates;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\ClassAssignment\ClassTeachers;
+use App\Transition\Legal\LegalBases;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\Process\TalkDateMails;
@@ -28,7 +29,7 @@ use Throwable;
  * des Zuteilungsgesprächs, Prüfstand am Formular (reviewed_at/by, review_cause) je Kind mit Rekurs-Sperre; Quittungen der Gemeinden
  * (transition_municipality_reviews) je Einschulung, ohne Bezug zu einem Kind. Hinweise je Termin (transition_rounds.schedule_notes, Auflage
  * 1570) je Einschulung. Verantwortliche und bestätigende Personen samt Funktion und Telefon (#571, Auflage 1577) je
- * Einschulung, ebenso die vorgesehenen Klassenlehrpersonen der Sek-Klassen (#705, Auflage 1923) und die Varianten der
+ * Einschulung, ebenso wer Rechtsgrundlagen freigegeben hat (#832, Auflage 2443), die vorgesehenen Klassenlehrpersonen der Sek-Klassen (#705, Auflage 1923) und die Varianten der
  * Klasseneinteilung (#757, Auflage 2056). Gezählt: Kinder, Quittungen, Varianten bzw. Einschulungen mit Hinweisen, Personenangaben oder
  * Klassenlehrpersonen.
  */
@@ -53,7 +54,7 @@ final class RoundWorkCategory extends StudentCategory
         $reviews = TransitionMunicipalityReview::query()->where('transition_round_id', $round->id);
         $held = RestrictionHold::held(RestrictionHold::STUDENTS, $asOf, $this->due($round));
         if (! $apply) {
-            $count->deleted += $reviews->count() + (RoundSchedule::hasNotes($round) ? 1 : 0) + (PlanningChecklist::hasPersons($round) ? 1 : 0)
+            $count->deleted += $reviews->count() + (RoundSchedule::hasNotes($round) ? 1 : 0) + (PlanningChecklist::hasPersons($round) ? 1 : 0) + (LegalBases::hasPersons($round) ? 1 : 0)
                 + (ClassTeachers::of($round)->names() === [] ? 0 : 1)
                 + ClassAssignmentVariant::query()->where('transition_round_id', $round->id)->whereNotIn('id', ClassAssignmentVariants::withPlacesOf($round, $held))->count();
 
@@ -66,6 +67,10 @@ final class RoundWorkCategory extends StudentCategory
             }
             if (PlanningChecklist::hasPersons($round)) {
                 DB::transaction(fn () => PlanningChecklist::clearPersons($round));
+                $count->deleted++;
+            }
+            if (LegalBases::hasPersons($round)) {
+                DB::transaction(fn () => LegalBases::clearPersons($round));
                 $count->deleted++;
             }
             if (ClassTeachers::of($round)->names() !== []) {

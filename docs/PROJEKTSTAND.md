@@ -11,7 +11,11 @@
 >
 > 2026-12-30: Frist 30. April für Einigung oder Aktenüberweisung (#828) und Nachweis der Überweisung (#829): Hinweis auf «Schulpflege und Rekurse», Aufgabe in der Zuteilung, Terminprüfung, «Zu klären» (U155, Auflagen 2430–2433, `Referrals`). Eine Migration (`2026_12_30_120000`). Status: Im Test.
 >
+> 2026-12-30: Rechtsgrundlagen je Einschulung (#832): Übertritt › Rechtsgrundlagen mit mitgelieferten und eigenen Fassungen, Freigabe mit Gültigkeitstag, Vorschau und Verlauf (U156, Auflage 2443). Im Test.
+>
 > 2026-12-30: Eigene Bausteine durch jene aus `@eduksx/ui` 0.18.0 ersetzt, «Clay» in der automatischen Prüfung der Barrierefreiheit (#821). Keine Migration. Status: Im Test.
+>
+> 2026-12-30: Unterschriebene Originale (#833): vor Ort unterschriebene Blätter bleiben unverändert gespeichert, nach einer Korrektur bleibt das alte Blatt als «Ersetzt» (U157, Auflagen 2434–2442, `SignedOriginals`). Im Test.
 >
 > 2026-12-30: Varianten und Vorschlag der Klasseneinteilung je Schulhaus für die Schulleitung (#801, U161, Auflagen 2464–2469, Migration `2026_12_30_130000`), Schulhaus einer Person der Schullaufbahn von Hand (#805, U160, Auflagen 2460–2463, `LearnerHouses`). Status: Im Test.
 >

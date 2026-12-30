@@ -342,7 +342,8 @@ return [
     /*
     | Scans unterschriebener Blätter (#231, Entscheid Markus 11.12.2026, Auflage 773): Löschfrist wie die signierten
     | Dokumente (Auflage 154, vorläufig): Monate nach dem Ende der Einschulung (1. August des Sek-Schuljahrs), Rückseite
-    | spätestens am 31. Oktober des ersten Sek-Jahres. Daneben gelöscht beim Wiederöffnen, «nicht eintretend» und mit dem Kind.
+    | spätestens am 31. Oktober des ersten Sek-Jahres. Beim Wiederöffnen «Ersetzt» bis zur gleichen Frist
+    | (#833), die Rückseite sofort gelöscht; daneben gelöscht bei «nicht eintretend» und mit dem Kind.
     */
     'scans' => [
         'retention' => [

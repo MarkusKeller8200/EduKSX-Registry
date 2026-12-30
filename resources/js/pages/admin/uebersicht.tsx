@@ -79,6 +79,7 @@ export default function AdminOverview({
     counts,
     standard_news: standardNews,
     form_news: formNews,
+    legal_news: legalNews,
     system,
 }: {
     /** Fachrecht vorhanden: ohne keine Zahlen zu Klassen und Kindern (#322) */
@@ -91,6 +92,7 @@ export default function AdminOverview({
     standard_news: number;
     /** Übertrittsformulare mit neuer Ausgabe des Standards */
     form_news: number;
+    legal_news: boolean;
     system: System | null;
 }) {
     return (
@@ -157,6 +159,27 @@ export default function AdminOverview({
                 >
                     Die bisherigen Übertrittsformulare gelten weiter, bis Ihre
                     Schule die neuen freigibt.
+                </Alert>
+            ) : null}
+
+            {legalNews ? (
+                <Alert
+                    variant="info"
+                    title="Neue Rechtsgrundlagen"
+                    action={
+                        <Link
+                            href="/verwaltung/rechtsgrundlagen"
+                            className={buttonClasses({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            Rechtsgrundlagen öffnen
+                        </Link>
+                    }
+                >
+                    Die Zuteilungsentscheide der Einschulung zeigen weiter den
+                    bisherigen Stand, bis Ihre Schule den neuen freigibt.
                 </Alert>
             ) : null}
 

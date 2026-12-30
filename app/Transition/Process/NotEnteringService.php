@@ -20,6 +20,7 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
@@ -116,7 +117,7 @@ final class NotEnteringService
     /**
      * Kind als «nicht eintretend» markieren und K2–K5 löschen.
      *
-     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, parent_reports: int, parent_preinfo: int, paper_scans: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
+     * @return array{already: bool, guardians: int, details: int, measures: int, second_talk_plans: int, conversation_appointments: int, board_hearings: int, wishes: int, class_assignments: int, career_class_assignments: int, document_codes: int, onsite_signatures: int, parent_mail_requests: int, parent_accesses: int, parent_reports: int, parent_preinfo: int, paper_scans: int, signed_originals: int, signatures_withdrawn: int, signatures_not_withdrawn: int, signed_documents: int, escola_files: int, deepsign_pending: int}
      *
      * @throws InvalidArgumentException mit Meldung für die Oberfläche
      * @throws StaleModel wenn Formular oder Zuteilungsentscheid gleichzeitig geändert wurde
@@ -140,6 +141,8 @@ final class NotEnteringService
 
             // Unterschriften vor Ort (#201, Auflage 608) vor den Personen: Mit ihnen fielen ihre Unterschriften ungezählt weg (#887)
             $onsiteSignatures = OnsiteSignatures::forget($fresh);
+            // unterschriebene Blätter, auch ersetzte (#833, Auflage 2437)
+            $signedOriginals = SignedOriginals::forget($fresh);
             // K2/K3/K5 mit Elternzugängen, Meldungen und Vorinformation (#22: gemeinsamer Baustein, Verhalten gleich);
             // Spalten des Kindes speichert der Schluss unten mit not_entering_at
             $personal = TransitionDataEraser::forgetPersonal($fresh, save: false);
@@ -244,6 +247,7 @@ final class NotEnteringService
                 'parent_reports' => $parentReports,
                 'parent_preinfo' => $parentPreinfo,
                 'paper_scans' => $paperScans,
+                'signed_originals' => $signedOriginals,
                 'signatures_withdrawn' => $recall['withdrawn'],
                 'signatures_not_withdrawn' => $recall['not_withdrawn'],
                 'signed_documents' => $recall['documents'],

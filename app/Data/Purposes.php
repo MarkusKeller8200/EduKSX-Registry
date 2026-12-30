@@ -317,6 +317,13 @@ final class Purposes
                 'retention' => '30 Tage nach Übertragung nach Escola, spätestens 3 Monate nach dem Stichtag (Beginn des Sek-Schuljahrs), Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (Auflage 154; Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich)); sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
             ],
+            // Unterschriebene Blätter im Original (#833, U157, Auflagen 2434–2442)
+            'signed_originals' => [
+                'purpose' => 'Vor Ort unterschriebenes Blatt in unveränderter Form sowie ersetzte Fassungen unterschriebener Formulare und Entscheide (vor Ort, Scan, Deepsign) als Nachweis, was wann unterschrieben war und was eine Korrektur geändert hat; verschlüsselt, ersetzte nur für die Verwaltung',
+                'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 260, 610)',
+                'retention' => 'wie das Blatt vor der Korrektur, nie länger: 3 Monate nach Beginn des Sek-Schuljahrs bzw. 30 Tage nach der Übertragung nach Escola, Rekurs-Sperre (Löschjob registry:scans-aufraeumen); Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (Löschjob registry:loeschfristen), beim Wiederöffnen sofort; alles sofort bei «nicht eintretend» (U31); einzelne ersetzte Fassungen jederzeit löschbar',
+                'proposal' => true,
+            ],
             'escola_transfers' => [
                 'purpose' => 'Nachweis der Übertragung signierter Dokumente ins Escola-Dossier und Rückgängigmachen (Escola-IDs, Stand, feste Fehlercodes, ohne Namen und Inhalte)',
                 'legal_basis' => self::LEGAL_BASIS,
@@ -499,7 +506,7 @@ final class Purposes
             ],
             // Dokumentcodes (#199, Z5 aus #189, Auflagen 614–618)
             'document_codes' => [
-                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift), sowie Fassung des Formulars und Zeitpunkt der letzten Unterschrift, damit das Dokument in der unterschriebenen Fassung bleibt (#933)',
+                'purpose' => 'Zuordnung von Hand unterschriebener Blätter (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) zu Kind und Stand über einen zufälligen Code auf dem Blatt (Papier-Rückfall der Unterschrift), sowie Fassung des Formulars, der Rechtsgrundlagen (#832) und Zeitpunkt der letzten Unterschrift, damit das Dokument in der unterschriebenen Fassung bleibt (#933)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Beilage «Fördermassnahmen» am 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich)); übrige mit dem Kind (Einschulung); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -509,6 +516,19 @@ final class Purposes
                 'purpose' => 'Eigene und von EduKSX übernommene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
                 'legal_basis' => 'keine Personendaten vorgesehen (Auflage 2331)',
                 'retention' => 'die letzten 10 je Formular und jene, mit denen ein Blatt gedruckt ist; Inhalt jederzeit löschbar; ältere, sobald kein Blatt mehr darauf verweist; Entwürfe 90 Tage nach der letzten Änderung (Löschjob registry:loeschfristen)',
+                'proposal' => true,
+            ],
+            // Rechtsgrundlagen (#832, U156)
+            'legal_bases' => [
+                'purpose' => 'Eigene Fassungen der Rechtsgrundlagen auf den Zuteilungsentscheiden (Gesetzestext und Prüfdatum); keine Personendaten vorgesehen, ausser wer die Fassung angelegt und zuletzt geändert hat (Nachvollziehbarkeit)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit, Nachvollziehbarkeit)',
+                'retention' => 'bis die Schule die Fassung löscht, ihre Historie 30 Tage länger; die Kennung der Person wird mit ihrem Konto geleert',
+                'proposal' => true,
+            ],
+            'round_legal_bases' => [
+                'purpose' => 'Welcher Rechtsstand ab welchem Tag auf den Zuteilungsentscheiden einer Einschulung steht, mit Wortlaut, Prüfdatum und wer ihn freigegeben hat (fachliche Verantwortung)',
+                'legal_basis' => '§ 7 IDG (Informationssicherheit, Nachvollziehbarkeit)',
+                'retention' => 'Wortlaut, Gültigkeit und Zeitpunkt mit der Einschulung; wer freigegeben hat, wird 30 Tage nach dem Stichtag (Löschjob registry:loeschfristen), mit «Übertrittsdaten löschen» oder mit dem Konto entfernt; Historie zurückgenommener Freigaben 30 Tage',
                 'proposal' => true,
             ],
             // Logos der Sekundarschule (#578, #812)
@@ -596,7 +616,7 @@ final class Purposes
             'paper_scans' => [
                 'purpose' => 'Scan des von Hand unterschriebenen Blatts (Formular, Beilage «Fördermassnahmen», ZE1, ZE2) als Beleg zu «Papier liegt vor», je Kind und Dokument der letzte Scan (verschlüsselt), und für die Ablage im Schülerdossier (#732; ohne Beilage «Fördermassnahmen»)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 779)',
-                'retention' => '3 Monate nach Beginn des Sek-Schuljahrs, Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (wie Auflage 154, Löschjob registry:scans-aufraeumen); sofort beim Wiederöffnen und bei «nicht eintretend» (U31); Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich); alte Formulare, auf denen die AHV-Nummer stehen kann, beim nächsten täglichen Lauf (#520)',
+                'retention' => '3 Monate nach Beginn des Sek-Schuljahrs, Rekurs-Sperre; Beilage «Fördermassnahmen» spätestens 31. Oktober des ersten Sek-Jahres (wie Auflage 154, Löschjob registry:scans-aufraeumen); beim Wiederöffnen Übernahme als ersetzte Fassung (signed_originals, #833), Beilage «Fördermassnahmen» und Scans von vor #833 sofort; sofort bei «nicht eintretend» (U31); Beilage «Fördermassnahmen» zusätzlich Löschjob registry:loeschfristen (#22, täglich); alte Formulare, auf denen die AHV-Nummer stehen kann, beim nächsten täglichen Lauf (#520)',
                 'proposal' => true,
             ],
             // Unterschrift vor Ort (#201, Z4 aus #189, Entscheid U44, Auflagen 606–613)

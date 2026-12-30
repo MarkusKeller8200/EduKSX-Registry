@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $code verschlüsselt, kompakt (12 Zeichen)
  * @property string $code_hash
  * @property string|null $form_template_id Fassung des gedruckten Formulars (#933), leer = Standard
+ * @property string|null $round_legal_basis_id Rechtsgrundlagen auf dem Blatt (#832), leer = mitgelieferter Stand
  * @property Carbon|null $signed_at wann dieses Blatt zur Unterschrift ging (#933, Auflage 2340), nicht wer unterschrieb
  * @property bool $may_show_social_security_number vor #446 vergebener Code: auf dem Blatt kann die AHV-Nummer stehen (Auflage 1350)
  * @property Carbon|null $created_at
@@ -32,7 +33,7 @@ class DocumentCode extends Model
     use BelongsToOrganization, HasUuids;
 
     /** @var list<string> */
-    protected $fillable = ['transition_student_id', 'document', 'state_hash', 'code', 'code_hash', 'form_template_id', 'signed_at'];
+    protected $fillable = ['transition_student_id', 'document', 'state_hash', 'code', 'code_hash', 'form_template_id', 'round_legal_basis_id', 'signed_at'];
 
     /** @var list<string> */
     protected $hidden = ['code', 'code_hash', 'state_hash'];

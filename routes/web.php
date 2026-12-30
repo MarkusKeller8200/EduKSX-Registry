@@ -111,6 +111,7 @@ use App\Http\Controllers\Verwaltung\FormTemplateController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\LeadInvitationController;
+use App\Http\Controllers\Verwaltung\LegalBasisController;
 use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityImageController;
@@ -140,6 +141,7 @@ use App\Http\Controllers\Verwaltung\SecondTalkRequestController;
 use App\Http\Controllers\Verwaltung\SecondTalkTeacherController;
 use App\Http\Controllers\Verwaltung\SignatureController;
 use App\Http\Controllers\Verwaltung\SignedDecisionsController;
+use App\Http\Controllers\Verwaltung\SignedOriginalController;
 use App\Http\Controllers\Verwaltung\SocialSecurityNumberController;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Http\Controllers\Verwaltung\TransitionAccessController;
@@ -509,6 +511,23 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             });
         });
 
+        // Übertritt › Rechtsgrundlagen (#832, U156): Wortlaut auf den Zuteilungsentscheiden je Einschulung; eigene Fassungen nur mit settings.write,
+        // freigeben nur, wer Einschulungen eröffnet und abschliesst
+        Route::middleware('can:transition_rounds.write')->controller(LegalBasisController::class)->prefix('rechtsgrundlagen')->name('rechtsgrundlagen')->group(function (): void {
+            Route::get('/', 'index');
+            Route::get('/vorschau/{source}/{key}/{form}.pdf', 'preview')->whereIn('source', ['eduksx', 'own', 'release'])->where('key', '[1-9][0-9]{0,4}|[0-9a-f-]{36}')
+                ->whereIn('form', ['zuteilungsentscheid-1', 'zuteilungsentscheid-2'])->middleware('throttle:60,1')->name('.preview');
+            Route::middleware(['can:settings.write', 'throttle:20,1'])->group(function (): void {
+                Route::post('/fassungen', 'store')->name('.store');
+                Route::put('/fassungen/{basis}', 'update')->whereUuid('basis')->name('.update');
+                Route::delete('/fassungen/{basis}', 'destroy')->whereUuid('basis')->name('.destroy');
+            });
+            Route::middleware(['can:transition_rounds.open_close', 'two-factor.fresh', 'throttle:20,1'])->group(function (): void {
+                Route::post('/einschulungen/{round}/freigeben', 'release')->whereUuid('round')->name('.release');
+                Route::delete('/freigaben/{release}', 'cancel')->whereUuid('release')->name('.cancel');
+            });
+        });
+
         // Übertritt › Abschluss und Datenübernahme (#572, #644, #645): Exporte einer Einschulung, ohne Angabe die aktuelle
         Route::get('/abschluss', RoundExportController::class)
             ->middleware(['can:transition_rounds.read', 'can:transition_students.export', 'can:placement_decisions.read_sensitive'])->name('abschluss');
@@ -768,6 +787,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/kinder/{student}/personaldaten.pdf', [TransitionClassController::class, 'personalDataPdf'])->middleware(['can:transition_students.read_personal', 'throttle:60,1'])->name('kinder.personal-data-pdf');
         // Scan des unterschriebenen Blatts (#231): Recht je Dokument im Controller (PaperScans::mayView), Leseprotokoll
         Route::get('/kinder/{student}/scan/{document}.pdf', [PaperScanController::class, 'view'])->whereIn('document', ['formular', 'rueckseite', ...DocumentPath::DECISIONS])->middleware('can:placement_decisions.read')->name('kinder.scan');
+        // Unterschriebene Blätter im Original (#833): Recht je Dokument im Controller, Leseprotokoll; löschen wie wieder öffnen, mit frischem zweitem Faktor
+        Route::get('/kinder/{student}/unterschriebene-blaetter/{original}.pdf', [SignedOriginalController::class, 'view'])->whereUuid(['student', 'original'])->middleware(['can:placement_decisions.read', 'throttle:60,1'])->name('kinder.signed-original');
+        Route::delete('/kinder/{student}/unterschriebene-blaetter/{original}', [SignedOriginalController::class, 'destroy'])->whereUuid(['student', 'original'])->middleware(['can:placement_decisions.read', 'can:transition_rounds.write', 'two-factor.fresh', 'throttle:20,1'])->name('kinder.signed-original.destroy');
 
         /*
         | Escola (#17, Entscheid E4): signierte Dokumente ins Escola-Dossier übertragen – nur mit Recht und frischem

@@ -48,6 +48,10 @@ import type { ReviewQueue, ReviewStatus } from '@/types/form-review';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
+import {
+    type SignedOriginal,
+    SignedOriginals,
+} from '@/components/signed-originals';
 import { hasChanges } from '@/lib/form-changes';
 import { afterSave } from '@/lib/after-save';
 
@@ -258,6 +262,10 @@ type Props = {
         /** null: altes Formular, auf dem die AHV-Nummer stehen kann, ohne Recht darauf (#446) */
         url: string | null;
     }[];
+    /** Unterschriebene Blätter im Original, geltend und ersetzt (#833), nur Dokumente mit Recht */
+    signed_originals: SignedOriginal[];
+    /** Kontaktangaben geschützt: vor dem Weitergeben warnen */
+    signed_originals_protected: boolean;
     submitted: boolean;
     reopened_at: string | null;
     reopen_reason: string | null;
@@ -915,7 +923,7 @@ function StudentPage(props: Props) {
         !props.round_closed &&
         !notEntering;
     const [reopening, setReopening] = useState(false);
-    const reopen = useForm({ reason: '' });
+    const reopen = useForm({ reason: '', discard_sheets: false });
     // Prüfstand (#113): «geprüft» nur bei abgeschlossenem Formular; Rückfrage = wieder öffnen mit Grund (ohne Mail)
     const canReview =
         auth?.can['transition_rounds.write'] === true &&
@@ -1389,6 +1397,26 @@ function StudentPage(props: Props) {
                                         </li>
                                     ))}
                                 </ul>
+                            </dd>
+                        </>
+                    ) : null}
+                    {props.signed_originals.length > 0 ? (
+                        <>
+                            <dt className="font-medium">
+                                Unterschriebene Blätter
+                            </dt>
+                            <dd>
+                                <SignedOriginals
+                                    studentId={student.id}
+                                    sheets={props.signed_originals}
+                                    contactProtected={
+                                        props.signed_originals_protected
+                                    }
+                                    canDelete={
+                                        auth?.can['transition_rounds.write'] ===
+                                        true
+                                    }
+                                />
                             </dd>
                         </>
                     ) : null}
@@ -2427,14 +2455,22 @@ function StudentPage(props: Props) {
             />
             <Dialog
                 open={reopening}
-                onOpenChange={setReopening}
+                onOpenChange={(open) => {
+                    setReopening(open);
+                    if (!open) {
+                        reopen.reset();
+                    }
+                }}
                 title="Formular wieder öffnen?"
-                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Beilage «Fördermassnahmen» fällt weg. Laufende digitale Unterschriften werden zurückgezogen, bereits geleistete gelten nicht mehr; nach dem erneuten Abschluss wird neu gesendet. Ein bereits ins Escola-Dossier übertragenes Dokument bleibt dort unverändert."
+                description="Die Klassenlehrperson kann das Formular danach über ihren Link wieder bearbeiten und muss es erneut abschliessen. Eine bestätigte Unterschrift der Beilage «Fördermassnahmen» fällt weg. Laufende digitale Unterschriften werden zurückgezogen, bereits geleistete gelten nicht mehr; nach dem erneuten Abschluss wird neu gesendet. Fertig unterschriebene Formulare und Entscheide bleiben als «Ersetzt» bis zu ihrer Löschfrist, eine unterschriebene Beilage «Fördermassnahmen» wird gelöscht. Ein bereits ins Escola-Dossier übertragenes Dokument bleibt dort unverändert."
                 footer={
                     <>
                         <Button
                             variant="outline"
-                            onClick={() => setReopening(false)}
+                            onClick={() => {
+                                setReopening(false);
+                                reopen.reset();
+                            }}
                         >
                             Abbrechen
                         </Button>
@@ -2477,6 +2513,14 @@ function StudentPage(props: Props) {
                         ))}
                     </NativeSelect>
                 </Field>
+                <Checkbox
+                    label="Ein unterschriebenes Blatt zeigt eine falsche Person"
+                    hint="Die unterschriebenen Blätter werden dann sofort gelöscht statt als «Ersetzt» aufbewahrt."
+                    checked={reopen.data.discard_sheets}
+                    onChange={(e) =>
+                        reopen.setData('discard_sheets', e.target.checked)
+                    }
+                />
                 {props.deadline_passed ? (
                     <Alert variant="warning">
                         Die Frist ist abgelaufen. Damit die Klassenlehrperson
@@ -2489,7 +2533,7 @@ function StudentPage(props: Props) {
                 open={querying}
                 onOpenChange={setQuerying}
                 title="Rückfrage an die Klassenlehrperson?"
-                description="Das Formular wird dafür wieder geöffnet (wie «Formular wieder öffnen»). Die Klassenlehrperson sieht die Rückfrage mit dem Grund beim Kind. Am nächsten Morgen erhält sie dazu eine E-Mail ohne Angaben zum Kind."
+                description="Das Formular wird dafür wieder geöffnet (wie «Formular wieder öffnen»). Die Klassenlehrperson sieht die Rückfrage mit dem Grund beim Kind. Am nächsten Morgen erhält sie dazu eine E-Mail ohne Angaben zum Kind. Unterschriebene Formulare und Entscheide bleiben als «Ersetzt» bis zu ihrer Löschfrist, eine unterschriebene Beilage «Fördermassnahmen» wird gelöscht. Zeigt ein Blatt eine falsche Person, wählen Sie stattdessen «Formular wieder öffnen»."
                 footer={
                     <>
                         <Button

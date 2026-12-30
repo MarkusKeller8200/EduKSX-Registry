@@ -15,6 +15,7 @@ use App\Signature\DigitalSignature;
 use App\Signature\OnsiteSignatures;
 use App\Signature\PaperConfirmation;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedOriginals;
 use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Transition\Access\TeacherAccess;
@@ -396,7 +397,15 @@ class StudentController extends Controller
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
         // Unterschriften vor Ort (#201, Auflage 607) nach Ablauf der Frist nicht mehr an die KLP
-        return $pdf->form($student, true, ! Deadline::passed(Deadline::forStudent($student)), withOrigin: TransitionFormService::originOpen($student), output: Output::fromRequest($request));
+        $onsite = ! Deadline::passed(Deadline::forStudent($student));
+        $origin = TransitionFormService::originOpen($student);
+        $output = Output::fromRequest($request);
+        // das Blatt, wie es unterschrieben ist (#833); es zeigt die Nationalität, darum nur, solange die KLP sie sieht (RS10)
+        $original = $onsite && $origin && $output === Output::Document ? SignedOriginals::deliverable($student, DocumentCodes::FORM) : null;
+
+        return $original !== null
+            ? FormPdf::download($original->pdf(), FormPdf::fileName('uebertritt-formular'))
+            : $pdf->form($student, true, $onsite, withOrigin: $origin, output: $output);
     }
 
     /**
@@ -412,10 +421,14 @@ class StudentController extends Controller
         }
         ReadLog::placementDecisions('pdf', [$student->id], $student->transition_round_id);
 
-        return $pdf->placementDecision($student, $stage, new FormView(
-            onsite: ! Deadline::passed(Deadline::forStudent($student)),
-            output: Output::fromRequest($request, SchoolModel::v8For($student)),
-        ));
+        $onsite = ! Deadline::passed(Deadline::forStudent($student));
+        $output = Output::fromRequest($request, SchoolModel::v8For($student));
+        $original = $onsite && $output === Output::Document
+            ? SignedOriginals::deliverable($student, $stage === 1 ? DocumentCodes::FIRST_DECISION : DocumentCodes::SECOND_DECISION) : null;
+
+        return $original !== null
+            ? FormPdf::download($original->pdf(), FormPdf::fileName('uebertritt-zuteilungsentscheid-'.$stage))
+            : $pdf->placementDecision($student, $stage, new FormView(onsite: $onsite, output: $output));
     }
 
     /**
@@ -551,14 +564,14 @@ class StudentController extends Controller
         ];
     }
 
-    /** Fassung, die jetzt unterschrieben würde (#933, Auflage 2340); nur Formulare V8. */
+    /** Fassung von Formular und Rechtsgrundlagen, die jetzt unterschrieben würde (#933, #832, Auflage 2340); nur Formulare V8. */
     private static function formVersion(TransitionStudent $student, string $document): ?string
     {
         if (! SchoolModel::v8For($student)) {
             return null;
         }
         try {
-            return OnsiteSignatures::version((new FormsV8)->template($student, $document));
+            return (new FormsV8)->shown($student, $document);
         } catch (FormTemplateWithdrawn) {
             return null;
         }

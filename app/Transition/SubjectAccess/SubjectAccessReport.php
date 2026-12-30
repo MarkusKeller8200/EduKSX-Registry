@@ -34,6 +34,7 @@ use App\Models\SecondTalkRequest;
 use App\Models\SignatureRequest;
 use App\Models\SignatureSignee;
 use App\Models\SignedDocument;
+use App\Models\SignedOriginal;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionMeasure;
 use App\Models\TransitionRound;
@@ -45,6 +46,7 @@ use App\Retention\RetentionCatalog;
 use App\Retention\RetentionDates;
 use App\Signature\Attendance;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\ExitOutcome;
 use App\Transition\Form\DocumentCodes;
@@ -279,7 +281,7 @@ final class SubjectAccessReport
     /** Kopie eines alten Formulars wegen der AHV-Nummer nicht beigelegt (Auflage 1529) */
     private bool $oldFormOmitted = false;
 
-    /** @var list<array{type: 'scan'|'signed', id: string, path: string}> beigelegte Kopien (nur IDs und Pfad, ohne Inhalt) */
+    /** @var list<array{type: 'scan'|'signed'|'original', id: string, path: string}> beigelegte Kopien (nur IDs und Pfad, ohne Inhalt) */
     private array $copyList = [];
 
     /** @var array<string, true> vergebene Dateinamen der Kopien */
@@ -846,9 +848,24 @@ final class SubjectAccessReport
                     'Kopie' => $this->addCopy('signed', $d->id, 'signiert-'.(self::KIND_FILES[$kind] ?? 'dokument'), $d->signed_at, $kind === SignatureRequest::KIND_SPECIAL_NEEDS),
                 ]);
             }
+            // unterschriebene Blätter im Original, auch ersetzte (#833, Auflage 2442)
+            $originals = SignedOriginal::query()->withoutContent()->where('transition_student_id', $s->id)
+                ->when(! $k4, fn ($q) => $q->where('document', '!=', DocumentCodes::SPECIAL_NEEDS))->orderBy('document')->orderBy('version')->get();
+            foreach ($originals as $o) {
+                $entries[] = $this->fields([
+                    'Dokument' => DocumentCodes::LABELS[$o->document] ?? $o->document,
+                    'Fassung' => (string) $o->version,
+                    'Art' => SignedOriginals::SOURCES[$o->source],
+                    'Stand' => $o->superseded_at === null ? 'Gilt' : 'Ersetzt am '.self::date($o->superseded_at),
+                    $o->source === SignedOriginals::SCAN ? 'Abgelegt am' : 'Unterschrieben am' => self::date($o->signed_at),
+                    'Wird gelöscht am' => self::date($o->delete_after),
+                    'Kopie' => $this->addCopy('original', $o->id, ($o->superseded_at === null ? 'unterschrieben' : 'ersetzt').'-fassung-'.$o->version.'-'.$o->document, $o->signed_at, $o->document === DocumentCodes::SPECIAL_NEEDS),
+                ]);
+            }
 
             return $entries;
-        }, fn (): bool => SignedDocument::query()->whereIn('signature_request_id', SignatureRequest::query()->where('transition_student_id', $s->id)->select('id'))->exists());
+        }, fn (): bool => SignedDocument::query()->whereIn('signature_request_id', SignatureRequest::query()->where('transition_student_id', $s->id)->select('id'))->exists()
+            || SignedOriginal::query()->where('transition_student_id', $s->id)->exists());
 
         $categories[] = $this->category('scans', 'Scans unterschriebener Blätter (Liste)', 'placement_decisions.read_sensitive', function () use ($s, $k4): array {
             return PaperScan::query()->where('transition_student_id', $s->id)
@@ -1297,7 +1314,8 @@ final class SubjectAccessReport
 
         return match ($key) {
             'signatures' => $requests->exists(),
-            'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', $requests->select('id'))->exists(),
+            'signed_documents' => SignedDocument::query()->whereIn('signature_request_id', $requests->select('id'))->exists()
+                || SignedOriginal::query()->where('transition_student_id', $id)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists(),
             'onsite_signatures' => OnsiteSignature::query()->where('transition_student_id', $id)->where('document', OnsiteSignature::SPECIAL_NEEDS_DOCUMENT)->exists(),
             default => PaperScan::query()->where('transition_student_id', $id)->where('document', DocumentCodes::SPECIAL_NEEDS)->exists(),
         };
@@ -1388,7 +1406,7 @@ final class SubjectAccessReport
      * (Auflage 1010), z. B. «Kopien/scan-formular-2026-11-03.pdf»; gleiche Namen erhalten «-2», «-3». Leseprotokoll wie
      * beim Ansehen (Rückseite K4, sonst Zuteilung). Rechte prüft die Kategorie bzw. der Filter der Abfrage (Auflage 1006).
      *
-     * @param  'scan'|'signed'  $type
+     * @param  'scan'|'signed'|'original'  $type
      */
     private function addCopy(string $type, string $id, string $base, mixed $date, bool $special, bool $socialSecurityNumber = false): ?string
     {

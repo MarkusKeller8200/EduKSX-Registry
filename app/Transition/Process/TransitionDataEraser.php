@@ -8,6 +8,7 @@ use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Signature\OnsiteSignatures;
+use App\Signature\SignedOriginals;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
@@ -41,6 +42,8 @@ final class TransitionDataEraser
      */
     public static function forgetPersonal(TransitionStudent $student, bool $save = true): array
     {
+        // unterschriebene Blätter (#833) zuerst: Fielen sie erst mit den Personen, gälten sie nur als ersetzt und jedes stünde mit dem Kind im Protokoll
+        SignedOriginals::logDeleted(SignedOriginals::forget($student), 'retention');
         // Meldungen der Eltern (#225, Auflage 741) vor den Zugängen, sonst bliebe die Meldung ohne Zugang stehen
         $parentReports = ParentReports::forgetStudent($student);
         // Einladungen einer zweiten Person (#846, Auflage 2220)
@@ -93,7 +96,7 @@ final class TransitionDataEraser
      * K4 (Rückseite): Massnahmen, Dokumentcodes, Unterschriften vor Ort und Scans der Rückseite sowie die Spalten der
      * Rückseite und die Papierbestätigung am Formular. Das Formular wird nur befüllt, nicht gespeichert (Aufrufer).
      *
-     * @return array{measures: int, document_codes: int, onsite_signatures: int, paper_scans: int}
+     * @return array{measures: int, document_codes: int, onsite_signatures: int, paper_scans: int, signed_originals: int}
      */
     public static function forgetSpecialNeeds(TransitionStudent $student, ?TransitionForm $form): array
     {
@@ -105,8 +108,9 @@ final class TransitionDataEraser
         $codes = DocumentCodes::forget($student, DocumentCodes::SPECIAL_NEEDS);
         $onsite = OnsiteSignatures::forget($student, DocumentCodes::SPECIAL_NEEDS);
         $scans = PaperScans::forget($student, DocumentCodes::SPECIAL_NEEDS, log: false);
+        $originals = SignedOriginals::forget($student, DocumentCodes::SPECIAL_NEEDS);
         $form?->forceFill(array_fill_keys([...TransitionForm::SPECIAL_NEEDS_COLUMNS, 'paper_signature_confirmed_at'], null));
 
-        return ['measures' => $measures, 'document_codes' => $codes, 'onsite_signatures' => $onsite, 'paper_scans' => $scans];
+        return ['measures' => $measures, 'document_codes' => $codes, 'onsite_signatures' => $onsite, 'paper_scans' => $scans, 'signed_originals' => $originals];
     }
 }

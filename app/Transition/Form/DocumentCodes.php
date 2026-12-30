@@ -57,12 +57,12 @@ final class DocumentCodes
     }
 
     /**
-     * Wie codeFor, als Zeile: Sie hält auch fest, mit welcher Fassung des Formulars das Blatt gedruckt ist (#933). $template gilt nur
-     * für einen neuen Code.
+     * Wie codeFor, als Zeile: Sie hält auch fest, mit welcher Fassung des Formulars das Blatt gedruckt ist (#933) und welche
+     * Rechtsgrundlagen darauf stehen (#832). $template und $legal gelten nur für einen neuen Code.
      *
      * @param  array<string, string|bool|null>  $values
      */
-    public function rowFor(TransitionStudent $student, string $document, array $values, ?string $template = null): DocumentCodeModel
+    public function rowFor(TransitionStudent $student, string $document, array $values, ?string $template = null, ?string $legal = null): DocumentCodeModel
     {
         if (! isset(self::LABELS[$document])) {
             throw new InvalidArgumentException("Dokument {$document} gibt es nicht.");
@@ -84,6 +84,7 @@ final class DocumentCodes
                     'code' => $code,
                     'code_hash' => DocumentCode::hash($code),
                     'form_template_id' => $template,
+                    'round_legal_basis_id' => $legal,
                 ]));
             } catch (UniqueConstraintViolationException) {
                 // gleichzeitig gedruckt (gleicher Stand) oder – äusserst selten – gleicher Code: neu lesen bzw. ziehen

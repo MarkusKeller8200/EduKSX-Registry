@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\PaperScan;
+use App\Models\SignedOriginal;
 use App\Retention\Holds;
 use App\Retention\RestrictionHold;
+use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use Carbon\CarbonImmutable;
@@ -42,6 +44,7 @@ class PruneScansCommand extends Command
                 $deleted++;
             });
         $this->info("Scans gelöscht: {$deleted}.");
+        $this->info('Unterschriebene Blätter gelöscht: '.$this->originals().'.');
 
         $old = 0;
         PaperScan::query()->withoutContent()->where('document', DocumentCodes::FORM)
@@ -57,5 +60,26 @@ class PruneScansCommand extends Command
         $this->info("Alte Formulare gelöscht: {$old}.");
 
         return self::SUCCESS;
+    }
+
+    /** Unterschriebene Blätter, geltende und ersetzte (#833, Auflage 2434), mit denselben Sperren wie Scans. */
+    private function originals(): int
+    {
+        $deleted = 0;
+        SignedOriginal::query()->withoutContent()->where('delete_after', '<=', now())
+            ->lazyById()->each(function (SignedOriginal $original) use (&$deleted): void {
+                if (RestrictionHold::pending(RestrictionHold::STUDENTS, $original->transition_student_id, CarbonImmutable::now(), $original->delete_after)) {
+                    return;
+                }
+                // liegt schon im Escola-Dossier: ohne Rekurs-Sperre (wie signed_documents)
+                if ($original->transferred_at === null && $original->document !== DocumentCodes::SPECIAL_NEEDS && Holds::appealPending($original->transition_student_id, CarbonImmutable::now())) {
+                    return;
+                }
+                $original->delete();
+                $deleted++;
+            });
+        SignedOriginals::logDeleted($deleted, 'retention');
+
+        return $deleted;
     }
 }

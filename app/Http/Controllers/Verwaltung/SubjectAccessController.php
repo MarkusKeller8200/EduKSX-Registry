@@ -8,6 +8,7 @@ use App\Models\Learner;
 use App\Models\PaperScan;
 use App\Models\RoleRequest;
 use App\Models\SignedDocument;
+use App\Models\SignedOriginal;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\User;
@@ -135,7 +136,7 @@ class SubjectAccessController extends Controller
 
         // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
         $reads = $report;
-        /** @var list<array{type: 'scan'|'signed', id: string, path: string}> $copies */
+        /** @var list<array{type: 'scan'|'signed'|'original', id: string, path: string}> $copies */
         $copies = is_array($report['_copies'] ?? null) ? $report['_copies'] : [];
         unset($report['_reads'], $report['_copies']);
         if ($withCopies) {
@@ -296,16 +297,17 @@ class SubjectAccessController extends Controller
      * Grösse der Kopien vor dem Entschlüsseln prüfen (aus size_bytes, ohne Inhalt zu laden); darüber kein Download und
      * kein Protokoll (Auflage 1009).
      *
-     * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
+     * @param  list<array{type: 'scan'|'signed'|'original', id: string, path: string}>  $copies
      */
     private static function checkCopiesSize(array $copies): void
     {
-        $ids = ['scan' => [], 'signed' => []];
+        $ids = ['scan' => [], 'signed' => [], 'original' => []];
         foreach ($copies as $copy) {
             $ids[$copy['type']][] = $copy['id'];
         }
         $total = (int) PaperScan::query()->whereIn('id', $ids['scan'])->sum('size_bytes')
-            + (int) SignedDocument::query()->whereIn('id', $ids['signed'])->sum('size_bytes');
+            + (int) SignedDocument::query()->whereIn('id', $ids['signed'])->sum('size_bytes')
+            + (int) SignedOriginal::query()->whereIn('id', $ids['original'])->sum('size_bytes');
         if ($total > self::copiesMaxMb() * 1024 * 1024) {
             throw ValidationException::withMessages(['copies' => 'Die Kopien sind zusammen grösser als '.self::copiesMaxMb().' MB. Bitte die Auskunft ohne Kopien erstellen und die Dateien einzeln über die Seite des Kindes herunterladen.']);
         }
@@ -319,16 +321,18 @@ class SubjectAccessController extends Controller
      * Wurde eine Kopie zwischen Bericht und ZIP gelöscht oder stimmt ihre Prüfsumme nicht, gibt es eine Meldung statt
      * eines Fehlers 404/500 – ohne Datei und ohne Protokoll, weil beides erst nach dem ZIP entsteht.
      *
-     * @param  list<array{type: 'scan'|'signed', id: string, path: string}>  $copies
+     * @param  list<array{type: 'scan'|'signed'|'original', id: string, path: string}>  $copies
      */
     private static function zip(string $reportName, string $report, array $copies): string
     {
         $zip = new MemoryZip;
         $zip->add($reportName, $report);
         foreach ($copies as $copy) {
-            $model = $copy['type'] === 'scan'
-                ? PaperScan::query()->whereKey($copy['id'])->first()
-                : SignedDocument::query()->whereKey($copy['id'])->first();
+            $model = match ($copy['type']) {
+                'scan' => PaperScan::query()->whereKey($copy['id'])->first(),
+                'signed' => SignedDocument::query()->whereKey($copy['id'])->first(),
+                'original' => SignedOriginal::query()->whereKey($copy['id'])->first(),
+            };
             if ($model === null) {
                 throw ValidationException::withMessages(['copies' => 'Eine Kopie wurde während der Erstellung gelöscht. Bitte die Auskunft neu erstellen.']);
             }

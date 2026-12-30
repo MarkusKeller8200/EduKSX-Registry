@@ -4,10 +4,12 @@ namespace App\Transition\Form;
 
 use App\Access\AccountRights;
 use App\Http\Controllers\Verwaltung\TransitionClassController;
+use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureException;
 use App\Signature\SignatureWorkflow;
+use App\Signature\SignedOriginals;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
@@ -38,7 +40,7 @@ final class FormReopener
      *
      * @throws ValidationException
      */
-    public function reopen(TransitionStudent $student, ReopenReason $reason, User $user, string $field = 'reason', ReviewCause $cause = ReviewCause::Change): array
+    public function reopen(TransitionStudent $student, ReopenReason $reason, User $user, string $field = 'reason', ReviewCause $cause = ReviewCause::Change, bool $keepSheets = true): array
     {
         RoundLock::assertWritable($student->round, $field);
         // «nicht eintretend» (#67, U31): kein Formular mehr zu bearbeiten
@@ -59,9 +61,17 @@ final class FormReopener
         try {
             // lokale Änderungen gemeinsam: scheitert das Wiederöffnen, bleiben auch die Unterschriften unverändert
             // (ein bereits bei Deepsign zurückgezogener Auftrag wird beim nächsten Abgleich als beendet erkannt)
-            $superseded = DB::transaction(function () use ($student, $user, $reason, $cause): array {
-                $superseded = $this->signatures->supersede($student, $user);
-                $this->forms->reopen($student, $reason, $cause);
+            $superseded = DB::transaction(function () use ($student, $user, $reason, $cause, $keepSheets): array {
+                // zuerst das Kind sperren, wie überall (#833): keine Unterschrift, kein Scan und kein zweites Wiederöffnen dazwischen
+                TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->first();
+                if (! TransitionForm::query()->where('transition_student_id', $student->id)->whereNotNull('submitted_at')->exists()) {
+                    throw new StaleModel($student);
+                }
+                if ($keepSheets) {
+                    SignedOriginals::settle($student->id);
+                }
+                $superseded = $this->signatures->supersede($student, $user, $keepSheets);
+                $this->forms->reopen($student, $reason, $cause, $keepSheets);
 
                 return $superseded;
             });

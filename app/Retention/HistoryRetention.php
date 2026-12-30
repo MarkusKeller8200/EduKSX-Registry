@@ -31,6 +31,8 @@ final class HistoryRetention
         'escola_transfers', 'access_links',
         // Konten und ihre Rollenanträge (#436, Auflage 1342)
         'users', 'role_requests',
+        // Rechtsgrundlagen (#832, Auflage 2443)
+        'legal_bases', 'round_legal_bases',
         'import_runs', 'learners', 'career_events', 'career_class_assignments', 'career_measures',
     ];
 

@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $image verschlüsselt (base64 des PNG)
  * @property string|null $typed_name verschlüsselt
  * @property Carbon $signed_at
+ * @property bool $keep_sheet das fertig unterschriebene Blatt im Original aufbewahren (#833); false bei Unterschriften von vor diesem Update
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -53,6 +54,7 @@ class OnsiteSignature extends Model
     {
         return [
             'signed_at' => 'datetime',
+            'keep_sheet' => 'boolean',
             'lock_version' => 'integer',
         ];
     }

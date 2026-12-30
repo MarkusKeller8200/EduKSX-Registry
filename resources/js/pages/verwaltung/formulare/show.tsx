@@ -64,7 +64,12 @@ type Props = {
     } | null;
     /** Fassung des gezeigten Hintergrunds oder «standard» */
     background: string;
-    versions: (FormVersion & { current: boolean; locked: boolean })[];
+    versions: (FormVersion & {
+        current: boolean;
+        locked: boolean;
+        /** unterschriebene Blätter im Original (#833) */
+        stored: number;
+    })[];
     can_edit: boolean;
     /** Zuteilungsentscheid: darf nicht auf die Fördermassnahmen hinweisen */
     decision: boolean;
@@ -819,6 +824,15 @@ function ReleaseDialog({
     );
 }
 
+/** Gespeicherte unterschriebene Blätter bleiben beim Löschen einer Fassung (#833, Auflage 2440). */
+function storedNote(stored: number): string {
+    return stored === 0
+        ? ''
+        : stored === 1
+          ? ' 1 unterschriebenes Blatt mit dieser Fassung ist gespeichert und bleibt bis zu seiner Löschfrist.'
+          : ` ${stored} unterschriebene Blätter mit dieser Fassung sind gespeichert und bleiben bis zu ihrer Löschfrist.`;
+}
+
 function Versions({
     form,
     versions,
@@ -841,6 +855,7 @@ function Versions({
         id: string;
         name: string;
         action: 'restore' | 'delete';
+        stored: number;
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
     const base = `/verwaltung/formulare/${form.slug}/fassungen`;
@@ -855,6 +870,7 @@ function Versions({
         current: boolean;
         withdrawn: boolean;
         locked: boolean;
+        stored: number;
     }[] = [
         ...own.map((version) => ({
             id: version.id,
@@ -867,6 +883,7 @@ function Versions({
             current: version.current,
             withdrawn: version.withdrawn,
             locked: version.locked,
+            stored: version.stored,
         })),
         {
             id: 'standard',
@@ -875,6 +892,7 @@ function Versions({
             current: standard,
             withdrawn: false,
             locked: false,
+            stored: 0,
         },
     ];
 
@@ -968,7 +986,8 @@ function Versions({
                 }
                 description={
                     (ask?.action === 'delete'
-                        ? 'Die Datei und die Stellen der Felder werden endgültig gelöscht. Das gilt auch für andere Fassungen und Entwürfe mit derselben Datei. Bereits unterschriebene Formulare mit dieser Fassung lassen sich danach nicht mehr ausgeben.'
+                        ? 'Die Datei und die Stellen der Felder werden endgültig gelöscht. Das gilt auch für andere Fassungen und Entwürfe mit derselben Datei. Unterschriebene Formulare mit dieser Fassung lassen sich danach nur noch ausgeben, wenn sie als Datei gespeichert sind.' +
+                          storedNote(ask.stored)
                         : 'Sie gilt sofort für alle Kinder, deren Formular noch nicht gedruckt oder unterschrieben ist. Ein gespeicherter Entwurf bleibt bestehen.') +
                     (unsaved
                         ? ' Achtung: Die geänderten Felder im Editor sind noch nicht gespeichert und gehen verloren.'

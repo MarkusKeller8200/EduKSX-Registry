@@ -8,6 +8,18 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-30: Standardwerte
+
+| Punkt | Status |
+| --- | --- |
+| Administration › Standardwerte: Übersicht und Zurückstellen (#960, AD95, Auflagen 2350–2353, Migration 2026_12_30_100000). Plan: `docs/plan/PLAN-960-STANDARDWERTE-2026-12.md` | Im Test |
+| Neue Einstellung: in `StandardCatalog` aufnehmen oder unter `EXCLUDED` begründen. Speichern nur über `StandardSettings::set()`, sonst fehlt die Grundlage | – |
+| Vergleich mit dem aktuellen Standard, absatzweise übernehmen (#961, Auflagen 2354–2356, keine Migration). Neues Schreiben mit Rechtsmitteln oder Datenschutzhinweis: in `StandardCatalog::HELD` | Im Test |
+| Neue Standardformulare erst nach Freigabe der Schule (#962, Auflage 2357, Migration 2026_12_30_100100). `resources/forms/v8-*` nie mehr ändern, sondern neue Ausgabe in `resources/forms/standard` | Im Test |
+| Standardwerte als Datei ausgeben und einlesen (#963, Auflagen 2358–2361). Neue Prüfregeln für Vorlagen nur in `StandardRules` | Im Test |
+| Signierte Eildatei (#969, Auflagen 2362–2365, `docs/EILDATEI.md`, Migration 2026_12_30_100200). Nach jeder Änderung an einem Standardwert `registry:standard-fassung` ausführen. Projektverantwortliche:r erzeugt den Schlüssel selbst, vorher nimmt keine Installation eine Eildatei an | Im Test |
+| #964–#968 (Titelbilder, Länder, Ferien, Gemeinden, Übersetzungen). Freigegeben am 30.12.2026 | Offen |
+
 ## Nachtrag 2026-12-30: Dependabot-PRs 936 und 515
 
 | Punkt | Status |

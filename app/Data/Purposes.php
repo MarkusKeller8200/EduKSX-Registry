@@ -506,7 +506,7 @@ final class Purposes
             ],
             // Fassungen der Übertrittsformulare (#933)
             'form_templates' => [
-                'purpose' => 'Eigene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
+                'purpose' => 'Eigene und von EduKSX übernommene Übertrittsformulare der Sekundarschule (leeres PDF und Stellen der Felder) zum Ausfüllen je Kind; keine Personendaten vorgesehen',
                 'legal_basis' => 'keine Personendaten vorgesehen (Auflage 2331)',
                 'retention' => 'die letzten 10 je Formular und jene, mit denen ein Blatt gedruckt ist; Inhalt jederzeit löschbar; ältere, sobald kein Blatt mehr darauf verweist; Entwürfe 90 Tage nach der letzten Änderung (Löschjob registry:loeschfristen)',
                 'proposal' => true,
@@ -570,6 +570,26 @@ final class Purposes
                 'purpose' => 'Frühere Fassungen der Dokumentvorlagen zum Wiederherstellen: nur Text und Zeitpunkt, ohne Person',
                 'legal_basis' => 'keine Personendaten vorgesehen (Auflage 1756)',
                 'retention' => 'die letzten 10 je Vorlage, einzeln löschbar; mit der eigenen Vorlage',
+                'proposal' => true,
+            ],
+            // Grundlage der Anpassungen (#960)
+            'standard_bases' => [
+                'purpose' => 'Standard von EduKSX, auf dem ein angepasster Wert beruht, für den Vergleich mit einem neuen Standard; nie der eigene Text der Schule; bei Übertrittsformularen die Prüfsumme der zuletzt entschiedenen Ausgabe',
+                'legal_basis' => 'keine Personendaten (Auflage 2350)',
+                'retention' => 'bis zum Zurückstellen auf den Standard; Schreiben nach Auflage 2354 und Übertrittsformulare dauernd',
+                'proposal' => true,
+            ],
+            // Eildatei von EduKSX (#969)
+            'standard_packages' => [
+                'purpose' => 'Signierter neuer Standard von EduKSX zwischen zwei Updates: Verzeichnis, Fassung, Schlüssel und Signatur; nur die geltende Datei',
+                'legal_basis' => 'keine Personendaten (Auflage 2363)',
+                'retention' => 'bis zur nächsten Eildatei oder bis ein Update sie ablöst',
+                'proposal' => true,
+            ],
+            'standard_package_items' => [
+                'purpose' => 'Einträge der Eildatei: Texte, Werte und leere Formulare von EduKSX',
+                'legal_basis' => 'keine Personendaten (Auflage 2363)',
+                'retention' => 'mit der Eildatei',
                 'proposal' => true,
             ],
             // Scans unterschriebener Blätter (#231, Paket P, Entscheid Markus 11.12.2026, Auflagen 770–779)

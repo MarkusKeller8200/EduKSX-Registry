@@ -99,8 +99,9 @@ final class MailTemplates
         [$subjectKey, $bodyKey] = self::keys($key, $variant);
         try {
             $settings = app(Settings::class);
-            $subject = trim($settings->string($subjectKey));
-            $body = trim($settings->string($bodyKey));
+            // eine leere Fassung gilt als Standard, auch jenem aus einer Eildatei (#969)
+            $subject = trim($settings->string($subjectKey)) ?: trim((string) $settings->definition($subjectKey)->defaultValue());
+            $body = trim($settings->string($bodyKey)) ?: trim((string) $settings->definition($bodyKey)->defaultValue());
         } catch (Throwable $e) {
             Log::warning('Mail-Vorlage nicht lesbar, Vorgabe verwendet', ['template' => $key, 'exception' => $e::class]);
             $subject = $body = '';
@@ -256,7 +257,8 @@ final class MailTemplates
     {
         if ($template === null) {
             try {
-                $template = trim(app(Settings::class)->string(self::SIGNATURE_SECONDARY));
+                $settings = app(Settings::class);
+                $template = trim($settings->string(self::SIGNATURE_SECONDARY)) ?: trim((string) $settings->definition(self::SIGNATURE_SECONDARY)->defaultValue());
             } catch (Throwable) {
                 $template = '';
             }

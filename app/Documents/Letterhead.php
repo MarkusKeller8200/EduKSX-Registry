@@ -47,7 +47,7 @@ final class Letterhead
         $settings->define(self::SENDER, $text + ['label' => 'Absenderzeile', 'max' => self::MAX_SENDER]);
         $settings->define(self::FOOTER, $text + ['label' => 'Fusszeile', 'max' => self::MAX_FOOTER]);
         foreach (self::MARGINS as $side => [$label, $default, $min, $max]) {
-            $settings->define(self::margin($side), ['type' => 'int', 'label' => $label, 'default' => $default, 'min' => $min, 'max' => $max, 'group' => self::GROUP, 'hint' => '']);
+            $settings->define(self::margin($side), ['type' => 'int', 'label' => $label, 'default' => $default, 'min' => $min, 'max' => $max, 'unit' => 'mm', 'group' => self::GROUP, 'hint' => '']);
         }
     }
 

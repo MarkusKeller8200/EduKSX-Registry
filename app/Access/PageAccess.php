@@ -106,9 +106,9 @@ final class PageAccess
                 'Ansicht der Eltern' => ['read' => ['verwaltung.parent_preview.uebersicht', 'verwaltung.parent_preview.angaben', 'verwaltung.parent_preview.termin', 'verwaltung.parent_preview.rueckmeldung', 'verwaltung.parent_preview.gesuch', 'verwaltung.parent_preview.datenschutz']],
                 'Korrespondenzvorlagen' => ['read' => ['verwaltung.briefe', 'verwaltung.briefe.show']],
                 'Übertrittsformulare' => [
-                    'read' => ['verwaltung.formulare', 'verwaltung.formulare.show', 'verwaltung.formulare.background', 'verwaltung.formulare.preview'],
-                    'create' => ['verwaltung.formulare.upload'],
-                    'update' => ['verwaltung.formulare.draft-preview', 'verwaltung.formulare.save', 'verwaltung.formulare.release', 'verwaltung.formulare.restore'],
+                    'read' => ['verwaltung.formulare', 'verwaltung.formulare.show', 'verwaltung.formulare.background', 'verwaltung.formulare.preview', 'verwaltung.formulare.edition-preview'],
+                    'create' => ['verwaltung.formulare.upload', 'verwaltung.formulare.take'],
+                    'update' => ['verwaltung.formulare.draft-preview', 'verwaltung.formulare.save', 'verwaltung.formulare.release', 'verwaltung.formulare.restore', 'verwaltung.formulare.keep'],
                     'delete' => ['verwaltung.formulare.discard', 'verwaltung.formulare.withdraw'],
                 ],
                 'Abschluss und Datenübernahme' => ['read' => ['verwaltung.abschluss'], 'update' => ['verwaltung.abschluss.transfer.*']],
@@ -190,6 +190,7 @@ final class PageAccess
             'Administration' => [
                 'Übersicht' => ['read' => ['admin.uebersicht'], 'house' => true],
                 'Einstellungen' => ['read' => ['admin.einstellungen'], 'update' => ['admin.einstellungen.update', 'admin.einstellungen.logo.*']],
+                'Standardwerte' => ['read' => ['admin.standardwerte', 'admin.standardwert', 'admin.standardwerte.ausgeben', 'admin.standardwerte.einlesen', 'admin.standardwerte.pruefen', 'admin.standardwerte.vorschau', 'admin.standardwerte.eildatei', 'admin.standardwerte.eildatei.pruefen'], 'update' => ['admin.standardwerte.eildatei.einspielen', 'admin.standardwerte.uebernehmen', 'admin.standardwerte.datei', 'admin.standardwerte.zuruecksetzen', 'admin.standardwerte.behalten', 'admin.standardwert.uebernehmen']],
                 'Bestätigungen' => ['read' => ['admin.bestaetigungen'], 'create' => ['admin.bestaetigungen.store'], 'delete' => ['admin.bestaetigungen.destroy']],
                 'System' => ['read' => ['admin.system'], 'update' => ['admin.system.retry']],
                 'Entwickler und Umgebungsvariablen' => ['read' => ['admin.entwickler', 'admin.entwickler.umgebung']],

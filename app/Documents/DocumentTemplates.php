@@ -4,6 +4,7 @@ namespace App\Documents;
 
 use App\Mail\Templates\MailTemplates;
 use App\Models\LetterTemplate;
+use App\Standards\StandardSettings;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
 use Illuminate\Support\Facades\Log;
@@ -49,13 +50,19 @@ final class DocumentTemplates
             return $template['body'];
         }
         try {
-            $text = trim(app(Settings::class)->string(self::key($key)));
+            $text = trim(app(StandardSettings::class)->pendingHold(self::key($key)) ?? app(Settings::class)->string(self::key($key)));
         } catch (Throwable $e) {
             Log::warning('Dokumentvorlage nicht lesbar, Vorgabe verwendet', ['template' => $key, 'exception' => $e::class]);
             $text = '';
         }
 
-        return $text !== '' ? $text : $template['body'];
+        return $text !== '' ? $text : self::standard($key);
+    }
+
+    /** Heutiger Standard einer mitgelieferten Vorlage, auch aus einer Eildatei (#969) */
+    public static function standard(string $key): string
+    {
+        return (string) app(Settings::class)->definition(self::key($key))->defaultValue();
     }
 
     /**
@@ -89,6 +96,12 @@ final class DocumentTemplates
     public static function looseBrackets(string $text): bool
     {
         return preg_match('/[\[\]]/', (string) preg_replace(DocumentMarkup::OPEN_PATTERN, '', $text)) === 1;
+    }
+
+    /** Wie {@see problem()} für eine eigene Vorlage, die es noch nicht gibt; die Regeln sind jene der mitgelieferten Briefe. */
+    public static function letterProblem(string $body): ?string
+    {
+        return self::problem((string) array_key_first(DocumentTemplateCatalog::LETTERS), $body);
     }
 
     /** Bleiben geschweifte Klammern übrig, die kein Platzhalter sind, z. B. «{Gemeinde}»? */
@@ -171,5 +184,22 @@ final class DocumentTemplates
         } catch (Throwable) {
             return false;   // unlesbare Einstellungen: Vorgabe, wie in text()
         }
+    }
+
+    /** Warum sich dieser Text nicht als Vorlage speichern lässt; null = in Ordnung. */
+    public static function problem(string $key, string $body): ?string
+    {
+        $unknown = MailTemplates::unknown($body, DocumentTemplateCatalog::placeholders($key));
+        $signatures = '{'.DocumentTemplateCatalog::SIGNATURES.'}';
+
+        return match (true) {
+            $body === '' => 'Der Text fehlt.',
+            mb_strlen($body) > self::MAX_BODY => 'Der Text ist zu lang (höchstens '.self::MAX_BODY.' Zeichen).',
+            $unknown !== [] => 'Unbekannte Platzhalter: '.implode(', ', array_map(fn (string $name): string => '{'.$name.'}', $unknown)).'.',
+            self::looseBraces($body) => 'Geschweifte Klammern gelten nur für Platzhalter aus der Liste, klein geschrieben.',
+            self::looseBrackets($body) => 'Eckige Klammern gelten nur für offene Punkte in der Form «[OFFEN: …]», jeweils mit Schlussklammer.',
+            (DocumentTemplateCatalog::get($key)['signatures'] ?? false) && (substr_count($body, $signatures) > 1 || (str_contains($body, $signatures) && preg_match('/^[ \t]*'.preg_quote($signatures, '/').'[ \t]*$/m', $body) !== 1)) => $signatures.' darf nur einmal vorkommen und muss allein auf einer Zeile stehen.',
+            default => null,
+        };
     }
 }

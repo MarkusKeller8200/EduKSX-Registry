@@ -81,6 +81,11 @@ export default function Forms({
                                     />
                                     <span className="text-sm text-muted-foreground">
                                         {formNote(form)}
+                                        {form.news ? (
+                                            <span className="block font-medium text-foreground">
+                                                Neues Standardformular verfügbar
+                                            </span>
+                                        ) : null}
                                     </span>
                                 </span>
                             </TableCell>
@@ -117,6 +122,12 @@ export default function Forms({
                                         />
                                         <span className="text-sm text-muted-foreground">
                                             {formNote(form)}
+                                            {form.news ? (
+                                                <span className="block font-medium text-foreground">
+                                                    Neues Standardformular
+                                                    verfügbar
+                                                </span>
+                                            ) : null}
                                         </span>
                                     </div>
                                     <div className="mt-auto grid grid-cols-2 gap-2 pt-2 *:w-full *:px-2 *:first:col-span-2">

@@ -29,6 +29,7 @@ use App\Retention\RestrictionHold;
 use App\Signature\ConnectorsSignatureService;
 use App\Signature\FakeSignatureService;
 use App\Signature\SignatureService;
+use App\Standards\StandardPackages;
 use App\Support\FailedJobs;
 use App\Support\JobOrganization;
 use App\Support\MailRouting;
@@ -120,7 +121,12 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         // Einstellungen der Administration (#63): Definitionen zum Baustein Settings von eduksx/core
-        $this->app->afterResolving(Settings::class, fn (Settings $settings) => RegistrySettings::define($settings));
+        $this->app->afterResolving(Settings::class, function (Settings $settings): void {
+            RegistrySettings::define($settings);
+            StandardPackages::define($settings);
+        });
+        // Eildatei von EduKSX (#969), je Anfrage einmal gelesen und geprüft
+        $this->app->scoped(StandardPackages::class);
 
         // Demo-Modus (#162): Deepsign, Escola und Ereignisse an connect aus, E-Mail-Versand fest über die Umgebung (Auflage
         // 470), erfundene Schule als Vorgabe (DemoMode::applyConfig)

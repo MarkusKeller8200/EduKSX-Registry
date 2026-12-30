@@ -6,16 +6,19 @@ export function PdfPreviewLink({
     href,
     subject,
     label = 'Vorschau',
+    onOpen,
 }: {
     href: string;
     /** was die Vorschau zeigt, für Vorleseprogramme */
     subject: string;
     /** Text des Knopfs; der Name für Vorleseprogramme beginnt damit */
     label?: string;
+    onOpen?: () => void;
 }) {
     return (
         <a
             href={href}
+            onClick={onOpen}
             target="_blank"
             rel="noreferrer noopener"
             aria-label={`${label}: ${subject} (PDF, neues Fenster)`}

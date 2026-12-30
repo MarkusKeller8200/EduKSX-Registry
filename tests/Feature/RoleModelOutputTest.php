@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Access\MailSettingsNotice;
 use App\Mail\AccessReviewMail;
 use App\Mail\MailSettingsChangedMail;
+use App\Mail\Templates\MailTemplates;
 use App\Models\EmailDispatch;
 use App\Models\PaperScan;
 use App\Models\PlacementDecision;
@@ -13,6 +14,8 @@ use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionForm;
 use App\Models\User;
+use App\Standards\Standards;
+use App\Standards\StandardSettings;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
 use DateTimeImmutable;
@@ -170,6 +173,12 @@ final class RoleModelOutputTest extends TestCase
         // der Text der Mitteilung selbst ist fest
         $this->put('/admin/mail/vorlagen/'.MailSettingsChangedMail::TEMPLATE.'/standard', ['subject' => 'x', 'body' => '{signatur}'])->assertSessionHasErrors('body');
         Mail::assertQueued(MailSettingsChangedMail::class, 3);
+        // Zurückstellen auf den Standard (#960): eine Signatur zählt, ein Termin nicht
+        app(StandardSettings::class)->set(['rounds.info_event' => '01-30', MailTemplates::SIGNATURE_SECONDARY => '{schule}']);
+        app(Standards::class)->reset(['rounds.info_event'], null);
+        Mail::assertQueued(MailSettingsChangedMail::class, 3);
+        app(Standards::class)->reset([MailTemplates::SIGNATURE_SECONDARY], null);
+        Mail::assertQueued(MailSettingsChangedMail::class, 4);
     }
 
     /** Die Technik kann die Mitteilung nicht umgehen, indem sie zuerst die Adresse ändert oder leert. */

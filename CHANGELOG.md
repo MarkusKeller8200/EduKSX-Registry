@@ -7,6 +7,27 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Standardwerte: angepasste Vorlagen und Vorgaben an einem Ort (#960):** Administration › Standardwerte zeigt, was EduKSX mitliefert und was die Schule
+  angepasst hat: Mailvorlagen, Dokumente, Briefpapier, Termine, Abteilungen und Erscheinungsbild. Einzelne oder mehrere Werte lassen sich zusammen auf den
+  Standard zurückstellen. Nicht angepasste Werte folgen wie bisher jedem Update. **Vor dem Update:** eine Migration.
+- **Standardwerte: eigene Fassung mit dem aktuellen Standard vergleichen (#961):** Ändert EduKSX einen Standard, den die Schule angepasst hat, bleibt die
+  eigene Fassung und die Übersicht der Administration nennt die Anzahl. Der Vergleich zeigt bisherigen Standard, aktuellen Standard und eigene Fassung mit
+  gekennzeichneten Unterschieden; übernommen wird ganz oder absatzweise, mit Vorschau. «Eigene Fassung behalten» blendet den Hinweis bis zur nächsten Änderung
+  aus. Entscheid der Schulpflege, Klassenzuteilung, Vereinbarung und Vorinformation an die Primarschulverwaltungen wechseln nie von selbst: Der neue Standard
+  gilt dort erst, wenn die Schule ihn übernimmt.
+- **Neue Standardformulare erst nach Freigabe der Schule (#962):** Liefert EduKSX eine neue Ausgabe eines Übertrittsformulars, erscheint unter «Übertritt ›
+  Übertrittsformulare» ein Hinweis mit Vorschau. Die Schule übernimmt sie als Entwurf und gibt sie frei oder behält das bisherige Formular. Gedruckte und
+  unterschriebene Blätter sehen auch danach gleich aus.
+- **Standardwerte als Datei (#963):** Unter «Administration › Standardwerte» lassen sich Vorlagen, Termine, eigene Briefe und Übertrittsformulare als Datei
+  ausgeben und in einer anderen Installation einlesen. Eigene Texte sieht man vor dem Ausgeben an. Beim Einlesen zeigt eine Vorschau, was neu, geändert oder
+  abgelehnt ist; Angepasstes bleibt, ausser man wählt es einzeln. Der Vergleich mit dem Standard prüft Texte jetzt gleich streng wie das Speichern von Hand.
+- **Eildatei von EduKSX (#969):** Eine dringende Korrektur an Vorlagen, Terminen oder Formularen kommt neu als signierte Datei, ohne auf das nächste Update zu
+  warten. «Administration › Standardwerte › Eildatei einspielen» prüft Signatur und Fassung und zeigt je Eintrag, was gilt. Angepasstes bleibt, Schreiben mit
+  Rechtsmitteln und Übertrittsformulare gelten erst nach Übernahme. Das nächste Update löst die Datei ab. Vor der ersten Eildatei braucht es den Schlüssel von
+  EduKSX (`docs/EILDATEI.md`). **Vor dem Update:** eine Migration.
+
 ### Geändert
 
 - **Bauwerkzeug aktualisiert:** `vite-plus` 1.12.0 mit passender `vite`-Version 8.4.5000 (ersetzt PR 936).

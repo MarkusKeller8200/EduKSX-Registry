@@ -156,6 +156,9 @@ else
     php artisan migrate --force --no-ansi
 fi
 
+# Anpassungen der Schule für den Vergleich mit dem Standard vormerken (#960); hält den Start nie auf
+php artisan registry:standardwerte-nachtragen --no-ansi || echo "[registry] Standardwerte nicht vorgemerkt" >&2
+
 # Demo-Instanz (#240): Vorlage mit Zufallsdaten erzeugen, wenn sie fehlt oder nach einem Update nicht mehr zum
 # Datenbankstand passt (#242; sonst jede Nacht der Scheduler). Das prüft der Befehl selbst in der konfigurierten Ablage
 # (REGISTRY_DEMO_STORAGE)

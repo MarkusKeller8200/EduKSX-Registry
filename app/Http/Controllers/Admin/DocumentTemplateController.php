@@ -11,7 +11,6 @@ use App\Documents\MunicipalityAgreement;
 use App\Documents\TemplateStore;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
-use App\Mail\Templates\MailTemplates;
 use App\Models\DocumentTemplateVersion;
 use App\Models\LetterTemplate;
 use App\Support\Organization;
@@ -171,7 +170,7 @@ class DocumentTemplateController extends Controller
                 'body' => $body,
                 'stamp' => TemplateStore::stamp($body),
                 // eine eigene Vorlage hat kein mitgeliefertes Original
-                'default_body' => $own ? null : $template['body'],
+                'default_body' => $own ? null : DocumentTemplates::standard($key),
                 'customized' => DocumentTemplates::customized($key),
                 'max_body' => DocumentTemplates::MAX_BODY,
                 'open' => DocumentTemplates::openPoints($body),
@@ -204,19 +203,9 @@ class DocumentTemplateController extends Controller
 
     public function update(Request $request, TemplateStore $store, string $key): RedirectResponse
     {
-        $template = DocumentTemplateCatalog::get($key) ?? abort(404);
+        DocumentTemplateCatalog::get($key) ?? abort(404);
         $body = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->input('body', '')));
-        $unknown = MailTemplates::unknown($body, DocumentTemplateCatalog::placeholders($key));
-        $signatures = '{'.DocumentTemplateCatalog::SIGNATURES.'}';
-        $error = match (true) {
-            $body === '' => 'Der Text fehlt.',
-            mb_strlen($body) > DocumentTemplates::MAX_BODY => 'Der Text ist zu lang (höchstens '.DocumentTemplates::MAX_BODY.' Zeichen).',
-            $unknown !== [] => 'Unbekannte Platzhalter: '.implode(', ', array_map(fn (string $name): string => '{'.$name.'}', $unknown)).'.',
-            DocumentTemplates::looseBraces($body) => 'Geschweifte Klammern gelten nur für Platzhalter aus der Liste, klein geschrieben.',
-            DocumentTemplates::looseBrackets($body) => 'Eckige Klammern gelten nur für offene Punkte in der Form «[OFFEN: …]», jeweils mit Schlussklammer.',
-            $template['signatures'] && (substr_count($body, $signatures) > 1 || (str_contains($body, $signatures) && preg_match('/^[ \t]*'.preg_quote($signatures, '/').'[ \t]*$/m', $body) !== 1)) => $signatures.' darf nur einmal vorkommen und muss allein auf einer Zeile stehen.',
-            default => null,
-        };
+        $error = DocumentTemplates::problem($key, $body);
         if ($error !== null) {
             throw ValidationException::withMessages(['body' => $error]);
         }

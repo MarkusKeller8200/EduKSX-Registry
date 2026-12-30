@@ -48,6 +48,19 @@ class LetterTemplate extends Model
         return str_starts_with($key, self::PREFIX) && Str::isUuid($id) ? self::query()->find($id) : null;
     }
 
+    /** Name und Empfänger prüfen wie beim Anlegen von Hand; null = in Ordnung. */
+    public static function problem(string $label, string $recipients): ?string
+    {
+        return match (true) {
+            $label === '' => 'Der Name fehlt.',
+            mb_strlen($label) > self::MAX_LABEL => 'Name: höchstens '.self::MAX_LABEL.' Zeichen.',
+            preg_match('/[{}\[\]\r\n]/', $label) === 1 => 'Name: ohne Klammern und Zeilenumbruch.',
+            mb_strlen($recipients) > self::MAX_RECIPIENTS => 'Empfänger: höchstens '.self::MAX_RECIPIENTS.' Zeichen.',
+            preg_match('/[\r\n]/', $recipients) === 1 => 'Empfänger: ohne Zeilenumbruch.',
+            default => null,
+        };
+    }
+
     /** Dateiname ohne Endung; nur einfache Zeichen, damit er in jeden Kopf der Antwort passt. */
     public function fileName(): string
     {

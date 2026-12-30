@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
-use App\Documents\DocumentTemplates;
 use App\Documents\Letterhead;
 use App\Documents\Letters;
 use App\Documents\TemplateStore;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
-use App\Mail\Templates\MailTemplates;
+use App\Standards\StandardRules;
+use App\Standards\StandardSettings;
 use App\Support\Organization;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
@@ -31,8 +31,8 @@ class LetterheadController extends Controller
     public function edit(Request $request, Settings $settings): Response
     {
         $margins = [];
-        foreach (Letterhead::MARGINS as $side => [$label, $default, $min, $max]) {
-            $margins[] = ['side' => $side, 'label' => $label, 'value' => $settings->int(Letterhead::margin($side)), 'default' => $default, 'min' => $min, 'max' => $max];
+        foreach (Letterhead::MARGINS as $side => [$label, , $min, $max]) {
+            $margins[] = ['side' => $side, 'label' => $label, 'value' => $settings->int(Letterhead::margin($side)), 'default' => (int) $settings->definition(Letterhead::margin($side))->defaultValue(), 'min' => $min, 'max' => $max];
         }
 
         return Inertia::render('admin/mail/briefpapier', [
@@ -51,7 +51,7 @@ class LetterheadController extends Controller
         ]);
     }
 
-    public function update(Request $request, Settings $settings): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         $rules = ['sender' => ['nullable', 'string', 'max:'.Letterhead::MAX_SENDER], 'footer' => ['nullable', 'string', 'max:'.Letterhead::MAX_FOOTER]];
         $names = ['sender' => 'Absenderzeile', 'footer' => 'Fusszeile'];
@@ -64,15 +64,9 @@ class LetterheadController extends Controller
         ], $names);
         $values = [];
         $errors = [];
-        foreach (['sender' => [Letterhead::SENDER, 1], 'footer' => [Letterhead::FOOTER, Letterhead::FOOTER_LINES]] as $field => [$key, $lines]) {
+        foreach (['sender' => Letterhead::SENDER, 'footer' => Letterhead::FOOTER] as $field => $key) {
             $text = trim(str_replace(["\r\n", "\r"], "\n", (string) ($data[$field] ?? '')));
-            $unknown = MailTemplates::unknown($text, DocumentTemplateCatalog::COMMON);
-            $error = match (true) {
-                substr_count($text, "\n") >= $lines => $names[$field].': höchstens '.($lines === 1 ? 'eine Zeile.' : $lines.' Zeilen.'),
-                $unknown !== [] => 'Unbekannte Platzhalter: '.implode(', ', array_map(fn (string $name): string => '{'.$name.'}', $unknown)).'.',
-                DocumentTemplates::looseBraces($text) => 'Geschweifte Klammern sind nur für Platzhalter erlaubt.',
-                default => null,
-            };
+            $error = StandardRules::letterhead($key, $text);
             if ($error !== null) {
                 $errors[$field] = $error;
             }
@@ -84,8 +78,8 @@ class LetterheadController extends Controller
         foreach (array_keys(Letterhead::MARGINS) as $side) {
             $values[Letterhead::margin($side)] = (int) $data[$side];
         }
-        $changed = DB::transaction(function () use ($settings, $values, $request): array {
-            $changed = $settings->set($values, (string) $request->user()?->getAuthIdentifier());
+        $changed = DB::transaction(function () use ($values, $request): array {
+            $changed = app(StandardSettings::class)->set($values, (string) $request->user()?->getAuthIdentifier());
             foreach (array_intersect($changed, [Letterhead::SENDER, Letterhead::FOOTER]) as $key) {
                 TemplateStore::withoutText($key);
             }

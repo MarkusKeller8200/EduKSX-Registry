@@ -54,6 +54,8 @@ type Props = {
     code_size: { w: number; h: number };
     minimum: Record<Kind | 'signature', readonly number[]>;
     current: FormVersion | null;
+    /** neue Ausgabe des Standards, über die die Schule noch nicht entschieden hat */
+    news: number | null;
     draft: {
         id: string;
         lock: number;
@@ -62,7 +64,7 @@ type Props = {
     } | null;
     /** Fassung des gezeigten Hintergrunds oder «standard» */
     background: string;
-    versions: (FormVersion & { current: boolean })[];
+    versions: (FormVersion & { current: boolean; locked: boolean })[];
     can_edit: boolean;
     /** Zuteilungsentscheid: darf nicht auf die Fördermassnahmen hinweisen */
     decision: boolean;
@@ -102,6 +104,7 @@ function Editor({
     code_size: codeSize,
     minimum,
     current,
+    news,
     draft,
     background,
     versions,
@@ -340,6 +343,50 @@ function Editor({
         <>
             {error !== null && open !== 'release' ? (
                 <Alert variant="destructive">{error}</Alert>
+            ) : null}
+            {news !== null ? (
+                <Alert variant="info" title="Neues Standardformular von EduKSX">
+                    Bis Sie es übernehmen und freigeben, gilt das bisherige
+                    Formular. Gedruckte und unterschriebene Blätter behalten
+                    ihre Fassung.
+                    {draft !== null || dirty ? (
+                        <span className="block">
+                            Zum Übernehmen zuerst den Entwurf freigeben oder
+                            verwerfen.
+                        </span>
+                    ) : null}
+                    <span className="mt-3 grid gap-2 *:w-full sm:grid-cols-3 lg:max-w-3xl">
+                        <PdfPreviewLink
+                            href={`${base}/standard/${news}.pdf`}
+                            subject={`Neues Standardformular ${form.title}`}
+                        />
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                                router.post(
+                                    `${base}/standard/${news}/behalten`,
+                                    {},
+                                    visit,
+                                )
+                            }
+                        >
+                            Bisheriges behalten
+                        </Button>
+                        <Button
+                            disabled={busy || draft !== null || dirty}
+                            onClick={() =>
+                                router.post(
+                                    `${base}/standard/${news}`,
+                                    {},
+                                    { ...visit, onSuccess: onReplaced },
+                                )
+                            }
+                        >
+                            Als Entwurf übernehmen
+                        </Button>
+                    </span>
+                </Alert>
             ) : null}
             {canEdit && draft !== null ? (
                 <Alert variant="info">
@@ -585,7 +632,7 @@ function Editor({
                 open={open === 'discard'}
                 onOpenChange={(next) => (next ? undefined : setOpen(null))}
                 title="Entwurf verwerfen?"
-                description="Die hochgeladene Datei und die geänderten Felder dieses Entwurfs gehen verloren. Die geltende Fassung bleibt."
+                description="Die Datei und die geänderten Felder dieses Entwurfs gehen verloren. Die geltende Fassung bleibt."
                 confirmLabel="Verwerfen"
                 tone="destructive"
                 onConfirm={() =>
@@ -719,7 +766,7 @@ function ReleaseDialog({
                             key={page}
                             pdf={pdf}
                             page={page}
-                            label={`Seite ${page}, ${filled ? 'mit erfundenen Angaben ausgefüllt' : 'wie hochgeladen'}`}
+                            label={`Seite ${page}, ${filled ? 'mit erfundenen Angaben ausgefüllt' : 'ohne Angaben'}`}
                             onDrawn={() => {
                                 if (!filled) {
                                     setViewed((now) => [
@@ -747,7 +794,7 @@ function ReleaseDialog({
                 {draft.own ? (
                     <>
                         <Checkbox
-                            label="Das hochgeladene Formular ist leer und enthält keine Angaben zu Personen."
+                            label="Das Formular ist leer und enthält keine Angaben zu Personen."
                             checked={blank}
                             onChange={(event) => setBlank(event.target.checked)}
                         />
@@ -805,6 +852,7 @@ function Versions({
         note: ReactNode;
         current: boolean;
         withdrawn: boolean;
+        locked: boolean;
     }[] = [
         ...own.map((version) => ({
             id: version.id,
@@ -813,16 +861,18 @@ function Versions({
                 : versionName(version),
             note: version.withdrawn
                 ? 'gelöscht'
-                : `${version.own ? 'Eigene Datei' : 'Felder verschoben'}, freigegeben am ${version.released_at === null ? '–' : formatDate(version.released_at)}`,
+                : `${version.edition !== null ? (version.adapted ? 'Formular von EduKSX, Felder angepasst' : 'Formular von EduKSX') : version.own ? 'Eigene Datei' : 'Felder verschoben'}, freigegeben am ${version.released_at === null ? '–' : formatDate(version.released_at)}`,
             current: version.current,
             withdrawn: version.withdrawn,
+            locked: version.locked,
         })),
         {
             id: 'standard',
             name: 'Standard',
-            note: 'Mitgeliefertes Formular',
+            note: 'Mitgeliefertes Formular, Ausgabe 1 (V8)',
             current: standard,
             withdrawn: false,
+            locked: false,
         },
     ];
 
@@ -880,6 +930,7 @@ function Versions({
                                     ) : null}
                                     {canEdit &&
                                     !row.current &&
+                                    !row.locked &&
                                     row.id !== 'standard' ? (
                                         <Button
                                             variant="outline"

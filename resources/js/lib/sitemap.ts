@@ -351,6 +351,32 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Vorlagen › Mail',
         },
     ],
+    '/admin/standardwerte': [
+        {
+            path: '/admin/standardwerte/vergleich/{item}',
+            label: 'Vergleich mit dem aktuellen Standard',
+            reach: 'link',
+            via: 'Standardwerte › Vergleichen',
+        },
+        {
+            path: '/admin/standardwerte/ausgeben',
+            label: 'Standardwerte als Datei ausgeben',
+            reach: 'link',
+            via: 'Standardwerte › Als Datei ausgeben',
+        },
+        {
+            path: '/admin/standardwerte/einlesen',
+            label: 'Standardwerte einlesen',
+            reach: 'link',
+            via: 'Standardwerte › Datei einlesen',
+        },
+        {
+            path: '/admin/standardwerte/eildatei',
+            label: 'Eildatei von EduKSX',
+            reach: 'link',
+            via: 'Standardwerte › Eildatei',
+        },
+    ],
     '/admin/mail/dokumente': [
         {
             path: '/admin/mail/dokumente/{key}',

@@ -9,6 +9,7 @@ use App\Approvals\SchoolApprovals;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Models\SchoolLogo;
+use App\Standards\StandardSettings;
 use App\Support\Appearance;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
@@ -195,7 +196,7 @@ class SettingsController extends Controller
         }
         $previous = RoleRequests::schoolHeadAddress();
 
-        $changed = $settings->set($values, (string) $request->user()?->getAuthIdentifier());
+        $changed = app(StandardSettings::class)->set($values, (string) $request->user()?->getAuthIdentifier());
         if ($changed === []) {
             return redirect()->route('admin.einstellungen')->with('status', 'Keine Änderung.');
         }

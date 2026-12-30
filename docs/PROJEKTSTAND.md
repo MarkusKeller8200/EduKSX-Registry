@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-30: Administration › Standardwerte: mitgelieferte Vorlagen und Vorgaben, Stand je Wert, Zurückstellen einzeln oder zusammen (#960, AD95, Auflagen 2350–2353, `App\Standards`). Vergleich mit dem aktuellen Standard, absatzweise übernehmen oder behalten (#961, Auflagen 2354–2356). Neue Ausgaben der Standardformulare als Entwurf übernehmen (#962, Auflage 2357, `StandardForms`). Als Datei ausgeben und einlesen (#963, Auflagen 2358–2361, `StandardTransfer`). Signierte Eildatei zwischen zwei Updates (#969, Auflagen 2362–2365, `StandardPackages`, `EILDATEI.md`). Drei Migrationen (`2026_12_30_100000`, `100100`, `100200`). Status: Im Test.
+>
 > 2026-12-30: 20 Befunde aus dem Codex-Review von v0.7.1 bis `main` behoben (#937–#956, Auflage 2341, `GuardianTwins`, `FormTemplateVersionCategory`). Keine Migration. Status: Erledigt.
 >
 > 2026-12-29: Übertrittsformulare unter «Übertritt › Übertrittsformulare» als PDF hochladen, Felder platzieren, Beispiel ansehen, freigeben, frühere Fassungen (#933, U146, Auflagen 2331–2340, `App\Transition\Form\Templates`). Eine Migration (`2026_12_29_070000`), Manifest unverändert. Status: Erledigt.

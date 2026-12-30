@@ -346,7 +346,7 @@ final class FormsV8
     }
 
     /** Das zuletzt unterschriebene Blatt eines Dokuments. */
-    private static function signedSheet(TransitionStudent $student, string $document): ?DocumentCodeModel
+    public static function signedSheet(TransitionStudent $student, string $document): ?DocumentCodeModel
     {
         return DocumentCodeModel::query()->where('transition_student_id', $student->id)->where('document', $document)
             ->whereNotNull('signed_at')->orderByDesc('signed_at')->orderByDesc('id')->first();

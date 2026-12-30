@@ -14,11 +14,13 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
+use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormTemplateIncomplete;
 use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
+use App\Transition\SchoolModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -73,13 +75,16 @@ final class SignedOriginals
             DocumentCodes::SECOND_DECISION => $this->pdf->placementDecisionBytes($student, 2),
             default => $this->pdf->specialNeedsBytes($student),
         };
+        // V8: das Blatt, das beim Unterschreiben festgehalten wurde (FormsV8::pin)
+        $sheet = $document !== DocumentCodes::FORM && SchoolModel::v8For($student) ? FormsV8::signedSheet($student, $document) : null;
+        $sheet ??= $this->codes->rowFor($student, $document, $this->pdf->documentValues($student, $document));
         self::supersede($student->id, $document);
         $original = new SignedOriginal([
             'transition_student_id' => $student->id,
             'document' => $document,
             'source' => self::ONSITE,
             'version' => self::nextVersion($student->id, $document),
-            'document_code_id' => $this->codes->rowFor($student, $document, $this->pdf->documentValues($student, $document))->id,
+            'document_code_id' => $sheet->id,
             'signed_at' => $signedAt,
             'delete_after' => $deleteAfter,
         ]);

@@ -3,12 +3,14 @@
 namespace App\Transition\Form\Templates;
 
 use App\Models\TransitionRound;
+use App\Support\RegistrySettings;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\OverlayPdf;
 use App\Transition\MeasureType;
 use App\Transition\RoundStatus;
 use App\Transition\SchoolModel;
+use EduKSX\Core\Settings\Settings;
 use InvalidArgumentException;
 
 /**
@@ -29,6 +31,12 @@ final class FormCatalog
         'zuteilungsentscheid-2' => DocumentCodes::SECOND_DECISION,
         'foerdermassnahmen' => DocumentCodes::SPECIAL_NEEDS,
     ];
+
+    /** @return array<string, string> ohne «Fördermassnahmen», wenn die Schule sie nicht verwendet */
+    public static function inUse(): array
+    {
+        return array_filter(self::DOCUMENTS, fn (string $document): bool => $document !== DocumentCodes::SPECIAL_NEEDS || app(Settings::class)->bool(RegistrySettings::SPECIAL_NEEDS_PAGE));
+    }
 
     /** @var array<string, array{0: string, 1: string}> Dokument → Titel, Zweck */
     public const TITLES = [

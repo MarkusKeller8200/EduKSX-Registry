@@ -78,6 +78,7 @@ export default function AdminOverview({
     totals,
     counts,
     standard_news: standardNews,
+    form_news: formNews,
     system,
 }: {
     /** Fachrecht vorhanden: ohne keine Zahlen zu Klassen und Kindern (#322) */
@@ -88,6 +89,8 @@ export default function AdminOverview({
     counts: Counts | null;
     /** angepasste Werte mit neuem Standard; 0 ohne Recht auf Einstellungen */
     standard_news: number;
+    /** Übertrittsformulare mit neuer Ausgabe des Standards */
+    form_news: number;
     system: System | null;
 }) {
     return (
@@ -129,6 +132,31 @@ export default function AdminOverview({
                 >
                     EduKSX hat Vorlagen oder Vorgaben geändert, zu denen Ihre
                     Schule eine eigene Fassung hat. Ihre Fassung gilt weiter.
+                </Alert>
+            ) : null}
+
+            {formNews > 0 ? (
+                <Alert
+                    variant="info"
+                    title={
+                        formNews === 1
+                            ? 'Neues Standardformular'
+                            : `${formNews} neue Standardformulare`
+                    }
+                    action={
+                        <Link
+                            href="/verwaltung/formulare"
+                            className={buttonClasses({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            Übertrittsformulare öffnen
+                        </Link>
+                    }
+                >
+                    Die bisherigen Übertrittsformulare gelten weiter, bis Ihre
+                    Schule die neuen freigibt.
                 </Alert>
             ) : null}
 

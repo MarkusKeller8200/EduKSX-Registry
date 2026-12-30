@@ -100,7 +100,21 @@ final class FormTemplates
      */
     public function upload(string $document, string $background, array $placement, ?int $lock, ?string $draft = null): FormTemplate
     {
-        return $this->locked($document, fn (): FormTemplate => $this->write($document, $placement, $lock, $draft, ['content' => base64_encode($background), 'sha256' => hash('sha256', $background)]));
+        return $this->locked($document, fn (): FormTemplate => $this->write($document, $placement, $lock, $draft, ['content' => base64_encode($background), 'sha256' => hash('sha256', $background), 'edition' => null]));
+    }
+
+    /** Neue Ausgabe des Standards als Entwurf übernehmen (#962); sie gilt erst mit der Freigabe. Nie über einen bestehenden Entwurf. */
+    public function take(string $document, int $edition): FormTemplate
+    {
+        ['background' => $background, 'placement' => $placement] = StandardForms::edition($document, $edition);
+
+        return $this->locked($document, function () use ($document, $edition, $background, $placement): FormTemplate {
+            if (self::draft($document) !== null) {
+                throw ValidationException::withMessages(['layout' => 'Es gibt schon einen Entwurf. Geben Sie ihn frei oder verwerfen Sie ihn zuerst.']);
+            }
+
+            return FormTemplate::query()->create(['document' => $document, 'layout' => $placement, 'content' => base64_encode($background), 'sha256' => hash('sha256', $background), 'edition' => $edition]);
+        });
     }
 
     /**
@@ -119,7 +133,7 @@ final class FormTemplates
                 throw self::stale();
             }
 
-            return $this->write($document, $placement, $lock, $draft, $current === null ? [] : ['content' => $current->ownBackground() ? base64_encode($current->background()) : null, 'sha256' => $current->sha256]);
+            return $this->write($document, $placement, $lock, $draft, $current === null ? [] : ['content' => $current->ownBackground() ? base64_encode($current->background()) : null, 'sha256' => $current->sha256, 'edition' => $current->edition]);
         });
     }
 
@@ -168,7 +182,7 @@ final class FormTemplates
             }
             $template = FormTemplate::query()->create([
                 'document' => $document, 'version' => self::next($document), 'released_at' => now(),
-                'content' => $version?->content, 'sha256' => $version?->sha256, 'layout' => $version?->layout,
+                'content' => $version?->content, 'sha256' => $version?->sha256, 'layout' => $version?->layout, 'edition' => $version?->edition,
             ]);
             self::prune($document);
 
@@ -223,7 +237,7 @@ final class FormTemplates
 
     /**
      * @param  Placement  $placement
-     * @param  array{content?: string|null, sha256?: string|null}  $background
+     * @param  array{content?: string|null, sha256?: string|null, edition?: int|null}  $background
      */
     private function write(string $document, array $placement, ?int $lock, ?string $id, array $background): FormTemplate
     {

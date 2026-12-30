@@ -9,6 +9,8 @@ export type FormVersion = {
     number: number;
     /** eigener Hintergrund */
     own: boolean;
+    /** Ausgabe des Standards von EduKSX, aus der die Fassung stammt */
+    edition: number | null;
     /** eigene Stellen der Felder */
     moved: boolean;
     withdrawn: boolean;
@@ -20,6 +22,8 @@ export type FormSummary = {
     title: string;
     text: string;
     version: FormVersion | null;
+    /** neue Ausgabe des Standards, über die die Schule noch nicht entschieden hat */
+    news: boolean;
     fields: number;
     draft: { open: number } | null;
 };
@@ -28,7 +32,9 @@ export const isStandard = (version: FormVersion | null) =>
     version === null || (!version.own && !version.moved);
 
 export const versionName = (version: FormVersion) =>
-    isStandard(version) ? 'Standard' : `Fassung ${version.number}`;
+    isStandard(version)
+        ? 'Standard'
+        : `Fassung ${version.number}${version.edition === null ? '' : ` (Standard, Ausgabe ${version.edition})`}`;
 
 export function FormStatus({
     version,
@@ -41,7 +47,9 @@ export function FormStatus({
         ? ['Entwurf offen', 'amber', Pencil]
         : isStandard(version)
           ? ['Standard', 'slate', CircleCheck]
-          : ['Eigene Fassung', 'emerald', CircleCheck];
+          : version?.edition
+            ? [`Standard, Ausgabe ${version.edition}`, 'slate', CircleCheck]
+            : ['Eigene Fassung', 'emerald', CircleCheck];
 
     return (
         <ValueBadge color={color} className="gap-1.5">

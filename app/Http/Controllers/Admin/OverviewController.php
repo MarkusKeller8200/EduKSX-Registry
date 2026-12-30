@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Standards\Standards;
 use App\Statistics\SmallCounts;
 use App\Transition\CurrentRound;
+use App\Transition\Form\Templates\FormCatalog;
+use App\Transition\Form\Templates\StandardForms;
 use App\Transition\ImportStatus;
 use App\Transition\MunicipalityCounts;
 use EduKSX\Core\Module;
@@ -47,6 +49,7 @@ class OverviewController extends Controller
             ...$this->countsByMunicipality($round, $sight),
             'counts' => $round !== null && ! $sight->limited() ? $this->counts($round) : null,
             'standard_news' => AccountRights::granted($user, 'settings.write') ? app(Standards::class)->countNews() : 0,
+            'form_news' => AccountRights::granted($user, 'settings.write') && AccountRights::granted($user, 'transition_rounds.write') ? StandardForms::countNews(array_values(FormCatalog::inUse())) : 0,
             'system' => AccountRights::granted(request()->user(), 'system.read') ? $this->system() : null,
         ]);
     }

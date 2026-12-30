@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Standard, auf dem ein angepasster Wert beruht (#960). Geschrieben nur von {@see StandardSettings}, zusammen mit
- * dem Wert; ohne eigene Historie, weil die Änderung des Werts schon dort steht.
+ * dem Wert, und bei Formularen von `StandardForms::keep`; ohne eigene Historie, weil die Änderung des Werts schon dort steht.
  *
  * @property string $id
  * @property string $organization_id
@@ -25,6 +25,9 @@ class StandardBase extends Model
 
     /** Einstellung von eduksx/core; `item_key` ist ihr Schlüssel */
     public const SETTING = 'setting';
+
+    /** Übertrittsformular (#962); `item_key` ist das Dokument, vermerkt ist nur die zuletzt abgelehnte Ausgabe */
+    public const FORM = 'form';
 
     /** @var list<string> */
     protected $fillable = ['kind', 'item_key', 'base_sha256', 'base_value', 'seen_sha256'];

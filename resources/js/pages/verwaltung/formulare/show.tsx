@@ -54,6 +54,8 @@ type Props = {
     code_size: { w: number; h: number };
     minimum: Record<Kind | 'signature', readonly number[]>;
     current: FormVersion | null;
+    /** neue Ausgabe des Standards, über die die Schule noch nicht entschieden hat */
+    news: number | null;
     draft: {
         id: string;
         lock: number;
@@ -102,6 +104,7 @@ function Editor({
     code_size: codeSize,
     minimum,
     current,
+    news,
     draft,
     background,
     versions,
@@ -340,6 +343,50 @@ function Editor({
         <>
             {error !== null && open !== 'release' ? (
                 <Alert variant="destructive">{error}</Alert>
+            ) : null}
+            {news !== null ? (
+                <Alert variant="info" title="Neues Standardformular von EduKSX">
+                    Bis Sie es übernehmen und freigeben, gilt das bisherige
+                    Formular. Gedruckte und unterschriebene Blätter behalten
+                    ihre Fassung.
+                    {draft !== null || dirty ? (
+                        <span className="block">
+                            Zum Übernehmen zuerst den Entwurf freigeben oder
+                            verwerfen.
+                        </span>
+                    ) : null}
+                    <span className="mt-3 grid gap-2 *:w-full sm:grid-cols-3 lg:max-w-3xl">
+                        <PdfPreviewLink
+                            href={`${base}/standard/${news}.pdf`}
+                            subject={`Neues Standardformular ${form.title}`}
+                        />
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                                router.post(
+                                    `${base}/standard/${news}/behalten`,
+                                    {},
+                                    visit,
+                                )
+                            }
+                        >
+                            Bisheriges behalten
+                        </Button>
+                        <Button
+                            disabled={busy || draft !== null || dirty}
+                            onClick={() =>
+                                router.post(
+                                    `${base}/standard/${news}`,
+                                    {},
+                                    { ...visit, onSuccess: onReplaced },
+                                )
+                            }
+                        >
+                            Als Entwurf übernehmen
+                        </Button>
+                    </span>
+                </Alert>
             ) : null}
             {canEdit && draft !== null ? (
                 <Alert variant="info">

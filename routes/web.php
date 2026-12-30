@@ -486,9 +486,13 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 });
                 Route::middleware('can:settings.write')->group(function (): void {
                     Route::post('/{form}/vorschau', 'draftPreview')->middleware('throttle:60,1')->name('.draft-preview');
+                    // neue Ausgabe des Standards (#962)
+                    Route::get('/{form}/standard/{edition}.pdf', 'editionPreview')->whereNumber('edition')->name('.edition-preview');
+                    Route::post('/{form}/standard/{edition}/behalten', 'keep')->whereNumber('edition')->middleware('throttle:20,1')->name('.keep');
                     Route::put('/{form}/entwurf', 'save')->middleware('throttle:60,1')->name('.save');
                     Route::middleware(['two-factor.fresh', 'throttle:20,1'])->group(function (): void {
                         Route::post('/{form}/datei', 'upload')->name('.upload');
+                        Route::post('/{form}/standard/{edition}', 'take')->whereNumber('edition')->name('.take');
                         Route::delete('/{form}/entwurf', 'discard')->name('.discard');
                         Route::post('/{form}/freigeben', 'release')->name('.release');
                         Route::post('/{form}/fassungen/{version}/gelten-lassen', 'restore')->where('version', 'standard|[0-9a-f-]{36}')->name('.restore');

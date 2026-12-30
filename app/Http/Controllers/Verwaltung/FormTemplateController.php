@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
 use App\Models\FormTemplate;
 use App\Support\Organization;
-use App\Support\RegistrySettings;
 use App\Transition\CurrentRound;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormsV8;
@@ -16,8 +15,8 @@ use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\Templates\FormExample;
 use App\Transition\Form\Templates\FormLayout;
 use App\Transition\Form\Templates\FormTemplates;
+use App\Transition\Form\Templates\StandardForms;
 use EduKSX\Core\Security\SecurityLog;
-use EduKSX\Core\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -37,7 +36,7 @@ class FormTemplateController extends Controller
     {
         $canEdit = self::canEdit($request);
         $forms = [];
-        foreach (self::documents() as $slug => $document) {
+        foreach (FormCatalog::inUse() as $slug => $document) {
             [$title, $text] = FormCatalog::TITLES[$document];
             $current = FormTemplates::current($document);
             $draft = $canEdit ? FormTemplates::draft($document) : null;
@@ -46,6 +45,7 @@ class FormTemplateController extends Controller
                 'title' => $title,
                 'text' => $text,
                 'version' => self::version($current),
+                'news' => $canEdit && StandardForms::news($document) !== null,
                 'fields' => count(FormTemplates::placement($current, $document)['fields']),
                 'draft' => $draft === null ? null : ['open' => count(FormLayout::open($document, FormTemplates::placement($draft)))],
             ];
@@ -81,6 +81,8 @@ class FormTemplateController extends Controller
             'code_size' => ['w' => FormLayout::CODE_WIDTH, 'h' => FormLayout::CODE_HEIGHT],
             'minimum' => FormLayout::MIN,
             'current' => self::version($current),
+            // neue Ausgabe des Standards (#962)
+            'news' => $canEdit ? StandardForms::news($document) : null,
             'draft' => $draft === null ? null : ['id' => $draft->id, 'lock' => $draft->lock_version, 'own' => $draft->ownBackground(), 'updated_at' => $draft->updated_at?->toIso8601String()],
             'background' => $shown === null || ! $shown->ownBackground() ? 'standard' : $shown->id,
             'versions' => FormTemplates::versions($document)->map(fn (FormTemplate $version): array => (array) self::version($version) + [
@@ -116,6 +118,44 @@ class FormTemplateController extends Controller
         $blank = $request->boolean('leer');
 
         return self::pdf($forms->exampleBytes(FormTemplates::layouts($document, $template), $blank ? [] : FormExample::values($document), FormExample::CODE), FormCatalog::TITLES[$document][0].' (Vorschau).pdf');
+    }
+
+    /** Vorschau einer neuen Ausgabe des Standards mit erfundenen Angaben (#962) */
+    public function editionPreview(FormsV8 $forms, string $form, int $edition): HttpResponse
+    {
+        $document = self::document($form);
+        abort_unless($edition === StandardForms::latest($document), 404);
+        ['background' => $background, 'placement' => $placement] = StandardForms::edition($document, $edition);
+
+        return self::pdf($forms->exampleBytes(FormTemplates::onBackground(FormLayout::layouts($document, $placement), fn (): string => $background), FormExample::values($document), FormExample::CODE), FormCatalog::TITLES[$document][0].' (Vorschau).pdf');
+    }
+
+    /** Neue Ausgabe des Standards als Entwurf übernehmen; sie gilt erst nach der Freigabe. */
+    public function take(FormTemplates $templates, string $form, int $edition): RedirectResponse
+    {
+        $document = self::document($form);
+        self::assertNews($document, $edition);
+        self::log($templates->take($document, $edition), 'taken');
+
+        return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Neues Standardformular als Entwurf übernommen. Es gilt erst nach der Freigabe.');
+    }
+
+    /** Bisheriges Formular behalten: der Hinweis erscheint erst mit der nächsten Ausgabe wieder. */
+    public function keep(string $form, int $edition): RedirectResponse
+    {
+        $document = self::document($form);
+        self::assertNews($document, $edition);
+        StandardForms::keep($document, $edition);
+        SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['form.template'], 'template' => $document, 'change' => 'standard_kept', 'edition' => $edition]);
+
+        return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Das bisherige Formular bleibt.');
+    }
+
+    private static function assertNews(string $document, int $edition): void
+    {
+        if (StandardForms::news($document) !== $edition) {
+            throw ValidationException::withMessages(['layout' => FormTemplates::STALE]);
+        }
     }
 
     /** Vorschau der noch nicht gespeicherten Stellen; speichert nichts. */
@@ -204,15 +244,9 @@ class FormTemplateController extends Controller
         return redirect()->route('verwaltung.formulare.show', $form)->with('status', 'Fassung gelöscht.');
     }
 
-    /** @return array<string, string> ohne «Fördermassnahmen», wenn die Schule sie nicht verwendet */
-    private static function documents(): array
-    {
-        return array_filter(FormCatalog::DOCUMENTS, fn (string $document): bool => $document !== DocumentCodes::SPECIAL_NEEDS || app(Settings::class)->bool(RegistrySettings::SPECIAL_NEEDS_PAGE));
-    }
-
     private static function document(string $form): string
     {
-        return self::documents()[$form] ?? abort(404);
+        return FormCatalog::inUse()[$form] ?? abort(404);
     }
 
     private static function find(Request $request, string $document, string $id): FormTemplate
@@ -244,13 +278,14 @@ class FormTemplateController extends Controller
         return is_string($draft) ? $draft : null;
     }
 
-    /** @return array{id: string, number: int|null, own: bool, moved: bool, withdrawn: bool, released_at: string|null}|null */
+    /** @return array{id: string, number: int|null, own: bool, edition: int|null, moved: bool, withdrawn: bool, released_at: string|null}|null */
     private static function version(?FormTemplate $template): ?array
     {
         return $template === null ? null : [
             'id' => $template->id,
             'number' => $template->version,
             'own' => $template->ownBackground(),
+            'edition' => $template->edition,
             'moved' => $template->layout !== null,
             'withdrawn' => $template->withdrawn_at !== null,
             'released_at' => $template->released_at?->toIso8601String(),

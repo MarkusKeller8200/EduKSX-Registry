@@ -1194,6 +1194,7 @@ final class RegistryDataClasses
                 'content' => self::S,
                 'sha256' => self::I,
                 'layout' => self::I,
+                'edition' => self::I,
                 'lock_version' => self::I,
             ],
             // Logos der Sekundarschule (#578, #812): das für Briefe öffentlich, keine Personendaten. content als «sensitive» nur, damit die

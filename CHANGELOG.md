@@ -17,6 +17,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   gekennzeichneten Unterschieden; übernommen wird ganz oder absatzweise, mit Vorschau. «Eigene Fassung behalten» blendet den Hinweis bis zur nächsten Änderung
   aus. Entscheid der Schulpflege, Klassenzuteilung, Vereinbarung und Vorinformation an die Primarschulverwaltungen wechseln nie von selbst: Der neue Standard
   gilt dort erst, wenn die Schule ihn übernimmt.
+- **Neue Standardformulare erst nach Freigabe der Schule (#962):** Liefert EduKSX eine neue Ausgabe eines Übertrittsformulars, erscheint unter «Übertritt ›
+  Übertrittsformulare» ein Hinweis mit Vorschau. Die Schule übernimmt sie als Entwurf und gibt sie frei oder behält das bisherige Formular. Gedruckte und
+  unterschriebene Blätter sehen auch danach gleich aus.
 - **Übertrittsformulare selbst hochladen und bearbeiten (#933):** Unter «Übertritt › Übertrittsformulare» lädt die Schulverwaltung neu eigene Fassungen von
   Personaldaten, Zuteilungsentscheid 1 und 2 und Fördermassnahmen hoch: als PDF, zwei Seiten A4, zum Beispiel aus Word gespeichert. Registry legt die Angaben der
   Kinder als Felder darüber. Felder lassen sich mit Maus, Tastatur oder Zahlen verschieben, ein ausgefülltes Beispiel zeigt das Ergebnis. Eine Fassung gilt erst nach

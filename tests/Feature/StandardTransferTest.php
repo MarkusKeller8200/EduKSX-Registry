@@ -17,6 +17,8 @@ use App\Standards\StandardSettings;
 use App\Standards\StandardTransfer;
 use App\Support\RegistrySettings;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Form\FormsV8;
+use App\Transition\Form\Templates\FormBackground;
 use App\Transition\Form\Templates\FormLayout;
 use App\Transition\Form\Templates\FormTemplates;
 use EduKSX\Core\Settings\Settings;
@@ -203,6 +205,43 @@ final class StandardTransferTest extends TestCase
         }
     }
 
+    private static function letterId(string $label): string
+    {
+        return 'letter:'.substr(hash('sha256', mb_strtolower($label)), 0, 16);
+    }
+
+    public function test_nach_einem_fehler_bleibt_nichts_in_der_sitzung_und_nichts_halb_gespeichert(): void
+    {
+        for ($i = 1; $i < TemplateStore::MAX_OWN; $i++) {
+            LetterTemplate::query()->create(['label' => "Brief {$i}", 'recipients' => '', 'body' => 'Text']);
+        }
+        $items = [self::DUE => ['values' => [self::DUE => '03-15']]];
+        foreach (['Neu A', 'Neu B'] as $label) {
+            $items[self::letterId($label)] = ['label' => $label, 'recipients' => '', 'body' => 'Text'];
+        }
+        $content = StandardFile::encode($items);
+        $take = array_values(array_map(fn (array $entry): array => ['id' => $entry['id'], 'stamp' => $entry['stamp']], $this->check($content)));
+        $this->post(self::IMPORT, ['content' => $content, 'take' => $take])->assertSessionHasErrors('take')->assertSessionMissing('_old_input.content');
+        $this->assertSame(0, DB::table('settings')->count());
+        $this->assertSame(TemplateStore::MAX_OWN - 1, LetterTemplate::query()->count());
+        $this->assertSame(0, DB::table('security_events')->where('action', 'standards.imported')->count());
+    }
+
+    public function test_eigenes_pdf_ist_beim_wiedereinlesen_unveraendert(): void
+    {
+        $forms = new FormTemplates;
+        $pdf = FormBackground::normalize((string) file_get_contents(base_path(FormsV8::layouts('ze1')[0]['template'])));
+        $draft = $forms->upload('ze1', $pdf, FormLayout::standard('ze1'), null);
+        $forms->release('ze1', $draft->lock_version, $draft->id);
+        $content = $this->download(['form:ze1']);
+        $this->assertSame('unchanged', $this->check($content)['form:ze1']['status']);
+        $this->reset();
+        $entry = $this->check($content)['form:ze1'];
+        $this->assertSame('changed', $entry['status']);
+        $this->take($content, [$entry]);
+        $this->assertTrue(FormTemplates::draft('ze1')?->ownBackground());
+    }
+
     public function test_unzulaessige_eintraege_werden_einzeln_abgelehnt(): void
     {
         [$subject, $body] = self::mailKeys();
@@ -214,8 +253,9 @@ final class StandardTransferTest extends TestCase
             self::DUE => ['values' => [self::DUE => '02-31']],
             'school_model.divisions' => ['values' => ['school_model.divisions' => ['A']]],
             'document:terminplan' => ['values' => [DocumentTemplates::key('terminplan') => 'Text {unbekannt}']],
-            'letter:1' => ['label' => 'Terminplan', 'recipients' => '', 'body' => 'Text'],
-            'letter:2' => ['label' => 'Gut', 'recipients' => [], 'body' => '{boese}'],
+            self::letterId('Terminplan') => ['label' => 'Terminplan', 'recipients' => '', 'body' => 'Text'],
+            self::letterId('Gut') => ['label' => 'Gut', 'recipients' => [], 'body' => '{boese}'],
+            'letter:Anna Muster' => ['label' => 'Gut', 'recipients' => '', 'body' => 'Text'],
             'form:ze1' => ['background' => base64_encode('kein PDF'), 'layout' => FormLayout::standard('ze1')],
             'form:../../x' => ['background' => null, 'layout' => []],
             'appearance' => ['standard' => true],
@@ -247,7 +287,7 @@ final class StandardTransferTest extends TestCase
         $this->customize([self::DUE => '03-15']);
         $content = $this->download([self::DUE], false);
         $this->postJson(self::IMPORT.'/pruefen', ['content' => str_replace('03-15', '03-16', $content)])->assertUnprocessable()->assertJsonValidationErrors('content');
-        foreach (['{}', '[]', 'x', '"x"', str_repeat('[', 100), json_encode(['format' => StandardFile::FORMAT, 'schema' => 99])] as $foreign) {
+        foreach (['{}', '[]', 'x', '"x"', '{"format":"'.StandardFile::FORMAT.'","schema":1,"items":{"a":{"b":1e999}},"sha256":"x"}', str_repeat('[', 100), json_encode(['format' => StandardFile::FORMAT, 'schema' => 99])] as $foreign) {
             $this->postJson(self::IMPORT.'/pruefen', ['content' => $foreign])->assertUnprocessable()->assertJsonValidationErrors('content');
         }
         $this->expectException(InvalidArgumentException::class);

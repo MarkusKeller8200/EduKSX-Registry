@@ -18,7 +18,7 @@ final class StandardFile
 
     public const SCHEMA = 1;
 
-    /** Bytes; höchstens so viel nimmt auch der Server an (post_max_size) */
+    /** Bytes; der Server nimmt insgesamt 12 MB an (post_max_size), dazu kommen die Zeichen, die JSON maskiert */
     public const MAX_BYTES = 8 * 1024 * 1024;
 
     private const MAX_ITEMS = 500;
@@ -68,7 +68,13 @@ final class StandardFile
         if (! is_array($items) || $items === [] || count($items) > self::MAX_ITEMS || array_any($items, fn (mixed $item): bool => ! is_array($item))) {
             throw new InvalidArgumentException('Die Datei enthält keine lesbaren Einträge.');
         }
-        if (! is_string($file['sha256'] ?? null) || ! hash_equals(self::checksum($items), $file['sha256'])) {
+        try {
+            $checksum = self::checksum($items);
+        } catch (JsonException) {
+            // z. B. eine unendliche Zahl
+            throw new InvalidArgumentException('Die Datei enthält keine lesbaren Einträge.');
+        }
+        if (! is_string($file['sha256'] ?? null) || ! hash_equals($checksum, $file['sha256'])) {
             throw new InvalidArgumentException('Die Datei ist beschädigt oder wurde verändert. Erstellen Sie sie neu.');
         }
         $text = fn (string $key, string $pattern): string => is_string($file[$key] ?? null) && preg_match($pattern, $file[$key]) === 1 ? $file[$key] : '';

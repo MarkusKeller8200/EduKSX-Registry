@@ -65,7 +65,7 @@ class StandardTransferController extends Controller
     public function preview(Request $request, StandardTransfer $transfer, FormsV8 $forms): HttpResponse
     {
         $data = $request->validate(self::FILE + ['item' => ['required', 'string', 'max:100']], self::NO_FILE);
-        $entry = array_find($transfer->preview($data['content'], self::forms($request))['items'], fn (array $entry): bool => $entry['id'] === $data['item']);
+        $entry = $transfer->preview($data['content'], self::forms($request), $data['item'])['items'][0] ?? null;
         abort_unless($entry !== null && $entry['section'] === StandardTransfer::FORMS && $entry['value'] !== null, 404);
         ['document' => $document, 'background' => $background, 'layout' => $layout] = $entry['value'];
         $layouts = FormLayout::layouts($document, $layout);

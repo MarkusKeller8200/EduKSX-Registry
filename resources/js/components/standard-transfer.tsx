@@ -25,6 +25,7 @@ export function TransferTables<T extends Row>({
     chosen,
     onChoose,
     selectable,
+    single = () => false,
     state,
     action,
 }: {
@@ -33,12 +34,14 @@ export function TransferTables<T extends Row>({
     chosen: string[];
     onChoose: (ids: string[], on: boolean) => void;
     selectable: (item: T) => boolean;
+    /** nur einzeln wählbar, nie mit «Alle» */
+    single?: (item: T) => boolean;
     state: (item: T) => ReactNode;
     action: (item: T) => ReactNode;
 }) {
     return sections.map((section) => {
         const rows = items.filter((item) => item.section === section.key);
-        const open = rows.filter(selectable);
+        const open = rows.filter((item) => selectable(item) && !single(item));
         const picked = open.filter((item) => chosen.includes(item.id));
 
         return rows.length === 0 ? null : (

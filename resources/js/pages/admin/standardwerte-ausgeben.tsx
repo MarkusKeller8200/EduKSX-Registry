@@ -48,6 +48,8 @@ export default function StandardExport({
             .map((item) => item.id),
     );
     const [viewing, setViewing] = useState<string | null>(null);
+    /** Formulare, deren leeres Blatt geöffnet wurde */
+    const [opened, setOpened] = useState<string[]>([]);
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -60,6 +62,8 @@ export default function StandardExport({
     const viewed = items.find((item) => item.id === viewing);
     const choose = (ids: string[], on: boolean) => {
         setDone(false);
+        // die Bestätigung gilt für genau diese Auswahl
+        setConfirmed(false);
         setChosen((before) => toggled(before, ids, on));
     };
     const create = async () => {
@@ -96,8 +100,9 @@ export default function StandardExport({
                 badges={<Badge variant="outline">{own.length} angepasst</Badge>}
             >
                 Wählen Sie, was eine andere Schule übernehmen kann. Zugänge,
-                Angaben Ihrer Schule, Konten und Kinder sind nie enthalten.
-                Eigene Texte und Formulare sehen Sie zuerst an.
+                Konten, Kinder und die Einstellungen zu Ihrer Schule sind nie
+                enthalten. Eigene Texte und Formulare sehen Sie zuerst an: Darin
+                kann ein Name oder eine Adresse stehen.
             </PageBand>
             {error !== null ? (
                 <Alert variant="destructive">{error}</Alert>
@@ -186,6 +191,10 @@ export default function StandardExport({
                             Schliessen
                         </Button>
                         <Button
+                            disabled={
+                                viewed?.preview != null &&
+                                !opened.includes(viewed.id)
+                            }
                             onClick={() => {
                                 if (viewed !== undefined) {
                                     setSeen((before) =>
@@ -203,8 +212,9 @@ export default function StandardExport({
             >
                 <div className="flex flex-col gap-4">
                     <p>
-                        Steht hier ein Name, eine Adresse oder eine Angabe zu
-                        einem Kind? Dann wählen Sie den Eintrag nicht aus.
+                        Steht hier ein Name, eine Telefonnummer, eine Adresse
+                        oder eine Angabe zu einem Kind? Dann wählen Sie den
+                        Eintrag nicht aus.
                     </p>
                     {viewed?.fields.map((field) => (
                         <TransferText
@@ -214,8 +224,18 @@ export default function StandardExport({
                         />
                     ))}
                     {viewed?.preview ? (
-                        <div>
+                        <div className="flex flex-col items-start gap-2">
+                            <p>
+                                Öffnen Sie zuerst das leere Blatt. Danach können
+                                Sie das Formular auswählen.
+                            </p>
                             <PdfPreviewLink
+                                label="Leeres Blatt"
+                                onOpen={() =>
+                                    setOpened((before) =>
+                                        toggled(before, [viewed.id], true),
+                                    )
+                                }
                                 href={viewed.preview}
                                 subject={viewed.label}
                             />

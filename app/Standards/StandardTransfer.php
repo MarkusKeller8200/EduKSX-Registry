@@ -107,6 +107,9 @@ final class StandardTransfer
         foreach ($items as $id => $data) {
             if (isset($data['template'])) {
                 $template = $data['template'];
+                if ($template->ownBackground() && strlen($template->background()) > FormBackground::MAX_BYTES) {
+                    throw ValidationException::withMessages(['items' => "Das PDF von «{$entries[$id]['label']}» ist grösser als 5 MB und lässt sich nicht als Datei weitergeben."]);
+                }
                 $items[$id] = ['background' => $template->ownBackground() ? base64_encode($template->background()) : null, 'layout' => FormTemplates::placement($template)];
             }
         }
@@ -123,11 +126,12 @@ final class StandardTransfer
     /**
      * Was die Datei hier bewirken würde; speichert nichts.
      *
+     * @param  string|null  $only  nur dieser Eintrag
      * @return array{version: string, created_on: string, items: list<ImportEntry>}
      *
      * @throws ValidationException
      */
-    public function preview(string $content, bool $forms): array
+    public function preview(string $content, bool $forms, ?string $only = null): array
     {
         try {
             $file = StandardFile::decode($content);
@@ -136,7 +140,7 @@ final class StandardTransfer
         }
         $catalog = StandardCatalog::items();
         $entries = [];
-        foreach ($file['items'] as $id => $data) {
+        foreach ($only === null ? $file['items'] : array_intersect_key($file['items'], [$only => true]) as $id => $data) {
             $entries[] = match (true) {
                 isset($catalog[$id]) => $this->setting($catalog[$id], $data),
                 str_starts_with($id, 'letter:') => $this->letter($id, $data),
@@ -166,22 +170,62 @@ final class StandardTransfer
         $catalog = StandardCatalog::items();
         $items = array_intersect_key($catalog, $entries);
         $values = array_merge([], ...array_map(fn (string $id): array => (array) $entries[$id]['value'], array_keys($items)));
+        // alles prüfen, was die Auswahl als Ganzes betrifft, bevor etwas gespeichert ist
         $this->assertSubjects($values);
-        SecurityLog::record('standards.imported', Organization::id(), ['items' => array_keys($entries), 'sha256' => hash('sha256', $content)]);
+        $letters = count(array_filter($entries, fn (array $entry): bool => $entry['section'] === self::LETTERS && $entry['status'] === self::NEW));
+        if ($letters > 0 && LetterTemplate::query()->count() + $letters > TemplateStore::MAX_OWN) {
+            throw ValidationException::withMessages(['take' => 'Mehr als '.TemplateStore::MAX_OWN.' eigene Vorlagen sind nicht möglich. Wählen Sie weniger oder löschen Sie zuerst eine.']);
+        }
+        $done = [];
+        try {
+            return $this->store($entries, $items, $values, $actorId, $done);
+        } catch (ValidationException $e) {
+            if ($done !== []) {
+                throw ValidationException::withMessages(['take' => count($done).' von '.count($entries).' Einträgen sind übernommen, danach ist ein Fehler aufgetreten: '.$e->getMessage()]);
+            }
+            throw $e;
+        } finally {
+            if ($done !== []) {
+                SecurityLog::record('standards.imported', Organization::id(), ['items' => $done, 'sha256' => hash('sha256', $content)]);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, ImportEntry>  $entries
+     * @param  array<string, StandardItem>  $items
+     * @param  array<string, mixed>  $values
+     * @param  list<string>  $done  IDs der gespeicherten Einträge, auch wenn danach etwas scheitert
+     * @return array{changed: int, drafts: int}
+     */
+    private function store(array $entries, array $items, array $values, ?string $actorId, array &$done): array
+    {
         $changed = 0;
         if ($items !== []) {
             $keys = array_merge(...array_column($items, 'keys'));
-            $saved = $this->standards->import($items, $values, array_combine($keys, array_map($this->settings->get(...), $keys)), $actorId);
-            $changed += count(array_filter($items, fn (array $item): bool => array_intersect($item['keys'], $saved) !== []));
+            $before = array_combine($keys, array_map($this->settings->get(...), $keys));
+            try {
+                $this->standards->import($items, $values, $before, $actorId);
+            } finally {
+                // Dokumente speichern einzeln: Was vor einem Fehler lag, gilt
+                foreach ($items as $id => $item) {
+                    if (array_all($item['keys'], fn (string $key): bool => $this->settings->get($key) === $values[$key])) {
+                        $done[] = $id;
+                        $changed++;
+                    }
+                }
+            }
         }
         $drafts = 0;
         foreach ($entries as $id => $entry) {
             if ($entry['section'] === self::LETTERS) {
                 $this->saveLetter($entry['value'], $actorId);
+                $done[] = $id;
                 $changed++;
             } elseif ($entry['section'] === self::FORMS) {
                 $draft = $this->forms->import($entry['value']['document'], $entry['value']['background'], $entry['value']['layout']);
                 SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['form.template'], 'template' => $draft->document, 'change' => 'imported', 'version_id' => $draft->id, 'sha256' => $draft->sha256]);
+                $done[] = $id;
                 $drafts++;
             }
         }
@@ -192,6 +236,7 @@ final class StandardTransfer
     /** @return array<string, array{id: string, section: string, group: string, label: string, state: string, review: bool, stamp: string, preview: string|null, fields: list<array{label: string, value: string}>, data: array<string, mixed>}> */
     private function entries(bool $forms): array
     {
+        /** @var array<string, array{id: string, section: string, group: string, label: string, state: string, review: bool, stamp: string, preview: string|null, fields: list<array{label: string, value: string}>, data: array<string, mixed>}> $entries */
         $entries = [];
         /**
          * @param  list<array{label: string, value: string}>  $fields
@@ -217,14 +262,14 @@ final class StandardTransfer
         }
         foreach (LetterTemplate::query()->orderBy('label')->get() as $letter) {
             $data = ['label' => $letter->label, 'recipients' => $letter->recipients, 'body' => $letter->body];
-            $add('letter:'.substr(hash('sha256', mb_strtolower($letter->label)), 0, 16), self::LETTERS, '', $letter->label, Standards::CUSTOMIZED, true, [
+            $add(self::letterId($letter->label), self::LETTERS, '', $letter->label, Standards::CUSTOMIZED, true, [
                 ['label' => 'Name', 'value' => $letter->label], ['label' => 'Empfänger', 'value' => $letter->recipients], ['label' => 'Text', 'value' => $letter->body],
             ], $data, $data);
         }
         foreach ($forms ? FormCatalog::inUse() : [] as $slug => $document) {
             $current = FormTemplates::current($document);
             if ($current !== null && ($current->ownBackground() || $current->layout !== null)) {
-                $add('form:'.$document, self::FORMS, '', FormCatalog::TITLES[$document][0], Standards::CUSTOMIZED, true, [], ['template' => $current], [$current->id, $current->sha256], "/verwaltung/formulare/{$slug}/vorschau/aktuell.pdf");
+                $add('form:'.$document, self::FORMS, '', FormCatalog::TITLES[$document][0], Standards::CUSTOMIZED, true, [], ['template' => $current], [$current->id, $current->sha256], "/verwaltung/formulare/{$slug}/vorschau/aktuell.pdf?leer=1");
             }
         }
 
@@ -289,6 +334,10 @@ final class StandardTransfer
         if ($problem === null && in_array(mb_strtolower($value['label']), array_map(mb_strtolower(...), array_column(DocumentTemplateCatalog::all(), 'label')), true)) {
             $problem = 'Eine mitgelieferte Vorlage heisst gleich.';
         }
+        // sonst käme freier Text als ID ins Protokoll, und zwei Einträge mit gleichem Namen überschrieben sich (Auflage 2361)
+        if ($problem === null && $id !== self::letterId($value['label'])) {
+            $problem = 'Der Eintrag passt nicht zu seinem Namen.';
+        }
         if ($problem !== null) {
             return self::rejected($id, self::LETTERS, '', $label === '' ? 'Vorlage ohne Namen' : $label, $problem);
         }
@@ -328,16 +377,19 @@ final class StandardTransfer
         try {
             $layout = FormLayout::clean($document, $data['layout'] ?? null);
             $background = $data['background'] ?? null;
+            $sha256 = null;
             if ($background !== null) {
                 $bytes = is_string($background) ? base64_decode($background, true) : false;
-                $background = FormBackground::normalize($bytes === false ? '' : $bytes);
+                // Prüfsumme der Datei: Das Bereinigen ergibt bei jedem Durchlauf andere Bytes
+                $sha256 = hash('sha256', (string) $bytes);
+                $background = FormBackground::normalize((string) $bytes);
             }
         } catch (ValidationException|InvalidArgumentException $e) {
             return $reject($e->getMessage());
         }
         $current = FormTemplates::current($document);
         $own = $current !== null && ($current->ownBackground() || $current->layout !== null);
-        $same = $current?->sha256 === ($background === null ? null : hash('sha256', $background)) && FormTemplates::placement($current, $document) == $layout;
+        $same = $current?->sha256 === $sha256 && FormTemplates::placement($current, $document) == $layout;
 
         return [
             'id' => $id, 'section' => self::FORMS, 'group' => '', 'label' => $label,
@@ -363,6 +415,11 @@ final class StandardTransfer
         // ohne Text und Bezeichnung (Auflage 1753)
         SecurityLog::record('settings.updated', Organization::id(), ['keys' => ['document.template.own'], 'template' => $letter->key(), 'change' => $change]);
         MailSettingsChangedMail::notify();
+    }
+
+    private static function letterId(string $label): string
+    {
+        return 'letter:'.substr(hash('sha256', mb_strtolower($label)), 0, 16);
     }
 
     private static function existing(string $label): ?LetterTemplate

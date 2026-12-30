@@ -92,13 +92,13 @@ final class DocumentTemplates
         return preg_match('/[\[\]]/', (string) preg_replace(DocumentMarkup::OPEN_PATTERN, '', $text)) === 1;
     }
 
-    /** Bleiben geschweifte Klammern übrig, die kein Platzhalter sind, z. B. «{Gemeinde}»? */
     /** Wie {@see problem()} für eine eigene Vorlage, die es noch nicht gibt; die Regeln sind jene der mitgelieferten Briefe. */
     public static function letterProblem(string $body): ?string
     {
         return self::problem((string) array_key_first(DocumentTemplateCatalog::LETTERS), $body);
     }
 
+    /** Bleiben geschweifte Klammern übrig, die kein Platzhalter sind, z. B. «{Gemeinde}»? */
     public static function looseBraces(string $text): bool
     {
         return preg_match('/[{}]/', (string) preg_replace(MailTemplates::TOKEN_PATTERN, '', $text)) === 1;

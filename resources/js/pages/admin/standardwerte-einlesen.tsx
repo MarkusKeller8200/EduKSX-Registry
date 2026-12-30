@@ -219,22 +219,11 @@ export default function StandardImport({
                     ...unknown,
                 ]}
                 chosen={chosen}
-                // «Alle» lässt Angepasstes stehen: Überschreiben geht nur einzeln
                 onChoose={(ids, on) =>
-                    setChosen((before) =>
-                        toggled(
-                            before,
-                            ids.filter(
-                                (id) =>
-                                    !on ||
-                                    ids.length === 1 ||
-                                    items.find((item) => item.id === id)
-                                        ?.status !== 'customized',
-                            ),
-                            on,
-                        ),
-                    )
+                    setChosen((before) => toggled(before, ids, on))
                 }
+                // Angepasstes überschreiben geht nur einzeln
+                single={(item) => item.status === 'customized'}
                 selectable={(item) => OPEN.includes(item.status)}
                 state={(item) => (
                     <span className="flex flex-col items-start gap-1">

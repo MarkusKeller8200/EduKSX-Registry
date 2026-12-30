@@ -22,6 +22,7 @@ use App\Transition\ReadLog;
 use App\Transition\Scan\PaperScans;
 use App\Transition\Scan\ScanPdf;
 use App\Transition\SchoolModel;
+use App\Transition\StudentView;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -259,6 +260,8 @@ class PaperScanController extends Controller
         if ($scan === null) {
             abort(404);
         }
+        // zeigt die Kontaktangaben (#999, Auflage 2521)
+        abort_if(StudentView::sheetHidden($user, $student, $document), 403);
         // altes Formular: dieselbe Regel wie für die AHV-Nummer selbst (#446, Auflage 1350); zuerst, damit eine Ablehnung nicht als Zugriff zählt
         $socialSecurityNumber = $scan->mayShowSocialSecurityNumber();
         if ($socialSecurityNumber) {

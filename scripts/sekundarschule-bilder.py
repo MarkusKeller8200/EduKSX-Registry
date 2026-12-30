@@ -6,7 +6,7 @@ Wegweiser für «Ablauf» (#664), mit Kalender, Buch und Stift für die Schuljah
 
 Motiv und Jahreszeit sind getrennt (#654): Himmel und Bewegtes (Schnee, Blätter …) zeichnet die Anwendung, siehe
 resources/js/components/season-picture.tsx. Ebenen von hinten nach vorne: wolken, hinten-<jahreszeit>, motiv,
-vorn-<jahreszeit>, Zusatz (briefkasten, eltern, flieger, kalender, kinder, schild, wegweiser bzw. gespraech), baum-<jahreszeit>.
+vorn-<jahreszeit>, Zusatz (briefkasten, dossier, eltern, flieger, kalender, kinder, schild, wegweiser bzw. gespraech), baum-<jahreszeit>.
 
 Eigene Zeichnung, keine fremden Vorlagen. Aufruf aus dem Repository: python3 scripts/sekundarschule-bilder.py
 Ergebnis: resources/images/titelbilder/sekundarschule-*.svg
@@ -190,6 +190,23 @@ def schild(winter):
     s.append('<path d="M496 146V136C496 120 520 120 520 136V146" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/><rect x="487" y="144" width="42" height="33" rx="6" fill="#fff"/><path d="M508 154a5 5 0 0 1 2.600 9.300l1.200 7h-7.600l1.200-7A5 5 0 0 1 508 154z" fill="#1d5fa8"/>')
     if winter:
         s.append('<path d="M452 107c2-8 20-3 34-11c10-6 14-15 22-15s12 9 22 15c14 8 32 3 34 11c-8 5-18-1-28-3s-16-9-28-9s-18 7-28 9s-20 8-28 3z" fill="#fff"/>')
+    return ''.join(s)
+
+
+def dossier(winter):
+    """Dossiermappe mit Blättern und Häkchen auf der Wiese (#999), für das Dossier einer lernenden Person."""
+    s = ['<ellipse cx="520" cy="217" rx="84" ry="6" fill="#2b4a35" opacity=".22"/>']
+    # Rückwand mit Lasche
+    s.append('<path d="M448 118a7 7 0 0 1 7-7h36c4 0 6 1 8 4l7 9h78a7 7 0 0 1 7 7v78H448z" fill="#1d5fa8"/>')
+    # Blätter, leicht gedreht, das hintere mit farbigem Register
+    s.append('<g transform="rotate(4 540 150)"><rect x="492" y="92" width="88" height="104" rx="4" fill="#eceafa"/><rect x="556" y="86" width="20" height="16" rx="3" fill="#ffd447"/></g>')
+    s.append('<g transform="rotate(-4 510 150)"><rect x="464" y="96" width="88" height="104" rx="4" fill="#fff"/><path d="M476 112h40M476 121h62M476 130h54" stroke="#a9a4dc" stroke-width="3" stroke-linecap="round"/></g>')
+    # Vorderseite mit hellerer Kante
+    s.append('<path d="M438 146a7 7 0 0 1 7-8H589a7 7 0 0 1 7 8L588 209a9 9 0 0 1-9 8H455a9 9 0 0 1-9-8z" fill="#4a9be0"/><path d="M438 146a7 7 0 0 1 7-8H589a7 7 0 0 1 7 8l-.600 4H438.600z" fill="#7cb9ee"/>')
+    # Häkchen
+    s.append('<circle cx="562" cy="184" r="20" fill="#fff"/><circle cx="562" cy="184" r="17" fill="#2e9e5b"/><path d="M553 184.500l6.500 6.500l12-13" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round" stroke-linejoin="round"/>')
+    if winter:
+        s.append('<path d="M437 141c4-7 20-5 36-7c30-3 60 2 84-1c18-2 36 1 40 8c-8 5-20 0-34 2s-24 5-40 2s-30 3-46 1s-30 1-40-5z" fill="#fff"/>')
     return ''.join(s)
 
 
@@ -399,3 +416,5 @@ if __name__ == '__main__':
     schreibe('sekundarschule-schild-winter', W, H, [schild(True)])
     schreibe('sekundarschule-tabelle', W, H, [tabelle(False)])
     schreibe('sekundarschule-tabelle-winter', W, H, [tabelle(True)])
+    schreibe('sekundarschule-dossier', W, H, [dossier(False)])
+    schreibe('sekundarschule-dossier-winter', W, H, [dossier(True)])

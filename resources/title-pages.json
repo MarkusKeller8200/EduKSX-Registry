@@ -11,7 +11,8 @@
         "privacy": "Schild mit Schloss",
         "columns": "Tabelle mit Pfeilen und Stift",
         "bridge": "Brücke zwischen den Schulhäusern",
-        "municipality": "Schulgemeinde"
+        "municipality": "Schulgemeinde",
+        "dossier": "Dossier mit Häkchen"
     },
     "pages": {
         "dashboard": {
@@ -78,6 +79,11 @@
             "area": "Vorbereitung",
             "label": "Klasse (Einzelseite)",
             "motif": "school"
+        },
+        "dossier": {
+            "area": "Vorbereitung",
+            "label": "Dossier einer lernenden Person",
+            "motif": "dossier"
         },
         "transition_accounts": {
             "area": "Vorbereitung",

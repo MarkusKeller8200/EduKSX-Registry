@@ -537,10 +537,28 @@ export function sekNav(
                     icon: icon(LayoutDashboard),
                 },
                 {
+                    id: 'escola-zuordnung',
+                    label: 'Personenzuordnung',
+                    href: '/verwaltung/escola/zuordnung',
+                    icon: icon(UserCheck),
+                },
+                {
                     id: 'escola-sammellauf',
                     label: 'Sammellauf',
                     href: '/verwaltung/einschulung/escola-sammellauf',
                     icon: icon(Send),
+                },
+                {
+                    id: 'escola-protokoll',
+                    label: 'Übertragungsprotokoll',
+                    href: '/verwaltung/escola/protokoll',
+                    icon: icon(ScrollText),
+                },
+                {
+                    id: 'escola-status',
+                    label: 'Schnittstellenstatus',
+                    href: '/verwaltung/escola/status',
+                    icon: icon(Plug),
                 },
             ],
         });

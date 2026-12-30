@@ -1,6 +1,19 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { Alert, Button, Field, Input, NativeSelect } from '@eduksx/ui';
-import { useState, type FormEvent } from 'react';
+import {
+    Alert,
+    Button,
+    Field,
+    IconButton,
+    Input,
+    InputGroup,
+    NativeSelect,
+} from '@eduksx/ui';
+import { ButtonRow, TextButton } from '@eduksx/ui/experimental';
+import { Clock, Eye, EyeOff, Lock } from '@eduksx/ui/lucide';
+import { useEffect, useState, type FormEvent } from 'react';
+import { EscolaSection } from '@/components/escola-parts';
+import { useExpired } from '@/hooks/use-expired';
+import { clock, secondsLeft, spoken } from '@/lib/remaining';
 
 export type EscolaState = {
     active: boolean;
@@ -14,18 +27,9 @@ export type EscolaSetup = {
     folders: boolean;
     allowlist: number[] | null;
     session_minutes: number;
+    /** was für die Übertragung noch fehlt; `detail` nennt die Umgebungsvariable */
+    problems: { text: string; detail: string }[];
 };
-
-function time(value: string | null): string {
-    if (!value) {
-        return '–';
-    }
-
-    return new Date(value).toLocaleTimeString('de-CH', {
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
 
 /** Passwort bzw. Code nach jeder Antwort leeren, ausser der zweite Faktor ist nochmals nötig (423, #584). */
 const clearAfter = (clear: () => void) => ({
@@ -38,33 +42,171 @@ const clearAfter = (clear: () => void) => ({
     },
 });
 
+const post = (action: string, data = {}) =>
+    router.post(`/verwaltung/escola/${action}`, data, { preserveScroll: true });
+
+/** Verbleibende Zeit der Anmeldung; angesagt wird nur bei 5, 2 und 1 Minute. */
+export function EscolaCountdown({
+    until,
+    label = 'Angemeldet, noch',
+}: {
+    until: string;
+    label?: string;
+}) {
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+
+        return () => window.clearInterval(timer);
+    }, []);
+
+    const seconds = secondsLeft(until, now);
+
+    return (
+        <div className="flex items-center gap-3 rounded-lg bg-muted p-3">
+            <Clock className="size-5 shrink-0" aria-hidden />
+            <p>
+                {label}{' '}
+                <strong role="timer" className="tabular-nums">
+                    {clock(seconds)}
+                </strong>{' '}
+                Minuten
+            </p>
+            <span role="status" className="sr-only">
+                {spoken(seconds)}
+            </span>
+        </div>
+    );
+}
+
 /**
  * Escola-Anmeldung der Verwaltung (#17, Auflage 156): Benutzername und Passwort gehen nur an Escola (nichts wird
  * gespeichert), danach der Code des zweiten Faktors. Die Anmeldung gilt höchstens 15 Minuten und endet nach der
- * Übertragung; das Token bleibt auf dem Server.
+ * Übertragung; das Token bleibt auf dem Server. Der Countdown (#1007) zeigt nur an, das Ende setzt der Server durch.
  */
 export default function EscolaLogin({
     escola,
     setup,
+    number,
 }: {
     escola: EscolaState;
     setup: EscolaSetup;
+    /** Nummer im Stil «Klassisch» */
+    number?: number;
 }) {
-    const pageErrors = usePage<{ errors: Record<string, string | undefined> }>()
-        .props.errors;
-    const login = useForm({ username: '', password: '' });
-    const code = useForm({ code: '' });
-    const [method, setMethod] = useState(escola.methods[0]?.id ?? '');
+    const expired = useExpired(escola.expires_at);
 
-    const submitLogin = (event: FormEvent) => {
+    return (
+        <EscolaSection icon={Lock} title="Anmeldung bei Escola" number={number}>
+            {expired ? (
+                <Alert variant="warning" announce>
+                    Die Escola-Anmeldung ist abgelaufen. Bitte neu anmelden.
+                </Alert>
+            ) : null}
+            {escola.authenticated && !expired ? (
+                <>
+                    {escola.expires_at !== null ? (
+                        <EscolaCountdown until={escola.expires_at} />
+                    ) : null}
+                    <ButtonRow className="sm:w-fit">
+                        <Button
+                            variant="outline"
+                            onClick={() => post('abmelden')}
+                        >
+                            Bei Escola abmelden
+                        </Button>
+                    </ButtonRow>
+                </>
+            ) : escola.active && !expired ? (
+                <CodeForm escola={escola} />
+            ) : (
+                <PasswordForm />
+            )}
+            <p className="text-sm text-muted-foreground">
+                Die Anmeldung gilt höchstens {setup.session_minutes} Minuten und
+                endet nach der Übertragung.
+            </p>
+        </EscolaSection>
+    );
+}
+
+function PasswordForm() {
+    const { errors } = usePage<{
+        errors: Record<string, string | undefined>;
+    }>().props;
+    const login = useForm({ username: '', password: '' });
+    const [shown, setShown] = useState(false);
+
+    const submit = (event: FormEvent) => {
         event.preventDefault();
+        setShown(false);
         login.post('/verwaltung/escola/anmelden', {
             preserveScroll: true,
             ...clearAfter(() => login.reset('password')),
         });
     };
 
-    const submitCode = (event: FormEvent) => {
+    return (
+        <form
+            onSubmit={submit}
+            className="flex max-w-lg flex-col gap-3"
+            noValidate
+        >
+            <Field
+                label="Benutzername"
+                error={login.errors.username ?? errors.username}
+                required
+            >
+                <Input
+                    autoComplete="username"
+                    value={login.data.username}
+                    onChange={(e) => login.setData('username', e.target.value)}
+                />
+            </Field>
+            <Field
+                label="Passwort"
+                hint="Nur an Escola gesendet. Die Registry speichert Ihre Zugangsdaten nicht."
+                error={login.errors.password}
+                required
+            >
+                <InputGroup
+                    type={shown ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={login.data.password}
+                    onChange={(e) => login.setData('password', e.target.value)}
+                    action={
+                        <IconButton
+                            size="icon-xs"
+                            variant="ghost"
+                            label={
+                                shown
+                                    ? 'Passwort verbergen'
+                                    : 'Passwort anzeigen'
+                            }
+                            onClick={() => setShown(!shown)}
+                            icon={shown ? <EyeOff /> : <Eye />}
+                        />
+                    }
+                />
+            </Field>
+            <ButtonRow className="sm:w-fit">
+                <Button type="submit" loading={login.processing}>
+                    Bei Escola anmelden
+                </Button>
+            </ButtonRow>
+        </form>
+    );
+}
+
+function CodeForm({ escola }: { escola: EscolaState }) {
+    const { errors } = usePage<{
+        errors: Record<string, string | undefined>;
+    }>().props;
+    const code = useForm({ code: '' });
+    const [method, setMethod] = useState(escola.methods[0]?.id ?? '');
+
+    const submit = (event: FormEvent) => {
         event.preventDefault();
         code.post('/verwaltung/escola/code', {
             preserveScroll: true,
@@ -73,173 +215,55 @@ export default function EscolaLogin({
     };
 
     return (
-        <section
-            className="flex flex-col gap-3 rounded-md border border-border p-4"
-            aria-labelledby="escola-login-heading"
-        >
-            <h2 id="escola-login-heading" className="text-lg font-semibold">
-                Anmeldung bei Escola
-            </h2>
-            {setup.driver === 'fake' ? (
-                <Alert variant="info">
-                    Testbetrieb ohne Escola (Treiber «fake»): Es wird nichts an
-                    Escola übertragen.
-                </Alert>
-            ) : null}
-            {setup.allowlist !== null ? (
-                <p className="text-sm text-muted-foreground">
-                    Freigegebene Escola-IDs:{' '}
-                    {setup.allowlist.length > 0
-                        ? setup.allowlist.join(', ')
-                        : 'keine – es ist keine Übertragung möglich'}
-                    .
-                </p>
-            ) : null}
-            {escola.authenticated ? (
-                <div className="flex flex-wrap items-center gap-3">
-                    <p>
-                        Angemeldet bis {time(escola.expires_at)} Uhr (höchstens{' '}
-                        {setup.session_minutes} Minuten).
-                    </p>
+        <div className="flex max-w-lg flex-col gap-3">
+            {escola.methods.length > 1 ? (
+                <div className="flex flex-wrap items-end gap-3">
+                    <Field label="Zweiter Faktor">
+                        <NativeSelect
+                            value={method}
+                            onChange={(e) => setMethod(e.target.value)}
+                        >
+                            {escola.methods.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                    {m.label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
                     <Button
                         variant="outline"
-                        onClick={() =>
-                            router.post(
-                                '/verwaltung/escola/abmelden',
-                                {},
-                                { preserveScroll: true },
-                            )
-                        }
+                        onClick={() => post('methode', { method })}
                     >
-                        Bei Escola abmelden
+                        Methode wählen
                     </Button>
                 </div>
-            ) : escola.active ? (
-                <div className="flex flex-col gap-3">
-                    {escola.methods.length > 1 ? (
-                        <div className="flex flex-wrap items-end gap-2">
-                            <Field label="Methode des zweiten Faktors">
-                                <NativeSelect
-                                    value={method}
-                                    onChange={(e) => setMethod(e.target.value)}
-                                >
-                                    {escola.methods.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                            {m.label}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            </Field>
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    router.post(
-                                        '/verwaltung/escola/methode',
-                                        { method },
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                Methode wählen
-                            </Button>
-                        </div>
-                    ) : null}
-                    <form
-                        onSubmit={submitCode}
-                        className="flex max-w-sm flex-col gap-3"
-                        noValidate
-                    >
-                        <Field
-                            label="Code aus Escola (zweiter Faktor)"
-                            error={code.errors.code ?? pageErrors.code}
-                            required
-                        >
-                            <Input
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                autoFocus
-                                value={code.data.code}
-                                onChange={(e) =>
-                                    code.setData('code', e.target.value)
-                                }
-                            />
-                        </Field>
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="submit" loading={code.processing}>
-                                Code bestätigen
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    router.post(
-                                        '/verwaltung/escola/code/erneut',
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                Code erneut senden
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    router.post(
-                                        '/verwaltung/escola/abmelden',
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
-                            >
-                                Abbrechen
-                            </Button>
-                        </div>
-                    </form>
-                </div>
-            ) : (
-                <form
-                    onSubmit={submitLogin}
-                    className="flex max-w-sm flex-col gap-3"
-                    noValidate
+            ) : null}
+            <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+                <Field
+                    label="Code aus Escola"
+                    error={code.errors.code ?? errors.code}
+                    required
                 >
-                    <p className="text-sm">
-                        Mit Ihrem eigenen Escola-Konto. Benutzername und
-                        Passwort gehen nur an Escola und werden nicht
-                        gespeichert.
-                    </p>
-                    <Field
-                        label="Benutzername Escola"
-                        error={login.errors.username ?? pageErrors.username}
-                        required
-                    >
-                        <Input
-                            autoComplete="username"
-                            value={login.data.username}
-                            onChange={(e) =>
-                                login.setData('username', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <Field
-                        label="Passwort Escola"
-                        error={login.errors.password}
-                        required
-                    >
-                        <Input
-                            type="password"
-                            autoComplete="current-password"
-                            value={login.data.password}
-                            onChange={(e) =>
-                                login.setData('password', e.target.value)
-                            }
-                        />
-                    </Field>
-                    <div>
-                        <Button type="submit" loading={login.processing}>
-                            Bei Escola anmelden
-                        </Button>
-                    </div>
-                </form>
-            )}
-        </section>
+                    <Input
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        autoFocus
+                        value={code.data.code}
+                        onChange={(e) => code.setData('code', e.target.value)}
+                    />
+                </Field>
+                <ButtonRow className="sm:w-fit">
+                    <Button type="submit" loading={code.processing}>
+                        Code bestätigen
+                    </Button>
+                    <Button variant="outline" onClick={() => post('abmelden')}>
+                        Abbrechen
+                    </Button>
+                </ButtonRow>
+            </form>
+            <TextButton className="w-fit" onClick={() => post('code/erneut')}>
+                Code erneut senden
+            </TextButton>
+        </div>
     );
 }

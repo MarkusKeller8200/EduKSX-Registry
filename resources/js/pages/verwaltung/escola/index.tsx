@@ -2,7 +2,10 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
+    Badge,
     Button,
+    EmptyState,
+    Metric,
     Table,
     TableBody,
     TableCaption,
@@ -11,20 +14,37 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    cn,
 } from '@eduksx/ui';
+import { MetricGroup, useStil } from '@eduksx/ui/experimental';
+import {
+    Check,
+    CircleCheck,
+    Clock,
+    FileText,
+    Layers,
+    TriangleAlert,
+} from '@eduksx/ui/lucide';
+import { useState, type ReactNode } from 'react';
 import EscolaLogin, {
     type EscolaSetup,
     type EscolaState,
 } from '@/components/escola-login';
 import {
-    PageBand,
-    PageSection,
-    SectionNote,
-    TablePanel,
-} from '@/components/page-layout';
+    EscolaHero,
+    EscolaNotices,
+    EscolaProgress,
+    EscolaSection,
+    SpecialNeedsNotice,
+    TransferBadge,
+    type RoundProgress,
+    type TransferState,
+} from '@/components/escola-parts';
+import { PageSection, TablePanel } from '@/components/page-layout';
+import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
+import { learners } from '@/lib/learners';
 import { formatDate, type SharedProps } from '@/types/shared';
-import { useState } from 'react';
 
 type Student = {
     id: string;
@@ -33,13 +53,17 @@ type Student = {
     escola_student_id: number | null;
     documents: number;
     transferred: number;
+    state: TransferState;
 };
 
 /** Einschulung mit Stand der Übertragung (Sammellauf, #116) */
-type RoundProgress = {
+type Round = {
     id: string;
     name: string;
-    progress: string;
+    current: boolean;
+    progress: RoundProgress;
+    /** Lernende mit bestätigter Zuordnung */
+    linked: number;
 };
 
 /** Datei eines Kindes «nicht eintretend», die noch in Escola liegt (#67, Auflage 193) */
@@ -53,9 +77,32 @@ type Removal = {
     performed_at: string;
 };
 
+type Group = 'done' | 'open' | 'failed';
+
+const groupOf = (state: TransferState): Group =>
+    state === 'transferred' ? 'done' : state === 'failed' ? 'failed' : 'open';
+
+const GROUPS: { id: Group; label: string; icon: ReactNode }[] = [
+    {
+        id: 'done',
+        label: 'Übertragen',
+        icon: <CircleCheck className="text-value-emerald-foreground" />,
+    },
+    {
+        id: 'open',
+        label: 'Ausstehend',
+        icon: <Clock className="text-value-sky-foreground" />,
+    },
+    {
+        id: 'failed',
+        label: 'Fehlgeschlagen',
+        icon: <TriangleAlert className="text-value-rose-foreground" />,
+    },
+];
+
 /**
- * Escola (#17): Kinder mit signierten Dokumenten (abgelegt), Zuordnung zu Escola und Stand der Übertragung.
- * Übertragen nur mit Recht `escola_transfers.write` und frischem zweitem Faktor.
+ * Escola › Übersicht (#17, #1001): Anmeldung, Stand je Einschulung und Lernende mit signierten Dokumenten. Übertragen nur
+ * mit Recht `escola_transfers.write` und frischem zweitem Faktor.
  */
 export default function EscolaIndex({
     escola,
@@ -68,64 +115,63 @@ export default function EscolaIndex({
     setup: EscolaSetup;
     students: Student[];
     removals: Removal[];
-    rounds: RoundProgress[];
+    rounds: Round[];
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
     >().props;
+    const classic = useStil() === 'klassisch';
     const [removing, setRemoving] = useState<Removal | null>(null);
+    const [group, setGroup] = useState<Group | null>(null);
+    const shown = students.filter(
+        (s) => group === null || groupOf(s.state) === group,
+    );
 
     return (
         <AdminLayout>
             <Head title="Escola-Dossier" />
-            <PageBand title="Signierte Dokumente ins Escola-Dossier übertragen">
-                Je Kind zuerst die Zuordnung zur Person in Escola bestätigen,
-                dann den Probelauf ausführen und danach übertragen. Für alle
-                bereiten Kinder einer Einschulung zusammen gibt es den
-                Sammellauf.
-            </PageBand>
-            {!setup.folders ? (
-                <Alert variant="warning">
-                    Die Zielordner in Escola sind nicht eingerichtet
-                    (ESCOLA_FOLDER_TRANSITION, ESCOLA_FOLDER_SPECIAL_NEEDS). Es
-                    ist keine Übertragung möglich.
-                </Alert>
-            ) : null}
-            <PageSection
-                title="Anmeldung bei Escola"
-                description={
-                    <SectionNote>
-                        Die Beilage «Fördermassnahmen» wird nur in den Ordner
-                        der Schulleitung und SHP übertragen und hier nie
-                        angezeigt.
-                    </SectionNote>
-                }
-                panel={false}
+            <EscolaHero
+                eyebrow="Signierte Dokumente übertragen"
+                title="Escola-Dossier"
+            />
+            <EscolaNotices setup={setup} />
+            <div
+                className={cn(
+                    'grid gap-6',
+                    !classic && 'items-start lg:grid-cols-2',
+                )}
             >
                 <EscolaLogin escola={escola} setup={setup} />
-            </PageSection>
-            {rounds.length > 0 ? (
-                <PageSection
-                    id="batch-heading"
+                <EscolaSection
+                    icon={Layers}
+                    tone="violet"
                     title="Sammellauf je Einschulung"
-                    description="Alle bereiten Kinder einer Einschulung zusammen übertragen."
-                    columns={1}
                 >
-                    <ul className="flex flex-col gap-1">
-                        {rounds.map((round) => (
-                            <li key={round.id}>
-                                <Link
-                                    href={`/verwaltung/escola/einschulungen/${round.id}/sammellauf`}
-                                    className="underline underline-offset-4"
-                                >
-                                    {round.name}
-                                </Link>
-                                : {round.progress}
-                            </li>
-                        ))}
-                    </ul>
-                </PageSection>
-            ) : null}
+                    {rounds.length === 0 ? (
+                        <p>Noch keine Einschulung eröffnet.</p>
+                    ) : (
+                        <RoundCard round={rounds[0]} />
+                    )}
+                    {rounds.length > 1 ? (
+                        <ul
+                            aria-label="Weitere Einschulungen"
+                            className="flex flex-col gap-1 border-t border-border pt-3"
+                        >
+                            {rounds.slice(1).map((round) => (
+                                <li key={round.id}>
+                                    <Link
+                                        href={`/verwaltung/escola/einschulungen/${round.id}/sammellauf`}
+                                        className="underline underline-offset-4"
+                                    >
+                                        {round.name}
+                                    </Link>
+                                    : {round.progress.label}
+                                </li>
+                            ))}
+                        </ul>
+                    ) : null}
+                </EscolaSection>
+            </div>
             {removals.length > 0 ? (
                 <PageSection
                     id="removals-heading"
@@ -194,61 +240,104 @@ export default function EscolaIndex({
                     </TablePanel>
                 </PageSection>
             ) : null}
-            <PageSection
-                title="Kinder mit signierten Dokumenten"
-                description="Je Kind Zuordnung, Probelauf und Übertragung auf der Seite des Kindes."
+            <EscolaSection
+                icon={FileText}
+                tone="teal"
+                title="Lernende mit signierten Dokumenten"
+                action={<Badge variant="secondary">{students.length}</Badge>}
                 panel={false}
             >
-                <TablePanel>
-                    <Table scrollLabel="Kinder mit signierten Dokumenten">
-                        <TableCaption>
-                            Kinder mit signierten Dokumenten
-                        </TableCaption>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Kind</TableHead>
-                                <TableHead>Klasse (Primar)</TableHead>
-                                <TableHead>Escola-ID</TableHead>
-                                <TableHead numeric>Dokumente</TableHead>
-                                <TableHead numeric>Übertragen</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {students.length === 0 ? (
-                                <TableEmpty colSpan={5}>
-                                    Noch keine signierten Dokumente abgelegt.
-                                </TableEmpty>
-                            ) : (
-                                students.map((student) => (
-                                    <TableRow key={student.id}>
-                                        <TableCell>
-                                            <Link
-                                                href={`/verwaltung/escola/kinder/${student.id}`}
-                                                className="underline underline-offset-4"
-                                            >
-                                                {student.name}
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.class_name}
-                                        </TableCell>
-                                        <TableCell>
-                                            {student.escola_student_id ??
-                                                'nicht zugeordnet'}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {student.documents}
-                                        </TableCell>
-                                        <TableCell numeric>
-                                            {student.transferred}
-                                        </TableCell>
+                {students.length === 0 ? (
+                    <EmptyState
+                        icon={<FileText />}
+                        title="Noch keine signierten Dokumente abgelegt."
+                        description="Sobald ein Dokument fertig unterschrieben ist, steht die Person hier."
+                    />
+                ) : (
+                    <>
+                        <MetricGroup label="Nach Stand filtern">
+                            {GROUPS.map(({ id, label, icon }) => (
+                                <Metric
+                                    key={id}
+                                    label={label}
+                                    icon={icon}
+                                    value={
+                                        students.filter(
+                                            (s) => groupOf(s.state) === id,
+                                        ).length
+                                    }
+                                    pressed={group === id}
+                                    onPressedChange={(on) =>
+                                        setGroup(on ? id : null)
+                                    }
+                                />
+                            ))}
+                        </MetricGroup>
+                        <p role="status" className="text-sm">
+                            {shown.length === students.length
+                                ? learners(students.length)
+                                : `${shown.length} von ${students.length} Lernenden`}
+                        </p>
+                        <TablePanel>
+                            <Table scrollLabel="Lernende mit signierten Dokumenten">
+                                <TableCaption className="sr-only">
+                                    Lernende mit signierten Dokumenten
+                                </TableCaption>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Name</TableHead>
+                                        <TableHead>Klasse (Primar)</TableHead>
+                                        <TableHead>Escola-ID</TableHead>
+                                        <TableHead numeric>Dokumente</TableHead>
+                                        <TableHead numeric>
+                                            Übertragen
+                                        </TableHead>
+                                        <TableHead>Stand</TableHead>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </TablePanel>
-            </PageSection>
+                                </TableHeader>
+                                <TableBody>
+                                    {shown.length === 0 ? (
+                                        <TableEmpty colSpan={6}>
+                                            Niemand mit diesem Stand.
+                                        </TableEmpty>
+                                    ) : (
+                                        shown.map((student) => (
+                                            <TableRow key={student.id}>
+                                                <TableCell className="font-medium">
+                                                    <TextLink
+                                                        href={`/verwaltung/escola/kinder/${student.id}`}
+                                                    >
+                                                        {student.name}
+                                                    </TextLink>
+                                                </TableCell>
+                                                <TableCell>
+                                                    {student.class_name}
+                                                </TableCell>
+                                                <TableCell>
+                                                    {student.escola_student_id ??
+                                                        'nicht zugeordnet'}
+                                                </TableCell>
+                                                <TableCell numeric>
+                                                    {student.documents}
+                                                </TableCell>
+                                                <TableCell numeric>
+                                                    {student.transferred}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <TransferBadge
+                                                        state={student.state}
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TablePanel>
+                    </>
+                )}
+            </EscolaSection>
+            <SpecialNeedsNotice listed />
             <AlertDialog
                 open={removing !== null}
                 onOpenChange={(open) => {
@@ -275,5 +364,71 @@ export default function EscolaIndex({
                 }
             />
         </AdminLayout>
+    );
+}
+
+/** Stand der laufenden Einschulung mit den drei Schritten der Übertragung */
+function RoundCard({ round }: { round: Round }) {
+    const { progress, linked } = round;
+    const batch = `/verwaltung/escola/einschulungen/${round.id}/sammellauf`;
+    const steps = [
+        {
+            href: `/verwaltung/escola/zuordnung?einschulung=${round.id}`,
+            label: 'Zuordnung bestätigen',
+            note: `${linked} von ${progress.total} bestätigt`,
+            done: progress.total > 0 && linked >= progress.total,
+        },
+        {
+            href: batch,
+            label: 'Probelauf ausführen',
+            note: `${progress.ready} bereit`,
+            done: progress.complete,
+        },
+        {
+            href: batch,
+            label: 'Dokumente übertragen',
+            note: `${progress.transferred} übertragen`,
+            done: progress.complete,
+        },
+    ];
+
+    return (
+        <div className="flex flex-col gap-4">
+            <TextLink href={batch}>{round.name}</TextLink>
+            <EscolaProgress
+                label="Übertragen"
+                done={progress.transferred}
+                total={progress.total}
+            />
+            <ol className="flex flex-col divide-y divide-border border-y border-border">
+                {steps.map((step, index) => (
+                    <li
+                        key={step.label}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
+                    >
+                        <span
+                            aria-hidden
+                            className={cn(
+                                'flex size-8 shrink-0 items-center justify-center rounded-full font-semibold',
+                                step.done
+                                    ? 'bg-value-emerald-soft text-value-emerald-foreground'
+                                    : 'bg-value-sky-soft text-value-sky-foreground',
+                            )}
+                        >
+                            {step.done ? (
+                                <Check className="size-4" />
+                            ) : (
+                                index + 1
+                            )}
+                        </span>
+                        <TextLink href={step.href}>{step.label}</TextLink>
+                        <span className="ml-auto text-sm text-muted-foreground">
+                            {step.done ? 'Erledigt, ' : ''}
+                            {step.note}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+        </div>
     );
 }

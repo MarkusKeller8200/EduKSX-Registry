@@ -193,6 +193,9 @@ final class PageAccess
                     'update' => ['verwaltung.escola.confirm', 'verwaltung.escola.dry-run', 'verwaltung.escola.search', 'verwaltung.escola.method', 'verwaltung.escola.login', 'verwaltung.escola.logout', 'verwaltung.escola.code', 'verwaltung.escola.resend'],
                     'delete' => ['verwaltung.escola.undo'],
                 ],
+                'Personenzuordnung' => ['read' => ['verwaltung.escola.links']],
+                'Übertragungsprotokoll' => ['read' => ['verwaltung.escola.log']],
+                'Schnittstellenstatus' => ['read' => ['verwaltung.escola.status']],
             ],
             'Administration' => [
                 'Übersicht' => ['read' => ['admin.uebersicht'], 'house' => true],

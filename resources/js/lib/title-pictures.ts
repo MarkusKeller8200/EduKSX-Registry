@@ -117,6 +117,10 @@ export const TITLE_PICTURES = {
         ...LANDSCAPE,
         layers: layers('sekundarschule', winterly('schild')),
     },
+    transfer: {
+        ...LANDSCAPE,
+        layers: layers('sekundarschule', winterly('ordner')),
+    },
     bridge: {
         ...LANDSCAPE,
         sun: [350, 36],

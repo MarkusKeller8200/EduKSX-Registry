@@ -16,12 +16,21 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { FileText, ScrollText, UserCheck } from '@eduksx/ui/lucide';
 import { useState, type FormEvent } from 'react';
 import EscolaLogin, {
     type EscolaSetup,
     type EscolaState,
 } from '@/components/escola-login';
-import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import {
+    AttemptBadge,
+    EscolaHero,
+    EscolaNotices,
+    EscolaSection,
+    SpecialNeedsNotice,
+} from '@/components/escola-parts';
+import { TablePanel } from '@/components/page-layout';
+import { useExpired } from '@/hooks/use-expired';
 import AdminLayout from '@/layouts/admin-layout';
 import { formatDate, type SharedProps } from '@/types/shared';
 
@@ -49,7 +58,6 @@ type Transfer = {
     escola_student_id: number;
     dry_run: boolean;
     status: string;
-    status_label: string;
     error: string | null;
     performed_at: string;
     undone_at: string | null;
@@ -115,7 +123,8 @@ export default function EscolaStudent(props: Props) {
     const base = `/verwaltung/escola/kinder/${student.id}`;
     // vom Server: auch Dokumente, die hier nicht aufgeführt sind (Rückseite ohne Recht dafür, Z7, #202)
     const pending = props.pending;
-    const canWork = escola.authenticated;
+    const expired = useExpired(escola.expires_at);
+    const canWork = escola.authenticated && !expired;
 
     const submitSearch = (event: FormEvent) => {
         event.preventDefault();
@@ -125,8 +134,9 @@ export default function EscolaStudent(props: Props) {
     return (
         <AdminLayout>
             <Head title="Escola-Dossier" />
-            <PageBand
-                title={`${student.family_name} ${student.given_name}: Escola-Dossier`}
+            <EscolaHero
+                eyebrow="Escola-Dossier"
+                title={`${student.family_name} ${student.given_name}`}
                 back={{
                     href: '/verwaltung/escola',
                     label: 'Zurück zur Übersicht Escola',
@@ -144,26 +154,29 @@ export default function EscolaStudent(props: Props) {
                 }
             />
 
-            <PageSection
-                number={1}
-                title="Anmeldung bei Escola"
-                description="Für Suche, Probelauf und Übertragung."
-                panel={false}
-            >
-                <EscolaLogin escola={escola} setup={setup} />
-            </PageSection>
+            <EscolaNotices setup={setup} />
+            <EscolaLogin escola={escola} setup={setup} number={1} />
 
-            <PageSection
+            <EscolaSection
+                icon={UserCheck}
+                tone="violet"
                 number={2}
-                id="link-heading"
                 title="Zuordnung zu Escola"
                 description="Person in Escola suchen und die Zuordnung bestätigen. Die Treffer werden nicht gespeichert."
-                columns={1}
             >
                 {errors.link || errors.confirm ? (
                     <Alert variant="destructive" announce>
                         {errors.link ?? errors.confirm}
                     </Alert>
+                ) : null}
+                {setup.allowlist !== null ? (
+                    <p className="text-sm text-muted-foreground">
+                        Freigegebene Escola-IDs:{' '}
+                        {setup.allowlist.length > 0
+                            ? setup.allowlist.join(', ')
+                            : 'keine'}
+                        .
+                    </p>
                 ) : null}
                 {link ? (
                     <p>
@@ -280,14 +293,14 @@ export default function EscolaStudent(props: Props) {
                         </TableBody>
                     </Table>
                 ) : null}
-            </PageSection>
+            </EscolaSection>
 
-            <PageSection
+            <EscolaSection
+                icon={FileText}
+                tone="teal"
                 number={3}
-                id="transfer-heading"
                 title="Dokumente"
                 description="Erst den Probelauf ausführen und prüfen, dann übertragen."
-                columns={1}
             >
                 {errors.transfer ? (
                     <Alert variant="destructive" announce>
@@ -306,7 +319,7 @@ export default function EscolaStudent(props: Props) {
                         </li>
                     ))}
                 </ul>
-                {link && canWork && pending ? (
+                {link && canWork && pending && setup.problems.length === 0 ? (
                     <div className="flex flex-wrap gap-2">
                         <Button
                             variant="outline"
@@ -390,9 +403,10 @@ export default function EscolaStudent(props: Props) {
                         </div>
                     </div>
                 ) : null}
-            </PageSection>
+            </EscolaSection>
 
-            <PageSection
+            <EscolaSection
+                icon={ScrollText}
                 number={4}
                 title="Protokoll"
                 description="Probeläufe und Übertragungen dieses Kindes."
@@ -400,7 +414,9 @@ export default function EscolaStudent(props: Props) {
             >
                 <TablePanel>
                     <Table scrollLabel="Protokoll der Übertragungen">
-                        <TableCaption>Protokoll der Übertragungen</TableCaption>
+                        <TableCaption className="sr-only">
+                            Protokoll der Übertragungen
+                        </TableCaption>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Zeitpunkt</TableHead>
@@ -436,8 +452,15 @@ export default function EscolaStudent(props: Props) {
                                             {t.escola_student_id}
                                         </TableCell>
                                         <TableCell>
-                                            {t.status_label}
-                                            {t.error ? `: ${t.error}` : ''}
+                                            <AttemptBadge
+                                                status={t.status}
+                                                dryRun={t.dry_run}
+                                            />
+                                            {t.error ? (
+                                                <span className="mt-1 block">
+                                                    {t.error}
+                                                </span>
+                                            ) : null}
                                         </TableCell>
                                         <TableCell>
                                             {t.undoable && canWork ? (
@@ -455,8 +478,9 @@ export default function EscolaStudent(props: Props) {
                         </TableBody>
                     </Table>
                 </TablePanel>
-            </PageSection>
+            </EscolaSection>
 
+            <SpecialNeedsNotice listed />
             <AlertDialog
                 open={choice !== null}
                 onOpenChange={(open) => {

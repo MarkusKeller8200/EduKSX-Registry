@@ -224,7 +224,7 @@ final class EscolaBatchTest extends TestCase
             ->where('progress.label', '1 von 4 übertragen')
             ->where('batch', null));
         $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('rounds', fn ($rounds): bool => collect($rounds)->contains(fn ($r): bool => $r['id'] === $this->round->id && $r['progress'] === '1 von 4 übertragen')));
+            ->where('rounds', fn ($rounds): bool => collect($rounds)->contains(fn ($r): bool => $r['id'] === $this->round->id && $r['progress']['label'] === '1 von 4 übertragen')));
 
         // ohne Escola-Anmeldung kein Start
         $this->postJson($this->page())->assertStatus(409)->assertJsonPath('error_code', 'login_required');
@@ -593,7 +593,7 @@ final class EscolaBatchTest extends TestCase
         $this->link($this->second, 649);
         $this->storedDocuments($this->third);
         $progress = EscolaRoundProgress::forRound($this->round);
-        $this->assertSame(['total' => 3, 'transferred' => 1, 'partial' => 0, 'without_link' => 1, 'pending' => 1, 'without_documents' => 0, 'not_entering' => 0, 'label' => '1 von 3 übertragen', 'complete' => false], $progress->toArray());
+        $this->assertSame(['total' => 3, 'transferred' => 1, 'ready' => 1, 'without_link' => 1, 'without_documents' => 0, 'not_entering' => 0, 'label' => '1 von 3 übertragen', 'complete' => false], $progress->toArray());
 
         $this->second->forceFill(['not_entering_at' => now()])->save();
         $this->third->forceFill(['not_entering_at' => now()])->save();

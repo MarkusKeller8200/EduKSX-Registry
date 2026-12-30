@@ -7,6 +7,19 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Escola: drei neue Seiten (#1002):** Unter «Escola» gibt es neu «Personenzuordnung» (wer ist schon mit dem Dossier in Escola verbunden?), «Übertragungsprotokoll»
+  (jeder Versuch mit Ergebnis und Grund, mit Filter) und «Schnittstellenstatus» (Einrichtung, letzte Übertragung, letzter Fehler). Der Sammellauf hat einen
+  eigenen Menüpunkt.
+
+### Geändert
+
+- **Escola: Übersicht und Sammellauf neu gestaltet (#1001, #1007):** Testbetrieb und fehlende Einrichtung stehen als getrennte Hinweise oben, technische Details
+  zum Aufklappen. Die Übersicht zeigt den Fortschritt je Einschulung, die drei Schritte und je Person den Stand in Farbe: übertragen, ausstehend,
+  fehlgeschlagen. Der Sammellauf führt in drei Schritten von der Anmeldung über den Probelauf zur Übertragung, zeigt die verbleibende Zeit und am Ende ein
+  Ergebnisprotokoll. Wer im Probelauf scheitert, steht dort mit Grund.
+
 ## [0.9.0] – 2026-12-30
 
 **In Kürze**

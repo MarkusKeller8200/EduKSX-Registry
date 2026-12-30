@@ -10,7 +10,8 @@
         "letters": "Briefkasten",
         "privacy": "Schild mit Schloss",
         "bridge": "Brücke zwischen den Schulhäusern",
-        "municipality": "Schulgemeinde"
+        "municipality": "Schulgemeinde",
+        "transfer": "Ordner mit unterschriebenem Blatt und Papierflieger"
     },
     "pages": {
         "dashboard": {
@@ -257,6 +258,11 @@
             "area": "Klassenlehrperson",
             "label": "Terminplan",
             "motif": "school"
+        },
+        "escola": {
+            "area": "Escola",
+            "label": "Übertragung an Escola (alle Seiten)",
+            "motif": "transfer"
         },
         "teacher_guide": {
             "area": "Klassenlehrperson",

@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
 use App\Escola\DryRunMarker;
-use App\Escola\EscolaAllowlist;
 use App\Escola\EscolaClient;
 use App\Escola\EscolaException;
 use App\Escola\EscolaRoundProgress;
 use App\Escola\EscolaSession;
+use App\Escola\EscolaSetup;
+use App\Escola\EscolaState;
 use App\Escola\EscolaStudent;
 use App\Escola\EscolaTransfers;
 use App\Http\Controllers\Controller;
@@ -20,6 +21,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -53,32 +55,39 @@ class EscolaController extends Controller
         $students = TransitionStudent::query()->entering()
             ->whereHas('signatureRequests', fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)->whereHas('signedDocument'))
             ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)
+                // neueste Anfrage je Art zuerst, wie im Sammellauf
+                ->orderByDesc('created_at')->orderByDesc('id')
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
             ->orderBy('family_name')->orderBy('given_name')->limit(500)->get();
 
+        /** @var array<string, Collection<string, SignedDocument>> $documents */
+        $documents = $students->mapWithKeys(fn (TransitionStudent $s): array => [$s->id => EscolaState::documents($s)])->all();
+        $failed = EscolaState::failedDocuments(collect($documents)->flatMap(fn (Collection $d): array => $d->pluck('id')->all())->values());
+        $current = AllocationController::menuRound($request)?->id;
+
         return Inertia::render('verwaltung/escola/index', [
             'escola' => $this->session->summary($request),
-            'setup' => $this->setup(),
-            'students' => $students->map(function (TransitionStudent $student): array {
-                $documents = $student->signatureRequests->map(fn (SignatureRequest $r): ?SignedDocument => $r->signedDocument)->filter();
-
-                return [
-                    'id' => $student->id,
-                    'name' => $student->family_name.' '.$student->given_name,
-                    'class_name' => $student->className(),
-                    'escola_student_id' => $student->escola_student_id,
-                    'documents' => $documents->count(),
-                    'transferred' => $documents->filter(fn (SignedDocument $d): bool => $d->transferred_at !== null)->count(),
-                ];
-            })->values()->all(),
+            'setup' => EscolaSetup::for($this->client),
+            'students' => $students->map(fn (TransitionStudent $student): array => [
+                'id' => $student->id,
+                'name' => $student->family_name.' '.$student->given_name,
+                'class_name' => $student->className(),
+                'escola_student_id' => $student->escola_student_id,
+                'documents' => $documents[$student->id]->count(),
+                'transferred' => $documents[$student->id]->filter(fn (SignedDocument $d): bool => $d->transferred_at !== null)->count(),
+                'state' => EscolaState::of($student, $documents[$student->id], $failed),
+            ])->values()->all(),
             'removals' => $this->pendingRemovals($visible),
-            // Sammellauf je Einschulung (#116): Link und Stand (nur Zahlen)
+            // Sammellauf je Einschulung (#116): Link und Stand (nur Zahlen), zuerst die laufende
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->limit(10)->get()
                 ->map(fn (TransitionRound $round): array => [
                     'id' => $round->id,
                     'name' => $round->name,
-                    'progress' => EscolaRoundProgress::forRound($round)->label(),
-                ])->values()->all(),
+                    'current' => $round->id === $current,
+                    'progress' => EscolaRoundProgress::forRound($round)->toArray(),
+                    'linked' => TransitionStudent::query()->entering()->where('transition_round_id', $round->id)
+                        ->whereNotNull('escola_student_id')->whereNotNull('escola_link_confirmed_at')->count(),
+                ])->sortByDesc('current')->values()->all(),
         ]);
     }
 
@@ -333,7 +342,7 @@ class EscolaController extends Controller
 
         return Inertia::render('verwaltung/escola/kind', [
             'escola' => $this->session->summary($request),
-            'setup' => $this->setup(),
+            'setup' => EscolaSetup::for($this->client),
             'student' => [
                 'id' => $student->id,
                 'family_name' => $student->family_name,
@@ -383,7 +392,7 @@ class EscolaController extends Controller
      *
      * @return list<string>
      */
-    private static function visibleKinds(Request $request): array
+    public static function visibleKinds(Request $request): array
     {
         $withSpecialNeeds = AccountRights::granted($request->user(), 'transition_students.read_special_needs');
 
@@ -407,29 +416,6 @@ class EscolaController extends Controller
             'error' => $result['error'],
             'message' => $result['error'] !== null ? (EscolaTransfers::ERROR_LABELS[$result['error']] ?? EscolaTransfers::ERROR_LABELS['provider_error']) : null,
             'items' => array_values(array_filter($result['items'], fn (array $item): bool => in_array($item['kind'], $visible, true))),
-        ];
-    }
-
-    /** @return array{driver: string, folders: bool, allowlist: list<int>|null, session_minutes: int} */
-    private function setup(): array
-    {
-        return self::setupFor($this->client);
-    }
-
-    /**
-     * Einrichtung für die Oberfläche (auch Sammellauf, #116): Treiber, Zielordner, Allowlist, Dauer der Anmeldung.
-     *
-     * @return array{driver: string, folders: bool, allowlist: list<int>|null, session_minutes: int}
-     */
-    public static function setupFor(EscolaClient $client): array
-    {
-        $allowlist = EscolaAllowlist::fromConfig();
-
-        return [
-            'driver' => $client->provider(),
-            'folders' => trim((string) config('registry.escola.folder_transition')) !== '' && trim((string) config('registry.escola.folder_special_needs')) !== '',
-            'allowlist' => $allowlist->enforced ? $allowlist->ids : null,
-            'session_minutes' => EscolaSession::minutes(),
         ];
     }
 

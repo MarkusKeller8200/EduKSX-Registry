@@ -105,6 +105,7 @@ use App\Http\Controllers\Verwaltung\DocumentIntakeController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
 use App\Http\Controllers\Verwaltung\EscolaImportFileController;
+use App\Http\Controllers\Verwaltung\EscolaPagesController;
 use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\FormTemplateController;
@@ -799,6 +800,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         */
         Route::prefix('escola')->name('escola.')->middleware([EnsureFeatureEnabled::class.':'.Features::ESCOLA_TRANSFER, 'can:escola_transfers.write', 'two-factor.fresh', 'throttle:escola'])->group(function (): void {
             Route::get('/', [EscolaController::class, 'index'])->name('index');
+            // eigene Seiten im Menü (#1002), nur lesen
+            Route::get('/zuordnung', [EscolaPagesController::class, 'links'])->name('links');
+            Route::get('/protokoll', [EscolaPagesController::class, 'log'])->name('log');
+            Route::get('/status', [EscolaPagesController::class, 'status'])->name('status');
             Route::post('/anmelden', [EscolaController::class, 'login'])->middleware('throttle:escola-login')->name('login');
             Route::post('/methode', [EscolaController::class, 'method'])->middleware('throttle:escola-login')->name('method');
             Route::post('/code', [EscolaController::class, 'code'])->middleware('throttle:escola-login')->name('code');

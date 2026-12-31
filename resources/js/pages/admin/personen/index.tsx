@@ -148,7 +148,7 @@ export default function PeopleIndex({
             <PageSection title="Personen" panel={false}>
                 <TablePanel>
                     <Table scrollLabel="Personen">
-                        <TableCaption>
+                        <TableCaption className="sr-only">
                             {`Erfasste Personen (${total})`}
                         </TableCaption>
                         <TableHeader>

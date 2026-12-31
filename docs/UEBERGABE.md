@@ -14,6 +14,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Liste aller Personen unter Administration (#1024) und Auskunft zu Personen ohne Konto (#1025); U185, U186, AD120, Auflagen 2620–2629, keine Migration | Im Test |
 | Neue Art von Personendatensatz: in `PersonDirectory::KINDS` ergänzen, mit denselben Rechten wie ihre Auskunft. Neue Spalte bei Lehrpersonen oder Schulleitungen: in `ContactDisclosure` ausgeben oder in `NOT_DISCLOSED` begründen (Test meldet es) | – |
+| Personen, die nur als Text vorkommen, in die Liste aufnehmen oder beim Hinweis bleiben (#1027) | Offen |
 | Nummern AD116–AD119 und U178–U184 sind von anderen Arbeiten belegt oder reserviert | – |
 
 ## Nachtrag 2026-12-30: Release 0.10.0

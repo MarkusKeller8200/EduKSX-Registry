@@ -278,6 +278,42 @@ final class LearnerSubjectAccessTest extends TestCase
         $this->assertSame([], array_values(array_diff($this->tempFiles(), $before)), 'PDF darf keine temporären Dateien anlegen (Auflage 953)');
     }
 
+    public function test_uebersicht_vorschau_und_uebergabe(): void
+    {
+        $this->signInWithSubjectAccess('school_head');
+        $overview = collect($this->get($this->url())->assertOk()->inertiaProps('overview'))->keyBy('key');
+        $this->assertSame(1, $overview['person']['count']);
+        $this->assertSame('protected', $overview['career_measures']['status']);
+        $this->assertNull($overview['career_measures']['count']);
+        $this->assertFalse(DB::table('security_events')->whereIn('action', ['career_events.read', 'career_measures.read'])->exists());
+
+        $preview = $this->postJson($this->url().'/vorschau', $this->valid())->assertOk();
+        $this->assertTrue(DB::table('security_events')->where('action', 'career_measures.read')->exists());
+        $previewed = DB::table('security_events')->where('action', 'subject_access.previewed')->sole();
+        $this->assertStringContainsString($this->learner->id, (string) $previewed->details);
+        $this->assertStringNotContainsString('Laufbahnkind', (string) $previewed->details);
+        $file = $this->decode($this->post($this->url(), $this->valid())->assertOk());
+        $this->assertSame($file['categories'], $preview->json('categories'));
+        $this->assertCount($overview['career']['count'], $file['categories'][1]['entries']);
+
+        $entry = $this->get($this->url())->inertiaProps('handovers.0');
+        $this->assertSame('Lernende Person', $entry['subject']);
+        $this->post($this->url().'/uebergabe', ['export' => $entry['id'], 'handed_over_on' => $entry['created_on'], 'method' => 'registered_mail'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('eingeschrieben gesendet', $this->get($this->url())->inertiaProps('handovers.0.method'));
+    }
+
+    public function test_vorschau_und_uebergabe_nur_mit_zusatzrolle_und_zweitem_faktor(): void
+    {
+        $this->signIn('school_head');
+        $this->postJson($this->url().'/vorschau', $this->valid())->assertForbidden();
+        $this->postJson($this->url().'/uebergabe', [])->assertForbidden();
+        $this->signInWithSubjectAccess('school_head');
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subDay()->getTimestamp()]);
+        $this->postJson($this->url().'/vorschau', $this->valid())->assertStatus(423);
+        $this->postJson($this->url().'/uebergabe', [])->assertStatus(423);
+    }
+
     /** @return array<string, mixed> */
     private function exportEvent(): array
     {

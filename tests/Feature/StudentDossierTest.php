@@ -197,6 +197,11 @@ final class StudentDossierTest extends TestCase
         $this->post($this->url('/auskunft'), [
             'subject' => 'student', 'requester' => 'guardian_1', 'format' => 'json', 'reference' => 'DS-2027/4', 'confirmed' => '1', 'authority_confirmed' => '1',
         ])->assertForbidden();
+        $this->postJson($this->url('/auskunft/vorschau'), [
+            'subject' => 'student', 'requester' => 'guardian_1', 'format' => 'json', 'reference' => 'DS-2027/4', 'confirmed' => '1', 'authority_confirmed' => '1',
+        ])->assertForbidden();
+        $this->postJson($this->url('/auskunft/uebergabe'), [])->assertForbidden();
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.previewed')->exists());
         $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.exported')->exists());
     }
 

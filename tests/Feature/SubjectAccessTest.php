@@ -1194,6 +1194,106 @@ final class SubjectAccessTest extends TestCase
         }
     }
 
+    public function test_uebersicht_zaehlt_ohne_werte_und_ohne_protokoll(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        DB::table('security_events')->delete();
+        $page = $this->get($this->url())->assertOk();
+        $overview = collect($page->inertiaProps('overview.student'))->keyBy('key');
+        $this->assertSame(2, $overview['guardians']['count']);
+        $this->assertSame('data', $overview['wishes']['status']);
+        // geschützte Kategorien ohne Anzahl und ohne Hinweis, ob es Angaben gibt (Auflage 2590)
+        foreach (['languages', 'origins', 'special_needs', 'ahv', 'special_details', 'career_measures', 'board', 'hearing', 'restriction'] as $key) {
+            $this->assertContains($overview[$key]['status'], ['protected', 'omitted'], $key);
+            $this->assertNull($overview[$key]['count'], $key);
+        }
+        $text = (string) json_encode($page->inertiaProps('overview'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        foreach ([self::REMARK, self::WISH_TEXT, 'Zweitperson', 'erika@schule.example', 'Erfundenweg', 'SP-2027-11'] as $value) {
+            $this->assertStringNotContainsString($value, $text);
+        }
+        $this->assertFalse(DB::table('security_events')->where('action', 'like', '%.read')->exists());
+
+        // Die Anzahl stimmt mit der Datei überein, für das Kind und für die Eltern
+        foreach (['student', 'guardian_1', 'guardian_2'] as $subject) {
+            $file = collect($this->decode($this->post($this->url(), $this->valid(['subject' => $subject]))->assertOk())['categories'])->keyBy('key');
+            $counts = collect($page->inertiaProps('overview.'.$subject));
+            $this->assertSame($file->keys()->all(), $counts->pluck('key')->all());
+            foreach ($counts->whereNotNull('count') as $category) {
+                $this->assertCount($category['count'], $file[$category['key']]['entries'], $subject.' '.$category['key']);
+            }
+        }
+    }
+
+    public function test_vorschau_zeigt_den_inhalt_der_datei_und_steht_im_protokoll(): void
+    {
+        $this->signInWithSubjectAccess('admin');
+        // ohne vollständige Prüfung keine Vorschau und kein Protokoll (Auflage 2591)
+        $this->postJson($this->url().'/vorschau', $this->valid(['confirmed' => '0']))->assertUnprocessable();
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.previewed')->exists());
+
+        foreach ([['requester' => 'guardian_1'], ['requester' => 'student', 'free_text' => '1'], ['subject' => 'guardian_2']] as $input) {
+            $preview = $this->postJson($this->url().'/vorschau', $this->valid($input))->assertOk()
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            $this->assertStringContainsString('no-store', (string) $preview->headers->get('Cache-Control'));
+            $file = $this->decode($this->post($this->url(), $this->valid($input))->assertOk());
+            foreach (['notices', 'categories', 'recipients', 'not_included'] as $key) {
+                $this->assertSame($file[$key], $preview->json($key), $key);
+            }
+            $this->assertSame(['notices', 'categories', 'recipients', 'not_included'], array_keys((array) $preview->json()));
+        }
+        $event = DB::table('security_events')->where('action', 'subject_access.previewed')->orderBy('id')->first();
+        $this->assertNotNull($event);
+        $this->assertStringContainsString($this->student->id, (string) $event->details);
+        $this->assertStringContainsString('DS-2027/17', (string) $event->details);
+        $this->assertStringNotContainsString('Zweitperson', (string) $event->details);
+        $this->assertStringNotContainsString(self::REMARK, (string) $event->details);
+        $this->assertSame(4, DB::table('security_events')->where('action', 'placement_decisions.read')->where('details', 'like', '%subject_access%')->count());
+    }
+
+    public function test_uebergabe_wird_einmal_im_protokoll_bestaetigt(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-03-10 09:00', 'Europe/Zurich'));
+        $this->signInWithSubjectAccess('admin');
+        $this->post($this->url(), $this->valid())->assertOk();
+        $entry = $this->get($this->url())->assertOk()->inertiaProps('handovers.0');
+        $this->assertSame('DS-2027/17', $entry['reference']);
+        $this->assertSame('Kind', $entry['subject']);
+        $this->assertSame('10.03.2027 09:00', $entry['created_at']);
+        $this->assertNull($entry['handed_over_on']);
+        $input = ['export' => $entry['id'], 'handed_over_on' => '2027-03-10', 'method' => 'in_person'];
+        $url = $this->url().'/uebergabe';
+
+        $this->post($url, ['handed_over_on' => '2027-03-09'] + $input)->assertSessionHasErrors('handed_over_on');
+        $this->post($url, ['handed_over_on' => '2027-03-11'] + $input)->assertSessionHasErrors('handed_over_on');
+        $this->post($url, ['method' => 'mail'] + $input)->assertSessionHasErrors('method');
+        // Auskunft eines anderen Kindes
+        $this->post('/verwaltung/kinder/'.$this->other->id.'/auskunft/uebergabe', $input)->assertSessionHasErrors('export');
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.handed_over')->exists());
+
+        $this->post($url, $input)->assertSessionHasNoErrors()->assertRedirect();
+        $this->post($url, $input)->assertSessionHasErrors('export');
+        $event = DB::table('security_events')->where('action', 'subject_access.handed_over')->sole();
+        $details = (array) json_decode((string) $event->details, true);
+        ksort($details);
+        $this->assertSame(['export' => $entry['id'], 'handed_over_on' => '2027-03-10', 'method' => 'in_person', 'reference' => 'DS-2027/17', 'student_id' => $this->student->id], $details);
+        $entry = $this->get($this->url())->inertiaProps('handovers.0');
+        $this->assertSame('10.03.2027', $entry['handed_over_on']);
+        $this->assertSame('persönlich übergeben', $entry['method']);
+        $this->assertArrayNotHasKey('requester', $entry);
+    }
+
+    public function test_vorschau_und_uebergabe_nur_mit_zusatzrolle_und_zweitem_faktor(): void
+    {
+        $this->signIn('admin');
+        $this->postJson($this->url().'/vorschau', $this->valid())->assertForbidden();
+        $this->post($this->url().'/uebergabe', [])->assertForbidden();
+        $this->signInWithSubjectAccess('admin');
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subDay()->getTimestamp()]);
+        $this->postJson($this->url().'/vorschau', $this->valid())->assertStatus(423);
+        $this->postJson($this->url().'/uebergabe', [])->assertStatus(423);
+        $this->assertFalse(DB::table('security_events')->where('action', 'subject_access.previewed')->exists());
+    }
+
     private function signInWithSubjectAccess(string $role): User
     {
         $user = User::factory()->role($role)->subjectAccess()->withTwoFactor()->create();

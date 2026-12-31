@@ -89,6 +89,11 @@
             "label": "Dossier einer lernenden Person",
             "motif": "dossier"
         },
+        "subject_access": {
+            "area": "Vorbereitung",
+            "label": "Auskunft nach § 20 IDG",
+            "motif": "privacy"
+        },
         "transition_accounts": {
             "area": "Vorbereitung",
             "label": "Zugänge im Übertritt",

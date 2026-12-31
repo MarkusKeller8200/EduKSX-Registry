@@ -7,6 +7,17 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Auskunft nach § 20 IDG: Vorschau der Angaben, die in die Datei kommen (#1022). Vor der Prüfung zeigt die Seite nur die Kategorien mit
+  der Anzahl Einträge.
+- Auskunft nach § 20 IDG: Übergabe mit Datum und Weg bestätigen (#1023). Die Seite zeigt, welche Übergaben noch offen sind.
+
+### Geändert
+
+- Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
+  wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.
+
 ## [0.10.0] – 2026-12-30
 
 **In Kürze**

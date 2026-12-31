@@ -8,6 +8,15 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-31: Teile für Core und UI (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Acht Teile dem Core gemeldet: [EduKSX-Core #591](https://github.com/MarkusKeller8200/EduKSX-Core/issues/591) bis [#598](https://github.com/MarkusKeller8200/EduKSX-Core/issues/598) (`triage`). Nach dem Release dort die eigenen Fassungen ersetzen | Offen |
+| Fünf Teile dem UI gemeldet: [EduKSX-UI #474](https://github.com/MarkusKeller8200/EduKSX-UI/issues/474) bis [#478](https://github.com/MarkusKeller8200/EduKSX-UI/issues/478) (`triage`), danach ebenso | Offen |
+| Eigene Fassungen durch vorhandene Bausteine ersetzen: Kalender und leere Suche (#1035), Eingabefenster und geteilte Ansicht (#1036, wartet auf das nächste UI-Release), Prüfung des Mailservers (#1037); alle `triage` | Offen |
+| Bleibt in der Registry, bis ein zweites Modul es braucht: Mail- und Briefvorlagen, Standardwerte, Schlüsselwechsel, Test- und Demomodus, Rundgang, Titelbilder | – |
+
 ## Nachtrag 2026-12-31: Listen je Schulgemeinde (0.11.0)
 
 | Punkt | Status |

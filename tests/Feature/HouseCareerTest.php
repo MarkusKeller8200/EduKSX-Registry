@@ -257,6 +257,8 @@ final class HouseCareerTest extends TestCase
         $this->assertNotSame('omitted', $status($own)['career_measures']);
         $this->get($url($foreign))->assertNotFound();
         $this->post($url($foreign), $form)->assertNotFound();
+        $this->postJson($url($foreign).'/vorschau', $form)->assertNotFound();
+        $this->postJson($url($foreign).'/uebergabe', [])->assertNotFound();
         // ohne bekanntes Schulhaus: Auskunft ohne Massnahmen, und die Datei nennt die Lücke
         $this->get($url($open))->assertInertia(fn (AssertableInertia $page) => $page->where('omitted', ['Sonderpädagogische Massnahmen der Schullaufbahn']));
         $this->assertSame('omitted', $status($open)['career_measures']);

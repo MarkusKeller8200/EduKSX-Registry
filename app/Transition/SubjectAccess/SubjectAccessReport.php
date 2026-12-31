@@ -275,8 +275,18 @@ final class SubjectAccessReport
         SignatureRequest::KIND_SPECIAL_NEEDS => 'Beilage «Fördermassnahmen»',
     ];
 
+    /** @var list<string> Übersicht vor dem Download (#1022): Schon das Vorhandensein ist heikel, die Anzahl steht erst in der Vorschau mit Protokoll */
+    private const COUNT_WITHHELD = [...self::ELEVATED, 'transition_students.read_ahv_sensitive', 'transition_students.read_special_needs',
+        'transition_students.read_special_details', 'career_measures.read'];
+
+    /** @var list<string> ebenso, aber nach Kategorie: Verfahren vor der Schulpflege und Einschränkung (Auflagen 2148, 2590) */
+    private const COUNT_WITHHELD_KEYS = ['board', 'hearing', 'restriction'];
+
     /** @var array<string, true> Leseprotokolle nach dem Erstellen */
     private array $reads = [];
+
+    /** nur zählen (Übersicht, #1022): keine Werte, geschützte Kategorien nicht gelesen, kein Protokoll */
+    private bool $counting = false;
 
     /** Kopie eines alten Formulars wegen der AHV-Nummer nicht beigelegt (Auflage 1529) */
     private bool $oldFormOmitted = false;
@@ -361,22 +371,51 @@ final class SubjectAccessReport
     public static function forLearner(User $user, Learner $learner, string $requester, string $reference, bool $freeText): array
     {
         $report = new self($user, null, $requester, $freeText);
-        $report->learnerId = $learner->id;
-        $report->learner = $learner;
-        $s = $learner;
-        $categories = [];
-        $categories[] = $report->category('person', 'Angaben zur Person', 'career_events.read', fn (): array => [
-            $report->fields([
-                'Name' => $s->family_name,
-                'Vorname' => $s->given_name,
-                'Geburtsdatum' => self::date($s->born_on),
-            ]),
-        ]);
-        $categories[] = $report->careerCategory($learner);
-        $categories[] = $report->careerMeasuresCategory($learner);
-        $categories[] = $report->restrictionCategory(RestrictionHold::LEARNERS, $learner->id);
 
-        return $report->wrap(['type' => 'learner'], $reference, $categories);
+        return $report->wrap(['type' => 'learner'], $reference, $report->learnerCategories($learner));
+    }
+
+    /**
+     * Übersicht der Kategorien mit Anzahl Einträge (#1022), ohne Werte und ohne Protokoll. Geschützte Kategorien
+     * (`COUNT_WITHHELD`, `COUNT_WITHHELD_KEYS`) werden nicht gelesen und stehen ohne Anzahl.
+     *
+     * @return list<array{key: string, title: string, status: string, count: int|null}>
+     */
+    public static function overview(User $user, TransitionStudent $student, ?TransitionGuardian $guardian = null): array
+    {
+        $report = new self($user, $student, $guardian === null ? self::REQUESTER_STUDENT : 'guardian_'.$guardian->position, false);
+        $report->counting = true;
+        $report->guardianSubject = $guardian !== null;
+        $report->guardianId = $guardian?->id;
+
+        return self::counts($guardian === null ? $report->studentCategories() : $report->guardianCategories($guardian));
+    }
+
+    /**
+     * Übersicht für die Auskunft aus der Schullaufbahn (#1022).
+     *
+     * @return list<array{key: string, title: string, status: string, count: int|null}>
+     */
+    public static function overviewForLearner(User $user, Learner $learner): array
+    {
+        $report = new self($user, null, self::LEARNER_REQUESTERS[0], false);
+        $report->counting = true;
+
+        return self::counts($report->learnerCategories($learner));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $categories
+     * @return list<array{key: string, title: string, status: string, count: int|null}>
+     */
+    private static function counts(array $categories): array
+    {
+        return array_map(fn (array $c): array => [
+            'key' => (string) $c['key'],
+            'title' => (string) $c['title'],
+            'status' => (string) $c['status'],
+            'count' => in_array($c['status'], ['omitted', 'protected'], true) ? null : count((array) $c['entries']),
+        ], $categories);
     }
 
     /**
@@ -513,6 +552,26 @@ final class SubjectAccessReport
     }
 
     /** @return list<array<string, mixed>> */
+    private function learnerCategories(Learner $learner): array
+    {
+        $this->learnerId = $learner->id;
+        $this->learner = $learner;
+        $categories = [];
+        $categories[] = $this->category('person', 'Angaben zur Person', 'career_events.read', fn (): array => [
+            $this->fields([
+                'Name' => $learner->family_name,
+                'Vorname' => $learner->given_name,
+                'Geburtsdatum' => self::date($learner->born_on),
+            ]),
+        ]);
+        $categories[] = $this->careerCategory($learner);
+        $categories[] = $this->careerMeasuresCategory($learner);
+        $categories[] = $this->restrictionCategory(RestrictionHold::LEARNERS, $learner->id);
+
+        return $categories;
+    }
+
+    /** @return list<array<string, mixed>> */
     private function studentCategories(): array
     {
         $s = $this->student();
@@ -559,16 +618,17 @@ final class SubjectAccessReport
             ]),
         ]));
 
-        $listed = $s->details->personal ?? [];
+        // erst in den Kategorien gelesen: Die Übersicht entschlüsselt so nichts für zurückgehaltene Kategorien
+        $listed = fn (): array => $s->details->personal ?? [];
         $categories[] = $this->category('languages', 'Sprache', 'student_languages.read_protected', fn (): array => $this->nonEmpty([
-            [...$this->fields(['Erstsprache' => $s->first_language_code]), ...$this->detailFields(array_intersect_key($listed, array_flip(self::LANGUAGE_DETAILS)))],
+            [...$this->fields(['Erstsprache' => $s->first_language_code]), ...$this->detailFields(array_intersect_key($listed(), array_flip(self::LANGUAGE_DETAILS)))],
         ]));
         $categories[] = $this->category('origins', 'Herkunft', 'student_origins.read_protected', fn (): array => $this->nonEmpty([
-            [...$this->fields(['Nationalität' => $s->nationality_code]), ...$this->detailFields(array_intersect_key($listed, array_flip(self::ORIGIN_DETAILS)))],
+            [...$this->fields(['Nationalität' => $s->nationality_code]), ...$this->detailFields(array_intersect_key($listed(), array_flip(self::ORIGIN_DETAILS)))],
         ]));
 
         $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
-            $this->detailFields(array_merge(array_diff_key($listed, array_flip([...self::LANGUAGE_DETAILS, ...self::ORIGIN_DETAILS, self::REMOVED_DETAIL])), $s->details->schooling ?? [])),
+            $this->detailFields(array_merge(array_diff_key($listed(), array_flip([...self::LANGUAGE_DETAILS, ...self::ORIGIN_DETAILS, self::REMOVED_DETAIL])), $s->details->schooling ?? [])),
         ]));
 
         $categories[] = $this->category('ahv', 'AHV-Nummer', 'transition_students.read_ahv_sensitive', function () use ($s): array {
@@ -1204,7 +1264,13 @@ final class SubjectAccessReport
         if ($ability !== null && ! ($elevated ? $this->has($ability) : $this->can($ability))) {
             return $category + ['status' => 'omitted', 'status_label' => self::OMITTED_NOTE, 'entries' => []];
         }
+        if ($this->counting && (in_array($ability, self::COUNT_WITHHELD, true) || in_array($key, self::COUNT_WITHHELD_KEYS, true))) {
+            return $category + ['status' => 'protected', 'entries' => []];
+        }
         $data = array_values(array_filter($entries(), fn (array $entry): bool => $entry !== []));
+        if ($this->counting) {
+            return $category + ['status' => $data === [] ? 'empty' : 'data', 'entries' => $data];
+        }
         if ($elevated && $data !== []) {
             $this->can($ability);   // bricht ab, wenn sich der Zugriff nicht festhalten lässt
         }
@@ -1851,6 +1917,9 @@ final class SubjectAccessReport
     {
         if (! $this->has($ability)) {
             return false;
+        }
+        if ($this->counting) {
+            return true;
         }
 
         // je Auskunft ein Eintrag; ein fehlendes Recht nennt schon die Auskunft. Erhöhter Schutz: Das Protokoll nennt das Kind (#322)

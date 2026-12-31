@@ -766,9 +766,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::middleware(['can:subject_access.export', 'two-factor.fresh'])->group(function (): void {
             Route::get('/kinder/{student}/auskunft', [SubjectAccessController::class, 'show'])->whereUuid('student')->name('kinder.auskunft');
             Route::post('/kinder/{student}/auskunft', [SubjectAccessController::class, 'export'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.auskunft.export');
+            // Vorschau mit Protokoll (#1022), Übergabe bestätigen (#1023)
+            Route::post('/kinder/{student}/auskunft/vorschau', [SubjectAccessController::class, 'preview'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.auskunft.preview');
+            Route::post('/kinder/{student}/auskunft/uebergabe', [SubjectAccessController::class, 'handOver'])->whereUuid('student')->middleware('throttle:10,1')->name('kinder.auskunft.handover');
             // Personen nur aus der Schullaufbahn (#267, U64, Auflage 1012)
             Route::get('/schullaufbahn/{learner}/auskunft', [SubjectAccessController::class, 'showLearner'])->whereUuid('learner')->name('schullaufbahn.auskunft');
             Route::post('/schullaufbahn/{learner}/auskunft', [SubjectAccessController::class, 'exportLearner'])->whereUuid('learner')->middleware('throttle:10,1')->name('schullaufbahn.auskunft.export');
+            Route::post('/schullaufbahn/{learner}/auskunft/vorschau', [SubjectAccessController::class, 'previewLearner'])->whereUuid('learner')->middleware('throttle:10,1')->name('schullaufbahn.auskunft.preview');
+            Route::post('/schullaufbahn/{learner}/auskunft/uebergabe', [SubjectAccessController::class, 'handOverLearner'])->whereUuid('learner')->middleware('throttle:10,1')->name('schullaufbahn.auskunft.handover');
         });
         // Papier-Rückfall für die Rückseite mit Bestätigung und Sicherheitsprotokoll (#16, Auflage 153)
         // Recht im Controller (SignatureController::mayControl): Rückseite auch mit signature_requests.write_special_needs

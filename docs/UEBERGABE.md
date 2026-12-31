@@ -16,6 +16,14 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Neue Art von Personendatensatz: in `PersonDirectory::KINDS` ergänzen, mit denselben Rechten wie ihre Auskunft. Neue Spalte bei Lehrpersonen oder Schulleitungen: in `ContactDisclosure` ausgeben oder in `NOT_DISCLOSED` begründen (Test meldet es) | – |
 | Personen, die nur als Text vorkommen, in die Liste aufnehmen oder beim Hinweis bleiben (#1027) | Offen |
 | Nummern AD116–AD119 und U178–U184 sind von anderen Arbeiten belegt oder reserviert | – |
+## Nachtrag 2026-12-31: Auskunft nach § 20 IDG neu gestaltet (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Vier Bereiche mit Bearbeitungsstand (#1021), Übersicht und Vorschau (#1022), Übergabe bestätigen (#1023), beim Kind und in der Schullaufbahn; U178, Auflagen 2590–2593, keine Migration | Im Test |
+| Beide Seiten nutzen `subject-access-form.tsx`; Pflichtangaben nur in `lib/subject-access.ts`, der Server prüft selbst. Betroffene Person beim Kind per Adresse vorwählen: `?person=guardian_1` | – |
+| Neue Kategorie der Auskunft aus geschützten Feldern: in `SubjectAccessReport::COUNT_WITHHELD` (nach Recht) oder `COUNT_WITHHELD_KEYS` (nach Kategorie) eintragen, sonst zeigt die Übersicht ihre Anzahl | – |
+| Erstellte, aber nie übergebene Dateien stehen bis zu einem Jahr auf «Übergabe offen»: in die Anleitung der Schule aufnehmen | Offen |
 
 ## Nachtrag 2026-12-30: Release 0.10.0
 

@@ -17,10 +17,13 @@ use App\Support\Organization;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Scan\PaperScans;
 use App\Transition\StudentView;
+use App\Transition\SubjectAccess\SubjectAccessHandovers;
 use App\Transition\SubjectAccess\SubjectAccessPdf;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
@@ -47,10 +50,18 @@ use InvalidArgumentException;
  * Learner, gleiche Route-Gruppe (Recht, frischer zweiter Faktor, throttle). Gesuchstellende Person: die lernende Person
  * selbst oder die gesetzliche Vertretung (in der Registry nicht erfasst, keine Namen); Vertretungsbefugnis bzw.
  * Urteilsfähigkeit ausserhalb geprüft (Pflicht-Bestätigung). Ohne Kopien; verknüpfte Übertrittsdaten nur als Hinweis.
+ *
+ * Vorschau (#1022) und bestätigte Übergabe (#1023) für beide Seiten, Auflagen 2590–2593.
  */
 class SubjectAccessController extends Controller
 {
     public const FORMATS = ['json', 'pdf'];
+
+    private const HEADERS = [
+        'Cache-Control' => 'no-store, private',
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Robots-Tag' => 'noindex, nofollow',
+    ];
 
     /** Geschäftsnummer der Auskunft enthält mindestens eine Ziffer (kein Name als Nummer); Rollenanträge unverändert. */
     public const REFERENCE_DIGIT = '/[0-9]/';
@@ -60,17 +71,21 @@ class SubjectAccessController extends Controller
         $user = $this->user($request);
         self::denyProtected($user, $student);
         $personal = HouseScope::granted($user, $student, 'transition_students.read_personal');
-        $guardians = $student->guardians()->orderBy('position')->get(['id', 'position', 'relationship_type'])
-            ->map(fn (TransitionGuardian $g): array => [
-                'position' => $g->position,
-                // Beziehung ist K2: ohne Recht nur die Position
-                'label' => 'Erziehungsberechtigte Person '.$g->position.($personal ? ' ('.$g->relationship_type->label().')' : ''),
-            ])->values()->all();
+        $people = $student->guardians()->orderBy('position')->get();
+        $overview = ['student' => SubjectAccessReport::overview($user, $student)];
+        foreach ($people as $guardian) {
+            $overview['guardian_'.$guardian->position] = SubjectAccessReport::overview($user, $student, $guardian);
+        }
+        $guardians = $people->map(fn (TransitionGuardian $g): array => [
+            'position' => $g->position,
+            // Beziehung ist K2: ohne Recht nur die Position
+            'label' => 'Erziehungsberechtigte Person '.$g->position.($personal ? ' ('.$g->relationship_type->label().')' : ''),
+        ])->values()->all();
 
         return Inertia::render('verwaltung/kinder/auskunft', [
             'student' => [
                 'id' => $student->id,
-                'name' => $student->family_name.', '.$student->given_name,
+                'name' => $student->given_name.' '.$student->family_name,
                 'class' => $student->className(),
                 'class_id' => $student->transition_class_id,
                 'not_entering' => $student->not_entering_at !== null,
@@ -79,6 +94,10 @@ class SubjectAccessController extends Controller
             ],
             'guardians' => $guardians,
             'omitted' => SubjectAccessReport::omittedFor($user, $student),
+            // Kategorien mit Anzahl je betroffene Person, ohne Werte (#1022)
+            'overview' => $overview,
+            'handovers' => SubjectAccessHandovers::for('student_id', $student->id),
+            'today' => SubjectAccessHandovers::today(),
             'not_included' => SubjectAccessReport::NOT_INCLUDED,
             'handling' => SubjectAccessReport::HANDLING,
             'copies' => [
@@ -96,6 +115,66 @@ class SubjectAccessController extends Controller
     {
         $user = $this->user($request);
         self::denyProtected($user, $student);
+        ['report' => $report, 'details' => $details, 'format' => $format, 'position' => $position, 'copies' => $withCopies] = self::studentReport($request, $user, $student);
+        $reference = $details['reference'];
+
+        // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
+        $reads = $report;
+        /** @var list<array{type: 'scan'|'signed'|'original', id: string, path: string}> $copies */
+        $copies = is_array($report['_copies'] ?? null) ? $report['_copies'] : [];
+        unset($report['_reads'], $report['_copies']);
+        if ($withCopies) {
+            self::checkCopiesSize($copies);
+        }
+        $name = self::fileName($position, $reference, $format);
+        $body = $format === 'pdf'
+            ? $pdf->bytes($report)
+            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $contentType = $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8';
+        if ($withCopies) {
+            $body = self::zip($name, $body, $copies);
+            $name = self::fileName($position, $reference, 'zip');
+            $contentType = 'application/zip';
+        }
+
+        SubjectAccessReport::logReads($reads, $student);
+        SecurityLog::record(SubjectAccessHandovers::EXPORTED, Organization::id(), $details + ['format' => $format]);
+
+        return response($body, 200, [
+            'Content-Type' => $contentType,
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            ...self::HEADERS,
+        ]);
+    }
+
+    /**
+     * Vorschau (#1022): genau der Inhalt der Datei mit denselben Pflichtangaben, als JSON für die Seite. Jeder Abruf steht wie der
+     * Download in den Leseprotokollen und als `subject_access.previewed` im Sicherheitsprotokoll. Kopien erscheinen nur mit Namen.
+     */
+    public function preview(Request $request, TransitionStudent $student): JsonResponse
+    {
+        $user = $this->user($request);
+        self::denyProtected($user, $student);
+        ['report' => $report, 'details' => $details] = self::studentReport($request, $user, $student);
+
+        return self::previewResponse($report, $details, $student);
+    }
+
+    /** Übergabe einer erstellten Auskunft bestätigen (#1023). */
+    public function handOver(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        self::denyProtected($this->user($request), $student);
+
+        return self::confirmHandover($request, 'student_id', $student->id);
+    }
+
+    /**
+     * Angaben prüfen und Auskunft zusammenstellen, für Datei und Vorschau.
+     *
+     * @return array{report: array<string, mixed>, details: array<string, mixed>, format: string, position: int|null, copies: bool}
+     */
+    private static function studentReport(Request $request, User $user, TransitionStudent $student): array
+    {
         $positions = $student->guardians()->pluck('position')->map(fn (mixed $p): string => 'guardian_'.$p)->all();
         $data = $request->validate([
             'subject' => ['required', Rule::in(['student', ...$positions])],
@@ -137,49 +216,24 @@ class SubjectAccessController extends Controller
             $report = SubjectAccessReport::forGuardian($user, $student, $guardian, $reference);
         }
 
-        // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
-        $reads = $report;
-        /** @var list<array{type: 'scan'|'signed'|'original', id: string, path: string}> $copies */
-        $copies = is_array($report['_copies'] ?? null) ? $report['_copies'] : [];
-        unset($report['_reads'], $report['_copies']);
-        if ($withCopies) {
-            self::checkCopiesSize($copies);
-        }
-        $name = self::fileName($position, $reference, $format);
-        $body = $format === 'pdf'
-            ? $pdf->bytes($report)
-            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        $contentType = $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8';
-        if ($withCopies) {
-            $body = self::zip($name, $body, $copies);
-            $name = self::fileName($position, $reference, 'zip');
-            $contentType = 'application/zip';
-        }
-
-        SubjectAccessReport::logReads($reads, $student);
-        $categories = is_array($report['categories']) ? $report['categories'] : [];
-        SecurityLog::record('subject_access.exported', Organization::id(), [
-            'subject' => $position === null ? 'student' : 'guardian',
-            'student_id' => $student->id,
-            'guardian_position' => $position,
-            'requester' => $requester,
+        return [
+            'report' => $report,
+            'details' => [
+                'subject' => $position === null ? 'student' : 'guardian',
+                'student_id' => $student->id,
+                'guardian_position' => $position,
+                'requester' => $requester,
+                'free_text' => $data['subject'] === 'student' ? $freeText : false,
+                ...self::categoryKeys($report),
+                'reference' => $reference,
+                // Anzahl beigelegter Kopien, ohne Dateinamen und Inhalte (Auflage 1011)
+                'copies_requested' => $withCopies,
+                'copies' => count((array) ($report['_copies'] ?? [])),
+            ],
             'format' => $format,
-            'free_text' => $data['subject'] === 'student' ? $freeText : false,
-            'categories' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] !== 'omitted'))),
-            'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
-            'reference' => $reference,
-            // Anzahl beigelegter Kopien, ohne Dateinamen und Inhalte (Auflage 1011)
-            'copies_requested' => $withCopies,
-            'copies' => count($copies),
-        ]);
-
-        return response($body, 200, [
-            'Content-Type' => $contentType,
-            'Content-Disposition' => 'attachment; filename="'.$name.'"',
-            'Cache-Control' => 'no-store, private',
-            'X-Content-Type-Options' => 'nosniff',
-            'X-Robots-Tag' => 'noindex, nofollow',
-        ]);
+            'position' => $position,
+            'copies' => $withCopies,
+        ];
     }
 
     /**
@@ -203,12 +257,15 @@ class SubjectAccessController extends Controller
         return Inertia::render('verwaltung/schullaufbahn/auskunft', [
             'learner' => [
                 'id' => $learner->id,
-                'name' => $learner->family_name.', '.$learner->given_name,
+                'name' => $learner->given_name.' '.$learner->family_name,
             ],
             'transition_student_id' => is_string($studentId) ? $studentId : null,
             'transition_notice' => ['title' => SubjectAccessReport::LEARNER_TRANSITION_TITLE, 'text' => SubjectAccessReport::LEARNER_TRANSITION_TEXT],
             'requesters' => array_map(fn (string $key): array => ['value' => $key, 'label' => SubjectAccessReport::REQUESTERS[$key]], SubjectAccessReport::LEARNER_REQUESTERS),
             'omitted' => SubjectAccessReport::omittedForLearner($user, $learner),
+            'overview' => SubjectAccessReport::overviewForLearner($user, $learner),
+            'handovers' => SubjectAccessHandovers::for('learner_id', $learner->id),
+            'today' => SubjectAccessHandovers::today(),
             'not_included' => SubjectAccessReport::LEARNER_NOT_INCLUDED,
             'part_notice' => SubjectAccessReport::LEARNER_PART_NOTICE,
             'handling' => SubjectAccessReport::HANDLING,
@@ -220,7 +277,41 @@ class SubjectAccessController extends Controller
     /** Datei der Auskunft aus der Schullaufbahn (#267, Auflagen 1012–1019). */
     public function exportLearner(Request $request, Learner $learner, SubjectAccessPdf $pdf): HttpResponse
     {
-        $user = $this->user($request);
+        ['report' => $report, 'details' => $details, 'format' => $format] = self::learnerReport($request, $this->user($request), $learner);
+        // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
+        $reads = $report;
+        unset($report['_reads'], $report['_copies']);
+        $body = $format === 'pdf'
+            ? $pdf->bytes($report)
+            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        SubjectAccessReport::logReads($reads, null);
+        SecurityLog::record(SubjectAccessHandovers::EXPORTED, Organization::id(), $details + ['format' => $format]);
+
+        return response($body, 200, [
+            'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.self::learnerFileName($details['reference'], $format).'"',
+            ...self::HEADERS,
+        ]);
+    }
+
+    /** Vorschau der Auskunft aus der Schullaufbahn (#1022), wie {@see preview()}. */
+    public function previewLearner(Request $request, Learner $learner): JsonResponse
+    {
+        ['report' => $report, 'details' => $details] = self::learnerReport($request, $this->user($request), $learner);
+
+        return self::previewResponse($report, $details, null);
+    }
+
+    /** Übergabe einer Auskunft aus der Schullaufbahn bestätigen (#1023). */
+    public function handOverLearner(Request $request, Learner $learner): RedirectResponse
+    {
+        return self::confirmHandover($request, 'learner_id', $learner->id);
+    }
+
+    /** @return array{report: array<string, mixed>, details: array<string, mixed>, format: string} */
+    private static function learnerReport(Request $request, User $user, Learner $learner): array
+    {
         $data = $request->validate([
             'requester' => ['required', Rule::in(SubjectAccessReport::LEARNER_REQUESTERS)],
             'format' => ['required', Rule::in(self::FORMATS)],
@@ -243,34 +334,66 @@ class SubjectAccessController extends Controller
         $requester = (string) $data['requester'];
 
         $report = SubjectAccessReport::forLearner($user, $learner, $requester, $reference, $freeText);
-        // Zuerst die Datei bauen, erst danach Lese- und Sicherheitsprotokoll (kein Protokoll ohne Datei)
-        $reads = $report;
-        unset($report['_reads'], $report['_copies']);
-        $body = $format === 'pdf'
-            ? $pdf->bytes($report)
-            : (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        SubjectAccessReport::logReads($reads, null);
-        $categories = is_array($report['categories']) ? $report['categories'] : [];
-        // Nur IDs und Art der gesuchstellenden Person, keine Namen (Auflage 1017)
-        SecurityLog::record('subject_access.exported', Organization::id(), [
-            'subject' => 'learner',
-            'learner_id' => $learner->id,
-            'requester' => $requester,
+        return [
+            'report' => $report,
+            // Nur IDs und Art der gesuchstellenden Person, keine Namen (Auflage 1017)
+            'details' => [
+                'subject' => 'learner',
+                'learner_id' => $learner->id,
+                'requester' => $requester,
+                'free_text' => $freeText,
+                ...self::categoryKeys($report),
+                'reference' => $reference,
+            ],
             'format' => $format,
-            'free_text' => $freeText,
-            'categories' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] !== 'omitted'))),
-            'omitted' => array_values(array_map(fn (array $c): string => (string) $c['key'], array_filter($categories, fn (array $c): bool => $c['status'] === 'omitted'))),
-            'reference' => $reference,
-        ]);
+        ];
+    }
 
-        return response($body, 200, [
-            'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/json; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.self::learnerFileName($reference, $format).'"',
-            'Cache-Control' => 'no-store, private',
-            'X-Content-Type-Options' => 'nosniff',
-            'X-Robots-Tag' => 'noindex, nofollow',
+    /**
+     * Enthaltene und fehlende Kategorien fürs Protokoll.
+     *
+     * @param  array<string, mixed>  $report
+     * @return array{categories: list<string>, omitted: list<string>}
+     */
+    private static function categoryKeys(array $report): array
+    {
+        $keys = ['categories' => [], 'omitted' => []];
+        foreach (is_array($report['categories'] ?? null) ? $report['categories'] : [] as $category) {
+            $keys[$category['status'] === 'omitted' ? 'omitted' : 'categories'][] = (string) $category['key'];
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param  array<string, mixed>  $report
+     * @param  array<string, mixed>  $details
+     */
+    private static function previewResponse(array $report, array $details, ?TransitionStudent $student): JsonResponse
+    {
+        SubjectAccessReport::logReads($report, $student);
+        SecurityLog::record('subject_access.previewed', Organization::id(), $details);
+
+        return response()->json(array_intersect_key($report, array_flip(['notices', 'categories', 'recipients', 'not_included'])), 200, self::HEADERS);
+    }
+
+    /** @param  'student_id'|'learner_id'  $key */
+    private static function confirmHandover(Request $request, string $key, string $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'export' => ['required', 'uuid'],
+            'handed_over_on' => ['required', 'date_format:Y-m-d'],
+            'method' => ['required', Rule::in(array_keys(SubjectAccessHandovers::METHODS))],
+        ], [
+            'handed_over_on.required' => 'Bitte das Datum der Übergabe angeben.',
+            'handed_over_on.date_format' => 'Bitte ein gültiges Datum angeben.',
+            'method.required' => 'Bitte die Art der Übergabe wählen.',
+            'method.in' => 'Bitte die Art der Übergabe wählen.',
         ]);
+        SubjectAccessHandovers::confirm($key, $id, (string) $data['export'], (string) $data['handed_over_on'], (string) $data['method']);
+
+        return back()->with('status', 'Übergabe festgehalten. Bitte die Datei jetzt vom Computer löschen.');
     }
 
     /** Dateiname der Auskunft aus der Schullaufbahn (#267), z. B. «auskunft-schullaufbahn-DS-2027-4-2026-12-13.pdf». */

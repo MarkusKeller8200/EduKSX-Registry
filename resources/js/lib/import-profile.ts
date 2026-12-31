@@ -12,7 +12,7 @@ export type ProfileField = {
 export type ProfileArea = {
     key: string;
     label: string;
-    /** besondere Angaben: Ansicht nur Sekretariat */
+    /** besondere Angaben: Ansicht nur Sekretariat, in der Liste der Schulgemeinde auch Administration */
     restricted: boolean;
     groups: { label: string; fields: ProfileField[] }[];
 };

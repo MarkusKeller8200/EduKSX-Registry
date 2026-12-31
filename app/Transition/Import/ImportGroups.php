@@ -22,7 +22,7 @@ final class ImportGroups
             'fields' => ['nationality_code', 'place_of_origin', 'origin_country']],
         'social_security_number' => ['label' => 'AHV-Nummer', 'ability' => 'transition_students.write_ahv_sensitive', 'elevated' => false,
             'fields' => ['social_security_number']],
-        // K5: importieren dürfen Sekretariat und Administration, lesen nur das Sekretariat (1432)
+        // K5: importieren dürfen Sekretariat und Administration, lesen nur das Sekretariat (1432), in der Liste der Schulgemeinde auch die Administration (U187)
         'special_details' => ['label' => 'Besondere Angaben', 'ability' => 'transition_students.write_special_details', 'elevated' => false,
             'fields' => ['isr', 'religion', 'complaints', 'allergies', 'medication', 'remarks', 'diet', 'no_pork', 'food_allergies', 'diet_remarks']],
     ];

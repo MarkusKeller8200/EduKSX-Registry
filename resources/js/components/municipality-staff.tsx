@@ -13,6 +13,7 @@ import { usePersonTable } from '@/lib/person-list';
 const TONE: Record<string, 'success' | 'warning' | 'outline'> = {
     aktiv: 'success',
     eingeladen: 'warning',
+    'wartet auf Bestätigung': 'warning',
 };
 
 const CELLS: Parameters<typeof tableColumns>[1] = {
@@ -27,7 +28,13 @@ const CELLS: Parameters<typeof tableColumns>[1] = {
     },
     access: {
         type: 'select',
-        options: ['aktiv', 'eingeladen', 'gesperrt', 'kein Zugang'],
+        options: [
+            'aktiv',
+            'eingeladen',
+            'wartet auf Bestätigung',
+            'gesperrt',
+            'kein Zugang',
+        ],
         cell: (p) => (
             <Badge variant={TONE[String(p.access)] ?? 'outline'}>
                 {p.access}

@@ -47,9 +47,9 @@ final class ReadLog
      *
      * @param  array<int, mixed>  $studentIds
      */
-    public static function socialSecurityNumbers(string $context, array $studentIds, ?string $roundId = null): string
+    public static function socialSecurityNumbers(string $context, array $studentIds, ?string $roundId = null, ?string $municipalityId = null): string
     {
-        return self::record(self::ACTION_SOCIAL_SECURITY_NUMBER, $context, $studentIds, $roundId);
+        return self::record(self::ACTION_SOCIAL_SECURITY_NUMBER, $context, $studentIds, $roundId, ['municipality_id' => $municipalityId]);
     }
 
     /**
@@ -77,9 +77,9 @@ final class ReadLog
      *
      * @param  array<int, mixed>  $studentIds
      */
-    public static function specialDetails(string $context, array $studentIds, ?string $roundId = null): string
+    public static function specialDetails(string $context, array $studentIds, ?string $roundId = null, ?string $municipalityId = null): string
     {
-        return self::record(self::ACTION_SPECIAL_DETAILS, $context, $studentIds, $roundId);
+        return self::record(self::ACTION_SPECIAL_DETAILS, $context, $studentIds, $roundId, ['municipality_id' => $municipalityId]);
     }
 
     /**

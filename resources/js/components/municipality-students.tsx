@@ -30,7 +30,14 @@ const CONTACTS = [
 ];
 
 /** Neben den geschützten Angaben sichtbar */
-const BESIDE_PROTECTED = ['family_name', 'given_name', 'class', 'school'];
+const BESIDE_PROTECTED = [
+    'family_name',
+    'given_name',
+    'status',
+    'class',
+    'school',
+    'contact_protected',
+];
 
 const CELLS: Parameters<typeof tableColumns>[1] = {
     family_name: {
@@ -42,6 +49,12 @@ const CELLS: Parameters<typeof tableColumns>[1] = {
                 {s.family_name}
             </Link>
         ),
+    },
+    status: {
+        cell: (s) =>
+            s.status === null ? null : (
+                <Badge variant="outline">{s.status}</Badge>
+            ),
     },
     contact_protected: {
         cell: (s) =>

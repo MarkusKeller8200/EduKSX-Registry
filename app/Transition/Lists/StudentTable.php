@@ -34,6 +34,7 @@ final class StudentTable
         'given_name' => ['Vorname', 'text', true],
         'born_on' => ['Geburtsdatum', 'date', true],
         'gender' => ['Geschlecht', 'text', false],
+        'status' => ['Stand', 'text', true],
         'class' => ['Klasse', 'text', true],
         'school' => ['Schulhaus', 'text', true],
         'teacher' => ['Klassenlehrperson', 'text', true],
@@ -77,20 +78,24 @@ final class StudentTable
         'moved_in_on' => ['Zuzug', 'date', false],
         'entry_on' => ['Eintritt', 'date', false],
         'kindergarten_entry_on' => ['Eintritt Kindergarten', 'date', false],
-        'curriculum' => ['Klassenlehrplan', 'text', false],
-        'curriculum_status' => ['Lehrplanstatus', 'text', false],
-        'external_school' => ['Externe Schule', 'text', false],
         'previous_school_location' => ['Schulort Vorjahr', 'text', false],
-        'bista_school_type' => ['BISTA-Code Schulart', 'text', false],
         'image_use' => ['Bildverwendung', 'text', false],
         'external_ref' => ['Externe ID', 'text', false],
         'missing' => ['Fehlende Angaben', 'number', true],
     ];
 
-    /** Besonders schützenswerte Angaben: erst nach einer neuen Bestätigung (K3, K5) */
+    /**
+     * Besonders schützenswerte Angaben: erst nach einer neuen Bestätigung (K3, K5). Lehrplan, externe Schule und Schulart gehören dazu,
+     * weil sie auf Förderung oder Sonderschulung schliessen lassen (2213, 2231, 2633).
+     */
     private const PROTECTED = [
         'social_security_number' => ['AHV-Nummer', 'text', true],
         'isr' => ['ISR', 'text', true],
+        'isr_text' => ['ISR: Text der Gemeindeliste', 'text', true],
+        'curriculum' => ['Klassenlehrplan', 'text', true],
+        'curriculum_status' => ['Lehrplanstatus', 'text', true],
+        'external_school' => ['Externe Schule', 'text', true],
+        'bista_school_type' => ['BISTA-Code Schulart', 'text', true],
         'religion' => ['Konfession', 'text', true],
         'complaints' => ['Beschwerden', 'text', true],
         'allergies' => ['Allergien', 'text', true],
@@ -145,16 +150,22 @@ final class StudentTable
     {
         $students = self::students($user, $municipality, $round);
         $ids = array_values($students->pluck('id')->all());
-        ReadLog::socialSecurityNumbers($context, $ids, $round->id);
-        ReadLog::specialDetails($context, $ids, $round->id);
+        ReadLog::socialSecurityNumbers($context, $ids, $round->id, $municipality->id);
+        ReadLog::specialDetails($context, $ids, $round->id, $municipality->id);
 
         return ['columns' => self::describe(self::PROTECTED), 'rows' => array_values($students->map(function (TransitionStudent $s): array {
             $k5 = $s->details->special ?? [];
+            $schooling = $s->details->schooling ?? [];
 
             return [
                 'id' => $s->id,
                 'social_security_number' => $s->social_security_number,
                 'isr' => self::yesNo($s->details?->isr),
+                'isr_text' => $k5['isr_text'] ?? null,
+                'curriculum' => $schooling['curriculum'] ?? null,
+                'curriculum_status' => $schooling['curriculum_status'] ?? null,
+                'external_school' => $schooling['external_school'] ?? null,
+                'bista_school_type' => $schooling['bista_school_type'] ?? null,
                 'religion' => $k5['religion'] ?? null,
                 'complaints' => $k5['complaints'] ?? null,
                 'allergies' => $k5['allergies'] ?? null,
@@ -189,6 +200,8 @@ final class StudentTable
             'gender' => match ($student->details?->gender) {
                 'male' => 'männlich', 'female' => 'weiblich', 'diverse' => 'divers', default => null,
             },
+            // Stand ohne Grund; ihre übrigen Angaben sind gelöscht
+            'status' => $student->not_entering_at !== null ? 'tritt nicht ein' : null,
             'class' => $student->transition_class_id === null ? null : $student->className(),
             'school' => $student->transitionClass?->school->name,
             'teacher' => $teacher,
@@ -196,7 +209,7 @@ final class StudentTable
             'postal_code' => $student->postal_code,
             'locality' => $student->locality,
             'phone' => $student->phone,
-            'contact_protected' => $student->contact_protected_at !== null ? 'geschützt' : null,
+            'contact_protected' => self::contactNote($student),
             'nationality' => CodeNames::country($student->nationality_code) ?? $personal['nationality_text'] ?? null,
             'first_language' => CodeNames::language($student->first_language_code) ?? $personal['first_language_text'] ?? null,
             // Antworten im Elternzugang gehen der Angabe der Gemeinde vor (#878)
@@ -207,7 +220,7 @@ final class StudentTable
         foreach (['country', 'mobile_phone', 'email', 'emergency1_person', 'emergency1_phone', 'emergency2_person', 'emergency2_phone', 'place_of_origin', 'origin_country', 'colloquial_language', 'call_name', 'all_given_names', 'moved_in_on'] as $key) {
             $values[$key] = $personal[$key] ?? null;
         }
-        foreach (['entry_on', 'kindergarten_entry_on', 'curriculum', 'curriculum_status', 'external_school', 'previous_school_location', 'bista_school_type'] as $key) {
+        foreach (['entry_on', 'kindergarten_entry_on', 'previous_school_location'] as $key) {
             $values[$key] = $schooling[$key] ?? null;
         }
         foreach ([1, 2] as $position) {
@@ -224,6 +237,15 @@ final class StudentTable
 
         // in der Reihenfolge der Spalten, ohne Lücken
         return array_replace(array_fill_keys(array_keys(self::COLUMNS), null), $values);
+    }
+
+    /** Kontaktschutz und «keine Zustellung» je Elternteil (1235, 2637), ohne Grund; steht in jeder Ausgabe */
+    private static function contactNote(TransitionStudent $student): ?string
+    {
+        $notes = $student->guardians->sortBy('position')->filter(fn (TransitionGuardian $g): bool => $g->no_delivery_at !== null)
+            ->map(fn (TransitionGuardian $g): string => "keine Zustellung an Eltern {$g->position}")->values()->all();
+
+        return implode(', ', [...($student->contact_protected_at !== null ? ['geschützt'] : []), ...$notes]) ?: null;
     }
 
     /** @return Row */

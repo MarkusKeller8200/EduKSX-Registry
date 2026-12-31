@@ -5,6 +5,7 @@ import {
     Dialog,
     NativeSelect,
     RadioGroup,
+    useToast,
 } from '@eduksx/ui';
 import { Download } from '@eduksx/ui/lucide';
 import { useState } from 'react';
@@ -88,6 +89,7 @@ export function ExcelExport({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const { toast } = useToast();
     const save = async () => {
         setError(null);
         setBusy(true);
@@ -101,6 +103,11 @@ export function ExcelExport({
         if (typeof result === 'string') {
             setError(result);
             setOpen(true);
+        } else if (result === true) {
+            toast({
+                title: 'Excel-Datei gespeichert',
+                description: 'Bitte nach Gebrauch löschen.',
+            });
         }
     };
 

@@ -663,7 +663,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::delete('/klassen/{class}', [MunicipalityClassesController::class, 'destroyClass'])->name('destroy');
             });
             // Lernende und Personal als Tabelle (#1029, U187, Auflagen 2630–2643): nur auf Abruf, nie per GET. AHV-Nummer, besondere
-            // Angaben und Datei der Lernenden mit neuer Bestätigung je Abruf (PurposeConfirmation, darum block())
+            // Angaben und jede Datei mit neuer Bestätigung je Abruf (PurposeConfirmation, darum block())
             Route::prefix('{municipality}/einschulungen/{round}/listen')->whereUuid(['municipality', 'round'])->controller(MunicipalityListController::class)->name('listen.')->group(function (): void {
                 Route::middleware('can:transition_students.read_personal')->group(function (): void {
                     Route::post('/lernende', 'students')->middleware('throttle:60,1')->name('students');
@@ -672,7 +672,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 });
                 Route::middleware('can:invitations.write')->group(function (): void {
                     Route::post('/personal', 'staff')->middleware('throttle:60,1')->name('staff');
-                    Route::post('/personal/excel', 'exportStaff')->middleware(['can:student_lists.export', 'two-factor.fresh', 'throttle:10,1,student-lists-export'])->name('staff.export');
+                    Route::post('/personal/excel', 'exportStaff')->middleware(['can:student_lists.export', 'throttle:10,1,student-lists-export'])->name('staff.export')->block(30, 10);
                 });
             });
             // Klassenlehrpersonen und Schulleitungen (#596, Auflagen 1595, 1596): zusätzlich invitations.write

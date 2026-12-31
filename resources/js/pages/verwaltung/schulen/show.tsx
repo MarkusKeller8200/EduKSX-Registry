@@ -113,7 +113,14 @@ export default function SchoolShow({
     const base = `/verwaltung/schulen/${municipality.id}`;
     const { archived } = municipality;
     const classic = useStil() === 'klassisch';
-    const [tab, selectTab] = usePageTab(TABS);
+    const [tab, selectTab] = usePageTab(
+        // ohne offene Einschulung oder ohne Recht fehlen die Listen
+        TABS.filter(
+            (id) =>
+                (id !== 'lernende' || (lists.students && rounds.length > 0)) &&
+                (id !== 'personal' || (lists.staff && rounds.length > 0)),
+        ),
+    );
     const [roundId, setRoundId] = useState(rounds[0]?.id ?? '');
     const [confirm, setConfirm] = useState<Confirm | null>(null);
     const [imageOpen, setImageOpen] = useState(false);

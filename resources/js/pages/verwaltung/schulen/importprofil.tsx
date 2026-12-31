@@ -30,7 +30,7 @@ import {
 import type { Columns, PlacedField, ProfileArea } from '@/lib/import-profile';
 
 const RESTRICTED =
-    'In der Registry zeigt nur das Sekretariat diese Angaben an. Hier stehen nur die Namen der Spalten.';
+    'In der Registry sieht nur das Sekretariat diese Angaben, in der Liste der Schulgemeinde auch die Administration. Hier stehen nur die Namen der Spalten.';
 
 const areaId = (key: string) => `bereich-${key}`;
 

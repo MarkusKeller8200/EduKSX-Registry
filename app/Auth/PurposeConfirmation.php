@@ -6,12 +6,14 @@ use App\Http\Middleware\EnsureRecentTwoFactor;
 use EduKSX\Core\Auth\StepUp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
  * Neue Bestätigung mit dem zweiten Faktor für genau einen Abruf (#1029, Auflagen 2634, 2635): Anders als «frisch» (AD8) zählt weder
  * die Anmeldung noch eine Bestätigung für etwas anderes. Die Sitzung merkt sich eine zufällige Kennung mit Zweck; nur das
- * Fenster, das diese Kennung mitgibt, bestätigt sie, und sie gilt einmal. Routen mit `block()`, damit zwei Anfragen sie nicht teilen.
+ * Fenster, das diese Kennung mitgibt, bestätigt sie, und sie gilt einmal und nur für dieses Konto. Eingelöste Kennungen merkt sich der
+ * Zwischenspeicher, weil eine gleichzeitige Anfrage den alten Stand der Sitzung zurückschreiben kann.
  */
 final class PurposeConfirmation
 {
@@ -26,7 +28,8 @@ final class PurposeConfirmation
     public static function consume(Request $request, string $purpose): bool
     {
         $entry = self::entry($request);
-        if ($entry === null || $entry['purpose'] !== $purpose || $entry['confirmed_at'] === null || self::expired($entry['confirmed_at'])) {
+        if ($entry === null || $entry['purpose'] !== $purpose || $entry['confirmed_at'] === null || self::expired($entry['confirmed_at'])
+            || ! Cache::add('purpose-confirmation:'.hash('sha256', $entry['id']), true, 2 * TwoFactor::minutes() * 60)) {
             return false;
         }
         $request->session()->forget(self::SESSION);
@@ -38,7 +41,7 @@ final class PurposeConfirmation
     public static function ask(Request $request, string $purpose): JsonResponse
     {
         $id = Str::random(40);
-        $request->session()->put(self::SESSION, ['id' => $id, 'purpose' => $purpose, 'asked_at' => now()->getTimestamp(), 'confirmed_at' => null]);
+        $request->session()->put(self::SESSION, ['id' => $id, 'user' => $request->user()?->getAuthIdentifier(), 'purpose' => $purpose, 'asked_at' => now()->getTimestamp(), 'confirmed_at' => null]);
 
         return EnsureRecentTwoFactor::question($request, [self::PARAMETER => $id]);
     }
@@ -72,11 +75,13 @@ final class PurposeConfirmation
         }
     }
 
-    /** @return array{id: string, purpose: string, asked_at: int, confirmed_at: int|null}|null */
+    /** @return array{id: string, user: mixed, purpose: string, asked_at: int, confirmed_at: int|null}|null */
     private static function entry(Request $request): ?array
     {
-        /** @var array{id: string, purpose: string, asked_at: int, confirmed_at: int|null}|null */
-        return $request->session()->get(self::SESSION);
+        /** @var array{id: string, user: mixed, purpose: string, asked_at: int, confirmed_at: int|null}|null $entry */
+        $entry = $request->session()->get(self::SESSION);
+
+        return $entry !== null && $entry['user'] === $request->user()?->getAuthIdentifier() ? $entry : null;
     }
 
     private static function expired(int $at): bool

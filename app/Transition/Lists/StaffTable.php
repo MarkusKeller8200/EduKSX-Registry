@@ -45,7 +45,7 @@ final class StaffTable
     public function read(SendingMunicipality $municipality, TransitionRound $round, bool $export): array
     {
         $classes = TransitionClass::query()->where('transition_round_id', $round->id)->where('sending_municipality_id', $municipality->id)->with('school')->get()->keyBy('id');
-        $counts = TransitionStudent::query()->where('transition_round_id', $round->id)->whereIn('transition_class_id', $classes->keys())->toBase()
+        $counts = TransitionStudent::query()->entering()->where('transition_round_id', $round->id)->whereIn('transition_class_id', $classes->keys())->toBase()
             ->selectRaw('transition_class_id, count(*) as total')->groupBy('transition_class_id')->pluck('total', 'transition_class_id');
         $schools = $municipality->schools()->pluck('name', 'id');
         $people = $this->people->overview($municipality, [$round->id])[$round->id];
@@ -120,6 +120,7 @@ final class StaffTable
             'active' => 'aktiv',
             'disabled' => 'gesperrt',
             'paused' => 'kein Zugang',
+            'pending' => 'wartet auf Bestätigung',
             default => 'eingeladen',
         };
     }

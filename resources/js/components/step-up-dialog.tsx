@@ -180,6 +180,11 @@ function CodeStep({
                         ? 'Code aus der E-Mail'
                         : 'Code aus der Authenticator-App'
                 }
+                hint={
+                    mail
+                        ? undefined
+                        : 'Jeder Code gilt nur einmal. Eben benutzt? Bitte auf den nächsten warten.'
+                }
                 error={error ?? undefined}
                 required
             >

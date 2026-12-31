@@ -115,13 +115,13 @@ return [
         // Personen der eigenen Primarschulgemeinde (#159 Teil A): neue Person (wartet auf Bestätigung der Sek),
         // bearbeiten ohne E-Mail, Passwort zurücksetzen; frischer zweiter Faktor an der Route (Auflagen 432, 433)
         'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
-        // Zugänge über EduKSX-Ident (#510 Paket 6c, UT5, UT6, UT14): Vorschlagen und die eigene Klasse gibt es nur mit einer Zuweisung aus
-        // Ident und einer Bindung in der Registry, darum in keiner bisherigen Rolle. Übergeben geht nur in einer Sitzung über Ident
         // Lernende einer Schulgemeinde als Tabelle (#1029, U187, Entscheide 31.12.2026): AHV-Nummer und besondere Angaben für Sekretariat
         // und Administration, nur in dieser Liste und je Abruf mit neuer Bestätigung; sonst bleiben K3 und K5 wie bisher
         'student_lists.read_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren', 'sensitive' => true],
         'student_lists.read_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5)', 'sensitive' => true],
         'student_lists.export' => ['scope_action' => 'admin', 'label' => 'Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren', 'sensitive' => true],
+        // Zugänge über EduKSX-Ident (#510 Paket 6c, UT5, UT6, UT14): Vorschlagen und die eigene Klasse gibt es nur mit einer Zuweisung aus
+        // Ident und einer Bindung in der Registry, darum in keiner bisherigen Rolle. Übergeben geht nur in einer Sitzung über Ident
         'transition_proposals.write' => ['scope_action' => 'write', 'label' => 'Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vorschlagen'],
         'transition_proposals.decide' => ['scope_action' => 'write', 'label' => 'Vorschläge der Primarschulgemeinden prüfen und den Code zum Einlösen senden'],
         'primary_leads.invite' => ['scope_action' => 'write', 'label' => 'Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen'],

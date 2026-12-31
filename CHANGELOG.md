@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Lernende und Personal je Schulgemeinde (#1029):** Die Seite einer Schulgemeinde hat zwei neue Register mit Tabellen im Stil von Excel. Zuerst stehen nur die
+  wichtigsten Spalten, weitere lassen sich einblenden, filtern und sortieren. AHV-Nummer und besondere Angaben sehen Sekretariat und Administration erst auf
+  Knopfdruck und nach einer neuen Bestätigung mit dem zweiten Faktor. Beide können die Listen als Excel-Datei exportieren; Abrufe und Exporte sind protokolliert.
 - **Personen und Auskunft (#1024, #1025):** Unter «Administration» gibt es neu eine Liste der erfassten Personen mit Vorname, Name und Datensatzart: Lernende,
   Erziehungsberechtigte, Lehrpersonen, Schulleitungen und Mitarbeitende mit Konto. Von dort startet die Auskunft nach § 20 IDG. Neu gibt es sie auch für Lehrpersonen
   und Schulleitungen der Primarschule und für Lehrpersonen für Zweitgespräche, die kein Konto haben. Die Seite sieht nur, wer die Zusatzrolle «Auskunft» hat.

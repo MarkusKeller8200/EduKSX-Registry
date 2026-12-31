@@ -89,9 +89,13 @@ class MunicipalityListController extends Controller
         return response()->json($table, headers: self::HEADERS);
     }
 
-    public function exportStaff(Request $request, SendingMunicipality $municipality, TransitionRound $round, StaffTable $staff): Response
+    public function exportStaff(Request $request, SendingMunicipality $municipality, TransitionRound $round, StaffTable $staff): Response|JsonResponse
     {
         $this->assertCurrent($round);
+        $purpose = "staff.export:{$municipality->id}:{$round->id}";
+        if (! PurposeConfirmation::consume($request, $purpose)) {
+            return PurposeConfirmation::ask($request, $purpose);
+        }
         $table = $staff->read($municipality, $round, true);
         $this->record('municipality_staff.exported', $municipality, $round, count($table['rows']));
 

@@ -16,8 +16,8 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Fünf Teile dem UI gemeldet: [EduKSX-UI #474](https://github.com/MarkusKeller8200/EduKSX-UI/issues/474) bis [#478](https://github.com/MarkusKeller8200/EduKSX-UI/issues/478) (`triage`), danach ebenso | Offen |
 | Alle 16 Issues freigegeben (Projektverantwortliche:r, 31.12.2026), `_1 bereit`; Umsetzung in Core und UI noch nicht zugeteilt | Offen |
 | Leere Suche in Tabellen über `TableEmpty` mit `onReset` (#1035). `EmptyResult` nur noch, wo derselbe Hinweis auch ausserhalb einer Tabelle oder in `ClassicTable` steht | Im Test |
-| `month-calendar.tsx` und `week-grid.tsx` bleiben vorerst (#1035): `CalendarView` 0.18.0 zeigt im Monat höchstens drei Einträge je Tag, blendet die eigene Ansichtswahl nicht aus und zeigt kurze Terminfenster höher als ihre Dauer | Offen |
-| `MailHostGuard` bleibt, die Ports kommen aus dem Core (#1037): Core prüft die Adresse erst beim Verbinden (Auflage 284) | Im Test |
+| `month-calendar.tsx` und `week-grid.tsx` bleiben vorerst (#1035): `CalendarView` 0.18.0 zeigt im Monat höchstens drei Einträge je Tag, blendet die eigene Ansichtswahl nicht aus und zeigt kurze Terminfenster höher als ihre Dauer. Gemeldet als [EduKSX-UI #483](https://github.com/MarkusKeller8200/EduKSX-UI/issues/483) (`triage`) | Offen |
+| `MailHostGuard` bleibt, die Ports kommen aus dem Core (#1037): Core prüft die Adresse erst beim Verbinden (Auflage 284). Gemeldet als [EduKSX-Core #609](https://github.com/MarkusKeller8200/EduKSX-Core/issues/609) (`triage`) | Im Test |
 | Eingabefenster und geteilte Ansicht (#1036): wartet auf das nächste UI-Release | Offen |
 | Bleibt in der Registry, bis ein zweites Modul es braucht: Mail- und Briefvorlagen, Standardwerte, Schlüsselwechsel, Test- und Demomodus, Rundgang, Titelbilder | – |
 

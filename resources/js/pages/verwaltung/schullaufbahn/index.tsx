@@ -31,7 +31,6 @@ import {
     emptyCareerEvent,
 } from '@/components/career-event-fields';
 import { CareerPanel, CareerStateBadge } from '@/components/career-parts';
-import { EmptyResult } from '@/components/empty-result';
 import { PageSection, TablePanel } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
 import type { HouseChoice } from '@/components/learner-house-dialog';
@@ -269,21 +268,22 @@ export default function CareerIndex({
             </TableHeader>
             <TableBody>
                 {learners.length === 0 ? (
-                    <TableEmpty colSpan={classic ? 5 : 6}>
-                        {filtered ? (
-                            <EmptyResult
-                                text="Keine Person gefunden."
-                                onReset={() =>
-                                    visit({
-                                        q: '',
-                                        status: 'active',
-                                        house: '',
-                                    })
-                                }
-                            />
-                        ) : (
-                            'Noch keine Person erfasst.'
-                        )}
+                    <TableEmpty
+                        colSpan={classic ? 5 : 6}
+                        onReset={
+                            filtered
+                                ? () =>
+                                      visit({
+                                          q: '',
+                                          status: 'active',
+                                          house: '',
+                                      })
+                                : undefined
+                        }
+                    >
+                        {filtered
+                            ? 'Keine Person gefunden.'
+                            : 'Noch keine Person erfasst.'}
                     </TableEmpty>
                 ) : (
                     learners.map((learner) => {

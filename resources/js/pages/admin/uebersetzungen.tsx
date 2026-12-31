@@ -21,7 +21,6 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { EditSheet } from '@/components/edit-sheet';
-import { EmptyResult } from '@/components/empty-result';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
@@ -216,14 +215,14 @@ export default function Translations({
                     </TableHeader>
                     <TableBody>
                         {found.length === 0 ? (
-                            <TableEmpty colSpan={4}>
-                                <EmptyResult
-                                    text="Keine Treffer in dieser Sprache."
-                                    onReset={() => {
-                                        setQuery('');
-                                        setView('all');
-                                    }}
-                                />
+                            <TableEmpty
+                                colSpan={4}
+                                onReset={() => {
+                                    setQuery('');
+                                    setView('all');
+                                }}
+                            >
+                                Keine Treffer in dieser Sprache.
                             </TableEmpty>
                         ) : null}
                         {found.slice(0, rows).map((text) => (

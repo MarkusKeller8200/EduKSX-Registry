@@ -18,7 +18,6 @@ import {
     buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
-import { EmptyResult } from '@/components/empty-result';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { StickyActions } from '@/components/sticky-actions';
@@ -245,22 +244,22 @@ export default function Standards({
                     </TableHeader>
                     {shown.length === 0 ? (
                         <TableBody>
-                            <TableEmpty colSpan={columns}>
-                                {needle === '' ? (
-                                    view === 'news' ? (
-                                        'In diesem Bereich gibt es keinen neuen Standard.'
-                                    ) : (
-                                        'In diesem Bereich ist nichts angepasst.'
-                                    )
-                                ) : (
-                                    <EmptyResult
-                                        text="Keine Treffer in diesem Bereich."
-                                        onReset={() => {
-                                            setQuery('');
-                                            setView('all');
-                                        }}
-                                    />
-                                )}
+                            <TableEmpty
+                                colSpan={columns}
+                                onReset={
+                                    needle === ''
+                                        ? undefined
+                                        : () => {
+                                              setQuery('');
+                                              setView('all');
+                                          }
+                                }
+                            >
+                                {needle === ''
+                                    ? view === 'news'
+                                        ? 'In diesem Bereich gibt es keinen neuen Standard.'
+                                        : 'In diesem Bereich ist nichts angepasst.'
+                                    : 'Keine Treffer in diesem Bereich.'}
                             </TableEmpty>
                         </TableBody>
                     ) : null}

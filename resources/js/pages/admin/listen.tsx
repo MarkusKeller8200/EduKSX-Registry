@@ -22,7 +22,6 @@ import {
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { EditSheet } from '@/components/edit-sheet';
-import { EmptyResult } from '@/components/empty-result';
 import { PageBand, TablePanel } from '@/components/page-layout';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
@@ -152,14 +151,14 @@ export default function CodeLists({
                     </TableHeader>
                     <TableBody>
                         {shown.length === 0 ? (
-                            <TableEmpty colSpan={5}>
-                                <EmptyResult
-                                    text="Keine Treffer in dieser Liste."
-                                    onReset={() => {
-                                        setQuery('');
-                                        setView('all');
-                                    }}
-                                />
+                            <TableEmpty
+                                colSpan={5}
+                                onReset={() => {
+                                    setQuery('');
+                                    setView('all');
+                                }}
+                            >
+                                Keine Treffer in dieser Liste.
                             </TableEmpty>
                         ) : null}
                         {shown.map((entry) => (

@@ -18,7 +18,6 @@ import {
     TableRow,
 } from '@eduksx/ui';
 import { type FormEvent, useState } from 'react';
-import { EmptyResult } from '@/components/empty-result';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
@@ -160,19 +159,19 @@ export default function PeopleIndex({
                         </TableHeader>
                         <TableBody>
                             {people.length === 0 ? (
-                                <TableEmpty colSpan={3}>
-                                    {filters.q !== '' || filters.art !== '' ? (
-                                        <EmptyResult
-                                            text="Keine Person gefunden."
-                                            onReset={() =>
-                                                visit({ q: '', art: '' })
-                                            }
-                                        />
-                                    ) : kinds.length === 0 ? (
-                                        'Ihnen fehlen die Leserechte für alle Datensatzarten.'
-                                    ) : (
-                                        'Noch keine Person erfasst.'
-                                    )}
+                                <TableEmpty
+                                    colSpan={3}
+                                    onReset={
+                                        filters.q !== '' || filters.art !== ''
+                                            ? () => visit({ q: '', art: '' })
+                                            : undefined
+                                    }
+                                >
+                                    {filters.q !== '' || filters.art !== ''
+                                        ? 'Keine Person gefunden.'
+                                        : kinds.length === 0
+                                          ? 'Ihnen fehlen die Leserechte für alle Datensatzarten.'
+                                          : 'Noch keine Person erfasst.'}
                                 </TableEmpty>
                             ) : (
                                 people.map((person) => (

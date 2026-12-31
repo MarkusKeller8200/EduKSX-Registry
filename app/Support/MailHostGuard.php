@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Closure;
+use EduKSX\Core\Mail\Transport\SmtpHost;
 
 /**
  * Grundprüfung des SMTP-Servers einer Verbindung des E-Mail-Versands gegen Zugriffe ins interne Netz (SSRF, #107,
@@ -11,17 +12,17 @@ use Closure;
  * - IP-Adressen statt eines Servernamens und Namen ohne Punkt (z. B. «localhost», «mailhog»),
  * - Namen, die auf eine nicht öffentliche Adresse zeigen (Loopback, privat, link-local, ULA, reserviert; IPv4 und
  *   IPv6, `FILTER_FLAG_GLOBAL_RANGE`),
- * - andere Ports als 25, 465, 587 und 2525.
+ * - andere Ports als jene des Core (`SmtpHost::ports()`, `eduksx.mail.smtp_ports`: 25, 465, 587, 2525).
  *
  * Ein Name, der sich (noch) nicht auflösen lässt, gilt als zulässig – der Versand scheitert dann ohnehin. Die Prüfung
  * ersetzt keine Netzregel: zwischen Prüfung und Versand kann sich die Auflösung ändern (DNS-Rebinding); die
  * Prüfung im Transport übernimmt seit 0.8 eduksx/core (`SmtpHost`, `eduksx.mail.smtp_private_hosts` aus).
+ *
+ * Bleibt neben `SmtpHost` (#1037): Core prüft die Adresse erst beim Verbinden. Hier steht die Meldung schon beim
+ * Speichern am Feld, und es gilt die strengere Regel (nur Namen, nur weltweit erreichbare Adressen).
  */
 final class MailHostGuard
 {
-    /** Erlaubte Ports für SMTP. */
-    public const PORTS = [25, 465, 587, 2525];
-
     /** @var (Closure(string): list<string>)|null Auflösung für Tests */
     private static ?Closure $resolver = null;
 
@@ -50,8 +51,8 @@ final class MailHostGuard
     /** Fehlermeldung zum Port, sonst null. */
     public static function portError(mixed $port): ?string
     {
-        if (! is_numeric($port) || ! in_array((int) $port, self::PORTS, true)) {
-            return 'Nur die Ports '.implode(', ', self::PORTS).' sind erlaubt.';
+        if (! is_numeric($port) || ! in_array((int) $port, SmtpHost::ports(), true)) {
+            return 'Nur die Ports '.implode(', ', SmtpHost::ports()).' sind erlaubt.';
         }
 
         return null;

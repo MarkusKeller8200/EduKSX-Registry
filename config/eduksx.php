@@ -236,7 +236,7 @@ return [
     | - smtp_ca_file: eigene Zertifizierungsstelle für SMTP mit TLS (interner Mailserver)
     | - smtp_private_hosts: SMTP-Server mit interner Adresse beim Versand erlauben (Core prüft im Transport); aus,
     |   solange registry interne Server auch beim Speichern ablehnt (MailHostGuard, Auflage 284)
-    | - smtp_ports: erlaubte Ports, gleich wie MailHostGuard::PORTS
+    | - smtp_ports: erlaubte Ports, auch für MailHostGuard (SmtpHost::ports())
     */
     'mail' => [
         'table' => 'mail_connections',

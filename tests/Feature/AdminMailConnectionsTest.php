@@ -52,6 +52,7 @@ final class AdminMailConnectionsTest extends TestCase
             'loopback.schule.example' => ['127.0.0.1'],
             'ula.schule.example' => ['fd12:3456:789a::25'],
             'linklocal.schule.example' => ['169.254.10.1'],
+            'messnetz.schule.example' => ['198.18.0.1'],
             default => ['9.9.9.9'],
         });
     }
@@ -250,9 +251,11 @@ final class AdminMailConnectionsTest extends TestCase
     public function test_smtp_server_ohne_interne_adressen_und_nur_bekannte_ports(): void
     {
         $this->signIn('admin');
-        foreach (['127.0.0.1', '10.0.0.5', 'localhost', 'mailhog', 'mail.localhost', 'intern.schule.example', 'loopback.schule.example', 'ula.schule.example', 'linklocal.schule.example'] as $host) {
+        foreach (['127.0.0.1', '10.0.0.5', 'localhost', 'mailhog', 'mail.localhost', 'intern.schule.example', 'loopback.schule.example', 'ula.schule.example', 'linklocal.schule.example', 'messnetz.schule.example'] as $host) {
             $this->postJson(self::BASE, $this->smtp(['host' => $host]))->assertStatus(422)->assertJsonValidationErrors(['host']);
         }
+        // einzige Quelle für Speichern und Versand (#1037)
+        $this->assertSame([25, 465, 587, 2525], SmtpHost::ports());
         foreach ([22, 3306, 2526] as $port) {
             $this->postJson(self::BASE, $this->smtp(['port' => $port]))->assertStatus(422)->assertJsonValidationErrors(['port']);
         }

@@ -14,7 +14,6 @@ import {
 } from '@eduksx/ui';
 import { CircleCheck, CircleX, TriangleAlert } from '@eduksx/ui/lucide';
 import { useState, type ReactNode } from 'react';
-import { EmptyResult } from '@/components/empty-result';
 import {
     bistaState,
     bistaText,
@@ -218,11 +217,11 @@ export function PrimaryStudentsTable({
                             einzeln.
                         </TableEmpty>
                     ) : rows.length === 0 ? (
-                        <TableEmpty colSpan={columns}>
-                            <EmptyResult
-                                text="Niemand passt zu dieser Auswahl."
-                                onReset={() => change(NO_FILTER)}
-                            />
+                        <TableEmpty
+                            colSpan={columns}
+                            onReset={() => change(NO_FILTER)}
+                        >
+                            Niemand passt zu dieser Auswahl.
                         </TableEmpty>
                     ) : (
                         rows.map((s) => (

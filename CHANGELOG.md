@@ -23,6 +23,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
   wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.
+- Suche ohne Treffer: Der Hinweis mit «Suche und Filter zurücksetzen» kommt in sechs Tabellen aus dem gemeinsamen Baustein (#1035).
+- E-Mail-Versand: Die erlaubten Ports des Mailservers stehen nur noch an einer Stelle (#1037).
 
 ## [0.10.0] – 2026-12-30
 

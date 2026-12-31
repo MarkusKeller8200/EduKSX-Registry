@@ -15,6 +15,7 @@ use App\Models\SecondaryHouseRule;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\SubjectAccess\SubjectAccessReport;
@@ -397,5 +398,21 @@ final class HouseCareerTest extends TestCase
         $learner = $this->learner('Muster');
         $user = $this->signIn('school_head');
         $this->assertTrue($this->sees($user, $learner, 'career_measures.read'));
+    }
+
+    /** Liste «Personen und Auskunft» (#1024, Auflage 2621): fremdes Schulhaus nicht in der Liste, auch nicht die Eltern und die Schullaufbahn. */
+    public function test_personenliste_nur_eigenes_schulhaus(): void
+    {
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->child->id, 'first_name' => 'Erika', 'last_name' => 'Fremdhaus']);
+        $this->child->forceFill(['given_name' => 'Kim', 'family_name' => 'Fremdhaus'])->save();
+        $this->period($this->learner('Laufbahnfremd'), $this->houseB, '2027-08-16');
+        (new SecondaryClassAssignment)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->child->id, 'secondary_school_house_id' => $this->houseB->id,
+            'secondary_class_id' => null, 'division_at_assignment' => 'A', 'assigned_at' => now()])->save();
+        foreach ([[$this->houseA, 0], [$this->houseB, 3]] as [$house, $expected]) {
+            $user = User::factory()->role('school_head')->subjectAccess()->withTwoFactor()->create();
+            (new SecondarySchoolHouseHead)->forceFill(['secondary_school_house_id' => $house->id, 'user_id' => $user->id])->save();
+            $this->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
+            $this->post('/admin/personen', ['q' => 'fremd'])->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->has('people', $expected)->where('limited', true));
+        }
     }
 }

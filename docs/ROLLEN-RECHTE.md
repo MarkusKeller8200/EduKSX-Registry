@@ -52,7 +52,7 @@
 | `student_origins.read` | Herkunft der Lernenden: Grundrecht, zeigt allein keine Angaben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_origins.read_protected` | Herkunft lesen: Nationalität, Heimatort und Herkunftsland | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_origins.write_protected` | Nationalität, Heimatort und Herkunftsland importieren | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
-| `subject_access.export` | Auskunft nach § 20 IDG über ein Kind, eine erziehungsberechtigte Person oder eine Person der Schullaufbahn erstellen (Inhalt nach den eigenen Leserechten) | `registry:subject_access.admin` | privileged, besonders schützenswert |  |  |  |  |  |  |  |  | ✓ | – |
+| `subject_access.export` | Auskunft nach § 20 IDG über ein Kind, eine erziehungsberechtigte Person, eine Person der Schullaufbahn oder eine erfasste Lehrperson bzw. Schulleitung erstellen, mit der Liste aller Personen (Inhalt nach den eigenen Leserechten) | `registry:subject_access.admin` | privileged, besonders schützenswert |  |  |  |  |  |  |  |  | ✓ | – |
 | `system.develop` | Entwicklermodus: Bausteine der Oberfläche und Gerätevorschau zeigen (nicht in Produktion) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.read` | Systemzustand und Sicherungen ansehen | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `system.write` | System bedienen (Warteschlange, Wartung) | `registry:system.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |

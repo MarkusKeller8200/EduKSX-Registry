@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\LetterheadController;
 use App\Http\Controllers\Admin\MailCommunicationController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\PersonController;
 use App\Http\Controllers\Admin\RoleOverviewController;
 use App\Http\Controllers\Admin\SchoolApprovalController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -171,6 +172,7 @@ use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentLanguages;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Planning\PlanningChecklist;
+use App\Transition\SubjectAccess\ContactDisclosure;
 use EduKSX\Core\Http\Controllers\MailConnectionController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
@@ -1109,6 +1111,15 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
     // frühere Adresse der Statistik (seit #564 unter «Überblick», ausserhalb der Administration)
     Route::get('/admin/statistik', fn (Request $request) => redirect('/verwaltung/statistik'.($request->getQueryString() !== null ? '?'.$request->getQueryString() : ''), 302))
         ->name('statistik.redirect');
+
+    // Personen und Auskunft (#1024, #1025, U185): Zusatzrolle «Auskunft», auch ohne «Administration öffnen»; weitere Rechte je Datensatzart im Controller
+    Route::prefix('admin/personen')->name('admin.personen.')->controller(PersonController::class)
+        ->middleware(['can:subject_access.export', 'two-factor.fresh', TransitionHeaders::class, EncryptHistoryMiddleware::class])->group(function (): void {
+            Route::get('/', 'index')->middleware('throttle:60,1')->name('index');
+            Route::post('/', 'index')->middleware('throttle:60,1')->name('search');
+            Route::get('/{kind}/{person}/auskunft', 'show')->whereIn('kind', array_keys(ContactDisclosure::RIGHTS))->whereUuid('person')->middleware('throttle:30,1')->name('auskunft');
+            Route::post('/{kind}/{person}/auskunft', 'request')->whereIn('kind', array_keys(ContactDisclosure::RIGHTS))->whereUuid('person')->middleware('throttle:10,1')->name('auskunft.request');
+        });
 
     Route::prefix('admin')->name('admin.')->middleware('can:administration.access')->group(function (): void {
         Route::get('/', OverviewController::class)->name('uebersicht');

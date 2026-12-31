@@ -8,6 +8,8 @@ export type AdminNavItem = {
     /** Recht aus config/eduksx.php (access); null = für alle mit «Administration öffnen». */
     recht: string | null;
     ready: boolean;
+    /** auch ohne «Administration öffnen» erreichbar */
+    standalone?: boolean;
     /** Unterseiten (folgen mit den eigenen Issues). */
     children?: { href: string; label: string; recht: string }[];
 };
@@ -106,6 +108,14 @@ export const ADMIN_NAV: AdminNavItem[] = [
             },
         ],
     },
+    // Liste aller erfassten Personen (#1024): nur mit der Zusatzrolle «Auskunft», auch ohne «Administration öffnen»
+    {
+        href: '/admin/personen',
+        label: 'Personen und Auskunft',
+        recht: 'subject_access.export',
+        ready: true,
+        standalone: true,
+    },
     {
         href: '/admin/rollen',
         label: 'Rollen und Berechtigungen',
@@ -172,8 +182,12 @@ export function visibleAdminNav(
 ): AdminNavItem[] {
     const allowed = (recht: string | null): boolean =>
         recht === null || can?.[recht] === true;
+    const entries =
+        can?.['administration.access'] === true
+            ? ADMIN_NAV
+            : ADMIN_NAV.filter((item) => item.standalone);
 
-    return ADMIN_NAV.flatMap((item) => {
+    return entries.flatMap((item) => {
         const children = item.children?.filter((child) => allowed(child.recht));
         if (!allowed(item.recht) && (children ?? []).length === 0) {
             return [];

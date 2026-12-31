@@ -8,6 +8,14 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2026-12-31: Personen und Auskunft (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Liste aller Personen unter Administration (#1024) und Auskunft zu Personen ohne Konto (#1025); U185, U186, AD120, Auflagen 2620–2629, keine Migration | Im Test |
+| Neue Art von Personendatensatz: in `PersonDirectory::KINDS` ergänzen, mit denselben Rechten wie ihre Auskunft. Neue Spalte bei Lehrpersonen oder Schulleitungen: in `ContactDisclosure` ausgeben oder in `NOT_DISCLOSED` begründen (Test meldet es) | – |
+| Personen, die nur als Text vorkommen, in die Liste aufnehmen oder beim Hinweis bleiben (#1027) | Offen |
+| Nummern AD116–AD119 und U178–U184 sind von anderen Arbeiten belegt oder reserviert | – |
 ## Nachtrag 2026-12-31: Auskunft nach § 20 IDG neu gestaltet (0.11.0)
 
 | Punkt | Status |

@@ -1,5 +1,9 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Button, PrintHeader } from '@eduksx/ui';
+import {
+    type DisclosureSection,
+    DisclosureSections,
+} from '@/components/disclosure-sections';
 import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
@@ -15,14 +19,7 @@ export default function AccountDisclosure({
 }: {
     account: { id: string; name: string };
     reference: string;
-    sections: {
-        key: string;
-        title: string;
-        purpose: string;
-        legal_basis: string;
-        retention: string;
-        entries: { label: string; value: string }[][];
-    }[];
+    sections: DisclosureSection[];
     createdAt: string;
 }) {
     const title = `Auskunft zum Konto von ${account.name}`;
@@ -68,42 +65,7 @@ export default function AccountDisclosure({
             </div>
             <p className="text-sm">{`Geschäftsnummer ${reference}, Stand ${createdAt} Uhr. Andere Personen und andere Konten nennt die Registry hier nicht. Grundlagen und Fristen zur Aufbewahrung sind Vorschläge; die Schule bestätigt sie noch.`}</p>
 
-            {sections.map((section) => (
-                <PageSection
-                    key={section.key}
-                    title={section.title}
-                    columns={1}
-                >
-                    {section.entries.map((entry, index) => (
-                        <dl
-                            key={index}
-                            className="grid gap-x-6 gap-y-1 border-t border-border pt-3 text-sm first:border-t-0 first:pt-0 sm:grid-cols-[minmax(14rem,2fr)_3fr]"
-                        >
-                            {entry.map((row) => (
-                                <div key={row.label} className="contents">
-                                    <dt className="text-muted-foreground">
-                                        {row.label}
-                                    </dt>
-                                    <dd className="mb-1 break-words whitespace-pre-line">
-                                        {row.value}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    ))}
-                    <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
-                        <p>
-                            <strong>Zweck:</strong> {section.purpose}
-                        </p>
-                        <p>
-                            <strong>Grundlage:</strong> {section.legal_basis}
-                        </p>
-                        <p>
-                            <strong>Aufbewahrung:</strong> {section.retention}
-                        </p>
-                    </div>
-                </PageSection>
-            ))}
+            <DisclosureSections sections={sections} />
 
             <PageSection title="Nicht in dieser Auskunft" columns={1}>
                 <p className="text-sm">

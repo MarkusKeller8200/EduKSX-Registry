@@ -331,6 +331,14 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'vor heiklen Aktionen in der Administration',
         },
     ],
+    '/admin/personen': [
+        {
+            path: '/admin/personen/{kind}/{person}/auskunft',
+            label: 'Auskunft zu einer Person ohne Konto (nur Zusatzrolle «Auskunft»)',
+            reach: 'link',
+            via: 'Personen und Auskunft › Auskunft starten',
+        },
+    ],
     '/admin/benutzer': [
         {
             path: '/admin/benutzer/{user}',

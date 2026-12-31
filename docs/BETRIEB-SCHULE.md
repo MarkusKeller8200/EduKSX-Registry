@@ -73,7 +73,7 @@ Januar-Fassung bleiben aus: `REGISTRY_CLASS_ASSIGNMENT`, `REGISTRY_CAREER`, `REG
 vom Dezember 2026, Abschnitt 6). Unterschrift: Papier gilt immer, ausser die Schule hält unter «Einstellungen › Bestätigungen» fest, dass die digitale genügt, und stellt danach «Digitale Unterschrift» um; `REGISTRY_SIGNATURE_DEEPSIGN` und
 `REGISTRY_SIGNATURE_ONSITE` nur auf `true` setzen, wenn die Schule den Weg anbietet (#347). Vor dem Einschalten eines
 dieser fünf Schalter gelten die Auflagen des Bereichs (`docs/DATENSCHUTZ.md` § 8, Auflage 1249); offen vor dem
-Echtbetrieb sind zudem 1250 (Abruf der Importdateien), 1251 (Löschfrist ohne Übernahme; bis dahin löscht die Verwaltung von Hand auf der Seite der Einschulung, #363) und 1252 (Einstieg Auskunft).
+Echtbetrieb sind zudem 1250 (Abruf der Importdateien) und 1251 (Löschfrist ohne Übernahme; bis dahin löscht die Verwaltung von Hand auf der Seite der Einschulung, #363).
 
 ## 4. Eigener Schlüssel, eigene Datenbank
 
@@ -279,9 +279,14 @@ Rolle Administration können sie erhalten (Entscheid 13.12.2026); nie Testperson
 Primar-Verwaltung. Wer sie hat, zeigt der Filter «Auskunft» der Benutzerliste; jede Vergabe geht als Mitteilung an
 die Schulleitung.
 
+Einstieg ist Administration › «Personen und Auskunft» (#1024): Person suchen, alle Einträge mit ihrem Namen prüfen, Auskunft starten. Die Seite sieht
+nur, wer die Zusatzrolle hat. Kein Treffer heisst nicht, dass nichts erfasst ist: Namen stehen auch als Text in Planungen, Anhörungen, Klassen,
+Wünschen, Einladungen, Importdateien, bei den Schulgemeinden und im Versandprotokoll (DATENSCHUTZ, Auflage 2629). Lehrpersonen und Schulleitungen
+der Primarschule sowie Lehrpersonen für Zweitgespräche erhalten ihre Auskunft auf einer eigenen Seite zum Ausdrucken (#1025).
+
 **Auskunft an eine vorgeschlagene Lehrperson (#510, Auflage 1542):** Schlägt die Leitung einer Primarschulgemeinde jemanden für einen Zugang über
 EduKSX-Ident vor, steht alles dazu unter Übertritt › Vorgeschlagene Zugänge: Name, Adresse, Klasse, wer wann vorgeschlagen hat, Stand, Zahl der Codes
-und Tag der Löschung. Verlangt die Person Auskunft, diese Angaben am selben Tag festhalten und schriftlich mitteilen, denn ein Vorschlag wird spätestens
+und Tag der Löschung. Die Auskunft unter «Personen und Auskunft» enthält Klasse, Stand, Zeitpunkte und Zahl der Codes. Am selben Tag ausdrucken, denn ein Vorschlag wird spätestens
 nach 14 Tagen gelöscht. Danach bleiben Einträge mit Kennungen im Sicherheitsprotokoll und, wenn ein Code gesendet wurde, im Versandprotokoll die
 Adresse, die Art «Code EduKSX-Ident» und der Zeitpunkt, bis 30 Tage nach dem Stichtag. Auch das gehört in die Auskunft.
 
@@ -291,7 +296,7 @@ diese in EduKSX-Ident unter «Übertritt» sieht. Stimmt es, bestätigt sie den 
 Zugang sofort in der Registry unter «Zugänge im Übertritt»; EduKSX-Ident folgt, von selbst endet er nicht. Ein in EduKSX-Ident ausgesetzter Zugang endet in der Registry endgültig, es braucht danach einen neuen
 Vorschlag. Nach dem Zurückspielen einer Sicherung vergleicht sie die Kennung der gesperrten Zugänge mit der
 Liste des Betriebs aus dem Abzug und gibt jeden einzeln frei. Ist der Abzug nicht lesbar, beendet sie im Zweifel. Bis zur ersten Anmeldung der Lehrperson
-steht ihr Zugang nur auf dieser Seite, nicht in der Auskunft zum Konto. Danach sieht sie ihre Angaben selbst unter «Meine Angaben».
+steht ihr Zugang auf dieser Seite und in der Auskunft unter «Personen und Auskunft», nicht in der Auskunft zum Konto. Danach sieht sie ihre Angaben selbst unter «Meine Angaben».
 
 **Leitung einer Schulgemeinde einladen (#510, Auflagen 1545, 2140, 2141):** Leitung der Schülerverwaltung oder Sekretariat öffnen Übertritt › Vorgeschlagene
 Zugänge und laden die Leitung ein, an eine Adresse in der Domain der Gemeinde, welche die Schule schon kennt. Ist der Code eingelöst, ruft die

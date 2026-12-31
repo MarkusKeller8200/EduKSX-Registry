@@ -20,7 +20,12 @@ export default function AdministrationLayout({
     return (
         <SidebarShell
             groups={sekNav(auth?.can, features, secondaryHouses, parentWishes)}
-            homeHref="/admin"
+            // Personen und Auskunft geht auch ohne «Administration öffnen» (#1024)
+            homeHref={
+                auth?.can['administration.access'] === true
+                    ? '/admin'
+                    : '/verwaltung/einschulungen'
+            }
             storageKey="registry"
         >
             {children}

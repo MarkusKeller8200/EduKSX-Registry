@@ -169,6 +169,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U175 | Vorschau vor der Übernahme (#1005) | Übernommen wird aus der Vorschau. Sie wendet dieselbe Regel an wie der Lauf und zeigt Konflikte zuerst; diese Lernenden bleiben offen. Zwischen Vorschau und Übernahme prüft der Lauf jedes Kind neu | Auftrag Projektverantwortliche:r 2026-12-30; umgesetzt, Im Test |
 | U176 | Mehrere Personen der Schullaufbahn löschen (#1006, ergänzt R9) | Einzeln oder als Auswahl, mit zwei Bestätigungen und frischem zweitem Faktor. Recht wie bisher `learners.delete` | Auftrag Projektverantwortliche:r 2026-12-30; umgesetzt, Im Test |
 | U177 | Escola-Bereich in fünf Seiten (#1001, #1002, #1007, ergänzt U20, U24) | Übersicht, Personenzuordnung, Sammellauf, Übertragungsprotokoll und Schnittstellenstatus. Der Sammellauf hat drei Schritte: Anmeldung mit zweitem Faktor, Probelauf, Übertragung bestätigen. Bestätigt wird die Zuordnung weiterhin nur einzeln auf der Seite der Person. Testbetrieb und fehlende Einrichtung sind getrennte Hinweise. Die drei neuen Seiten lesen nur | UMGESETZT 2026-12-30, Entwurf Projektverantwortliche:r; Restschluss auf die Beilage OFFEN (#1014) |
+| U178 | Auskunft nach § 20 IDG in vier Bereichen (#1021–#1023, ergänzt U60–U64) | Personen, Gesuch und Prüfung, Inhalt, Datei; jeder Bereich zeigt zusammengeklappt seinen Stand. «Klassisch» zeigt dieselben Bereiche offen untereinander. Vorschau und Download erst nach vollständiger Prüfung; vorher nur Kategorien mit Anzahl. Übergabe mit Datum und Weg im Sicherheitsprotokoll. Gleich für Kind und Schullaufbahn | Auftrag und Entscheide Projektverantwortliche:r 2026-12-31 (Kacheln); umgesetzt, Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
 Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola vergeben waren, gelten die Nummern U26–U35.
@@ -673,6 +674,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-30: U171 Klassenliste der Sekundarschule mit Klassenwechsler (#1000); Datenschutz-Auflage 2550.
 - 2026-12-30: U174 Zeitleiste der Schullaufbahn (#1003, #1004), U175 Vorschau der Übernahme (#1005), U176 mehrere löschen (#1006); Datenschutz-Auflagen 2560–2566.
 - 2026-12-30: U177 Escola-Bereich in fünf Seiten (#1001, #1002, #1007); Datenschutz-Auflagen 2580–2584.
+- 2026-12-31: U178 Auskunft nach § 20 IDG in vier Bereichen (#1021–#1023); Datenschutz-Auflagen 2590–2593.
 
 ## Datenschutz-Erweiterung
 
@@ -1403,6 +1405,9 @@ Die Elternseiten lesen Kind und Zugang nur aus der Sitzung (`ParentSession`), je
 Entscheide U60–U63 (Vorschläge, Freigabe Meilenstein «Echtbetrieb» durch Markus; Plan `p23-auskunft-plan.md` im
 Claude-Projekt, Datenschutz-Auflagen 949–955 zwingend). Auflagen 930–955 in DATENSCHUTZ.md § 8, Ablauf in § 6.
 
+- **Seite (#1021–#1023, U178):** `subject-access-form.tsx` für Kind und Schullaufbahn; `POST …/auskunft/vorschau` (derselbe Bericht wie die
+  Datei, als JSON) und `POST …/auskunft/uebergabe` (`SubjectAccessHandovers`, nur Sicherheitsprotokoll); Übersicht mit Anzahl über
+  `SubjectAccessReport::overview` bzw. `overviewForLearner`.
 - **Rolle:** Zusatzrolle `subject_access` (Recht `subject_access.export`) über `users.subject_access_at` (Migration
   `2026_12_17_020100`); `User::roleNames` liefert sie nur zusammen mit einer Rolle aus `SUBJECT_ACCESS_BASE_ROLES` (= `STAFF_ROLES`, auch `admin`), nie für
   Testpersonen. Vergabe seit #261 (Teil A) über den Vier-Augen-Antrag der Benutzerverwaltung (`role_requests` mit

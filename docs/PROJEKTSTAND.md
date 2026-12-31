@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-31: Auskunft nach § 20 IDG neu gestaltet, beim Kind und in der Schullaufbahn: vier Bereiche mit Bearbeitungsstand (#1021), Übersicht und Vorschau (#1022), Übergabe bestätigen (#1023) (U178, Auflagen 2590–2593, `SubjectAccessForm`, `SubjectAccessHandovers`). Keine Migration. Status: Im Test.
+>
 > 2026-12-30: Datenschutzpunkte für 0.10.0: geschützte Kontaktangaben in Briefen und Exporten (#1012, `StudentView::denyHiddenContacts`), «falsche Person» bei eingeschränkter Bearbeitung gesperrt (#992), Restschluss Escola angenommen (#1014), AHV-Nummer als Spaltenname abgelehnt (#1010), Historie gelöschter Formularfassungen (#988), fertig Unterschriebenes bei Deepsign übernommen (#989, `SignedMeanwhile`). Auflagen 905, 2437, 2441, 2444, 2500, 2523, 2584, keine Migration. Status: Im Test.
 >
 > 2026-12-30: Escola-Übertragung neu gestaltet: Übersicht mit Stand je Person und drei Schritten (#1001), Seiten Personenzuordnung, Übertragungsprotokoll und Schnittstellenstatus (#1002), Sammellauf mit Countdown und Ergebnisprotokoll (#1007) (U177, Auflagen 2580–2584, `EscolaSetup`, `EscolaState`, `EscolaPagesController`). Keine Migration, Schalter weiter ab Werk aus. Status: Im Test.

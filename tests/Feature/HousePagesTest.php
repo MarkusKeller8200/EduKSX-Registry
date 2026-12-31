@@ -269,6 +269,9 @@ final class HousePagesTest extends TestCase
         $unknown = $this->getJson('/verwaltung/kinder/01999999-9999-7999-8999-999999999999/auskunft')->assertNotFound()->json('message');
         $foreign = $this->getJson('/verwaltung/kinder/'.$this->foreign->id.'/auskunft')->assertNotFound()->json('message');
         $this->assertSame(str_replace('01999999-9999-7999-8999-999999999999', $this->foreign->id, (string) $unknown), $foreign);
+        foreach (['vorschau', 'uebergabe'] as $path) {
+            $this->postJson('/verwaltung/kinder/'.$this->foreign->id.'/auskunft/'.$path, [])->assertNotFound();
+        }
 
         $this->assertTrue(PaperScans::mayView($user, $this->own, DocumentCodes::SECOND_DECISION));
         $this->assertFalse(PaperScans::mayView($user, $this->foreign, DocumentCodes::SPECIAL_NEEDS));

@@ -12,7 +12,7 @@ export default function AccountDisclosureSection({ base }: { base: string }) {
 
     return (
         <PageSection
-            id="auskunft"
+            id="auskunft-konto"
             title="Auskunft zum Konto"
             columns={1}
             description="Verlangt die Person Auskunft, zeigt die nächste Seite alle Angaben, die zu ihrem Konto gespeichert sind, zum Ausdrucken. Das geht auch bei einem gesperrten Konto."

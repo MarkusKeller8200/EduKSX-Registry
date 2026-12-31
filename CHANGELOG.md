@@ -7,6 +7,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- **Personen und Auskunft (#1024, #1025):** Unter «Administration» gibt es neu eine Liste der erfassten Personen mit Vorname, Name und Datensatzart: Lernende,
+  Erziehungsberechtigte, Lehrpersonen, Schulleitungen und Mitarbeitende mit Konto. Von dort startet die Auskunft nach § 20 IDG. Neu gibt es sie auch für Lehrpersonen
+  und Schulleitungen der Primarschule und für Lehrpersonen für Zweitgespräche, die kein Konto haben. Die Seite sieht nur, wer die Zusatzrolle «Auskunft» hat.
+
 ## [0.10.0] – 2026-12-30
 
 **In Kürze**

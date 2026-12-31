@@ -21,9 +21,9 @@ use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
 use App\Models\User;
 use App\Retention\RestrictionHold;
+use App\Support\DisclosureSections;
 use App\Transition\Calendar\ScheduleSubscriptions;
 use App\Transition\Planning\PlanningChecklist;
-use DateTimeInterface;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Accounts\FactorReset;
@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\DB;
  * 1489). Feste Feldliste, nie `toArray()`; nur Angaben zum Konto selbst: andere Personen heissen «eine andere Person»,
  * andere Konten «ein anderes Konto». Neue Spalten an `users` gehören hierher oder begründet nach {@see NOT_DISCLOSED}.
  *
- * @phpstan-type Section array{key: string, title: string, purpose: string, legal_basis: string, retention: string, entries: list<list<array{label: string, value: string}>>}
+ * @phpstan-import-type Section from DisclosureSections
  */
 final class AccountDisclosure
 {
@@ -118,19 +118,7 @@ final class AccountDisclosure
      */
     private static function section(string $key, string $title, array $entries): ?array
     {
-        $rows = [];
-        foreach ($entries as $entry) {
-            $entry = array_filter($entry, fn (?string $value): bool => $value !== null && $value !== '');
-            if ($entry !== []) {
-                $rows[] = array_map(fn (string $label, string $value): array => ['label' => $label, 'value' => $value], array_keys($entry), array_values($entry));
-            }
-        }
-        if ($rows === []) {
-            return null;
-        }
-        [$purpose, $basis, $retention] = self::PURPOSES[$key];
-
-        return ['key' => $key, 'title' => $title, 'purpose' => $purpose, 'legal_basis' => $basis, 'retention' => $retention, 'entries' => $rows];
+        return DisclosureSections::make($key, $title, self::PURPOSES[$key], $entries);
     }
 
     /**
@@ -471,12 +459,12 @@ final class AccountDisclosure
 
     private static function date(mixed $at): ?string
     {
-        return $at === null ? null : self::parse($at)->format('d.m.Y');
+        return DisclosureSections::date($at);
     }
 
     private static function time(mixed $at): ?string
     {
-        return $at === null ? null : self::parse($at)->format('d.m.Y, H:i');
+        return DisclosureSections::time($at);
     }
 
     /** Die Zeiten der Zuweisungen speichert der Core in UTC. */
@@ -497,10 +485,5 @@ final class AccountDisclosure
         return $types === [] || $types === ['organization'] ? 'ganze Schule' : 'eingeschränkt: '.implode(', ', array_map(fn (int|string $type): string => match ($type) {
             'organization' => 'Schule', 'municipality' => 'Schulgemeinde', 'class' => 'Klasse', 'group' => 'Gruppe', 'level' => 'Stufe', 'site' => 'Schulhaus', default => (string) $type,
         }, $types));
-    }
-
-    private static function parse(mixed $at): Carbon
-    {
-        return ($at instanceof DateTimeInterface ? Carbon::instance($at) : Carbon::parse((string) $at))->timezone((string) config('app.timezone'));
     }
 }

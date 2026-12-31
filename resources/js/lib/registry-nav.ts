@@ -50,6 +50,7 @@ import {
     Table2,
     Trash2,
     UserCheck,
+    UserSearch,
     Users,
     Variable,
     Workflow,
@@ -83,6 +84,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/entwickler/umgebung': Variable,
     '/admin/servicekonten': KeyRound,
     '/admin/benutzer': Users,
+    '/admin/personen': UserSearch,
     '/admin/rollen': ShieldCheck,
     '/admin/rollen/seiten': Table2,
     '/admin/rollenantraege': UserCheck,
@@ -617,7 +619,8 @@ export function sekNav(
         });
     }
 
-    if (has(can, 'administration.access')) {
+    const administration = visibleAdminNav(can);
+    if (administration.length > 0) {
         groups.push({
             id: 'administration',
             label: 'Administration',
@@ -626,7 +629,7 @@ export function sekNav(
             // Neutrale Gruppe. Abweichung von §2.17a (`--sidebar-border`): damit erreichen die Symbole in der
             // eingeklappten Leiste keine 3:1 (WCAG 1.4.11); Meldung an EduKSX-UI (#165)
             color: 'var(--muted-foreground)',
-            items: visibleAdminNav(can).map((item) => {
+            items: administration.map((item) => {
                 const children = item.children ?? [];
                 // Nur eine erlaubte Unterseite: direkt dorthin (z. B. «Einstellungen» nur mit system.read)
                 const href =

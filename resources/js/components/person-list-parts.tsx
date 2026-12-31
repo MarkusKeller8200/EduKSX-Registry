@@ -5,7 +5,6 @@ import {
     Dialog,
     NativeSelect,
     RadioGroup,
-    useToast,
 } from '@eduksx/ui';
 import { Download } from '@eduksx/ui/lucide';
 import { useState } from 'react';
@@ -51,7 +50,7 @@ export function ListBar({
     children?: ReactNode;
 }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
             <NativeSelect
                 aria-label="Einschulung"
                 className="w-auto"
@@ -64,7 +63,7 @@ export function ListBar({
                     </option>
                 ))}
             </NativeSelect>
-            <div className="grid auto-cols-fr gap-2 sm:grid-flow-col">
+            <div className="grid auto-cols-fr items-start gap-2 sm:grid-flow-col">
                 {children}
             </div>
         </div>
@@ -88,8 +87,8 @@ export function ExcelExport({
     const [withProtected, setWithProtected] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [saved, setSaved] = useState(false);
 
-    const { toast } = useToast();
     const save = async () => {
         setError(null);
         setBusy(true);
@@ -104,29 +103,32 @@ export function ExcelExport({
             setError(result);
             setOpen(true);
         } else if (result === true) {
-            toast({
-                title: 'Excel-Datei gespeichert',
-                description: 'Bitte nach Gebrauch löschen.',
-            });
+            setSaved(true);
         }
     };
 
     return (
         <>
-            <Button
-                variant="outline"
-                loading={busy}
-                disabled={busy || count === null || count === 0}
-                onClick={() => {
-                    setAll(false);
-                    setWithProtected(false);
-                    setError(null);
-                    setOpen(true);
-                }}
-            >
-                <Download />
-                Excel-Datei …
-            </Button>
+            <div className="flex flex-col gap-1">
+                <Button
+                    variant="outline"
+                    loading={busy}
+                    disabled={busy || count === null || count === 0}
+                    onClick={() => {
+                        setAll(false);
+                        setWithProtected(false);
+                        setError(null);
+                        setSaved(false);
+                        setOpen(true);
+                    }}
+                >
+                    <Download />
+                    Excel-Datei …
+                </Button>
+                <p role="status" className="text-right text-sm empty:hidden">
+                    {saved ? 'Gespeichert. Bitte nach Gebrauch löschen.' : null}
+                </p>
+            </div>
             <Dialog
                 open={open}
                 onOpenChange={setOpen}

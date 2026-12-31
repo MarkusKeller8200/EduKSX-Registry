@@ -14,7 +14,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | --- | --- |
 | Register «Lernende» und «Personal» mit Excel-Export (#1029); U187, Auflagen 2630–2643, keine Migration | Im Test |
 | Neue Angabe zum Kind: in `StudentTable` als normale oder geschützte Spalte eintragen. Einmalige Bestätigung für genau einen Abruf: `PurposeConfirmation` | – |
-| Gleiche Listen für die Schulverwaltung der Primarschule: Entscheid, wie lange sie alle Angaben sieht (RS9 in EduKSX-Architektur) | Offen |
+| Gleiche Listen für die Schulverwaltung der Primarschule, bis zum Abschluss der Lieferung (Entscheid Projektverantwortliche:r 31.12.2026); weicht von RS9 ab, darum zuerst in EduKSX-Architektur nachführen | Offen |
 | `AGENTS.md` nennt für besondere Angaben noch «Ansicht nur Sekretariat»; geschützter Pfad, Anpassung nur mit Auftrag | Offen |
 | DSFA, Rechtsgrundlage und Information der Primar-Verwaltung (#45); Regel der Schule zur Ablage der Dateien | Offen |
 

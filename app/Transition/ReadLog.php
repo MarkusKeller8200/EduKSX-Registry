@@ -24,6 +24,9 @@ final class ReadLog
     /** Blatt «Personaldaten» als PDF (#825, Auflage 2199) */
     public const ACTION_PERSONAL_DATA = 'personal_data.read';
 
+    /** Lernende einer Schulgemeinde als Tabelle oder Excel-Datei (#1029, Auflage 2632) */
+    public const ACTION_MUNICIPALITY_STUDENTS = 'student_lists.read';
+
     /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */
     public const ACTION_CLASS_ASSIGNMENTS = 'class_assignments.read';
 
@@ -44,9 +47,9 @@ final class ReadLog
      *
      * @param  array<int, mixed>  $studentIds
      */
-    public static function socialSecurityNumbers(string $context, array $studentIds, ?string $roundId = null): string
+    public static function socialSecurityNumbers(string $context, array $studentIds, ?string $roundId = null, ?string $municipalityId = null): string
     {
-        return self::record(self::ACTION_SOCIAL_SECURITY_NUMBER, $context, $studentIds, $roundId);
+        return self::record(self::ACTION_SOCIAL_SECURITY_NUMBER, $context, $studentIds, $roundId, ['municipality_id' => $municipalityId]);
     }
 
     /**
@@ -74,9 +77,9 @@ final class ReadLog
      *
      * @param  array<int, mixed>  $studentIds
      */
-    public static function specialDetails(string $context, array $studentIds, ?string $roundId = null): string
+    public static function specialDetails(string $context, array $studentIds, ?string $roundId = null, ?string $municipalityId = null): string
     {
-        return self::record(self::ACTION_SPECIAL_DETAILS, $context, $studentIds, $roundId);
+        return self::record(self::ACTION_SPECIAL_DETAILS, $context, $studentIds, $roundId, ['municipality_id' => $municipalityId]);
     }
 
     /**
@@ -89,8 +92,23 @@ final class ReadLog
         return self::record(self::ACTION_PERSONAL_DATA, $context, $studentIds, $roundId);
     }
 
-    /** @param  array<int, mixed>  $studentIds */
-    private static function record(string $action, string $context, array $studentIds, ?string $roundId): string
+    /**
+     * Tabelle der Lernenden einer Schulgemeinde (#1029, Auflage 2632), mit den Feldgruppen: Sprache und Herkunft stehen so auch im
+     * bisherigen Rollenmodell im Protokoll.
+     *
+     * @param  array<int, mixed>  $studentIds
+     * @param  list<string>  $groups
+     */
+    public static function municipalityStudents(string $context, array $studentIds, string $roundId, string $municipalityId, array $groups): string
+    {
+        return self::record(self::ACTION_MUNICIPALITY_STUDENTS, $context, $studentIds, $roundId, ['municipality_id' => $municipalityId, 'groups' => $groups]);
+    }
+
+    /**
+     * @param  array<int, mixed>  $studentIds
+     * @param  array<string, mixed>  $more
+     */
+    private static function record(string $action, string $context, array $studentIds, ?string $roundId, array $more = []): string
     {
         if (! in_array($context, self::CONTEXTS, true)) {
             throw new \InvalidArgumentException("Unbekannter Zusammenhang «{$context}» (".implode(', ', self::CONTEXTS).').');
@@ -102,6 +120,6 @@ final class ReadLog
             'count' => count($studentIds),
             // bei Einzelzugriffen die ID des Kindes, bei Listen nur die Anzahl
             'student_id' => count($studentIds) === 1 ? (string) array_values($studentIds)[0] : null,
-        ], fn (mixed $value): bool => $value !== null));
+        ] + $more, fn (mixed $value): bool => $value !== null));
     }
 }

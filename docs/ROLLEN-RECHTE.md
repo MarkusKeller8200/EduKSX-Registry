@@ -48,6 +48,9 @@
 | `student_languages.read` | Sprache der Lernenden: Grundrecht, zeigt allein keine Angaben | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_languages.read_protected` | Verständigung lesen: Erstsprache und Umgangssprache | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_languages.write_protected` | Erstsprache und Umgangssprache importieren | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
+| `student_lists.export` | Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  | ✓ |  |  |  | – |
+| `student_lists.read_ahv_sensitive` | AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  | ✓ |  |  |  | – |
+| `student_lists.read_special_details` | Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5) | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  | ✓ |  |  |  | – |
 | `student_origins.export_protected` | Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `student_origins.read` | Herkunft der Lernenden: Grundrecht, zeigt allein keine Angaben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_origins.read_protected` | Herkunft lesen: Nationalität, Heimatort und Herkunftsland | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |

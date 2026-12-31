@@ -98,6 +98,10 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['secretariat'], $with('transition_students.write_ahv_sensitive'));
         $this->assertSame(['secretariat', 'manager'], $with('transition_students.write_special_details'));
         $this->assertSame(['secretariat'], $with('transition_students.read_special_details'));
+        // U187 (#1029): in der Liste je Schulgemeinde liest und exportiert auch die Leitung der Verwaltung AHV-Nummer und besondere Angaben
+        foreach (['student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export'] as $list) {
+            $this->assertSame(['secretariat', 'manager'], $with($list));
+        }
         // #747: das Sekretariat liest Abteilung und Elternerklärung nur auf dem Formular
         $this->assertSame(['secretariat', 'manager', 'school_head'], $with('placement_decisions.read_form_sensitive'));
         $this->assertSame(['manager', 'school_head'], $with('placement_decisions.read_sensitive'));

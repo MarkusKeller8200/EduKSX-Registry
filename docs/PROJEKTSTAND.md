@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2026-12-31: Lernende und Personal je Schulgemeinde als Tabelle mit Excel-Export (#1029). U187, Auflagen 2630–2643, `StudentTable`, `StaffTable`, `PurposeConfirmation`, `MemoryXlsx`. Keine Migration. Teil Primarschule offen. Status: Im Test.
+>
 > 2026-12-31: Liste aller erfassten Personen als Einstieg in die Auskunft (#1024) und Auskunft zu Lehrpersonen und Schulleitungen ohne Konto (#1025). U185, U186, AD120, Auflagen 2620–2629, `PersonDirectory`, `ContactDisclosure`. Keine Migration. Status: Im Test.
 > 2026-12-31: Auskunft nach § 20 IDG neu gestaltet, beim Kind und in der Schullaufbahn: vier Bereiche mit Bearbeitungsstand (#1021), Übersicht und Vorschau (#1022), Übergabe bestätigen (#1023) (U178, Auflagen 2590–2593, `SubjectAccessForm`, `SubjectAccessHandovers`). Keine Migration. Status: Im Test.
 >

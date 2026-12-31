@@ -178,7 +178,7 @@ final class Purposes
                 'proposal' => false,
             ],
             'transition_teachers' => [
-                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B)',
+                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B); Liste je Schulgemeinde mit protokolliertem Export ohne Notiz (#1029, Auflage 2639)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs); zurückgestellt bei Rekurs-Sperre, solange Unterzeichnende, ein gültiger Link oder Versandprotokoll bzw. Unterschriftsauftrag zu ihren Links darauf verweisen; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 146, 962, 964; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
@@ -196,13 +196,13 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_students' => [
-                'purpose' => self::TRANSITION.'; Personalien nach Formular der Sekundarschule (U12, U13); Schulgemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN)',
+                'purpose' => self::TRANSITION.'; Personalien nach Formular der Sekundarschule (U12, U13); Schulgemeinde und BISTA-Ampel auch ohne Klasse (#159 Teil B); Resultat nach dem Abschluss (Gymiprüfung, Sportschule, Privatschule) nur, damit das Kind nicht eingeteilt wird (#324, Auflagen 1231–1233; Zweck «nicht bestanden» ZU PRÜFEN); Liste je Schulgemeinde für Vollständigkeit, Rückfragen und Übernahme durch die Schulverwaltung, mit protokolliertem Export (#1029, Auflage 2631)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Kind mit allen Übertrittsdaten Stichtag + 3 Monate, übernommen oder nicht (Entscheid 26.12.2026, Auflage 1628); früher von Hand mit «Übertrittsdaten löschen», frühestens Stichtag + 30 Tage (R9, #363); Rekurs-Sperre; Löschjob registry:loeschfristen (#22, täglich); K2–K4 sofort bei Nicht-Eintritt; Stichtag = Beginn des Sek-Schuljahrs',
                 'proposal' => true,
             ],
             'transition_student_details' => [
-                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); das Geschlecht zusätzlich für gemischte Klassen im Vorschlag der Klasseneinteilung (#742, Entscheid 28.12.2026, Auflage 2050), nur zur Berechnung; K5 besondere Angaben: Ansicht nur Sekretariat, Import auch Administration',
+                'purpose' => 'Weitere Angaben der Gemeindeliste für die Übernahme in Escola und die BISTA (#159 Teil B, Entscheid 09.12.2026); das Geschlecht zusätzlich für gemischte Klassen im Vorschlag der Klasseneinteilung (#742, Entscheid 28.12.2026, Auflage 2050), nur zur Berechnung; K5 besondere Angaben: Ansicht nur Sekretariat, in der Liste der Lernenden je Schulgemeinde und ihrer Excel-Datei auch Administration (#1029, U187, Auflagen 2630–2643, ZU PRÜFEN), Import auch Administration',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflagen 450–457)',
                 'retention' => 'Stichtag + 3 Monate wie K2, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid 26.12.2026); früher nach dem Escola-Export ZU PRÜFEN (Auflage 456); sofort bei Nicht-Eintritt',
                 'proposal' => true,

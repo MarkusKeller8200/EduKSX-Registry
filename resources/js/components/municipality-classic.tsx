@@ -18,6 +18,9 @@ import {
 import { ClassicTable, ACTIONS_WIDTH } from '@/components/classic-table';
 import { SheetError } from '@/components/edit-sheet';
 import { MissingPoints } from '@/components/missing-points';
+import { MunicipalityStaff } from '@/components/municipality-staff';
+import { MunicipalityStudents } from '@/components/municipality-students';
+import type { ListRights } from '@/components/person-list-parts';
 import type {
     Klass,
     Round,
@@ -80,6 +83,9 @@ export function MunicipalityClassic({
     logos,
     school_classes: { schools, rounds },
     people,
+    lists,
+    round: listRound,
+    onRound,
     actions,
 }: {
     base: string;
@@ -91,6 +97,10 @@ export function MunicipalityClassic({
     logos: ReactNode;
     school_classes: SchoolClasses;
     people: Record<string, People> | null;
+    /** Listen «Lernende» und «Personal» (#1029) mit der gewählten Einschulung */
+    lists: ListRights;
+    round: Round | null;
+    onRound: (id: string) => void;
     actions: MunicipalityActions;
 }) {
     const { archived } = municipality;
@@ -98,6 +108,8 @@ export function MunicipalityClassic({
     const form = useForm(formValues(municipality));
     useSectionJump({
         schulhaeuser: 'schulhaeuser',
+        lernende: 'lernende',
+        personal: 'personal',
         kontakte: 'kontakt',
         vereinbarung: 'vereinbarung',
     });
@@ -364,8 +376,41 @@ export function MunicipalityClassic({
                 </div>
             </PageSection>
 
+            {/* Listen erst auf Knopfdruck, damit die Seite keine Personendaten lädt, die niemand braucht (#1029) */}
+            {lists.students && listRound !== null ? (
+                <ListSection id="lernende" number={7} title="Lernende">
+                    <MunicipalityStudents
+                        base={base}
+                        rounds={rounds}
+                        round={listRound}
+                        onRound={onRound}
+                        rights={lists}
+                    />
+                </ListSection>
+            ) : null}
+            {lists.staff && listRound !== null ? (
+                <ListSection
+                    id="personal"
+                    number={lists.students ? 8 : 7}
+                    title="Personal"
+                >
+                    <MunicipalityStaff
+                        base={base}
+                        rounds={rounds}
+                        round={listRound}
+                        onRound={onRound}
+                        rights={lists}
+                    />
+                </ListSection>
+            ) : null}
+
             <PageSection
-                number={7}
+                number={
+                    7 +
+                    (listRound === null
+                        ? 0
+                        : Number(lists.students) + Number(lists.staff))
+                }
                 id="loeschen"
                 title="Löschen"
                 description={
@@ -402,6 +447,51 @@ export function MunicipalityClassic({
                 }}
             />
         </>
+    );
+}
+
+const LIST_TEXT = {
+    lernende:
+        'Alle Lernenden dieser Schulgemeinde als Tabelle, mit weiteren Feldern unter «Spalten».',
+    personal:
+        'Klassenlehrpersonen, Schulleitungen und Schulverwaltung dieser Schulgemeinde als Tabelle.',
+};
+
+function ListSection({
+    id,
+    number,
+    title,
+    children,
+}: {
+    id: keyof typeof LIST_TEXT;
+    number: number;
+    title: string;
+    children: ReactNode;
+}) {
+    // ein Link auf das Register öffnet die Liste gleich
+    const [open, setOpen] = useState(
+        () => new URLSearchParams(window.location.search).get('reiter') === id,
+    );
+
+    return (
+        <PageSection
+            number={number}
+            id={id}
+            title={title}
+            description={LIST_TEXT[id]}
+            panel={false}
+        >
+            <div>
+                <Button
+                    variant="outline"
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                >
+                    {open ? `${title} schliessen` : `${title} öffnen`}
+                </Button>
+            </div>
+            {open ? children : null}
+        </PageSection>
     );
 }
 

@@ -3,7 +3,14 @@
  * wird nicht gespeichert, darum kein GET-Link. Gleiche Herkunft, CSRF-Schutz über das Cookie XSRF-TOKEN, Antwort nie
  * aus dem Zwischenspeicher. Das PDF wird im Browser als Datei gespeichert; Fehler kommen als JSON (422).
  */
-export type PdfResult = { ok: boolean; message: string | null };
+export type PdfResult = {
+    ok: boolean;
+    message: string | null;
+    /** 0 ohne Antwort */
+    status: number;
+    /** Antwort als JSON bei einem Fehler, z. B. die Angaben zur erneuten Bestätigung */
+    data?: unknown;
+};
 
 function xsrfToken(): string {
     const match = document.cookie
@@ -52,15 +59,17 @@ export async function postFile(
             body: JSON.stringify(body),
         });
     } catch {
-        return { ok: false, message: null };
+        return { ok: false, message: null, status: 0 };
     }
     if (
         !response.ok ||
         !(response.headers.get('Content-Type') ?? '').includes(type)
     ) {
         let message: string | null = null;
+        let json: unknown;
         try {
-            const data = (await response.json()) as {
+            json = await response.json();
+            const data = json as {
                 message?: string;
                 errors?: Record<string, string[]>;
             };
@@ -72,7 +81,7 @@ export async function postFile(
             message = null;
         }
 
-        return { ok: false, message };
+        return { ok: false, message, status: response.status, data: json };
     }
     const blob = await response.blob();
     const href = URL.createObjectURL(blob);
@@ -89,7 +98,11 @@ export async function postFile(
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
 
-    return { ok: true, message: decoded(response.headers.get('X-Message')) };
+    return {
+        ok: true,
+        message: decoded(response.headers.get('X-Message')),
+        status: response.status,
+    };
 }
 
 /** PDF zum Anzeigen holen, mit `body` (JSON) als POST. Gibt bei einem Fehler die Meldung zurück oder null. */

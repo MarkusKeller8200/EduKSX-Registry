@@ -254,6 +254,8 @@ final class AdminMailConnectionsTest extends TestCase
         foreach (['127.0.0.1', '10.0.0.5', 'localhost', 'mailhog', 'mail.localhost', 'intern.schule.example', 'loopback.schule.example', 'ula.schule.example', 'linklocal.schule.example', 'messnetz.schule.example'] as $host) {
             $this->postJson(self::BASE, $this->smtp(['host' => $host]))->assertStatus(422)->assertJsonValidationErrors(['host']);
         }
+        // einzige Quelle für Speichern und Versand (#1037)
+        $this->assertSame([25, 465, 587, 2525], SmtpHost::ports());
         foreach ([22, 3306, 2526] as $port) {
             $this->postJson(self::BASE, $this->smtp(['port' => $port]))->assertStatus(422)->assertJsonValidationErrors(['port']);
         }

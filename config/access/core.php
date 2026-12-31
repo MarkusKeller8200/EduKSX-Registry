@@ -109,6 +109,9 @@ return [
         // Weitergabe und Auswertung
         'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola (mit besonderen Angaben) herunterladen', 'privileged'),
         // eigenes Recht (#732): auch Schulleitung und Sekretariat, ohne den übrigen Export
+        'student_lists.read_ahv_sensitive' => $sensitive('AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren', 'privileged'),
+        'student_lists.read_special_details' => $sensitive('Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5)', 'privileged'),
+        'student_lists.export' => $sensitive('Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren', 'privileged'),
         'signed_decisions.export' => $sensitive('Unterschriebene Entscheide je Klasse für das Schülerdossier herunterladen', 'privileged'),
         // Die Importdateien enthalten auch die AHV-Nummer und verlangen darum zusätzlich dieses Recht (SE1)
         'transition_students.export_ahv_sensitive' => $sensitive('AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'privileged'),
@@ -184,6 +187,8 @@ return [
             'placement_decisions.read_form_sensitive',
             // legt die unterschriebenen Entscheide ab (#732)
             'signed_decisions.export',
+            // Tabelle je Schulgemeinde (#1029)
+            'student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export',
             'transition_statistics.read',
         ],
         // fachlicher Teil von «Administration»: ohne AHV-Nummer in der Ansicht und ohne Sonderpädagogik (U15)
@@ -191,7 +196,7 @@ return [
             ...$editor,
             'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write', 'statistics.read', 'statistics.read_sensitive', 'transition_statistics.read',
             'escola_transfers.write', 'career_events.read_sensitive', 'career_events.admin', 'learners.delete', 'transition_students.mark_not_entering',
-            'transition_students.read_protected', 'signed_decisions.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
+            'transition_students.read_protected', 'signed_decisions.export', 'student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected', 'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'class_assignments.manage_houses', 'parent_access.write', 'parent_reports.write',
         ],

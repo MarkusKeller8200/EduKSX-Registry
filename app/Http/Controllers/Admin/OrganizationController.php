@@ -9,6 +9,7 @@ use App\Auth\TwoFactor;
 use App\Documents\MunicipalityAgreement;
 use App\Escola\Lists\EscolaLists;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Verwaltung\MunicipalityListController;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
 use App\Models\SendingMunicipality;
@@ -124,6 +125,13 @@ class OrganizationController extends Controller
             // Lehrpersonen und Schulleitungen nur mit invitations.write (Auflagen 1595, 1596), sonst null
             'people' => $actor instanceof User && AccountRights::granted($actor, 'invitations.write')
                 ? (object) $people->overview($municipality, array_column($overview['rounds'], 'id')) : null,
+            // Register «Lernende» und «Personal» (#1029): nur die Rechte, die Daten kommen auf Abruf (MunicipalityListController)
+            'lists' => [
+                'students' => $actor instanceof User && AccountRights::has($actor, 'transition_students.read_personal'),
+                'staff' => $actor instanceof User && AccountRights::has($actor, 'invitations.write'),
+                'protected' => $actor instanceof User && array_all(MunicipalityListController::PROTECTED, fn (string $ability): bool => AccountRights::has($actor, $ability)),
+                'export' => $actor instanceof User && AccountRights::has($actor, 'student_lists.export'),
+            ],
         ]);
     }
 

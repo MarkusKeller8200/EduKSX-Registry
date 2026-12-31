@@ -55,10 +55,11 @@ export default function StepUpDialog() {
     );
 
     const close = (confirmed: boolean) => {
+        const reading = request?.reading !== undefined;
         setRequest(null);
         done.current?.(confirmed);
         done.current = null;
-        if (confirmed) {
+        if (confirmed && !reading) {
             toast({
                 title: 'Bestätigt',
                 description:
@@ -81,7 +82,10 @@ export default function StepUpDialog() {
                     ? 'Neuen Code eingeben'
                     : 'Mit zweitem Faktor bestätigen'
             }
-            description="Noch nicht gespeichert. Ihre Eingaben bleiben stehen; führen Sie die Aktion nach der Bestätigung nochmals aus."
+            description={
+                request?.reading ??
+                'Noch nicht gespeichert. Ihre Eingaben bleiben stehen; führen Sie die Aktion nach der Bestätigung nochmals aus.'
+            }
             size="sm"
             closeLabel="Abbrechen"
         >

@@ -28,6 +28,7 @@ import {
     useClassSheet,
     useSchoolSheet,
     type Klass,
+    type Round,
     type School,
     type SchoolClasses,
 } from '@/components/municipality-classes';
@@ -50,7 +51,10 @@ import {
     type People,
     type Teacher,
 } from '@/components/municipality-people';
+import { MunicipalityStaff } from '@/components/municipality-staff';
+import { MunicipalityStudents } from '@/components/municipality-students';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
+import type { ListRights } from '@/components/person-list-parts';
 import { PictureHero } from '@/components/picture-hero';
 import { ActionMenu, SchoolCard, menuItem } from '@/components/school-card';
 import AdminLayout from '@/layouts/admin-layout';
@@ -65,7 +69,13 @@ type Confirm = {
     run: () => void;
 };
 
-const TABS = ['schulhaeuser', 'kontakte', 'vereinbarung'];
+const TABS = [
+    'schulhaeuser',
+    'lernende',
+    'personal',
+    'kontakte',
+    'vereinbarung',
+];
 
 /**
  * Schulgemeinde als Dossier (#44, #158, #581, #585, #596): Kopf mit Bild, darunter die Schulhäuser mit ihren 6. Klassen
@@ -81,6 +91,7 @@ export default function SchoolShow({
     agreement,
     school_classes: { schools, rounds },
     people,
+    lists,
 }: {
     municipality: Municipality;
     image_url: string | null;
@@ -93,6 +104,8 @@ export default function SchoolShow({
     school_classes: SchoolClasses;
     /** je Einschulung; null ohne das Recht, Einladungen zu versenden */
     people: Record<string, People> | null;
+    /** Rechte an den Registern «Lernende» und «Personal» (#1029) */
+    lists: ListRights;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -108,6 +121,13 @@ export default function SchoolShow({
     // jede weitere Aktion löst die Meldung zum Archivieren ab
     useEffect(() => router.on('start', () => setArchiveError(null)), []);
     const round = rounds.find((r) => r.id === roundId) ?? rounds[0] ?? null;
+    const listProps = (current: Round) => ({
+        base,
+        rounds,
+        round: current,
+        onRound: setRoundId,
+        rights: lists,
+    });
     const own = round === null ? null : (people?.[round.id] ?? null);
     const teachers = own?.teachers ?? null;
     const heads = own?.heads ?? null;
@@ -575,6 +595,9 @@ export default function SchoolShow({
                     logos={logoFields}
                     school_classes={{ schools, rounds }}
                     people={people}
+                    lists={lists}
+                    round={round}
+                    onRound={setRoundId}
                     actions={{
                         editSchool: schoolSheet.open,
                         deleteSchool,
@@ -612,6 +635,33 @@ export default function SchoolShow({
                                 !archived && schoolsMissing && 'Angaben fehlen',
                             content: schoolList,
                         },
+                        // Listen erst beim Öffnen laden, beim Wechsel des Registers verwerfen (#1029)
+                        ...(lists.students && round !== null
+                            ? [
+                                  {
+                                      id: 'lernende',
+                                      title: 'Lernende',
+                                      content: tab === 'lernende' && (
+                                          <MunicipalityStudents
+                                              {...listProps(round)}
+                                          />
+                                      ),
+                                  },
+                              ]
+                            : []),
+                        ...(lists.staff && round !== null
+                            ? [
+                                  {
+                                      id: 'personal',
+                                      title: 'Personal',
+                                      content: tab === 'personal' && (
+                                          <MunicipalityStaff
+                                              {...listProps(round)}
+                                          />
+                                      ),
+                                  },
+                              ]
+                            : []),
                         {
                             id: 'kontakte',
                             title: 'Kontakte',

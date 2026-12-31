@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Access\AccountRights;
 use App\Access\Ident\IdentRoles;
+use App\Auth\PurposeConfirmation;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureRecentTwoFactor;
@@ -51,6 +52,7 @@ class StepUpController extends Controller
             return redirect()->route('step-up');
         }
         $request->session()->put('url.intended', route('step-up.done'));
+        PurposeConfirmation::startTab($request, $request->query(PurposeConfirmation::PARAMETER));
 
         return EnsureRecentTwoFactor::viaIdent($request);
     }
@@ -58,6 +60,8 @@ class StepUpController extends Controller
     /** Ziel im neuen Tab nach der Rückkehr von EduKSX-Ident. */
     public function done(Request $request): Response
     {
+        PurposeConfirmation::finishTab($request);
+
         return Inertia::render('bestaetigt', ['confirmed' => TwoFactor::isFresh($request, TwoFactor::minutes())]);
     }
 
@@ -85,6 +89,7 @@ class StepUpController extends Controller
         }
         RateLimiter::clear($key);
         $request->session()->put(TwoFactor::SESSION_STEP_UP, now()->getTimestamp());
+        PurposeConfirmation::confirm($request, $request->query(PurposeConfirmation::PARAMETER));
         LocalLogin::log('mfa.step_up', $user->organization_id, new Actor('user', $user->id));
 
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {

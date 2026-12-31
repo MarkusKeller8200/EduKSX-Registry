@@ -10,6 +10,8 @@ export type StepUpRequest = {
     url: string;
     /** nur `mail`: Code anfordern (POST) */
     send_url?: string;
+    /** nur in der Seite gesetzt: Abruf ohne Änderung, den die Seite nach der Bestätigung selbst fortsetzt (#1029) */
+    reading?: string;
 };
 
 type Listener = (

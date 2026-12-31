@@ -117,6 +117,7 @@ use App\Http\Controllers\Verwaltung\LegalBasisController;
 use App\Http\Controllers\Verwaltung\LetterController;
 use App\Http\Controllers\Verwaltung\MunicipalityClassesController;
 use App\Http\Controllers\Verwaltung\MunicipalityImageController;
+use App\Http\Controllers\Verwaltung\MunicipalityListController;
 use App\Http\Controllers\Verwaltung\MunicipalityLogoController;
 use App\Http\Controllers\Verwaltung\MunicipalityPeopleController;
 use App\Http\Controllers\Verwaltung\NotEnteringController;
@@ -660,6 +661,19 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/einschulungen/{round}/klassen', [MunicipalityClassesController::class, 'storeClass'])->name('store');
                 Route::put('/klassen/{class}', [MunicipalityClassesController::class, 'updateClass'])->name('update');
                 Route::delete('/klassen/{class}', [MunicipalityClassesController::class, 'destroyClass'])->name('destroy');
+            });
+            // Lernende und Personal als Tabelle (#1029, U187, Auflagen 2630–2643): nur auf Abruf, nie per GET. AHV-Nummer, besondere
+            // Angaben und Datei der Lernenden mit neuer Bestätigung je Abruf (PurposeConfirmation, darum block())
+            Route::prefix('{municipality}/einschulungen/{round}/listen')->whereUuid(['municipality', 'round'])->controller(MunicipalityListController::class)->name('listen.')->group(function (): void {
+                Route::middleware('can:transition_students.read_personal')->group(function (): void {
+                    Route::post('/lernende', 'students')->middleware('throttle:60,1')->name('students');
+                    Route::post('/lernende/geschuetzt', 'protected')->middleware(['can:student_lists.read_ahv_sensitive', 'can:student_lists.read_special_details', 'throttle:20,1,student-lists-protected'])->name('students.protected')->block(30, 10);
+                    Route::post('/lernende/excel', 'exportStudents')->middleware(['can:student_lists.export', 'throttle:10,1,student-lists-export'])->name('students.export')->block(30, 10);
+                });
+                Route::middleware('can:invitations.write')->group(function (): void {
+                    Route::post('/personal', 'staff')->middleware('throttle:60,1')->name('staff');
+                    Route::post('/personal/excel', 'exportStaff')->middleware(['can:student_lists.export', 'two-factor.fresh', 'throttle:10,1,student-lists-export'])->name('staff.export');
+                });
             });
             // Klassenlehrpersonen und Schulleitungen (#596, Auflagen 1595, 1596): zusätzlich invitations.write
             Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'teacher', 'head'])->middleware('can:invitations.write')->name('personen.')->group(function (): void {

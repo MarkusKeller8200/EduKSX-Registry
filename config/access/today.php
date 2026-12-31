@@ -117,6 +117,11 @@ return [
         'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
         // Zugänge über EduKSX-Ident (#510 Paket 6c, UT5, UT6, UT14): Vorschlagen und die eigene Klasse gibt es nur mit einer Zuweisung aus
         // Ident und einer Bindung in der Registry, darum in keiner bisherigen Rolle. Übergeben geht nur in einer Sitzung über Ident
+        // Lernende einer Schulgemeinde als Tabelle (#1029, U187, Entscheide 31.12.2026): AHV-Nummer und besondere Angaben für Sekretariat
+        // und Administration, nur in dieser Liste und je Abruf mit neuer Bestätigung; sonst bleiben K3 und K5 wie bisher
+        'student_lists.read_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren', 'sensitive' => true],
+        'student_lists.read_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5)', 'sensitive' => true],
+        'student_lists.export' => ['scope_action' => 'admin', 'label' => 'Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren', 'sensitive' => true],
         'transition_proposals.write' => ['scope_action' => 'write', 'label' => 'Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vorschlagen'],
         'transition_proposals.decide' => ['scope_action' => 'write', 'label' => 'Vorschläge der Primarschulgemeinden prüfen und den Code zum Einlösen senden'],
         'primary_leads.invite' => ['scope_action' => 'write', 'label' => 'Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen'],
@@ -161,7 +166,7 @@ return [
             'transition_students.mark_not_entering',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',
-            'signed_decisions.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
+            'signed_decisions.export', 'student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'class_assignments.manage_houses',
@@ -188,6 +193,8 @@ return [
             'placement_decisions.read_form_sensitive',
             // legt die unterschriebenen Entscheide ab (#732)
             'signed_decisions.export',
+            // Tabelle je Schulgemeinde (#1029)
+            'student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export',
             // Dashboard und Statistik ohne Abteilungen und Zuteilungsentscheide (#564)
             'transition_statistics.read'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die

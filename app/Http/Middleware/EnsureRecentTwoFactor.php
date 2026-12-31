@@ -8,6 +8,7 @@ use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Models\User;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,17 +51,27 @@ final class EnsureRecentTwoFactor
         return $request->header('X-Inertia') ? ! $request->isMethod('GET') : $request->expectsJson();
     }
 
+    /**
+     * Angaben für das Fenster über der Seite.
+     *
+     * @param  array<string, string>  $parameters
+     */
+    public static function question(Request $request, array $parameters = []): JsonResponse
+    {
+        $ident = IdentRoles::session($request);
+
+        return response()->json([
+            'message' => 'Bitte mit dem zweiten Faktor bestätigen.',
+            'step_up' => $ident ? 'ident' : 'code',
+            'url' => route($ident ? 'step-up.tab' : 'step-up.verify', $parameters, false),
+        ], 423);
+    }
+
     /** Zur Bestätigung und danach zurück zur Seite; die Aktion wird nicht nachgeholt. */
     public static function stepUp(Request $request): Response
     {
         if (self::staysOnPage($request)) {
-            $ident = IdentRoles::session($request);
-
-            return response()->json([
-                'message' => 'Bitte mit dem zweiten Faktor bestätigen.',
-                'step_up' => $ident ? 'ident' : 'code',
-                'url' => route($ident ? 'step-up.tab' : 'step-up.verify', [], false),
-            ], 423);
+            return self::question($request);
         }
         $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
 

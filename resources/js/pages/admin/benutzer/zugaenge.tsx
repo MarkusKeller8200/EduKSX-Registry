@@ -137,6 +137,8 @@ export default function AccessRegister({
             return;
         }
         const { kind, row } = pending;
+        // sonst bliebe die alte Meldung stehen, wenn zuerst der zweite Faktor verlangt wird
+        setResult(null);
         router.post(
             `${text.url}/${row.id}/${ACTIONS[kind].path}`,
             { ...filters, page: pagination.current_page },

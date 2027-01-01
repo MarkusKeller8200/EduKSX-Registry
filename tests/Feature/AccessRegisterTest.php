@@ -456,4 +456,19 @@ final class AccessRegisterTest extends TestCase
             $this->assertTrue($response->viewData('page')['encryptHistory'] ?? false);
         }
     }
+
+    public function test_suche_und_aktionen_sind_gedrosselt(): void
+    {
+        $this->asRole();
+        for ($i = 0; $i < 60; $i++) {
+            $this->post(self::TEACHERS, ['q' => 'x'])->assertOk();
+        }
+        $this->post(self::TEACHERS, ['q' => 'x'])->assertTooManyRequests();
+
+        $this->asRole();
+        for ($i = 0; $i < 30; $i++) {
+            $this->post(self::TEACHERS."/{$this->link->id}/entsperren")->assertOk();
+        }
+        $this->post(self::TEACHERS."/{$this->link->id}/entsperren")->assertTooManyRequests();
+    }
 }

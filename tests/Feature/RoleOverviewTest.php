@@ -161,7 +161,7 @@ final class RoleOverviewTest extends TestCase
     public function test_auskunft_nur_zusammen_mit_einer_weiteren_rolle(): void
     {
         $needs = array_column(PageAccess::pages(), 'needs', 'label');
-        foreach (['Auskunft zu einem Kind' => 'placement_decisions.read', 'Auskunft zu einer Person' => 'career_events.read'] as $label => $right) {
+        foreach (['Auskunft zum Kind oder zu den Eltern' => 'placement_decisions.read', 'Auskunft zu Lernenden (Schullaufbahn)' => 'career_events.read'] as $label => $right) {
             $this->assertSame([['subject_access.export', $right]], $needs[$label]['read'], $label);
             $this->assertFalse(PageAccess::allows($needs[$label]['read'], ['subject_access.export']), $label);
             // die Übersicht zeigt sie zusammen mit der genannten Rolle

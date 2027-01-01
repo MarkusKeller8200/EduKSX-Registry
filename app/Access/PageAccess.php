@@ -126,7 +126,7 @@ final class PageAccess
                 'Einteilung als CSV-Datei' => ['read' => ['verwaltung.runden.export'], 'sub' => true],
                 'Unterschriebene Entscheide' => ['read' => ['verwaltung.signed_decisions', 'verwaltung.runden.signed_decisions'], 'house' => true],
                 'Zugänge im Übertritt' => ['read' => ['verwaltung.uebertritt-zugaenge.index'], 'update' => ['verwaltung.uebertritt-zugaenge.hand-over', 'verwaltung.uebertritt-zugaenge.hand-over-lead', 'verwaltung.uebertritt-zugaenge.end', 'verwaltung.uebertritt-zugaenge.release']],
-                'Auskunft zu einem Kind' => ['read' => ['verwaltung.kinder.auskunft', 'verwaltung.kinder.auskunft.preview'], 'create' => ['verwaltung.kinder.auskunft.export', 'verwaltung.kinder.auskunft.handover'], 'house' => true, 'sub' => true],
+                'Auskunft zum Kind oder zu den Eltern' => ['read' => ['verwaltung.kinder.auskunft', 'verwaltung.kinder.auskunft.preview'], 'create' => ['verwaltung.kinder.auskunft.export', 'verwaltung.kinder.auskunft.handover'], 'house' => true, 'sub' => true],
             ],
             'Zuteilung' => [
                 'Übersicht' => ['read' => ['verwaltung.zuteilung.index'], 'house' => true],
@@ -186,7 +186,7 @@ final class PageAccess
                     'house' => true,
                 ],
                 'Schulhaus einer Person' => ['read' => ['verwaltung.schullaufbahn.show'], 'create' => ['verwaltung.schullaufbahn.house.store'], 'update' => ['verwaltung.schullaufbahn.house.update'], 'house' => true, 'sub' => true, 'whole' => ['create', 'update']],   // LearnerHouses::mayAssign()
-                'Auskunft zu einer Person' => ['read' => ['verwaltung.schullaufbahn.auskunft', 'verwaltung.schullaufbahn.auskunft.preview'], 'create' => ['verwaltung.schullaufbahn.auskunft.export', 'verwaltung.schullaufbahn.auskunft.handover'], 'house' => true, 'sub' => true],
+                'Auskunft zu Lernenden (Schullaufbahn)' => ['read' => ['verwaltung.schullaufbahn.auskunft', 'verwaltung.schullaufbahn.auskunft.preview'], 'create' => ['verwaltung.schullaufbahn.auskunft.export', 'verwaltung.schullaufbahn.auskunft.handover'], 'house' => true, 'sub' => true],
                 'Übernahme aus der Einschulung' => ['read' => ['verwaltung.schullaufbahn.uebernahme', 'verwaltung.schullaufbahn.uebernahme.preview'], 'create' => ['verwaltung.schullaufbahn.uebernahme.store'], 'delete' => ['verwaltung.schullaufbahn.uebernahme.destroy']],
                 'Löschvorschlag' => ['read' => ['verwaltung.schullaufbahn.loeschvorschlag'], 'delete' => ['verwaltung.schullaufbahn.loeschvorschlag.destroy', 'verwaltung.schullaufbahn.destroy']],
             ],
@@ -222,7 +222,7 @@ final class PageAccess
                     'delete' => ['admin.benutzer.destroy'],
                 ],
                 'Personen und Auskunft' => ['read' => ['admin.personen.index', 'admin.personen.search']],
-                'Auskunft zu einer Person ohne Konto' => ['read' => ['admin.personen.auskunft'], 'create' => ['admin.personen.auskunft.request'], 'sub' => true],
+                'Auskunft zu Lehrpersonen und Schulleitungen ohne Konto' => ['read' => ['admin.personen.auskunft'], 'create' => ['admin.personen.auskunft.request'], 'sub' => true],
                 'Rollen und Berechtigungen' => ['read' => ['admin.rollen', 'admin.rollen.seiten']],
                 'Rollenanträge' => ['read' => ['admin.rollenantraege.index'], 'update' => ['admin.rollenantraege.*']],
                 'Titelbilder' => ['read' => ['admin.titelbilder'], 'create' => ['admin.titelbilder.store'], 'update' => ['admin.titelbilder.update', 'admin.titelbilder.animate'], 'delete' => ['admin.titelbilder.destroy']],

@@ -10,8 +10,8 @@ use App\Models\SecondTalkTeacher;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Support\NameSearch;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Str;
 
 /**
  * Alle in der Registry erfassten Personen als Einstieg in die Auskunft nach § 20 IDG (#1024, Entscheid U185, Auflagen 2620–2624). Nur Name und
@@ -83,13 +83,9 @@ final class PersonDirectory
                 array_push($people, ...self::people($user, $each));
             }
         }
-        $words = array_map(self::fold(...), preg_split('/[\s\-–]+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $words = NameSearch::words($search);
         if ($words !== []) {
-            $people = array_values(array_filter($people, function (array $person) use ($words): bool {
-                $name = self::fold($person['name']);
-
-                return array_all($words, fn (string $word): bool => str_contains($name, $word));
-            }));
+            $people = array_values(array_filter($people, fn (array $person): bool => NameSearch::matches($words, $person['name'])));
         }
         usort($people, fn (array $a, array $b): int => [$a['sort'], $a['kind'], $a['id']] <=> [$b['sort'], $b['kind'], $b['id']]);
 
@@ -167,7 +163,7 @@ final class PersonDirectory
             // Konten führen den Namen in einem Feld («Vorname Name»): geordnet nach dem letzten Wort, wenn das Profil ihn nicht trennt
             $words = preg_split('/\s+/', trim($account->name)) ?: [];
             $family = $account->primaryProfile->family_name ?? (string) end($words);
-            $rows[] = ['id' => $account->id, 'kind' => self::ACCOUNT, 'name' => $account->name, 'sort' => self::sortKey($family, $account->name),
+            $rows[] = ['id' => $account->id, 'kind' => self::ACCOUNT, 'name' => $account->name, 'sort' => NameSearch::sortKey($family, $account->name),
                 'href' => "/admin/benutzer/{$account->id}#auskunft-konto", 'blocked' => $blocked];
         }
 
@@ -186,7 +182,7 @@ final class PersonDirectory
             $name = ContactDisclosure::name($record);
             $words = preg_split('/\s+/', trim($name)) ?: [];
             $family = $record instanceof SecondTalkTeacher ? (string) end($words) : $record->family_name;
-            $rows[$key] = ['id' => $record->id, 'kind' => $kind, 'name' => $name, 'sort' => self::sortKey($family, $name), 'href' => "/admin/personen/{$kind}/{$record->id}/auskunft", 'blocked' => null];
+            $rows[$key] = ['id' => $record->id, 'kind' => $kind, 'name' => $name, 'sort' => NameSearch::sortKey($family, $name), 'href' => "/admin/personen/{$kind}/{$record->id}/auskunft", 'blocked' => null];
         }
 
         return array_values($rows);
@@ -197,20 +193,7 @@ final class PersonDirectory
     {
         $name = trim($given.' '.$family);
 
-        return ['id' => $id, 'kind' => $kind, 'name' => $name, 'sort' => self::sortKey($family, $name), 'href' => $href, 'blocked' => $blocked];
-    }
-
-    private static function sortKey(string $family, string $name): string
-    {
-        return self::fold($family).' '.self::fold($name);
-    }
-
-    /** nur zum Suchen und Ordnen: klein, Umlaute ausgeschrieben, Akzente weg («Zoë» = «zoe»); NameKey lässt seltene Akzentbuchstaben weg */
-    private static function fold(string $text): string
-    {
-        $key = (string) preg_replace('/[^a-z0-9]/', '', strtolower(Str::ascii($text, 'de')));
-
-        return $key !== '' ? $key : mb_strtolower($text);
+        return ['id' => $id, 'kind' => $kind, 'name' => $name, 'sort' => NameSearch::sortKey($family, $name), 'href' => $href, 'blocked' => $blocked];
     }
 
     /** wie StudentView::contactsHidden(), ohne je Kind nachzufragen: Die Liste enthält nur Kinder in Reichweite des Kontos */

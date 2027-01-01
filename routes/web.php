@@ -5,6 +5,7 @@ use App\Demo\DemoMode;
 use App\Documents\Letters;
 use App\Http\Controllers\AccessReleaseController;
 use App\Http\Controllers\AccountReferenceController;
+use App\Http\Controllers\Admin\AccessRegisterController;
 use App\Http\Controllers\Admin\CodeListController;
 use App\Http\Controllers\Admin\DeveloperController;
 use App\Http\Controllers\Admin\DocumentTemplateController;
@@ -1165,6 +1166,22 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::get('/', [IdentHandoverController::class, 'show'])->name('show');
                 Route::post('/', [IdentHandoverController::class, 'confirm'])->middleware('throttle:20,1')->name('confirm');
                 Route::delete('/', [IdentHandoverController::class, 'withdraw'])->name('withdraw');
+            });
+            // Personen ohne Konto der Registry (#1051): Klassenlehrpersonen und Eltern. Suche nur per POST, ohne Zwischenspeicher
+            Route::controller(AccessRegisterController::class)->middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->group(function (): void {
+                Route::middleware('can:invitations.write')->prefix('klassenlehrpersonen')->name('teachers.')->group(function (): void {
+                    Route::get('/', 'teachers')->middleware('throttle:60,1')->name('index');
+                    Route::post('/', 'teachers')->middleware('throttle:60,1')->name('search');
+                    Route::middleware(['two-factor.fresh:extended', 'throttle:30,1'])->whereUuid('link')->group(function (): void {
+                        Route::post('/{link}/widerrufen', 'revoke')->name('revoke');
+                        Route::post('/{link}/entsperren', 'unlock')->name('unlock');
+                    });
+                });
+                // Liste über alle Einschulungen: frische Bestätigung (60 Minuten)
+                Route::middleware([EnsureParentAccessEnabled::class, 'can:parent_access.write', 'two-factor.fresh:extended', 'throttle:60,1'])->prefix('eltern')->name('parents.')->group(function (): void {
+                    Route::get('/', 'parents')->name('index');
+                    Route::post('/', 'parents')->name('search');
+                });
             });
             Route::get('/{user}', [UserController::class, 'show'])->name('show');
             // jede Änderung an Konten verlangt eine frische Bestätigung (AD8, Auflage 85)

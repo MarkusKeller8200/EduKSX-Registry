@@ -341,6 +341,18 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     ],
     '/admin/benutzer': [
         {
+            path: '/admin/benutzer/klassenlehrpersonen',
+            label: 'Benutzer: Klassenlehrpersonen',
+            reach: 'link',
+            via: 'Benutzer › Klassenlehrpersonen',
+        },
+        {
+            path: '/admin/benutzer/eltern',
+            label: 'Benutzer: Eltern (nur mit Elternzugang)',
+            reach: 'link',
+            via: 'Benutzer › Eltern',
+        },
+        {
             path: '/admin/benutzer/{user}',
             label: 'Benutzer (Detail)',
             reach: 'link',

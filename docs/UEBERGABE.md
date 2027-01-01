@@ -13,7 +13,7 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Register «Konten», «Klassenlehrpersonen» und «Eltern» unter Administration › Benutzer (#1051); AD121, Auflagen 2650–2652, keine Migration | Im Test |
-| Frischer zweiter Faktor (60 Minuten) für das Register «Eltern» und für Widerrufen und Entsperren bei Klassenlehrpersonen: zwei Kacheln bei Projektverantwortliche:r. Umgesetzt ist die Empfehlung, auf den Klassenseiten (`verwaltung.zugaenge.revoke`, `.unlock`) gilt noch keiner | Offen |
+| Frischer zweiter Faktor (60 Minuten) für das Register «Eltern» und für Widerrufen und Entsperren bei Klassenlehrpersonen, auch auf den Klassenseiten (Entscheide Projektverantwortliche:r, 01.01.2027) | Im Test |
 | Neue Art der Anmeldung ohne Konto: in `AccessRegister` als Register aufnehmen. Namen suchen und ordnen nur über `NameSearch` | – |
 | Liste der Konten als gemeinsamer Baustein: [EduKSX-UI #495](https://github.com/MarkusKeller8200/EduKSX-UI/issues/495) (`triage`) | Offen |
 | Register in die Datenschutz-Folgenabschätzung aufnehmen (#45) | Offen |

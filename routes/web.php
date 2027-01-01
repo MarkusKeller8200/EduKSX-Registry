@@ -743,8 +743,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::get('/klassen/{class}/lehrpersonen/{teacher}/versand', [ClassPeopleController::class, 'history'])->whereUuid(['class', 'teacher'])->middleware('can:invitations.write')->name('klassen.history');
         Route::middleware('can:invitations.write')->group(function (): void {
             Route::post('/klassen/{class}/einladungen', [TransitionClassController::class, 'invite'])->name('einladungen.store');
-            Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');
-            Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
+            // frische Bestätigung wie im Register der Benutzerverwaltung (#1051, Auflage 1602)
+            Route::middleware(['two-factor.fresh:extended', 'throttle:30,1'])->group(function (): void {
+                Route::post('/zugaenge/{link}/widerrufen', [TransitionClassController::class, 'revoke'])->name('zugaenge.revoke');
+                Route::post('/zugaenge/{link}/entsperren', [TransitionClassController::class, 'unlock'])->name('zugaenge.unlock');
+            });
             // Erinnerungen (G2, #20)
             Route::post('/klassen/{class}/erinnerung', [TransitionClassController::class, 'remind'])->middleware('throttle:20,1')->name('klassen.remind');
             Route::post('/einschulungen/{round}/erinnerungen', [TransitionRoundController::class, 'remind'])->middleware('throttle:10,1')->name('runden.remind');

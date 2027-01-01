@@ -22,7 +22,7 @@ EduKSX-Ident (`TransitionAssignmentBinding`) an, Eltern mit Link und Code (`Pare
 | Suche | Klassenlehrpersonen und Eltern per POST, seitenweise (50); der Suchtext steht nie in Adresse oder Protokoll | Im Test |
 | Protokoll | `accounts.directory_viewed` mit Register, ob gesucht wurde, Filter, Seite und Anzahl; nie Namen oder Suchtext | Im Test |
 | Schutz der Seiten | `TransitionHeaders` und `EncryptHistoryMiddleware` wie bei «Personen und Auskunft»; kein Export | Im Test |
-| Zweiter Faktor | Register «Eltern» sowie Entsperren und Widerrufen aus dem Register: frische Bestätigung, gilt 60 Minuten (Empfehlung). Auf den bestehenden Klassenseiten noch ohne | Offen (Kacheln bei Projektverantwortliche:r) |
+| Zweiter Faktor | Register «Eltern» sowie Entsperren und Widerrufen bei Klassenlehrpersonen, auch auf den Klassenseiten: frische Bestätigung, gilt 60 Minuten (Entscheide Projektverantwortliche:r, 01.01.2027, Kacheln) | Im Test |
 | Zustand | «Nutzbar», «Gesperrt», «Widerrufen», «Nicht nutzbar»; keine Angabe, ob sich jemand schon angemeldet hat | Im Test |
 | Prüfung | privacy-reviewer am Plan und an der Umsetzung: «mit Auflagen», nichts blockierend (Auflagen 2650–2652) | Erledigt |
 

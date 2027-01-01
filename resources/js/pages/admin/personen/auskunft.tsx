@@ -16,7 +16,7 @@ import { PageBand, PageSection } from '@/components/page-layout';
 import AdministrationLayout from '@/layouts/administration-layout';
 
 /**
- * Administration › Personen und Auskunft › Auskunft zu einer Person ohne Konto (#1025): Lehrpersonen und Schulleitungen der
+ * Administration › Personen und Auskunft › Auskunft zu Lehrpersonen und Schulleitungen ohne Konto (#1025): Lehrpersonen und Schulleitungen der
  * Primarschule, Lehrpersonen für Zweitgespräche. Zuerst das Gesuch, danach die Angaben zum Ausdrucken wie beim Konto (#486).
  */
 export default function ContactDisclosure({

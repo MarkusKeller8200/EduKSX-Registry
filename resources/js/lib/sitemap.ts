@@ -141,7 +141,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
         {
             path: '/verwaltung/kinder/{student}/auskunft',
-            label: 'Auskunft nach § 20 IDG (nur Zusatzrolle «Auskunft»)',
+            label: 'Auskunft zum Kind oder zu den Eltern (nur Zusatzrolle «Auskunft»)',
             reach: 'link',
             via: 'Kind › Auskunft erstellen',
         },
@@ -294,7 +294,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
         },
         {
             path: '/verwaltung/schullaufbahn/{learner}/auskunft',
-            label: 'Auskunft nach § 20 IDG (nur Zusatzrolle «Auskunft»)',
+            label: 'Auskunft zu Lernenden (Schullaufbahn), nur Zusatzrolle «Auskunft»',
             reach: 'link',
             via: 'Person › Auskunft erstellen',
         },
@@ -334,7 +334,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     '/admin/personen': [
         {
             path: '/admin/personen/{kind}/{person}/auskunft',
-            label: 'Auskunft zu einer Person ohne Konto (nur Zusatzrolle «Auskunft»)',
+            label: 'Auskunft zu Lehrpersonen und Schulleitungen ohne Konto (nur Zusatzrolle «Auskunft»)',
             reach: 'link',
             via: 'Personen und Auskunft › Auskunft starten',
         },

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\TwoFactor;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Mail\InvitationMail;
 use App\Mail\OneTimeCodeMail;
@@ -411,5 +412,23 @@ final class TransitionAccessTest extends TestCase
         foreach (['Interner Hinweis', 'Bärtschi', $this->student->id] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, (string) $response->getContent());
         }
+    }
+
+    /** Wie im Register der Benutzerverwaltung (#1051, Auflage 1602): frische Bestätigung, gilt 60 Minuten */
+    public function test_widerrufen_und_entsperren_verlangen_den_zweiten_faktor_frisch(): void
+    {
+        $this->inviteTeacher();
+        $link = AccessLink::query()->sole();
+        $link->forceFill(['locked_at' => now()])->save();
+        $this->signIn('secretariat');
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(61)->getTimestamp()]);
+        foreach (['entsperren', 'widerrufen'] as $action) {
+            $this->post('/verwaltung/zugaenge/'.$link->id.'/'.$action, [], ['X-Inertia' => 'true'])->assertStatus(423);
+        }
+        $this->assertSame([false, true], [$link->refresh()->locked_at === null, $link->revoked_at === null]);
+
+        $this->withSession([TwoFactor::SESSION_CONFIRMED => now()->subMinutes(59)->getTimestamp()]);
+        $this->post('/verwaltung/zugaenge/'.$link->id.'/widerrufen')->assertRedirect();
+        $this->assertNotNull($link->refresh()->revoked_at);
     }
 }

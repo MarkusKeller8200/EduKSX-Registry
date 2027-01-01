@@ -4,14 +4,38 @@ import { FOCUS_RING } from '@/lib/focus';
 import type { SharedProps } from '@/types/shared';
 
 /**
- * Reiter «Benutzer | Rollenanträge» der Administration (#43; Primarschulgemeinden seit #155 unter «Vorbereitung und Planung») wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
+ * Reiter «Konten | Klassenlehrpersonen | Eltern | Rollenanträge» der Administration (#43; Primarschulgemeinden seit #155 unter «Vorbereitung und Planung») wie im Glossary (`user-admin-tabs.tsx`). Ein Reiter
  * erscheint nur mit dem nötigen Recht; `ready: false` = Seite folgt.
  */
-const TABS = [
+const TABS: {
+    href: string;
+    label: string;
+    recht: string;
+    also?: string;
+    /** nur mit eingeschaltetem Elternzugang */
+    parents?: boolean;
+    ready: boolean;
+}[] = [
     {
         href: '/admin/benutzer',
-        label: 'Benutzer',
+        label: 'Konten',
         recht: 'users.manage',
+        ready: true,
+    },
+    // Anmeldung ohne Konto der Registry (#1051): zusätzlich zu `recht` das Recht der bisherigen Seite
+    {
+        href: '/admin/benutzer/klassenlehrpersonen',
+        label: 'Klassenlehrpersonen',
+        recht: 'users.manage',
+        also: 'invitations.write',
+        ready: true,
+    },
+    {
+        href: '/admin/benutzer/eltern',
+        label: 'Eltern',
+        recht: 'users.manage',
+        also: 'parent_access.write',
+        parents: true,
         ready: true,
     },
     {
@@ -35,8 +59,13 @@ export default function UserAdminTabs() {
 
     return (
         <nav aria-label="Benutzer und Rollenanträge">
-            <ul className="flex gap-1 border-b border-border text-sm">
-                {TABS.filter((tab) => can?.[tab.recht] === true).map((tab) => {
+            <ul className="flex flex-wrap gap-1 border-b border-border text-sm">
+                {TABS.filter(
+                    (tab) =>
+                        can?.[tab.recht] === true &&
+                        (tab.also === undefined || can[tab.also] === true) &&
+                        (!tab.parents || page.props.parentRegister === true),
+                ).map((tab) => {
                     // die Zuordnung liegt unter «Benutzer», ist aber ein eigener Reiter
                     const current =
                         path === tab.href ||

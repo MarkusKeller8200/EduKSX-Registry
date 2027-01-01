@@ -50,6 +50,8 @@ final class LegalBasisTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        // fester Tag im Vorjahr der Testfassungen: sonst fiele eine zweite Einschulung ab 2027 auf dasselbe Schuljahr
+        Carbon::setTestNow(Carbon::parse('2026-12-30 12:00', 'Europe/Zurich'));
         $this->createClassWithStudents();
         $this->folder = sys_get_temp_dir().'/rechtsgrundlagen-'.bin2hex(random_bytes(6));
         mkdir($this->folder);

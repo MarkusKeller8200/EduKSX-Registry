@@ -19,6 +19,7 @@ use App\Transition\Process\SecondTalkTeachers;
 use App\Transition\RoundStatus;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -89,11 +90,13 @@ final class SecondTalkGuideTest extends TestCase
         $this->round->forceFill(['submission_due_on' => $year.'-03-31', 'second_submission_due_on' => $year.'-03-10'])->save();
         $this->assertNotSame([], RoundSchedule::hints($this->round->refresh()));
 
-        $this->put($url, ['lock_version' => $this->round->lock_version, 'second_talk_report_due_on' => $year.'-01-29', 'second_talks_from_on' => $year.'-03-01'])
+        // immer Werktage: sonst hängt der Wochenend-Hinweis vom laufenden Jahr ab
+        [$report, $talks] = array_map(fn (string $day): string => Carbon::parse($year.$day)->subDay()->nextWeekday()->toDateString(), ['-01-29', '-03-01']);
+        $this->put($url, ['lock_version' => $this->round->lock_version, 'second_talk_report_due_on' => $report, 'second_talks_from_on' => $talks])
             ->assertSessionHasNoErrors()->assertSessionHas('status', 'Terminplan gespeichert.');
         $round = $this->round->refresh();
-        $this->assertSame($year.'-01-29', $round->second_talk_report_due_on?->toDateString());
-        $this->assertSame($year.'-03-01', $round->second_talks_from_on?->toDateString());
+        $this->assertSame($report, $round->second_talk_report_due_on?->toDateString());
+        $this->assertSame($talks, $round->second_talks_from_on?->toDateString());
         $this->assertSame([], RoundSchedule::hints($round));
 
         // Kette ohne Einigung: Zweitgespräche nach der Frist ZE2 ergibt einen Hinweis

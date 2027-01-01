@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -159,7 +159,9 @@ export default function ParentAccesses({
         person: string;
         row: ParentAccessRow | null;
     } | null>(null);
-    const [shownId, setShownId] = useState<string | null>(null);
+    // «Zugang öffnen» aus der Benutzerverwaltung (#1051): Kennung nur im Fragment
+    const target = usePage().url.split('#zugang-')[1];
+    const [shownId, setShownId] = useState<string | null>(target ?? null);
     const shown = accesses.find(({ id }) => id === shownId) ?? null;
     /** Ergebnis der letzten Aktion, nur bei der Person, zu der es gehört */
     const [result, setResult] = useState<{

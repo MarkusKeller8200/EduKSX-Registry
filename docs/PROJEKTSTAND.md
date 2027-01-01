@@ -9,6 +9,8 @@
 
 > 2027-01-01: Auskunftsseiten in Sitemap und «Zugriff je Seite» nach den betroffenen Personen benannt (#1053). Nur Bezeichnungen, Rechte und Adressen unverändert. Keine Migration. Status: Im Test.
 >
+> 2027-01-01: Benutzerverwaltung mit den Registern «Konten», «Klassenlehrpersonen» und «Eltern», mit Suche und Filtern (#1051). AD121, Auflagen 2650–2652, `AccessRegister`, `NameSearch`. Keine Migration. Status: Im Test.
+>
 > 2026-12-31: Lernende und Personal je Schulgemeinde als Tabelle mit Excel-Export (#1029). U187, Auflagen 2630–2643, `StudentTable`, `StaffTable`, `PurposeConfirmation`, `MemoryXlsx`. Keine Migration. Teil Primarschule offen. Status: Im Test.
 >
 > 2026-12-31: Liste aller erfassten Personen als Einstieg in die Auskunft (#1024) und Auskunft zu Lehrpersonen und Schulleitungen ohne Konto (#1025). U185, U186, AD120, Auflagen 2620–2629, `PersonDirectory`, `ContactDisclosure`. Keine Migration. Status: Im Test.

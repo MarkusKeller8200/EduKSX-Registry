@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Benutzerverwaltung für alle Personen mit Anmeldung (#1051):** Unter Administration › «Benutzer» stehen neu auch Klassenlehrpersonen und Eltern, je in einem
+  eigenen Register mit Suche und Filtern. Zugänge von Klassenlehrpersonen lassen sich dort entsperren und widerrufen. Bei den Eltern nennt die Liste das Kind nicht;
+  «Zugang öffnen» führt zur Seite «Elternzugänge». Die Konten haben neu ebenfalls eine Suche sowie Filter nach Rolle und Zustand.
 - **Lernende und Personal je Schulgemeinde (#1029):** Die Seite einer Schulgemeinde hat zwei neue Register mit Tabellen im Stil von Excel. Zuerst stehen nur die
   wichtigsten Spalten, weitere lassen sich einblenden, filtern und sortieren. AHV-Nummer und besondere Angaben sehen Sekretariat und Administration erst auf
   Knopfdruck und nach einer neuen Bestätigung mit dem zweiten Faktor. Beide können die Listen als Excel-Datei exportieren; Abrufe und Exporte sind protokolliert.
@@ -21,6 +24,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Geändert
 
+- Zugänge von Klassenlehrpersonen entsperren oder widerrufen (#1051): Das verlangt neu den zweiten Faktor, auch auf den Klassenseiten. Die Bestätigung gilt 60 Minuten.
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
   wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.
 - Sitemap und «Zugriff je Seite»: Die Auskunftsseiten heissen nach den Personen, um die es geht (#1053): «Auskunft zum Kind oder zu den Eltern», «Auskunft zu Lernenden

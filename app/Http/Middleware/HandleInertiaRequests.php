@@ -106,6 +106,8 @@ class HandleInertiaRequests extends Middleware
             // Seitenleiste (#165, EDX-UI:menue): nur angemeldet; öffentliche Seiten nennen die Schule nicht
             'shell' => fn (): ?array => $user instanceof User ? $this->shell($user) : null,
             ...($user instanceof User ? self::navCounts($request, $user) : []),
+            // Register «Eltern» der Benutzerverwaltung (#1051) nur mit eingeschaltetem Elternzugang
+            ...($user instanceof User && $request->is('admin/benutzer', 'admin/benutzer/*', 'admin/rollenantraege') ? ['parentRegister' => ParentAccessService::enabled()] : []),
             // Schulhäuser der Sek mit Farbe (#709): Farbe in allen Ansichten der Verwaltung, Menüpunkt «Schulhausregeln» ab zwei
             // aktiven. Keine Personendaten, nur mit dem Recht der Verwaltung Sek
             ...($user instanceof User && AccountRights::has($user, 'transition_rounds.read')

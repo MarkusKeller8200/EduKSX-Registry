@@ -9,6 +9,7 @@ import {
     Input,
     NativeSelect,
     RadioGroup,
+    SearchField,
     Table,
     TableBody,
     TableCaption,
@@ -17,6 +18,7 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    normalizeSearch,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
@@ -43,6 +45,28 @@ const EMPTY = {
     direct: false,
     initial_password: '',
 };
+
+type AccountState = 'active' | 'unconfirmed' | 'paused' | 'locked';
+
+const STATES: Record<AccountState, string> = {
+    active: 'Aktiv',
+    unconfirmed: 'E-Mail nicht bestätigt',
+    paused: 'Zugang ruht',
+    locked: 'Gesperrt',
+};
+
+const accountState = (user: Account): AccountState =>
+    user.disabled
+        ? 'locked'
+        : user.unconfirmed
+          ? 'unconfirmed'
+          : user.ident_paused
+            ? 'paused'
+            : 'active';
+
+/** Rolle ohne Gemeinde und Zusatzrolle, zum Filtern */
+const roleName = (user: Account) =>
+    user.role_label.split(' + ')[0].split(' – ')[0];
 
 /**
  * Administration › Benutzer (#43, Story A10): Konten der Verwaltung, offene Anträge auf Administration und sensible
@@ -84,9 +108,36 @@ export default function UsersIndex({
     const [open, setOpen] = useState(false);
     // Filter «Auskunft» (#261, Nachweis 949): wer die Zusatzrolle hat
     const [onlySubjectAccess, setOnlySubjectAccess] = useState(false);
-    const shown = onlySubjectAccess
-        ? users.filter((user) => user.subject_access)
-        : users;
+    // Suche und Filter (#1051) bleiben im Browser, nie in der Adresse
+    const [search, setSearch] = useState('');
+    const [role, setRole] = useState('');
+    const [state, setState] = useState<AccountState | ''>('');
+    const words = normalizeSearch(search).split(' ').filter(Boolean);
+    const roleNames = [...new Set(users.map(roleName))].sort((a, b) =>
+        a.localeCompare(b, 'de-CH'),
+    );
+    const shown = users.filter((user) => {
+        const full = `${user.name} ${user.email}`;
+        // «mueller» und «muller» finden beide «Müller», wie in den anderen Registern
+        const text = `${normalizeSearch(full)} ${normalizeSearch(
+            full.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue'),
+        )}`;
+
+        return (
+            (!onlySubjectAccess || user.subject_access) &&
+            (role === '' || roleName(user) === role) &&
+            (state === '' || accountState(user) === state) &&
+            words.every((word) => text.includes(word))
+        );
+    });
+    const filtered =
+        onlySubjectAccess || role !== '' || state !== '' || words.length > 0;
+    const reset = () => {
+        setSearch('');
+        setRole('');
+        setState('');
+        setOnlySubjectAccess(false);
+    };
     const form = useForm(EMPTY);
     const close = () => {
         setOpen(false);
@@ -220,6 +271,43 @@ export default function UsersIndex({
                 }
                 panel={false}
             >
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_18rem_14rem]">
+                    <Field label="Name oder E-Mail">
+                        <SearchField
+                            value={search}
+                            onValueChange={setSearch}
+                            placeholder="Suchen"
+                        />
+                    </Field>
+                    <Field label="Rolle">
+                        <NativeSelect
+                            value={role}
+                            onChange={(e) => setRole(e.target.value)}
+                        >
+                            <option value="">Alle</option>
+                            {roleNames.map((name) => (
+                                <option key={name} value={name}>
+                                    {name}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                    <Field label="Zustand">
+                        <NativeSelect
+                            value={state}
+                            onChange={(e) =>
+                                setState(e.target.value as AccountState | '')
+                            }
+                        >
+                            <option value="">Alle</option>
+                            {Object.entries(STATES).map(([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </NativeSelect>
+                    </Field>
+                </div>
                 <Checkbox
                     label={`Nur Konten mit der Zusatzrolle «Auskunft» (${users.filter((user) => user.subject_access).length})`}
                     checked={onlySubjectAccess}
@@ -228,8 +316,8 @@ export default function UsersIndex({
                 <TablePanel>
                     <Table scrollLabel="Konten">
                         <TableCaption>
-                            {onlySubjectAccess
-                                ? `Konten der Verwaltung, gefiltert: nur mit der Zusatzrolle «Auskunft» (${shown.length === 1 ? '1 Konto' : `${shown.length} Konten`})`
+                            {filtered
+                                ? `Konten der Verwaltung, gefiltert: ${shown.length} von ${users.length}`
                                 : 'Konten der Verwaltung'}
                         </TableCaption>
                         <TableHeader>
@@ -244,9 +332,12 @@ export default function UsersIndex({
                         </TableHeader>
                         <TableBody>
                             {shown.length === 0 ? (
-                                <TableEmpty colSpan={6}>
-                                    {onlySubjectAccess
-                                        ? 'Keine Konten mit der Zusatzrolle «Auskunft».'
+                                <TableEmpty
+                                    colSpan={6}
+                                    onReset={filtered ? reset : undefined}
+                                >
+                                    {filtered
+                                        ? 'Kein Konto gefunden.'
                                         : 'Keine Konten.'}
                                 </TableEmpty>
                             ) : (

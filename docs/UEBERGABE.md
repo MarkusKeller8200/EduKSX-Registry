@@ -36,7 +36,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Entscheide per Kachel am 02.01.2027: #1044 Lehrperson druckt die Rückseite weiterhin, Lehrpersonen derselben Klasse sehen gegenseitig ihre Angaben, auch das Sekretariat erhält das unterschriebene Blatt (Text in UT9); #1046 Nein zu Bildern gilt sofort, Ja erst bestätigt; #1031 Kopie bleibt auch bei «nicht eintretend» bis zum Abschluss | Offen |
 | Eltern ohne Brief mit voller Sicht, Eingaben erst nach Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693, zwei Migrationen), samt Sperre der Online-Buchung bei geschützten Kontaktangaben und Hinweis auf den aufgehobenen Verzicht (EduKSX-Architektur #538). Schalter bleibt aus bis 2184. Neue Eingabe im Elternzugang: `PendingSubmissions::needed()` prüfen | Im Test |
 | Nein zu Bildern nach der Übertragung an Escola melden (#1073) | Offen |
-| Terminmails bei geschützten Kontaktangaben des Kindes: Gilt RO21 c (2) «nie bei Schutzvermerk» nur für die empfangende Person oder auch für das Kind? Rückfrage an EduKSX-Architektur (Auflage 2688) | Offen |
+| Terminmails bei geschützten Kontaktangaben des Kindes: an wen, und ohne den Schutz zu verraten (#1074) | Offen |
 | #440, #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)

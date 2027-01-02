@@ -92,7 +92,7 @@ class SubjectAccessController extends Controller
                 'not_entering' => $student->not_entering_at !== null,
                 // nur für die bearbeitende Person, nie in der Datei (#841, Auflage 2214)
                 'contact_protected' => ContactProtection::applies($student),
-                'appointment_restricted' => AppointmentSight::perPerson($student),
+                'appointment_restricted' => AppointmentSight::perPerson($student) || ($student->form->preliminary_talk_restricted ?? false),
             ],
             'guardians' => $guardians,
             'omitted' => SubjectAccessReport::omittedFor($user, $student),

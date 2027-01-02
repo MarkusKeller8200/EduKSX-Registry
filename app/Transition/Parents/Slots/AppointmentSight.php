@@ -4,6 +4,7 @@ namespace App\Transition\Parents\Slots;
 
 use App\Models\ConversationAppointment;
 use App\Models\ConversationWaiver;
+use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\Parents\ContactProtection;
@@ -42,6 +43,12 @@ final class AppointmentSight
         return $appointment->restricted || ContactProtection::applies($student);
     }
 
+    /** Geplantes Datum des Standortgesprächs (#1080): dieselbe Regel, mit der Person, mit der es die Klassenlehrperson vereinbart hat. */
+    public static function seesTalk(TransitionForm $form, TransitionGuardian $guardian, TransitionStudent $student): bool
+    {
+        return (! $form->preliminary_talk_restricted && ! ContactProtection::applies($student)) || $form->preliminary_talk_guardian_id === $guardian->id;
+    }
+
     /** Gelten Termin und Verzicht dieses Kindes je Person, jetzt oder aus der Zeit des Schutzes? */
     public static function perPerson(TransitionStudent $student): bool
     {
@@ -63,6 +70,8 @@ final class AppointmentSight
     /** Der Schutz gilt jetzt: Bestehender Termin und Verzicht bleiben auch danach nur für die eine Person. Ohne neuen Stand für die Klassenlehrperson. */
     public static function restrict(string $studentId): void
     {
+        // zuerst das Formular: Das Speichern der Klassenlehrperson sperrt es ebenfalls zuerst
+        TransitionForm::query()->where('transition_student_id', $studentId)->whereNotNull('preliminary_talk_planned_on')->toBase()->update(['preliminary_talk_restricted' => true]);
         self::lockStudent($studentId);
         ConversationAppointment::query()->where('transition_student_id', $studentId)->toBase()->update(['restricted' => true]);
         ConversationWaiver::query()->where('transition_student_id', $studentId)->toBase()->update(['restricted' => true]);
@@ -74,6 +83,8 @@ final class AppointmentSight
         foreach (['booked_by_guardian_id', 'agreed_with_guardian_id'] as $column) {
             ConversationAppointment::query()->where($column, $guardianId)->toBase()->update([$column => null, 'lock_version' => DB::raw('lock_version + 1')]);
         }
+        // ohne neuen Stand: Die Klassenlehrperson ändert Namen und Datum im selben Formular; es sendet die Person nur, wenn sie geändert ist
+        TransitionForm::query()->where('preliminary_talk_guardian_id', $guardianId)->toBase()->update(['preliminary_talk_guardian_id' => null]);
         ConversationWaiver::query()->where('transition_guardian_id', $guardianId)->toBase()->update(['transition_guardian_id' => null]);
     }
 }

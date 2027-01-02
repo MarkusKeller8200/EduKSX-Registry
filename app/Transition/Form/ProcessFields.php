@@ -4,7 +4,9 @@ namespace App\Transition\Form;
 
 use App\Models\PlacementDecision;
 use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\TalkDateMails;
 use App\Transition\Process\TalkWaiver;
@@ -39,6 +41,8 @@ final class ProcessFields
                 }
             }],
             'preliminary_talk_shared' => ['nullable', 'boolean'],
+            // Platz der Person im Formular (#1080); fehlt das Feld, bleibt die Angabe
+            'preliminary_talk_with' => ['sometimes', 'nullable', Rule::in(['1', '2'])],
             'ze1.conversation_mode' => ['nullable', Rule::enum(ConversationMode::class)],
         ];
     }
@@ -62,7 +66,29 @@ final class ProcessFields
         }
         if ($form->preliminary_talk_planned_on === null) {
             $form->forceFill(['preliminary_talk_shared_at' => null]);
+        } else {
+            self::applyPerson($form, $data);
         }
+    }
+
+    /**
+     * Mit wem das geplante Datum vereinbart ist (#1080). Bei einer einzigen Person mit elterlicher Sorge ist das klar.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function applyPerson(TransitionForm $form, array $data): void
+    {
+        $student = $form->student()->firstOrFail();
+        $parents = $student->guardians()->get()->filter(fn (TransitionGuardian $g): bool => $g->parental());
+        if (array_key_exists('preliminary_talk_with', $data)) {
+            $form->forceFill(['preliminary_talk_guardian_id' => $parents->firstWhere('position', (int) $data['preliminary_talk_with'])?->id]);
+        } elseif ($form->preliminary_talk_guardian_id !== null && ! $parents->contains('id', $form->preliminary_talk_guardian_id)) {
+            $form->forceFill(['preliminary_talk_guardian_id' => null]);
+        }
+        if ($form->preliminary_talk_guardian_id === null && $parents->count() === 1) {
+            $form->forceFill(['preliminary_talk_guardian_id' => $parents->firstOrFail()->id]);
+        }
+        $form->forceFill(['preliminary_talk_restricted' => $form->preliminary_talk_restricted || ContactProtection::applies($student)]);
     }
 
     /**

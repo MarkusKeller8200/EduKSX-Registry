@@ -90,9 +90,10 @@ export default function SubjectAccess({
                             Für dieses Kind oder eine erziehungsberechtigte
                             Person gilt oder galt ein Schutzvermerk. Die Datei
                             enthält auch Adresse und Kontakte, Gesprächstermin
-                            mit Ort und Buchungsweg, Verzicht und das
-                            Ablaufdatum des Links. Bitte vor der Abgabe klären,
-                            was die gesuchstellende Person erhalten darf.
+                            mit Ort und Buchungsweg, Datum des
+                            Standortgesprächs, Verzicht und das Ablaufdatum des
+                            Links. Bitte vor der Abgabe klären, was die
+                            gesuchstellende Person erhalten darf.
                         </Alert>
                     ) : undefined
                 }

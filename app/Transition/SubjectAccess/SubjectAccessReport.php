@@ -692,6 +692,7 @@ final class SubjectAccessReport
                 'Bemerkungen unterschrieben am' => self::date($f->remarks_signed_on),
                 'Gespräch voraussichtliche Zuteilung' => self::date($f->preliminary_talk_on),
                 'Standortgespräch geplant am' => self::date($f->preliminary_talk_planned_on),
+                'Standortgespräch vereinbart mit' => $this->personOf($f->talkGuardian),
                 'Datum für die Eltern freigegeben am' => self::date($f->preliminary_talk_shared_at),
                 'Datum der Sekundarschule per E-Mail mitgeteilt am' => self::date($f->talk_notice_at),
                 'Mitgeteiltes Datum an die Sekundarschule' => self::date($f->talk_notice_for),

@@ -47,6 +47,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $preliminary_talk_on Gespräch voraussichtliche Zuteilung (#66, U34), nur Detailansicht
  * @property Carbon|null $preliminary_talk_planned_on geplantes Datum des Standortgesprächs (#744, U103), nur Klassenlehrperson
  * @property Carbon|null $preliminary_talk_shared_at Freigabe des geplanten Datums für den Elternzugang (#744)
+ * @property string|null $preliminary_talk_guardian_id Person, mit der das geplante Datum vereinbart ist (#1080)
+ * @property bool $preliminary_talk_restricted bei geschützten Kontaktangaben nur für diese Person sichtbar, auch nach dem Ende des Schutzes (#1080)
  * @property Carbon|null $talk_notice_at Mail mit dem Datum an die Sek ausgelöst (#744), ohne die gewählte Lehrperson
  * @property Carbon|null $talk_notice_for Datum, das diese Mail nannte
  * @property Carbon|null $reviewed_at von der Sek-Verwaltung geprüft (#113); beim Wiederöffnen geleert
@@ -79,7 +81,7 @@ class TransitionForm extends Model
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'is_registered_sport_school' => false, 'has_attachments' => false, 'special_needs_required' => false, 'lock_version' => 0];
+    protected $attributes = ['is_registered_gymnasium' => false, 'is_registered_private_school' => false, 'is_registered_sport_school' => false, 'has_attachments' => false, 'special_needs_required' => false, 'preliminary_talk_restricted' => false, 'lock_version' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -109,6 +111,7 @@ class TransitionForm extends Model
             'preliminary_talk_on' => 'date',
             'preliminary_talk_planned_on' => 'date',
             'preliminary_talk_shared_at' => 'datetime',
+            'preliminary_talk_restricted' => 'boolean',
             'talk_notice_at' => 'datetime',
             'talk_notice_for' => 'date',
             'reviewed_at' => 'datetime',
@@ -116,6 +119,22 @@ class TransitionForm extends Model
             'data_checked_at' => 'datetime',
             'lock_version' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // ohne geplantes Datum auch keine Person dazu (#1080), gleich wer es leert
+        static::saving(function (TransitionForm $form): void {
+            if ($form->preliminary_talk_planned_on === null) {
+                $form->forceFill(['preliminary_talk_guardian_id' => null, 'preliminary_talk_restricted' => false]);
+            }
+        });
+    }
+
+    /** @return BelongsTo<TransitionGuardian, $this> */
+    public function talkGuardian(): BelongsTo
+    {
+        return $this->belongsTo(TransitionGuardian::class, 'preliminary_talk_guardian_id');
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

@@ -40,6 +40,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Bei Terminen der Klassenlehrperson gilt das für die Person, mit der er vereinbart ist; dafür gibt es in der Terminplanung das Feld «Termin vereinbart mit». Jede Person
   sieht nur ihren eigenen Verzicht. Steht ein Verzicht neben einem Termin, zeigt die Terminplanung «Verzicht klären». Ohne Schutz bleibt alles wie bisher. **Beim Update:**
   eine Migration. Bestehende Termine geschützter Kinder sieht online niemand, bis die Klassenlehrperson die Person einträgt.
+- **Standortgespräch bei geschützten Kontaktangaben (#1080):** Die Klassenlehrperson gibt an, mit wem das Datum vereinbart ist. Sind Kontaktangaben geschützt, sieht nur
+  diese Person das freigegebene Datum im Elternzugang und erhält die E-Mail. Ohne Schutz bleibt alles wie bisher. **Beim Update:** eine Migration.
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
   gilt sofort, ebenso Termine und das Beenden der Freigabe. Hebt eine Buchung einen Verzicht auf, steht das im Elternzugang, in der Mail und in

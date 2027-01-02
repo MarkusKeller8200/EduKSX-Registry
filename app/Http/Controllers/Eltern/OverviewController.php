@@ -10,7 +10,6 @@ use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
-use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentPortal;
@@ -61,7 +60,7 @@ class OverviewController extends Controller
                 'past' => $at->isPast(),
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
-            'preliminary_talk' => $readOnly ? null : self::preliminaryTalk($student),
+            'preliminary_talk' => $readOnly ? null : self::preliminaryTalk($student, $access->guardian),
             // Provisorische Zuteilung (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Systemschalter UND Freigabe der
             // KLP, nur Abteilung und Stufen, nie nach erfasstem ZE1
             'provisional' => ProvisionalPlacements::forParents($student),
@@ -96,16 +95,16 @@ class OverviewController extends Controller
         ]);
     }
 
-    private static function preliminaryTalk(TransitionStudent $student): ?string
+    private static function preliminaryTalk(TransitionStudent $student, TransitionGuardian $guardian): ?string
     {
-        // geschützte Kontaktangaben (#1074): Die Klassenlehrperson sagt das Datum selbst
-        if (ContactProtection::applies($student)) {
+        $form = $student->form;
+        // geschützte Kontaktangaben (#1080): nur die Person, mit der es vereinbart ist
+        if ($form === null || ! AppointmentSight::seesTalk($form, $guardian, $student)) {
             return null;
         }
-        $form = $student->form;
-        $date = $form?->preliminary_talk_planned_on?->toDateString();
+        $date = $form->preliminary_talk_planned_on?->toDateString();
 
-        return $form?->preliminary_talk_shared_at !== null && $date >= now()->toDateString() ? $date : null;
+        return $form->preliminary_talk_shared_at !== null && $date >= now()->toDateString() ? $date : null;
     }
 
     /**

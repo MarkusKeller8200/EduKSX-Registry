@@ -14,6 +14,8 @@ use App\Models\ParentAccess;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\User;
+use App\Support\RegistrySettings;
+use App\Transition\Form\ProcessFields;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
@@ -21,7 +23,9 @@ use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\ConversationAppointments;
+use App\Transition\Process\TalkDateMails;
 use App\Transition\SubjectAccess\SubjectAccessReport;
+use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -373,15 +377,66 @@ final class AppointmentSightTest extends TestCase
         app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(9), null, $appointment->lock_version, known: $appointment->id, agreedWith: $this->father->id);
     }
 
-    public function test_standortgespraech_bei_schutz_nicht_online(): void
+    public function test_standortgespraech_bei_schutz_nur_fuer_die_vereinbarte_person_auch_danach(): void
     {
-        $this->student->refresh()->form?->delete();
-        $form = new TransitionForm;
-        $form->forceFill(['transition_student_id' => $this->student->id, 'preliminary_talk_planned_on' => now()->addDays(5)->toDateString(), 'preliminary_talk_shared_at' => now()])->save();
-        $this->as($this->mother);
-        $this->get('/eltern/uebersicht')->assertInertia(fn (AssertableInertia $p) => $p->where('preliminary_talk', now()->addDays(5)->toDateString()));
+        $this->talk(null);
+        $this->assertTalk(true, true);
         $this->protect();
-        $this->get('/eltern/uebersicht')->assertInertia(fn (AssertableInertia $p) => $p->where('preliminary_talk', null));
+        $this->assertTalk(false, false);
+        $this->talk($this->father);
+        $this->assertTalk(false, true);
+        $this->protect(false);
+        $this->assertTalk(false, true);
+
+        // E-Mail nur an diese Person, auch eine früher eingereihte
+        app(Settings::class)->set([RegistrySettings::TALK_DATE_MAILS => true], null);
+        $this->travel(2)->minutes();
+        $this->assertSame(['bitte selbst informieren', null], array_column(TalkDateMails::props($this->student->refresh())['parents'] ?? [], 'reason'));
+
+        // ohne Datum bleibt nichts zurück
+        $form = TransitionForm::query()->where('transition_student_id', $this->student->id)->sole();
+        $form->forceFill(['preliminary_talk_planned_on' => null, 'preliminary_talk_shared_at' => null])->save();
+        $this->assertSame([null, false], [$form->refresh()->preliminary_talk_guardian_id, $form->preliminary_talk_restricted]);
+    }
+
+    public function test_standortgespraech_neue_person_sieht_das_datum_nicht(): void
+    {
+        $this->protect();
+        $this->talk($this->mother);
+        $this->mother->refresh()->forceFill(['last_name' => 'Andersson', 'first_name' => 'Anna'])->save();
+        $this->assertNull(TransitionForm::query()->where('transition_student_id', $this->student->id)->sole()->preliminary_talk_guardian_id);
+    }
+
+    public function test_klassenlehrperson_gibt_an_mit_wem_das_standortgespraech_vereinbart_ist(): void
+    {
+        $form = new TransitionForm;
+        $form->forceFill(['transition_student_id' => $this->student->id]);
+        ProcessFields::applyForm($form, ['preliminary_talk_planned_on' => now()->addDays(5)->toDateString(), 'preliminary_talk_with' => '2']);
+        $this->assertSame($this->father->id, $form->preliminary_talk_guardian_id);
+        ProcessFields::applyForm($form, []);
+        $this->assertSame($this->father->id, $form->preliminary_talk_guardian_id);
+        ProcessFields::applyForm($form, ['preliminary_talk_with' => null]);
+        $this->assertNull($form->preliminary_talk_guardian_id);
+        $this->father->delete();
+        ProcessFields::applyForm($form, []);
+        $this->assertSame([$this->mother->id, false], [$form->preliminary_talk_guardian_id, $form->preliminary_talk_restricted]);
+        $this->protect();
+        ProcessFields::applyForm($form, []);
+        $this->assertTrue($form->preliminary_talk_restricted);
+    }
+
+    private function talk(?TransitionGuardian $with): void
+    {
+        $form = TransitionForm::query()->firstOrNew(['transition_student_id' => $this->student->id]);
+        $form->forceFill(['transition_student_id' => $this->student->id, 'preliminary_talk_planned_on' => now()->addDays(5)->toDateString(), 'preliminary_talk_shared_at' => now(), 'preliminary_talk_guardian_id' => $with?->id])->save();
+    }
+
+    private function assertTalk(bool $mother, bool $father): void
+    {
+        foreach ([[$this->mother, $mother], [$this->father, $father]] as [$guardian, $sees]) {
+            $this->as($guardian);
+            $this->get('/eltern/uebersicht')->assertInertia(fn (AssertableInertia $p) => $p->where('preliminary_talk', $sees ? now()->addDays(5)->toDateString() : null));
+        }
     }
 
     /** @param  list<string>  $open */

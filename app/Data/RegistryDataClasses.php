@@ -607,6 +607,9 @@ final class RegistryDataClasses
                 // geplantes Datum des Standortgesprächs (#744, U103) und Freigabe für den Elternzugang
                 'preliminary_talk_planned_on' => self::S,
                 'preliminary_talk_shared_at' => self::P,
+                // mit wem es vereinbart ist, und Schutz (#1080)
+                'preliminary_talk_guardian_id' => self::S,
+                'preliminary_talk_restricted' => self::S,
                 // Mail mit dem Datum an die Sek (#744): nur wann und für welches Datum, nie an wen
                 'talk_notice_at' => self::P,
                 'talk_notice_for' => self::S,

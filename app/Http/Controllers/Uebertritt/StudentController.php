@@ -180,6 +180,8 @@ class StudentController extends Controller
             // Standortgespräch (#744): geplantes Datum und Freigabe; die Freigabe gibt es nur mit Elternzugang
             'preliminary_talk_planned_on' => $form?->preliminary_talk_planned_on?->toDateString() ?? '',
             'preliminary_talk_shared' => $form?->preliminary_talk_shared_at !== null,
+            // mit wem es vereinbart ist (#1080), als Platz im Formular; immer gezeigt, damit der Schutz nicht erkennbar ist
+            'preliminary_talk_with' => (string) ($student->guardians->firstWhere('id', $form?->preliminary_talk_guardian_id)->position ?? ''),
             // Datum per E-Mail mitteilen (#744): null, solange der Schalter aus ist
             'talk_mail' => TalkDateMails::props($student),
             // «Kein Gespräch gewünscht» zur Wahl (#879)

@@ -228,7 +228,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::TALK_DATE) {
-            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant || ContactProtection::applies($access->student)) {
+            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant
+                || $access->student->form === null || ! AppointmentSight::seesTalk($access->student->form, $access->guardian, $access->student)) {
                 return 'stale';
             }
 

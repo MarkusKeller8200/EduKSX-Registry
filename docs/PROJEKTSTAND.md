@@ -8,6 +8,7 @@
 ## Umgesetzt
 
 > 2027-01-02: Elternzugang ohne Brief mit voller Sicht; was die Person sendet, gilt erst nach der Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693). Bei geschützten Kontaktangaben ist die Online-Buchung ohne Brief gesperrt; hebt eine Buchung einen Verzicht auf, steht das in Elternzugang, Mail und Terminplanung. Zwei Migrationen, Schalter aus. Status: Im Test.
+> 2027-01-02: Das Datum des Standortgesprächs sieht bei geschützten Kontaktangaben nur die vereinbarte Person (#1080, U190, Auflage 2742). Eine Migration. Status: Im Test.
 > 2027-01-02: Bei geschützten Kontaktangaben erfährt nur die buchende oder vereinbarte Person vom Gesprächstermin (#1074, U189, Auflagen 2734–2742). Eine Migration. Status: Im Test.
 > 2027-01-02: Listen «Lernende» und «Personal» der Primarschulgemeinde bis zum Abschluss der Lieferung, mit geschützten Angaben und Excel-Dateien nach Freigabe zu zweit (#1031, U188, Auflagen 2698–2707, 2723–2733). Zwei Migrationen, zwei Schalter aus. Status: Im Test.
 

@@ -66,6 +66,8 @@ export type TransitionFormData = {
     /** Standortgespräch (#744): geplantes Datum und Freigabe für den Elternzugang */
     preliminary_talk_planned_on: string;
     preliminary_talk_shared: boolean;
+    /** Mit wem es vereinbart ist (#1080): Platz der Person oder leer */
+    preliminary_talk_with: '' | '1' | '2';
     ze1: Decision & {
         /** in_person oder correspondence (#66, U35) */
         conversation_mode: string;

@@ -589,7 +589,7 @@ final class FormsV8
         $printed = $view->socialSecurityNumber && $view->personal && $document === DocumentCodes::PERSONAL_DATA && $view->output === Output::Document
             && ! self::withholdsForGuardian($student, $view->guardian);
 
-        return $printed ? ['social_security_number' => SocialSecurityNumbers::output($student)] : [];
+        return $printed ? ['social_security_number' => $view->withoutNumber ? null : SocialSecurityNumbers::output($student)] : [];
     }
 
     /** Steht auf dem verlangten Blatt «Personaldaten» wirklich eine Nummer? Nur dann gehört der Abruf ins Leseprotokoll. */

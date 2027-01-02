@@ -59,12 +59,11 @@ final class PersonalDataSignatureTest extends TestCase
 
     public function test_felder_nur_auf_dem_blatt_mit_nummer_und_ohne_hinweis_auf_eine_sperre(): void
     {
-        $all = ['Klassenlehrperson', 'Erziehungsberechtigte Person 1', 'Erziehungsberechtigte Person 2'];
         $this->assertSame([], $this->signers(new FormView(office: true)));
-        $this->assertSame($all, $this->signers(new FormView(office: true, socialSecurityNumber: true)));
-        $this->assertSame([$all[0], $all[2]], $this->signers(new FormView(office: true, guardian: 2, socialSecurityNumber: true)));
+        $this->assertSame(['Klassenlehrperson'], $this->signers(new FormView(office: true, socialSecurityNumber: true)), 'internes Blatt: kein Feld für die Eltern');
+        $this->assertSame(['Klassenlehrperson', 'Erziehungsberechtigte Person 2'], $this->signers(new FormView(office: true, guardian: 2, socialSecurityNumber: true)));
         $this->restrictStudent($this->student);
-        $this->assertSame($all, $this->signers(new FormView(office: true, socialSecurityNumber: true)));
+        $this->assertSame(['Klassenlehrperson', 'Erziehungsberechtigte Person 1'], $this->signers(new FormView(office: true, guardian: 1, socialSecurityNumber: true)));
     }
 
     public function test_eigener_hintergrund_erhaelt_ein_zusatzblatt_ohne_nummer_und_code(): void
@@ -83,6 +82,18 @@ final class PersonalDataSignatureTest extends TestCase
         $this->assertFalse(self::shows($bytes, '756.9217.0769.85'));
     }
 
+    public function test_belegte_flaeche_oder_verschobener_code_ergibt_ein_zusatzblatt(): void
+    {
+        $pages = array_map(fn (array $layout): array => [$layout, []], FormsV8::layouts(DocumentCodes::PERSONAL_DATA));
+        $this->assertCount(2, DataConfirmation::add($pages, null, 1));
+        $field = $pages;
+        $field[1][0]['fields']['family_name']['y'] = 240;
+        $this->assertCount(3, DataConfirmation::add($field, null, 1));
+        $code = $pages;
+        $code[1][0]['code']['qr']['y'] = 250;
+        $this->assertCount(3, DataConfirmation::add($code, null, 1));
+    }
+
     public function test_papier_zuordnen_haelt_nur_das_datum_fest(): void
     {
         $row = $this->sheet();
@@ -97,6 +108,16 @@ final class PersonalDataSignatureTest extends TestCase
         $this->assertStringNotContainsString((string) $this->student->social_security_number, (string) json_encode($event));
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('personal_data_confirmed_on', now()->toDateString()));
+
+        // korrigierte Angaben: Das neue Blatt lässt sich bestätigen und erneuert das Datum
+        $this->assertTrue(PaperConfirmation::confirmed($row->refresh()));
+        $this->travel(2)->days();
+        $this->student->forceFill(['phone' => '044 000 00 09'])->save();
+        app(FormsV8::class)->bytes($this->student->refresh(), DocumentCodes::PERSONAL_DATA, new FormView(office: true, socialSecurityNumber: true));
+        $new = DocumentCode::query()->whereKeyNot($row->id)->sole();
+        $this->assertFalse(PaperConfirmation::confirmed($new));
+        $this->assertSame(PaperConfirmation::DONE, app(PaperConfirmation::class)->confirmDocument($new->student, $this->signIn('secretariat'), DocumentCodes::PERSONAL_DATA, 'code', $new));
+        $this->assertSame(now()->toDateString(), $this->student->refresh()->personal_data_confirmed_at?->toDateString());
 
         app(NotEnteringService::class)->mark($this->student);
         $this->assertNull($this->student->refresh()->personal_data_confirmed_at);

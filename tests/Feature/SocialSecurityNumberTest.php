@@ -60,7 +60,7 @@ final class SocialSecurityNumberTest extends TestCase
 
         $response = $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('personal.social_security_number')
-            ->where('social_security_number', ['state' => 'recorded', 'editable' => false, 'viewable' => true]));
+            ->where('social_security_number', ['state' => 'recorded', 'editable' => false, 'viewable' => true, 'printable' => true]));
         $this->assertStringNotContainsString($valid, (string) $response->getContent());
         $this->get($this->url().'/formular.pdf')->assertOk();
         // nichts gelesen, also auch kein Eintrag im Leseprotokoll
@@ -68,7 +68,7 @@ final class SocialSecurityNumberTest extends TestCase
 
         $this->set(null);
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('social_security_number', ['state' => 'missing', 'editable' => true, 'viewable' => false]));
+            ->where('social_security_number', ['state' => 'missing', 'editable' => true, 'viewable' => false, 'printable' => true]));
     }
 
     public function test_klassenlehrperson_traegt_fehlende_nummer_nach_ohne_dass_der_wert_zurueckkommt(): void

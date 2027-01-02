@@ -33,7 +33,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Zieht eine laufende digitale Unterschrift desselben Dokuments zurück (Formular bzw. ZE1 = Auftrag «Formular», ZE2 =
  * eigener Auftrag, siehe SignatureWorkflow::kinds) und schreibt das Sicherheitsprotokoll signatures.paper_confirmed (nur
- * IDs und Dokumentart; nie der Dokumentcode, Auflage 616). Beim Wiederöffnen des Formulars wird alles geleert.
+ * IDs und Dokumentart; nie der Dokumentcode, Auflage 616). Beim Wiederöffnen des Formulars wird alles geleert, «Personaldaten» nur bei einer falschen Person.
  */
 final class PaperConfirmation
 {
@@ -96,7 +96,7 @@ final class PaperConfirmation
             throw ValidationException::withMessages(['form' => TransitionClassController::NOT_ENTERING]);
         }
         if ($document === DocumentCodes::PERSONAL_DATA) {
-            return $this->confirmPersonalData($student, $via);
+            return $this->confirmPersonalData($student, $via, $sheet);
         }
         $form = $student->form;
         if ($form === null || $form->submitted_at === null) {
@@ -131,12 +131,16 @@ final class PaperConfirmation
     }
 
     /** «Personaldaten» (#1081, U192): nur das Datum am Kind, kein digitaler Auftrag und keine Fassung, weil nichts gespeichert wird. */
-    private function confirmPersonalData(TransitionStudent $student, string $via): string
+    private function confirmPersonalData(TransitionStudent $student, string $via, ?DocumentCode $sheet): string
     {
-        if ($student->personal_data_confirmed_at !== null) {
+        if ($sheet !== null ? self::confirmed($sheet) : $student->personal_data_confirmed_at !== null) {
             return self::ALREADY;
         }
-        $student->forceFill(['personal_data_confirmed_at' => now()])->save();
+        try {
+            $student->forceFill(['personal_data_confirmed_at' => now()])->save();
+        } catch (StaleModel) {
+            throw ValidationException::withMessages(['form' => self::FAILED]);
+        }
         $this->log($student, DocumentCodes::PERSONAL_DATA, $via);
 
         return self::DONE;
@@ -148,6 +152,20 @@ final class PaperConfirmation
         if (SchoolModel::v8For($student)) {
             (new FormsV8)->pinPaper($student, $document, $sheet);
         }
+    }
+
+    /**
+     * Ist dieses Blatt schon bestätigt? Ein Blatt «Personaldaten», das erst nach der Bestätigung entstand (korrigierte Angaben), lässt sich
+     * erneut bestätigen; das Datum wird dabei erneuert (Auflage 2766).
+     */
+    public static function confirmed(DocumentCode $sheet): bool
+    {
+        if ($sheet->document !== DocumentCodes::PERSONAL_DATA) {
+            return self::confirmedOn($sheet->student, $sheet->document) !== null;
+        }
+        $on = $sheet->student->personal_data_confirmed_at;
+
+        return $on !== null && ($sheet->created_at === null || $sheet->created_at->lessThanOrEqualTo($on));
     }
 
     /** Zeitpunkt bzw. Datum der Bestätigung «Papier liegt vor» je Dokument, sonst null. */

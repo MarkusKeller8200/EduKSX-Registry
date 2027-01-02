@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $organization_id
  * @property string $transition_student_id
- * @property string $document formular, rueckseite, ze1, ze2
+ * @property string $document formular, rueckseite, ze1, ze2, personaldaten
  * @property string $state_hash
  * @property string $code verschlüsselt, kompakt (12 Zeichen)
  * @property string $code_hash

@@ -100,6 +100,8 @@ export type TeacherNumber = {
     state: 'missing' | 'recorded' | 'received' | 'mismatch';
     editable: boolean;
     viewable: boolean;
+    /** Blatt «Personaldaten» zur Unterschrift, auch ohne Nummer */
+    printable: boolean;
 };
 
 export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {

@@ -112,7 +112,7 @@ class SocialSecurityNumberController extends Controller
             // Feld ausgeschaltet (Auflage 2748): eine früher erfasste Nummer lässt sich nur noch löschen
             'deletable' => ! SocialSecurityNumbers::enabled() && $value !== '' && $student->not_entering_at === null && ! $student->round->isClosed()
                 && AccountRights::has($user, 'transition_students.write_ahv_sensitive'),
-            'printable' => $readable && SocialSecurityNumbers::output($student) !== null,
+            'printable' => SocialSecurityNumbers::enabled() && AccountRights::has($user, 'transition_students.read_ahv_sensitive'),
             'version' => $student->lock_version,
             // Nachtrag oder Abweichung (#1081, Auflage 2757): nur mit dem Recht des Sekretariats
             'note' => SocialSecurityNumbers::enabled() && $student->social_security_number_note !== null && AccountRights::has($user, 'transition_students.write_ahv_sensitive')

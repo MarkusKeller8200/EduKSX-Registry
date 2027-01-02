@@ -572,7 +572,7 @@ function ProcessDialog({
     const facts: ReactNode[] = [
         'Ein erkannter Code beweist keine Unterschrift. Bestätigen Sie nur, was Sie auf dem Papier geprüft haben.',
         papers > 0
-            ? `Bei ${sheets(papers)} kann die AHV-Nummer auf dem Formular stehen. Dort wird kein Scan gespeichert; bitte das Papier aufbewahren.`
+            ? `Bei ${sheets(papers)} kann die AHV-Nummer auf dem Formular stehen. Dort wird kein Scan gespeichert; bitte das Papier aufbewahren. Bei «Personaldaten» erst bestätigen, wenn alle Unterschriften vorliegen, und Korrekturen erst danach eintragen.`
             : null,
         'Laufende digitale Unterschriften dieser Dokumente werden zurückgezogen.',
         'Die Bestätigung wird mit Ihrem Namen protokolliert.',

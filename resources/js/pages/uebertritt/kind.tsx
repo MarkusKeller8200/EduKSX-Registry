@@ -2589,7 +2589,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                               documentBase,
                                               props.personal_sheets,
                                               props.social_security_number
-                                                  ?.viewable === true,
+                                                  ?.printable === true,
                                           )
                                         : []),
                                     ...(combinedForm
@@ -2608,8 +2608,9 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 Alle Blätter zeigen den gespeicherten Stand. Die
                                 Vorschau dient der Kontrolle; zum Unterschreiben
                                 das PDF verwenden.
-                                {props.social_security_number?.viewable === true
-                                    ? ' «PDF mit AHV-Nummer» ist zur Kontrolle und Unterschrift durch Sie und die Eltern: ausdrucken, Fehlendes und Falsches von Hand ergänzen, unterschreiben und dem Sekretariat der Sekundarschule persönlich übergeben. Nie per E-Mail senden und die Datei danach löschen. Jeder Abruf wird protokolliert.'
+                                {props.social_security_number?.printable ===
+                                true
+                                    ? ' «PDF zur Unterschrift» enthält die AHV-Nummer, falls Sie sie hier sehen. Den Eltern nur das Blatt mit ihrem Namen geben, das vollständige unterschreiben Sie selbst. Fehlendes und Falsches von Hand ergänzen und das Papier dem Sekretariat der Sekundarschule persönlich übergeben. Nach dem Druck hier nichts mehr ändern; Korrekturen trägt das Sekretariat ein. Nie per E-Mail senden und die Datei danach löschen. Jeder Abruf wird protokolliert.'
                                     : ''}
                                 {props.signature_placeholders
                                     ? ' «Für DeepSign» ist die Datei zum Hochladen von Hand. Nur mit dem Konto der Schule hochladen. Unterschriebenes in der Schule speichern und danach bei DeepSign löschen. Nicht Unterschriebenes nach spätestens 14 Tagen zurückziehen und löschen.'

@@ -48,10 +48,10 @@ final class SocialSecurityNumberCheckTest extends TestCase
         $this->url = '/uebertritt/kinder/'.$this->student->id;
     }
 
-    private function state(string $state, bool $editable, bool $viewable): void
+    private function state(string $state, bool $editable, bool $viewable, bool $printable = true): void
     {
         $this->get($this->url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('social_security_number', ['state' => $state, 'editable' => $editable, 'viewable' => $viewable]));
+            ->where('social_security_number', ['state' => $state, 'editable' => $editable, 'viewable' => $viewable, 'printable' => $printable]));
     }
 
     private function supplement(): void
@@ -91,7 +91,7 @@ final class SocialSecurityNumberCheckTest extends TestCase
     {
         $this->signInTeacher();
         $this->class->forceFill(['status' => ClassStatus::Submitted])->save();
-        $this->state('recorded', false, false);
+        $this->state('recorded', false, false, false);
         $this->postJson($this->url.'/ahv-nummer/anzeigen')->assertNotFound();
         $this->post($this->url.'/ahv-nummer/abweichung')->assertNotFound();
         $this->assertSame(0, $this->events('read'));
@@ -105,7 +105,7 @@ final class SocialSecurityNumberCheckTest extends TestCase
         $this->approve('social_security_number');
         $this->app['env'] = 'production';
         $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
-        $this->state('recorded', false, false);
+        $this->state('recorded', false, false, false);
         $this->postJson($this->url.'/ahv-nummer/anzeigen')->assertNotFound();
         // eine fehlende nachtragen geht weiter
         $this->student->forceFill(['social_security_number' => null])->save();
@@ -285,7 +285,19 @@ final class SocialSecurityNumberCheckTest extends TestCase
         $this->assertSame($reads, $this->events('read'), 'nichts gedruckt, nichts protokolliert');
 
         $this->signInTeacher();
-        $this->get($sheet.'?ahv=1')->assertNotFound();
+        // gesperrt: Blatt zur Unterschrift ohne Nummer, wie bei einer fehlenden
+        $this->assertFalse(self::shows((string) $this->get($sheet.'?ahv=1')->assertOk()->getContent(), $number));
+        $this->assertSame($reads, $this->events('read'));
+    }
+
+    public function test_blatt_ohne_nummer_solange_ein_nachtrag_geprueft_wird(): void
+    {
+        $this->round->forceFill(['form_version' => TransitionRound::FORMS_V8])->save();
+        $number = (string) $this->student->social_security_number;
+        $this->student->forceFill(['social_security_number_note' => 'supplement', 'social_security_number_noted_at' => now()])->save();
+        $this->signInTeacher();
+        $this->assertFalse(self::shows((string) $this->get($this->url.'/personaldaten.pdf?ahv=1')->assertOk()->getContent(), $number));
+        $this->assertSame(0, $this->events('read'));
     }
 
     public function test_vermerk_faellt_mit_der_nummer_bei_nicht_eintretend(): void

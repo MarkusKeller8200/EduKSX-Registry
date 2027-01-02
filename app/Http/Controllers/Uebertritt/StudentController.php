@@ -405,7 +405,7 @@ class StudentController extends Controller
     /**
      * Stand der AHV-Nummer, nie der Wert. «received»: selbst nachgetragen und noch nicht geprüft, auch bei einer gesperrten Nummer; danach «recorded».
      *
-     * @return array{state: 'missing'|'recorded'|'received'|'mismatch', editable: bool, viewable: bool}
+     * @return array{state: 'missing'|'recorded'|'received'|'mismatch', editable: bool, viewable: bool, printable: bool}
      */
     private static function socialSecurityNumber(TeacherAccess $access, TransitionStudent $student): array
     {
@@ -420,7 +420,14 @@ class StudentController extends Controller
             'state' => $state,
             'editable' => $state === 'missing' && self::socialSecurityNumberOpen($student),
             'viewable' => self::socialSecurityNumberShown($access, $student),
+            'printable' => self::confirmationSheet($access, $student),
         ];
+    }
+
+    /** Blatt «Personaldaten» zur Unterschrift: gleiche Grenzen wie die Anzeige, aber auch ohne Nummer (Auflage 2764) */
+    private static function confirmationSheet(TeacherAccess $access, TransitionStudent $student): bool
+    {
+        return $access->readsSocialSecurityNumber() && SocialSecurityNumbers::enabled() && self::socialSecurityNumberOpen($student);
     }
 
     /** Anzeigen nur bis zum Abschluss der Klasse und nicht, solange das Sekretariat einen Nachtrag prüft */
@@ -505,9 +512,10 @@ class StudentController extends Controller
         $output = Output::fromRequest($request);
         // mit AHV-Nummer zur Kontrolle durch die Eltern (#1081, AH4, Auflage 2758): gleiche Grenzen wie die Anzeige
         $number = $request->boolean('ahv');
+        $shown = $number && self::socialSecurityNumberShown(TransitionSession::access($request), $student);
         if ($number) {
-            abort_unless($output === Output::Document && self::socialSecurityNumberShown(TransitionSession::access($request), $student), 404);
-            if (FormsV8::printsSocialSecurityNumber($student, $guardian)) {
+            abort_unless($output === Output::Document && self::confirmationSheet(TransitionSession::access($request), $student), 404);
+            if ($shown && FormsV8::printsSocialSecurityNumber($student, $guardian)) {
                 ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
             }
         }
@@ -518,6 +526,8 @@ class StudentController extends Controller
             guardian: $guardian,
             output: $output,
             socialSecurityNumber: $number,
+            // fehlend, gesperrt und Nachtrag in Prüfung sehen gleich aus
+            withoutNumber: ! $shown,
         ));
     }
 

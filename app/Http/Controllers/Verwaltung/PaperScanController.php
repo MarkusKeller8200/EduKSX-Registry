@@ -359,7 +359,7 @@ class PaperScanController extends Controller
         if (! PaperCodeState::confirmable($row)) {
             return 'not_confirmable';
         }
-        if (PaperConfirmation::confirmedOn($row->student, $row->document) === null) {
+        if (! PaperConfirmation::confirmed($row)) {
             return 'ready';
         }
         if ($row->paperOnly()) {

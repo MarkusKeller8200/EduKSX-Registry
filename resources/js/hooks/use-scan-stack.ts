@@ -25,7 +25,7 @@ const MAX_WAIT_SECONDS = 90;
 const REASONS: Partial<Record<StackEntry['status'], string>> = {
     stale: 'Der Code gehört zu einem älteren Stand. Bitte das aktuelle Blatt drucken und unterschreiben lassen.',
     not_confirmable:
-        'Das Dokument ist noch nicht abgeschlossen. Bitte das Blatt zu den Unterlagen des Kindes legen.',
+        'Das Dokument lässt sich nicht bestätigen: Es ist noch nicht abgeschlossen, oder die AHV-Nummer ist bei «Personaldaten» nicht eingeschaltet. Bitte das Blatt zu den Unterlagen des Kindes legen.',
     incomplete:
         'Zu diesem Blatt gehören Seite 1 und Seite 2, je einmal. Eine fehlende Seite zusätzlich einscannen; ist eine Seite doppelt, den Stapel ohne sie neu einlesen.',
     no_right:

@@ -323,7 +323,9 @@ final class OverlayPdf
         $fit = $this->fitArea($field, $text);
         $pdf->SetFont($field['font'] ?? self::FONT, $field['style'] ?? '', $fit['size']);
         $h = (float) ($field['h'] ?? 0);
+        $pdf->SetTextColor(...($field['color'] ?? [0, 0, 0]));
         $pdf->MultiCell((float) ($field['w'] ?? 0), $h, $fit['text'], 0, 'L', false, 1, (float) $field['x'], (float) $field['y'], true, 0, false, false, $h, 'T');
+        $pdf->SetTextColor(0, 0, 0);
     }
 
     /** @param  Field  $field */

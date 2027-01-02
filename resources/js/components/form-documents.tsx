@@ -8,7 +8,7 @@ export type FormDocument = {
     href: string;
     /** Datei mit Platzhaltern zum Hochladen bei DeepSign (#825, Auflage 2196) */
     upload?: boolean;
-    /** Blatt auch mit der AHV-Nummer zur Kontrolle (#1081); jeder Abruf wird protokolliert */
+    /** Blatt auch zur Unterschrift, mit der AHV-Nummer (#1081); jeder Abruf wird protokolliert */
     withNumber?: boolean;
 };
 
@@ -27,8 +27,6 @@ export function personalDocuments(
     base: string,
     persons: Person[],
     withNumber = false,
-    /** geschützte Kontaktangaben: auf dem Blatt für eine Person fehlt die Nummer */
-    contactsProtected = false,
 ): FormDocument[] {
     return [
         {
@@ -41,7 +39,7 @@ export function personalDocuments(
             .map((person) => ({
                 label: `Personaldaten für ${person.name}`,
                 href: `${base}/personaldaten.pdf?person=${person.position}`,
-                withNumber: withNumber && !contactsProtected,
+                withNumber,
             })),
     ];
 }
@@ -94,7 +92,7 @@ export function FormDocuments({ documents }: { documents: FormDocument[] }) {
                             ...(withNumber
                                 ? [
                                       {
-                                          text: 'PDF mit AHV-Nummer',
+                                          text: 'PDF zur Unterschrift',
                                           query: 'ahv=1',
                                           Icon: FileDown,
                                       },

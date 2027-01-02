@@ -6,7 +6,8 @@ use App\Models\FormTemplate;
 
 /**
  * Unterschrift auf dem Blatt «Personaldaten» mit AHV-Nummer (#1081, AH7, U192): Klassenlehrperson und Erziehungsberechtigte bestätigen
- * auf Papier, dass die Angaben stimmen. Das mitgelieferte Formular V8 bleibt unverändert (LIESMICH.md in resources/forms/standard):
+ * auf Papier, dass die Angaben stimmen. Eltern unterschreiben nur auf dem Blatt für ihre Person; das vollständige Blatt ist intern und
+ * trägt deshalb nur das Feld der Klassenlehrperson (Auflage 2764). Das mitgelieferte Formular V8 bleibt unverändert (LIESMICH.md in resources/forms/standard):
  * Der Block kommt erst beim Ausgeben auf die freie Fläche der zweiten Seite, sonst (eigener Hintergrund oder Felder an dieser Stelle)
  * auf ein Zusatzblatt ohne Nummer und ohne Dokumentcode.
  *
@@ -18,10 +19,14 @@ final class DataConfirmation
 {
     public const TITLE = 'Bestätigung der Angaben';
 
-    public const TEXT = 'Ich habe die Angaben auf dem Blatt «Personaldaten» samt AHV-Nummer kontrolliert. Fehlendes und Falsches ist von Hand ergänzt oder korrigiert. Die Unterschrift bestätigt nur die Richtigkeit, sie ist keine Einwilligung.';
+    public const TEXT = 'Ich habe die Angaben auf dem Blatt «Personaldaten» kontrolliert, auch die AHV-Nummer, soweit sie aufgeführt ist. Fehlendes und Falsches ist von Hand ergänzt oder korrigiert. Die Unterschrift bestätigt nur die Richtigkeit, sie ist keine Einwilligung.';
+
+    public const EXTRA = 'Zusatzblatt: nicht einscannen, beim Blatt «Personaldaten» aufbewahren.';
 
     /** freie Fläche der zweiten Seite V8 in Millimetern, oberhalb der Fusszeile */
     public const TOP = 225.0;
+
+    private const BOTTOM = self::TOP + 46;
 
     private const TOP_EXTRA = 62.0;
 
@@ -37,8 +42,8 @@ final class DataConfirmation
     public static function add(array $pages, ?FormTemplate $template, ?int $guardian): array
     {
         $signers = ['Klassenlehrperson'];
-        foreach ($guardian === null ? [1, 2] : [$guardian] as $position) {
-            $signers[] = 'Erziehungsberechtigte Person '.$position;
+        if ($guardian !== null) {
+            $signers[] = 'Erziehungsberechtigte Person '.$guardian;
         }
         $last = array_key_last($pages);
         if ($last === null) {
@@ -57,6 +62,8 @@ final class DataConfirmation
         foreach (['family_name' => 0, 'given_name' => 1, 'born_on' => 2] as $key => $column) {
             $names[$key] = ['type' => 'text', 'x' => self::COLUMNS[$column], 'y' => 50, 'w' => 60, 'h' => 4.6];
         }
+        $names['confirmation_extra'] = ['type' => 'text', 'x' => self::COLUMNS[0], 'y' => 40, 'w' => 160, 'h' => 4, 'size' => 9, 'font' => 'helvetica', 'style' => 'B', 'color' => self::INK];
+        $values['confirmation_extra'] = self::EXTRA;
         $page = [
             'source' => self::emptyPage(...),
             'page' => 1,
@@ -70,8 +77,14 @@ final class DataConfirmation
     /** @param  Layout  $layout */
     private static function free(array $layout): bool
     {
-        foreach ($layout['fields'] as $key => $field) {
-            if (! str_starts_with($key, 'header_') && (float) $field['y'] + (float) ($field['h'] ?? $field['size'] ?? 5) > self::TOP) {
+        // auch Kopf, Fuss und Dokumentcode: Die Schule kann sie verschoben haben
+        $spots = array_map(fn (array $field): array => [(float) $field['y'], (float) ($field['h'] ?? $field['size'] ?? 5)], array_values($layout['fields']));
+        if (isset($layout['code'])) {
+            $spots[] = [(float) $layout['code']['qr']['y'], (float) $layout['code']['qr']['size']];
+            $spots[] = [(float) $layout['code']['text']['y'], 5.0];
+        }
+        foreach ($spots as [$y, $height]) {
+            if ($y + $height > self::TOP && $y < self::BOTTOM) {
                 return false;
             }
         }

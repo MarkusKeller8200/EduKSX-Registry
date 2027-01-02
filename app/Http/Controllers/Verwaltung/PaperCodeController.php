@@ -49,7 +49,7 @@ class PaperCodeController extends Controller
     /** Personaldaten V8 (#825, Auflage 2201) */
     public const NO_SIGNATURE = 'Das Blatt «Personaldaten» wird nur mit AHV-Nummer unterschrieben und bestätigt. Diese ist hier nicht eingeschaltet. Korrekturen bitte bei den Angaben des Kindes eintragen.';
 
-    public const PERSONAL_DATA = 'Zuerst bestätigen, danach die Korrekturen von Hand eintragen: Mit geänderten Angaben gilt der Code als älterer Stand. Das Blatt trägt die AHV-Nummer: nie scannen und ablegen, nie per E-Mail senden.';
+    public const PERSONAL_DATA = 'Erst bestätigen, wenn alle nötigen Unterschriften vorliegen, bei zwei Einzelblättern also beide. Danach die Korrekturen von Hand eintragen: Mit geänderten Angaben gilt der Code als älterer Stand. Auf dem Blatt kann die AHV-Nummer stehen: nie als Datei ablegen, nie per E-Mail senden.';
 
     public const CHECK_FIRST = 'Bitte zuerst den Dokumentcode prüfen.';
 
@@ -218,7 +218,7 @@ class PaperCodeController extends Controller
         $student = $row->student;
         $current = $this->isCurrent($row);
         $confirmable = $current && $this->confirmable($row);
-        $confirmed = PaperConfirmation::confirmedOn($student, $row->document) !== null;
+        $confirmed = PaperConfirmation::confirmed($row);
         $visible = $this->maySeeSignature($request, $row);
 
         return [

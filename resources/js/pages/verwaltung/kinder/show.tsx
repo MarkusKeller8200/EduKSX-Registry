@@ -1264,7 +1264,6 @@ function StudentPage(props: DossierProps) {
                                             no_delivery: g.no_delivery,
                                         })),
                                         props.social_security_number.printable,
-                                        props.contact_protected === true,
                                     )
                                   : []),
                               ...(props.decisions && props.school_form

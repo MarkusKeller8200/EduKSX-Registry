@@ -575,10 +575,7 @@ function Child({ student }: { student: ParentStudent }) {
             {/* Angaben (#225 E2): ohne Inhalt der Meldungen, die das Sekretariat prüft */}
             {reports.confirmed_on ? (
                 <span className="text-xs">
-                    {reports.partial
-                        ? 'Angaben teilweise bestätigt am '
-                        : 'Angaben bestätigt am '}
-                    {formatDate(reports.confirmed_on)}
+                    Angaben bestätigt am {formatDate(reports.confirmed_on)}
                 </span>
             ) : null}
             {reports.open ? (

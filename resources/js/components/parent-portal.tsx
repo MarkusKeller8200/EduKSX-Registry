@@ -232,14 +232,10 @@ export function PortalNote({
     );
 }
 
-/** Klassenlehrperson mit E-Mail-Adresse; ohne Angaben (Anmeldung ohne Brief) nichts. */
-export function TeacherContact({
-    teachers,
-}: {
-    teachers: PortalTeacher[] | null;
-}) {
+/** Klassenlehrperson mit E-Mail-Adresse; ohne Angaben nichts. */
+export function TeacherContact({ teachers }: { teachers: PortalTeacher[] }) {
     const { t } = useParentText();
-    if (!teachers || teachers.length === 0) {
+    if (teachers.length === 0) {
         return null;
     }
 

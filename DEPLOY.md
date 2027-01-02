@@ -780,6 +780,10 @@ Läuft kein Worker, erhalten die Eltern keinen Code, und die Seite sagt es nicht
 ausgeschlossen: Die Antwortzeit würde verraten, ob es den Zugang gibt. Ausschalten beendet laufende Anmeldungen ohne Brief sofort. Der
 Rückbau der Migration bricht ab, solange jemand ohne Brief angemeldet wird; zuerst auf Brief umstellen.
 
+**Seit #1046 mit voller Sicht:** Die Migration `2027_01_02_200000_create_parent_pending_submissions_table` stellt alle bisherigen Anmeldungen ohne
+Brief auf Brief zurück, weil die Personen nur der engen Sicht zugestimmt haben. Die Klassenlehrperson richtet sie mit dem neuen Wortlaut neu ein. Die
+Folgenabschätzung muss die volle Sicht nennen, bevor der Schalter an ist.
+
 ## Bestätigungen von Schule und Schulpflege (#780)
 
 **Nach dem Update auf 0.7.0:** Unter Administration › Einstellungen › «Bestätigungen» erfassen, was Schule und Schulpflege schriftlich bestätigt haben.

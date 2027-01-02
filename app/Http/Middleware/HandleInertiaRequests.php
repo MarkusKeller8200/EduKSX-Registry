@@ -37,6 +37,7 @@ use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ParentTranslations;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Process\BoardCases;
 use Closure;
@@ -128,8 +129,10 @@ class HandleInertiaRequests extends Middleware
             ...(($request->is('eltern/*') || ($user instanceof User && ParentAccessService::enabled() && AccountRights::has($user, 'parent_access.write'))) && RegistrySettings::parentWishes() ? ['parentWishes' => true] : []),
             // Freigegebene Sprachen des Elternzugangs (#842): fehlt ohne Freigabe; dazu die eigenen Übersetzungen aller Sprachen (#968); die Wahl selbst bleibt im Browser (Auflage 2223)
             ...($request->is('eltern', 'eltern/*') ? ParentTranslations::props() : []),
-            // Elternzugang ohne Brief (#745): kürzeres Menü; der Zugang steht erst nach der Prüfung der Sitzung fest
-            ...($request->is('eltern/*') && LoginWithoutLetter::allowed() ? ['parentLimited' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access)] : []),
+            // Elternzugang ohne Brief (#745): Hinweis, dass Eingaben erst nach Bestätigung gelten; der Zugang steht erst nach der Prüfung der Sitzung fest
+            ...($request->is('eltern/*') && LoginWithoutLetter::allowed() ? ['parentLimited' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access),
+                // was noch auf die Bestätigung der Schule wartet (#1046), ohne Inhalt
+                'parentPending' => fn (): array => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && LoginWithoutLetter::applies($access) ? PendingSubmissions::forParent($access) : []] : []),
             // nur informationsberechtigt (#877): Menü ohne Termin, Rückmeldung und Gesuch
             ...($request->is('eltern/*') && ParentAccessService::enabled() ? ['parentReadOnly' => fn (): bool => ($access = $request->attributes->get(ParentSession::ATTRIBUTE)) instanceof ParentAccess && ! $access->guardian->parental()] : []),
         ];
@@ -232,7 +235,7 @@ class HandleInertiaRequests extends Middleware
     {
         $counts = [];
         if (ParentAccessService::enabled() && AccountRights::has($user, 'parent_reports.write')) {
-            $counts['elternmeldungen'] = ParentReports::openCount(...);
+            $counts['elternmeldungen'] = fn (TransitionRound $round): int => ParentReports::openCount($round, $user);
         }
         if (AccountRights::has($user, 'transition_rounds.read') && AccountRights::has($user, 'placement_decisions.read_sensitive')) {
             $counts['zuteilung-schulpflege'] = fn (TransitionRound $round): int => BoardCases::openCount($round, HouseScope::sight($user, 'placement_decisions.read_sensitive'));

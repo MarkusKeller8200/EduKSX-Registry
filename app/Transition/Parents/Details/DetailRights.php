@@ -20,12 +20,13 @@ use App\Transition\Parents\ContactProtection;
  * - Schule und Unterricht: nur Anzeige, das prüft die Klassenlehrperson (#874).
  * - Eigene Angaben: nur die Person selbst.
  * - Andere Person: Vorname, Name und E-Mail-Adresse, wenn sie es freigibt oder am gleichen Ort wohnt, nie bei Schutz.
- * - Ohne Brief (#745): nur die Felder aus {@see LoginWithoutLetter::FIELDS}.
+ * - Ohne Brief (#1046): gleiche Sicht; Adresse, Telefon, E-Mail und Notfallkontakte lassen sich nicht melden ({@see LoginWithoutLetter::FIXED}).
  */
 final class DetailRights
 {
     public const ADDRESS = ['street_address', 'postal_code', 'locality'];
 
+    /** ohne Brief: gleiche Sicht, aber Kontaktangaben nur zum Lesen */
     public readonly bool $limited;
 
     /** Adresse, Kontakt, Notfallkontakte und Schulort des Kindes sichtbar */
@@ -40,31 +41,34 @@ final class DetailRights
     /** nur informationsberechtigt (#877): sieht das Gleiche, meldet aber nichts */
     public readonly bool $readOnly;
 
-    /** geschützte Kontaktangaben (Auflagen 2214, 2242) oder ohne Brief */
+    /** geschützte Kontaktangaben (Auflagen 2214, 2242) */
     public readonly bool $protected;
 
     public function __construct(private readonly ParentAccess $access)
     {
         $this->readOnly = ! $access->guardian->parental();
         $this->limited = LoginWithoutLetter::applies($access);
-        $this->protected = $this->limited || ContactProtection::applies($access->student);
+        $this->protected = ContactProtection::applies($access->student);
         $this->home = ! $this->protected && ChildAddress::visibleTo($access->guardian, $access->student);
-        $this->address = ! $this->protected && ! $this->home && ChildAddress::missing($access->guardian, $access->student);
+        $this->address = ! $this->limited && ! $this->protected && ! $this->home && ChildAddress::missing($access->guardian, $access->student);
         $this->released = ! $this->protected && ! $this->home && ! $this->address && $access->guardian->address_released_at !== null;
     }
 
     /** Darf die Person zu diesem Feld etwas melden (und sieht sie es darum)? */
     public function allows(string $target, string $field): bool
     {
-        return ! $this->readOnly && $this->visible($target, $field);
+        return ! $this->readOnly && $this->visible($target, $field) && ! ($this->limited && self::contact($target, $field));
+    }
+
+    /** Kontaktangaben der Person oder Bereiche «Adresse und Kontakt» und «Notfallkontakte» des Kindes */
+    private static function contact(string $target, string $field): bool
+    {
+        return $target === DetailFields::GUARDIAN ? in_array($field, LoginWithoutLetter::FIXED, true)
+            : in_array(DetailFields::area($target, $field), [DetailFields::CONTACT, DetailFields::EMERGENCY], true);
     }
 
     private function visible(string $target, string $field): bool
     {
-        if ($this->limited) {
-            return in_array($field, LoginWithoutLetter::FIELDS[$target] ?? [], true);
-        }
-
         return match (DetailFields::area($target, $field)) {
             null => false,
             // Schule und Unterricht prüft die Klassenlehrperson

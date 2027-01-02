@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Second\PersonInvitations;
 use Illuminate\Console\Command;
@@ -23,6 +24,9 @@ class PruneParentReportsCommand extends Command
         $this->info("Meldungen der Eltern gelöscht: {$deleted}.");
         // abgelaufene Einladungen einer zweiten Person: Namen, Adresse, Link und Code leeren (#846, Auflage 2220)
         $this->info('Einladungen beendet: '.PersonInvitations::prune().'.');
+
+        // ohne Brief gesendet und nicht bestätigt (#1046)
+        $this->info('Unbestätigte Eingaben gelöscht: '.PendingSubmissions::prune().'.');
 
         return self::SUCCESS;
     }

@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
  * zusammen eine Meldung. Offene mit bisherigem und gemeldetem Wert, entschiedene ohne Wert (geleert, Auflage 741) und
  * ohne Namen der entscheidenden Person.
  *
- * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, reveals: bool, invited: bool, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
+ * @phpstan-type Message array{id: string, items: list<string>, kind: string, url: string, student_id: string, student: string, class_name: string, label: string, person: string|null, relation: string|null, reported_on: string|null, blocked: string|null, related: list<string>, reveals: bool, invited: bool, without_letter: bool, changes: list<array{field: string, label: string, current: string|null, reported: string|null}>}
  * @phpstan-type Decided array{id: string, student: string, class_name: string, label: string, person: string|null, decision: string, decided_at: string|null, waiting: bool}
  */
 final class ParentReportInbox
@@ -80,6 +80,8 @@ final class ParentReportInbox
                 'reveals' => self::isAddress($first) && self::newSameHome($first, $student),
                 // mit Link und Code selbst eingetragen (#846, Auflage 2219)
                 'invited' => $second && $first->parent_access_id === null && isset($invited[$student->id]),
+                // ohne Brief gesendet: vor dem Übernehmen bei der Person nachfragen (#1046)
+                'without_letter' => $first->without_letter,
                 'changes' => array_values($group->sortBy(fn (ParentReportItem $i): int => (int) array_search($i->field, array_keys(ParentReports::fields($i->target)), true))
                     ->map(fn (ParentReportItem $i): array => [
                         'field' => $i->field,

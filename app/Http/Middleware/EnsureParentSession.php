@@ -52,9 +52,12 @@ final class EnsureParentSession
                 });
         }
 
-        // ohne Brief (#745): nur die Seiten und Aktionen der Liste, das Menü richtet sich danach
+        // ohne Brief (#745, #1046): nur die geprüften Seiten und Aktionen; jeder Seitenaufruf kommt ins Protokoll, ohne Adresse
         if (LoginWithoutLetter::applies($access)) {
             abort_unless($request->routeIs(...LoginWithoutLetter::ROUTES), 404);
+            if ($request->isMethodSafe()) {
+                SecurityLog::record('parent_access.viewed', $access->organization_id, ['parent_access_id' => $access->id, 'page' => $request->route()?->getName()], null, ParentAccessService::actor($access));
+            }
         }
 
         // nur informationsberechtigt (#877): lesen, nichts melden, kein Termin

@@ -20,8 +20,6 @@ export type ParentStudent = {
     reports: {
         open: boolean;
         confirmed_on: string | null;
-        /** nur Namen und Kontaktangaben, Anmeldung ohne Brief */
-        partial: boolean;
     };
     /** Vorinformation (#228 E5): Stand je Kind, ohne wer; bei Widerspruch «discuss» */
     preinfo: 'none' | 'agreed' | 'discuss';

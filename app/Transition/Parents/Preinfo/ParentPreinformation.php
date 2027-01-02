@@ -3,12 +3,14 @@
 namespace App\Transition\Parents\Preinfo;
 
 use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\PlacementDecision;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -40,14 +42,6 @@ final class ParentPreinformation
 
     public const DISCUSS = 'discuss';
 
-    /** Antwort dieser Person (null = keine). */
-    public static function responseOf(ParentAccess $access): ?string
-    {
-        $response = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->first()?->response;
-
-        return in_array($response, self::RESPONSES, true) ? $response : null;
-    }
-
     /**
      * Eigene Antwort mit Stand für die Seite «Rückmeldung» (#840): nachträglich geändert ja/nein und Tag der letzten Antwort.
      *
@@ -55,6 +49,11 @@ final class ParentPreinformation
      */
     public static function stateOf(ParentAccess $access): array
     {
+        // ohne Brief die eben gesendete, noch unbestätigte Antwort (#1046)
+        $pending = PendingSubmissions::of($access, ParentPendingSubmission::RESPONSE)->first();
+        if ($pending !== null) {
+            return ['response' => (string) $pending->payload['response'], 'changed' => false, 'sent_on' => PendingSubmissions::day($pending)];
+        }
         $row = ParentPreliminaryResponse::query()->where('parent_access_id', $access->id)->first();
         $response = in_array($row?->response, self::RESPONSES, true) ? $row->response : null;
 
@@ -84,19 +83,38 @@ final class ParentPreinformation
     }
 
     /**
+     * Antwort der Person: gilt mit Brief sofort, ohne Brief erst nach der Bestätigung durch die Klassenlehrperson (#1046).
+     *
+     * @throws ValidationException
+     */
+    public function submit(ParentAccess $access, string $response): void
+    {
+        self::assertPossible($access->student, $response);
+        PendingSubmissions::needed($access)
+            ? PendingSubmissions::submit($access, ParentPendingSubmission::RESPONSE, ['response' => $response])
+            : $this->save($access, $response);
+    }
+
+    /** @throws ValidationException */
+    private static function assertPossible(TransitionStudent $student, string $response): void
+    {
+        if (! in_array($response, self::RESPONSES, true)) {
+            throw ValidationException::withMessages(['response' => 'Bitte wählen Sie eine Antwort.']);
+        }
+        if (! self::editable($student)) {
+            throw ValidationException::withMessages(['response' => 'Eine Rückmeldung ist nicht mehr möglich. Massgebend ist der Zuteilungsentscheid.']);
+        }
+    }
+
+    /**
      * Antwort speichern bzw. ändern (je Person eine).
      *
      * @throws ValidationException
      */
     public function save(ParentAccess $access, string $response): void
     {
-        if (! in_array($response, self::RESPONSES, true)) {
-            throw ValidationException::withMessages(['response' => 'Bitte wählen Sie eine Antwort.']);
-        }
         $student = $access->student;
-        if (! self::editable($student)) {
-            throw ValidationException::withMessages(['response' => 'Eine Rückmeldung ist nicht mehr möglich. Massgebend ist der Zuteilungsentscheid.']);
-        }
+        self::assertPossible($student, $response);
         // Kind und Einschulung immer aus dem Zugang (kein zusammengesetzter Fremdschlüssel, Migration 030800)
         $write = fn () => DB::transaction(function () use ($access, $student, $response): void {
             RoundLock::assertAccessible($student->transition_round_id, 'response');
@@ -161,6 +179,8 @@ final class ParentPreinformation
     public static function forgetStudent(TransitionStudent|string $student): int
     {
         $id = $student instanceof TransitionStudent ? $student->id : $student;
+        // auch die noch unbestätigte (#1046): Nach dem Entscheid zählt sie nicht mehr
+        ParentPendingSubmission::query()->where('transition_student_id', $id)->where('kind', ParentPendingSubmission::RESPONSE)->delete();
         $count = 0;
         foreach (ParentPreliminaryResponse::query()->where('transition_student_id', $id)->get() as $row) {
             $row->delete();

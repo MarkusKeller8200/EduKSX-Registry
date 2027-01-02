@@ -1143,7 +1143,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 props.parent_reports.confirmed_on) ? (
                                 <p className="text-sm" role="note">
                                     {props.parent_reports.confirmed_on
-                                        ? `Die Eltern haben ${props.parent_reports.partial ? 'im Elternzugang nur Namen und Kontaktangaben' : 'die Angaben im Elternzugang'} am ${formatDate(props.parent_reports.confirmed_on)} bestätigt. `
+                                        ? `Die Eltern haben die Angaben im Elternzugang am ${formatDate(props.parent_reports.confirmed_on)} bestätigt. `
                                         : ''}
                                     {props.parent_reports.open
                                         ? 'Eine Korrektur der Eltern ist beim Sekretariat offen; es übernimmt sie in die Personalien.'

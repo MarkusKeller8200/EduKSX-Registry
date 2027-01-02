@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Support\RegistrySettings;
 use App\Transition\ClassAssignment\ClassAnnouncement;
-use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,8 +25,7 @@ class ClassController extends Controller
 
         return Inertia::render('eltern/klasse', [
             'child' => ['given_name' => trim($student->given_name)],
-            // ohne Brief (#745) wie jeder andere Grund: «Die Schule informiert Sie direkt»
-            'assignment' => LoginWithoutLetter::applies($access) ? null : ClassAnnouncement::forParents($student),
+            'assignment' => ClassAnnouncement::forParents($student),
             'school_year' => $student->round->schoolYearLabel('lang'),
             'until' => ClassAnnouncement::endsOn($student->round),
             'contact' => RegistrySettings::contact(),

@@ -142,7 +142,10 @@ final class AppointmentPlanningTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->assertFalse(ConversationSlotBooking::query()->sole()->by_teacher);
         $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('students.0.booked_online', true)->where('students.0.place', 'Aula'));
+            ->where('students.0.booked_online', true)->where('students.0.place', 'Aula')->where('students.0.waiver_lifted', false));
+        // die Buchung hat einen Verzicht aufgehoben (RO21 c): nur ja/nein
+        $appointment->refresh()->forceFill(['waiver_lifted' => true])->save();
+        $this->get('/uebertritt/gespraeche')->assertInertia(fn (AssertableInertia $page) => $page->where('students.0.waiver_lifted', true));
     }
 
     public function test_ueberschneidung_mit_zweitem_gespraech_neutral_und_im_leseprotokoll(): void

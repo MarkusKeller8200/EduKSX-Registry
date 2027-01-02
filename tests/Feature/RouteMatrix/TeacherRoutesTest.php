@@ -4,6 +4,8 @@ namespace Tests\Feature\RouteMatrix;
 
 use App\Models\AccessLink;
 use App\Models\ConversationSlot;
+use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
 use App\Models\SecondTalkPlan;
@@ -68,7 +70,7 @@ final class TeacherRoutesTest extends RouteMatrixCase
         $this->guard($matrix, [
             'POST /uebertritt/eltern/kinder/{student}/einladen', 'POST /uebertritt/eltern/{guardian}/anmeldung', 'POST /uebertritt/eltern/{guardian}/bestaetigung',
             'POST /uebertritt/eltern/{guardian}/brief', 'GET /uebertritt/eltern/{guardian}/brief/vorschau.pdf', 'POST /uebertritt/eltern/{guardian}/kein-zugang',
-            'POST /uebertritt/eltern/{guardian}/widerruf', 'POST /uebertritt/eltern/{guardian}/widerruf-aufheben', 'POST /uebertritt/eltern/{guardian}/zugang',
+            'POST /uebertritt/eltern/{guardian}/widerruf', 'POST /uebertritt/eltern/{guardian}/widerruf-aufheben', 'POST /uebertritt/eltern/eingaben/{pending}/bestaetigen', 'POST /uebertritt/eltern/eingaben/{pending}/verwerfen', 'POST /uebertritt/eltern/{guardian}/zugang',
             'PUT /uebertritt/gespraeche/fenster/{slot}', 'DELETE /uebertritt/gespraeche/fenster/{slot}',
             'PUT /uebertritt/gespraeche/fenster/serie/{series}' => ['data' => fn (): array => ['date' => now()->addDays(12)->toDateString(), 'time' => '15:00'] + $this->versions()],
             'DELETE /uebertritt/gespraeche/fenster/serie/{series}' => ['data' => fn (): array => $this->versions()],
@@ -120,12 +122,17 @@ final class TeacherRoutesTest extends RouteMatrixCase
             'submitted_at' => now()]);
         $guardian = TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1, 'relationship_type' => 'mother', 'last_name' => 'Elternteil',
             'first_name' => 'Erika', 'email' => 'erika.elternteil@eltern.example']);
+        $access = (new ParentAccess)->forceFill(['transition_student_id' => $this->student->id, 'transition_guardian_id' => $guardian->id]);
+        $access->save();
+        $pending = (new ParentPendingSubmission)->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'parent_access_id' => $access->id,
+            'kind' => ParentPendingSubmission::WAIVER, 'subject' => '', 'payload' => [], 'received_at' => now()]);
+        $pending->save();
         PlacementDecision::factory()->create(['transition_student_id' => $this->student->id]);
         SecondTalkPlan::factory()->create(['transition_student_id' => $this->student->id]);
         $wish = PlacementWish::factory()->create(['transition_student_id' => $this->student->id]);
         $this->slot = new ConversationSlot;
         $this->slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays(10)->setTime(14, 0), 'duration_minutes' => 20, 'series_id' => (string) Str::uuid7()])->save();
-        $this->values = ['student' => $this->student->id, 'guardian' => $guardian->id, 'wish' => $wish->id, 'slot' => $this->slot->id, 'series' => (string) $this->slot->series_id];
+        $this->values = ['student' => $this->student->id, 'guardian' => $guardian->id, 'pending' => $pending->id, 'wish' => $wish->id, 'slot' => $this->slot->id, 'series' => (string) $this->slot->series_id];
     }
 
     /** @return array<string, mixed> angezeigte Fenster der Serie mit ihrem Stand */

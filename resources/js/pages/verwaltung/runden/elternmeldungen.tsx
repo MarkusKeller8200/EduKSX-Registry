@@ -8,6 +8,8 @@ import {
     ParentMessagesInbox,
 } from '@/components/parent-messages-inbox';
 import { ParentMessagesTables } from '@/components/parent-messages-tables';
+import { PendingSubmissions } from '@/components/pending-submissions';
+import type { PendingSubmission } from '@/components/pending-submissions';
 import { PictureHero } from '@/components/picture-hero';
 import { RoundPicker } from '@/components/round-picker';
 import { RuleDetails, RuleNote } from '@/components/rule-notes';
@@ -32,12 +34,16 @@ export default function ParentReports({
     rounds,
     messages,
     decided,
+    pending,
+    pending_statement: statement,
     retention_days: retentionDays,
 }: {
     round: { id: string; name: string };
     rounds: { id: string; school_year: string }[];
     messages: ParentMessage[];
     decided: DecidedMessage[];
+    pending: PendingSubmission[];
+    pending_statement: string;
     retention_days: number;
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -93,6 +99,11 @@ export default function ParentReports({
                     {errors.report}
                 </Alert>
             ) : null}
+            <PendingSubmissions
+                entries={pending}
+                statement={statement}
+                base="/verwaltung/elternmeldungen/unbestaetigt"
+            />
             {classic ? (
                 <ParentMessagesTables
                     inbox={inbox}

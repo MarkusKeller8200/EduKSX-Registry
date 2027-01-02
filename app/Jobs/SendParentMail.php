@@ -134,13 +134,14 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 return;
             }
         }
-        // ohne Brief (#745): Hinweis auf den Code auf Anforderung, kein eigener Text der Klassenlehrperson, keine Zuteilung
+        // ohne Brief (#745): Hinweis auf den Code auf Anforderung, kein eigener Text der Klassenlehrperson
         $withoutLetter = LoginWithoutLetter::applies($access);
         $validUntil = $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '';
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
-                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter),
+                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter,
+                (bool) $access->student->conversationAppointment?->waiver_lifted),
             self::INVITATION => ! $access->guardian->parental()
                 // nur der Link: Termin und Wahl des Termins sind für Erziehungsberechtigte (#877)
                 ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter)
@@ -153,7 +154,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
                 (string) AppointmentConfirmations::ics($access, neutral: $withoutLetter), $withoutLetter),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes(), $withoutLetter),
-            self::CLASS_ANNOUNCEMENT => new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
+            // ohne Brief nennt die Mail weder Klasse noch Zuteilung (#1046, RO21 c)
+            self::CLASS_ANNOUNCEMENT => $withoutLetter ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, true) : new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
             self::TALK_DATE => new ParentTalkDateMail($access->guardian->first_name, TalkDateMails::label($this->variant)),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter),
         };
@@ -218,7 +220,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::BOOKING) {
-            if ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null) {
+            // nie bei einer Sperre (RO21 c), auch wenn sie erst nach dem Einreihen kam
+            if ($access->locked_at !== null || ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null)) {
                 return 'stale';
             }
 
@@ -252,7 +255,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 return 'revoked';
             }
             if ($this->type === self::CLASS_ANNOUNCEMENT
-                && (LoginWithoutLetter::applies($access) || ! ClassAnnouncement::open($access->student->round) || ClassAnnouncement::forParents($access->student) === null)) {
+                && (! ClassAnnouncement::open($access->student->round) || ClassAnnouncement::forParents($access->student) === null)) {
                 return 'stale';
             }
 

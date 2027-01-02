@@ -28,7 +28,7 @@ import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
 import ParentPreviewBar from '@/components/parent-preview-bar';
-import { ParentHero } from '@/components/parent-portal';
+import { ParentHero, PortalNote } from '@/components/parent-portal';
 import RegistryFooter from '@/components/registry-footer';
 import SchoolAppearanceButton from '@/components/school-appearance-button';
 import TestModeBar from '@/components/test-mode-bar';
@@ -42,6 +42,7 @@ import { FOCUS_RING } from '@/lib/focus';
 import { parentTrail } from '@/lib/page-trail';
 import { useParentPreview } from '@/lib/parent-preview';
 import type { TitlePageKey } from '@/lib/title-pictures';
+import { formatDate } from '@/types/shared';
 import type { SharedProps } from '@/types/shared';
 import {
     GermanIsBinding,
@@ -121,20 +122,16 @@ export default function ParentLayout({
     const { t, ts, language } = useParentText();
     useParentPageLanguage();
     const page = usePage<SharedProps>();
-    const { flash, parentWishes, parentLimited, parentReadOnly } = page.props;
+    const { flash, parentWishes, parentReadOnly } = page.props;
     const { preview, path } = useParentPreview();
     const pages =
         !signedIn || only !== undefined
             ? []
             : parentReadOnly
               ? PARENT_NAV.slice(0, 2)
-              : parentLimited
-                ? PARENT_NAV.filter(
-                      ({ href }) => href !== '/eltern/rueckmeldung',
-                  )
-                : parentWishes
-                  ? [...PARENT_NAV, WISHES_NAV]
-                  : PARENT_NAV;
+              : parentWishes
+                ? [...PARENT_NAV, WISHES_NAV]
+                : PARENT_NAV;
     const nav = pages.map((item) => ({ ...item, href: path(item.href) }));
     const canSignOut = signedIn && !preview;
     const url = page.url.split('?')[0];
@@ -296,6 +293,7 @@ export default function ParentLayout({
                             'Eine Eingabe ist hier nicht mehr möglich. Bitte wenden Sie sich an die Schule.',
                         )}
                     />
+                    {signedIn ? <WithoutLetterNote /> : null}
                     {children}
                     <GermanIsBinding />
                     {/* in der Sprache der Seite; die Fusszeile führt zur deutschen Fassung (#891) */}
@@ -498,5 +496,46 @@ function SessionWarning({ session }: { session: ParentSessionTime }) {
                 </>
             }
         />
+    );
+}
+
+/** Ohne Brief (#1046, RO21 c): Eingaben gelten erst nach der Bestätigung durch die Schule; dazu, was noch darauf wartet */
+function WithoutLetterNote() {
+    const { t, ts } = useParentText();
+    const {
+        parentLimited,
+        parentReadOnly,
+        parentPending = [],
+    } = usePage<SharedProps>().props;
+    if (!parentLimited || parentReadOnly) {
+        return null;
+    }
+
+    return (
+        <PortalNote>
+            <p>
+                {t(
+                    'Sie melden sich ohne Brief an. Was Sie hier senden, gilt erst, wenn die Schule es mit Ihnen persönlich oder am Telefon bestätigt hat. Sofort gelten: ein Nein zu Aufnahmen, das Beenden der Freigabe Ihrer Kontaktangaben sowie Buchen, Umbuchen und Absagen des Gesprächs. Eine Buchung hebt einen Verzicht auf. Sie können jederzeit ohne Nachteil wieder den Brief verwenden.',
+                )}
+            </p>
+            {parentPending.length > 0 ? (
+                <>
+                    <p className="font-semibold">
+                        {t('Wartet auf Bestätigung:')}
+                    </p>
+                    <ul className="list-disc pl-5">
+                        {parentPending.map((entry, index) => (
+                            <li key={index}>
+                                {t(
+                                    '{0}, eingegangen am {1}',
+                                    ts(entry.label),
+                                    formatDate(entry.received_on),
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            ) : null}
+        </PortalNote>
     );
 }

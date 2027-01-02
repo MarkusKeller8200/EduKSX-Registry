@@ -4,6 +4,7 @@ namespace App\Transition\Parents\Reports;
 
 use App\Access\AccountRights;
 use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\ParentReportItem;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
@@ -17,6 +18,7 @@ use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\Details\DetailRights;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
 use EduKSX\Core\Data\Actor;
@@ -102,17 +104,33 @@ final class ParentReports
     public function confirm(ParentAccess $access, array $areas, bool $all = true): void
     {
         self::assertOpen($access);
-        self::markAreas($access, $areas, $all);
+        if (PendingSubmissions::needed($access)) {
+            PendingSubmissions::submit($access, ParentPendingSubmission::DETAILS_CONFIRMED, ['areas' => $areas, 'all' => $all], $all ? '' : $areas[0]);
+
+            return;
+        }
+        $this->confirmAt($access, $areas, $all, now());
+    }
+
+    /**
+     * Bestätigung festhalten, ohne Brief mit dem Zeitpunkt des Eingangs.
+     *
+     * @param  list<string>  $areas
+     */
+    public function confirmAt(ParentAccess $access, array $areas, bool $all, Carbon $at): void
+    {
+        self::markAreas($access, $areas, $all, $at);
         self::log('parent_report.confirmed', $access, $all ? [] : ['areas' => $areas]);
     }
 
     /** @param list<string> $areas */
-    private static function markAreas(ParentAccess $access, array $areas, bool $all = false): void
+    private static function markAreas(ParentAccess $access, array $areas, bool $all = false, ?Carbon $at = null): void
     {
-        DB::transaction(function () use ($access, $areas, $all): void {
+        $at ??= now();
+        DB::transaction(function () use ($access, $areas, $all, $at): void {
             LoginWithoutLetter::lock($access);
-            $access->forceFill(['confirmed_areas' => array_fill_keys($areas, now()->toIso8601String()) + ($access->confirmed_areas ?? [])]
-                + ($all ? ['personal_data_confirmed_at' => now()] : []))->save();
+            $access->forceFill(['confirmed_areas' => array_fill_keys($areas, $at->toIso8601String()) + ($access->confirmed_areas ?? [])]
+                + ($all ? ['personal_data_confirmed_at' => $at] : []))->save();
         });
     }
 
@@ -120,11 +138,37 @@ final class ParentReports
     public function share(ParentAccess $access, bool $share): void
     {
         self::assertOpen($access);
+        // neu gelesen: Bestätigt die Schule gleichzeitig eine frühere Freigabe, darf das Beenden nicht verloren gehen
+        DB::transaction(function () use ($access, $share): void {
+            RoundLock::assertAccessible($access->student->transition_round_id, 'share');
+            LoginWithoutLetter::lock($access);
+            if (! PendingSubmissions::needed($access)) {
+                $this->setShared($access, $share);
+
+                return;
+            }
+            PendingSubmissions::of($access, ParentPendingSubmission::SHARE)->delete();
+            if (! $share) {
+                $this->setShared($access, false);
+            } elseif ($access->contact_shared_at === null) {
+                PendingSubmissions::submit($access, ParentPendingSubmission::SHARE);
+            }
+        }, PendingSubmissions::ATTEMPTS);
+    }
+
+    /** Freigabe einer Person ohne Brief, von der Schule bestätigt (#1046) */
+    public function shareConfirmed(ParentAccess $access): void
+    {
+        $this->setShared($access, true, 'confirmation');
+    }
+
+    private function setShared(ParentAccess $access, bool $share, string $by = 'parent'): void
+    {
         if (($access->contact_shared_at !== null) === $share) {
             return;
         }
         $access->forceFill(['contact_shared_at' => $share ? now() : null])->save();
-        self::log('parent_access.contact_shared', $access, ['shared' => $share]);
+        self::log('parent_access.contact_shared', $access, ['shared' => $share, 'by' => $by, 'login' => $access->login_mode]);
     }
 
     /**
@@ -204,7 +248,8 @@ final class ParentReports
                     $this->create($student, $access, $target, $field, $value, $guardianId);
                 }
             }
-            if (! $checked) {
+            // ohne Brief bestätigt die Schule die Angaben, nicht die Meldung allein (#1046)
+            if (! $checked || PendingSubmissions::needed($access)) {
                 return;
             }
             // wer korrigiert, hat den Bereich geprüft
@@ -398,12 +443,13 @@ final class ParentReports
      * Anzahl offener Meldungen einer Einschulung, wie im Posteingang gezählt: die Felder einer gemeldeten zweiten Person
      * sind zusammen eine Meldung.
      */
-    public static function openCount(TransitionRound $round): int
+    public static function openCount(TransitionRound $round, ?User $user = null): int
     {
         $open = fn () => ParentReportItem::query()->where('transition_round_id', $round->id)->where('status', ParentReportItem::OPEN);
 
         return $open()->where('target', '<>', self::SECOND_GUARDIAN)->count()
-            + $open()->where('target', self::SECOND_GUARDIAN)->distinct()->count('transition_student_id');
+            + $open()->where('target', self::SECOND_GUARDIAN)->distinct()->count('transition_student_id')
+            + PendingSubmissions::openCount($round, $user);
     }
 
     /**
@@ -490,7 +536,7 @@ final class ParentReports
     /**
      * Stand für die KLP (O8): nur «Korrektur offen» und «bestätigt am», kein Inhalt.
      *
-     * @return array{open: bool, confirmed_on: string|null, partial: bool}
+     * @return array{open: bool, confirmed_on: string|null}
      */
     public static function teacherStatus(TransitionStudent $student): array
     {
@@ -501,25 +547,21 @@ final class ParentReports
      * Stand für die KLP für mehrere Kinder in zwei Abfragen (Seite «Eltern», keine Abfrage je Kind).
      *
      * @param  list<string>  $studentIds
-     * @return array<string, array{open: bool, confirmed_on: string|null, partial: bool}> partial = nur ohne Brief bestätigt, also nur Namen und Kontaktangaben (#745, Auflage 2187)
+     * @return array<string, array{open: bool, confirmed_on: string|null}>
      */
     public static function teacherStatuses(array $studentIds): array
     {
         $confirmed = ParentAccess::query()->whereIn('transition_student_id', $studentIds)->whereNotNull('personal_data_confirmed_at')
-            ->groupBy('transition_student_id', 'login_mode')->selectRaw('transition_student_id, login_mode, max(personal_data_confirmed_at) as confirmed')
-            ->toBase()->get()->groupBy('transition_student_id');
+            ->groupBy('transition_student_id')->selectRaw('transition_student_id, max(personal_data_confirmed_at) as confirmed')
+            ->toBase()->pluck('confirmed', 'transition_student_id');
         $open = ParentReportItem::query()->whereIn('transition_student_id', $studentIds)->where('status', ParentReportItem::OPEN)
             ->distinct()->pluck('transition_student_id')->flip();
         $out = [];
         foreach ($studentIds as $id) {
-            $modes = $confirmed->get($id)?->pluck('confirmed', 'login_mode');
-            // eine Bestätigung mit Brief (alle Angaben) geht vor
-            $full = $modes?->get(LoginWithoutLetter::LETTER);
-            $at = $full ?? $modes?->get(LoginWithoutLetter::MAIL);
+            $at = $confirmed->get($id);
             $out[$id] = [
                 'open' => $open->has($id),
                 'confirmed_on' => $at !== null ? Carbon::parse((string) $at)->setTimezone('Europe/Zurich')->toDateString() : null,
-                'partial' => $at !== null && $full === null,
             ];
         }
 
@@ -541,7 +583,7 @@ final class ParentReports
 
         return array_values(ParentReportItem::query()->where('parent_access_id', $access->id)->orderBy('created_at')->get()
             ->filter(fn (ParentReportItem $item): bool => $rights->shows($item->target, $item->field)
-                || ! $rights->limited && ($item->target === self::SECOND_GUARDIAN || $item->field === DetailFields::SOCIAL_SECURITY_NUMBER))
+                || ($item->target === self::SECOND_GUARDIAN || $item->field === DetailFields::SOCIAL_SECURITY_NUMBER))
             ->map(fn (ParentReportItem $item): array => [
                 'id' => $item->id,
                 'target' => $item->target,
@@ -626,6 +668,7 @@ final class ParentReports
             'target' => $target,
             'field' => $field,
             'new_value' => $value,
+            'without_letter' => $access !== null && PendingSubmissions::needed($access),
             'status' => ParentReportItem::OPEN,
         ])->save();
 

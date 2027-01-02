@@ -9,6 +9,8 @@
 
 > 2027-01-02: Core 0.21.0 vollständig übernommen (#1048): Prüfweg, Rang, Rückweg von Ident, Seite «Schulpräsidium», Systemprüfungen. AD124, Auflagen 2695–2697. Migration `2027_01_02_120000` aus dem Core. Status: Im Test.
 >
+> 2027-01-02: Elternzugang ohne Brief mit voller Sicht; was die Person sendet, gilt erst nach der Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693). Bei geschützten Kontaktangaben ist die Online-Buchung ohne Brief gesperrt; hebt eine Buchung einen Verzicht auf, steht das in Elternzugang, Mail und Terminplanung. Zwei Migrationen, Schalter aus. Status: Im Test.
+>
 > 2027-01-02: Vorgaben vor echten Daten mit Vorabkontrolle als Vorlage und Sperre für Angaben zu Lernenden und Eltern (#1070). AD123, Auflagen 2666–2679, `RealDataGate`, `RealDataLock`, `PriorCheckDocument`, `PriorCheckFields`. Migration `2027_01_02_110000`. Status: Im Test.
 >
 > 2027-01-02: Übertritt über EduKSX-Ident (#1045): Austritt melden, Organisation der Schulgemeinde aus der Liste von Ident, ohne sie höchstens 90 Tage, Erinnerung 14 Tage davor (Auflagen 2655–2658). Erneuert wird im Portal von EduKSX-Ident, die Registry übernimmt das neue Ende. Ab Werk aus. Eine Migration. Status: Im Test.

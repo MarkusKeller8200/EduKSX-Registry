@@ -10,6 +10,7 @@ use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\ImageConsent;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -96,6 +97,10 @@ class TransitionGuardian extends Model
             }
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
+            }
+            // unbestätigte Eingaben galten der bisherigen Person und Berechtigung (#1046)
+            if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
+                PendingSubmissions::forgetGuardian($guardian->id);
             }
             // «keine Zustellung» wirkt wie der Schutz: Der Haken fällt bei allen Personen des Kindes weg
             if ($guardian->wasChanged('no_delivery_at')) {

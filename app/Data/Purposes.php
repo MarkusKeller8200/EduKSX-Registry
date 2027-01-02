@@ -379,7 +379,7 @@ final class Purposes
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'conversation_appointments' => [
-                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198)',
+                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198); ob eine Buchung der Eltern einen Verzicht aufgehoben hat, ohne Person (#1046)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -444,6 +444,13 @@ final class Purposes
                 'purpose' => 'Vorinformation einer erziehungsberechtigten Person vor dem Zuteilungsgespräch («einverstanden» bzw. «im Gespräch besprechen»), damit sich die Klassenlehrperson vorbereiten kann (#228); ohne Rechtswirkung, nie in Druck, Export, PDF oder Escola',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
                 'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'proposal' => true,
+            ],
+            // Eingaben ohne Brief bis zur Bestätigung (#1046, RO21 c)
+            'parent_pending_submissions' => [
+                'purpose' => 'Gesuch, Rückzug, Rückmeldung, Verzicht, Bestätigung der Angaben, Ja zu Bildern oder Freigabe der Kontaktangaben einer Person, die sich ohne Brief anmeldet, bis die Schule sie bei der Person bestätigt hat (#1046); verschlüsselt, getrennt von den geltenden Angaben, nie in Listen, Export, Druck oder Übergabe',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => 'bis zum Bestätigen oder Verwerfen, höchstens 30 Tage (registry:elternmeldungen-aufraeumen, täglich); beim Umstellen auf Brief, mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
             // Einladung einer zweiten erziehungsberechtigten Person (#846, U122, Auflagen 2217–2221)

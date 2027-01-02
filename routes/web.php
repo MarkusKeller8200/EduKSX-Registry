@@ -1048,6 +1048,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/elternmeldungen/{item}/uebernehmen', [ParentReportController::class, 'accept'])->whereUuid('item')->name('parent_reports.accept');
                 Route::post('/elternmeldungen/{item}/verwerfen', [ParentReportController::class, 'reject'])->whereUuid('item')->name('parent_reports.reject');
                 Route::post('/kinder/{student}/elternmeldungen/uebernehmen', [ParentReportController::class, 'acceptAll'])->whereUuid('student')->name('parent_reports.accept_all');
+                // ohne Brief gesendet, gilt erst nach der Bestätigung (#1046)
+                Route::post('/elternmeldungen/unbestaetigt/{pending}/bestaetigen', [ParentReportController::class, 'confirmSubmission'])->whereUuid('pending')->name('parent_reports.confirm_submission');
+                Route::post('/elternmeldungen/unbestaetigt/{pending}/verwerfen', [ParentReportController::class, 'discardSubmission'])->whereUuid('pending')->name('parent_reports.discard_submission');
                 // Gemeldete zweite Person als Ganzes (#658)
                 Route::post('/kinder/{student}/elternmeldungen/zweite-person/uebernehmen', [ParentReportController::class, 'acceptSecond'])->whereUuid('student')->name('parent_reports.accept_second');
                 Route::post('/kinder/{student}/elternmeldungen/zweite-person/verwerfen', [ParentReportController::class, 'rejectSecond'])->whereUuid('student')->name('parent_reports.reject_second');
@@ -1496,6 +1499,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
                 Route::post('/{guardian}/widerruf-aufheben', [TransitionParentAccessController::class, 'restore'])->whereUuid('guardian')->name('uebertritt.parents.restore');
                 Route::post('/{guardian}/anmeldung', [TransitionParentAccessController::class, 'loginMode'])->whereUuid('guardian')->name('uebertritt.parents.login-mode');
                 Route::post('/{guardian}/kein-zugang', [TransitionParentAccessController::class, 'noAccess'])->whereUuid('guardian')->name('uebertritt.parents.no-access');
+                // ohne Brief gesendet, gilt erst nach der Bestätigung (#1046)
+                Route::post('/eingaben/{pending}/bestaetigen', [TransitionParentAccessController::class, 'confirmSubmission'])->whereUuid('pending')->name('uebertritt.parents.confirm-submission');
+                Route::post('/eingaben/{pending}/verwerfen', [TransitionParentAccessController::class, 'discardSubmission'])->whereUuid('pending')->name('uebertritt.parents.discard-submission');
                 // Bestätigung bei der ganzen Klasse anfordern (#682)
                 Route::post('/bestaetigungen', [TransitionParentAccessController::class, 'confirmAll'])->middleware('throttle:5,1')->name('uebertritt.parents.confirm-all');
                 // Einladungen zum Gespräch (#226 E3): je Kind, ganze Klasse, Sammelbrief der Klasse

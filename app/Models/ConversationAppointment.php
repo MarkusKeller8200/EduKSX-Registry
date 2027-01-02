@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $scheduled_at
  * @property string|null $place
  * @property int|null $duration_minutes Dauer (#676); ohne Angabe siehe {@see minutes()}
+ * @property bool $waiver_lifted eine Buchung der Eltern hat einen geltenden Verzicht des Kindes aufgehoben (#1046)
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -42,7 +43,7 @@ class ConversationAppointment extends Model
     protected $fillable = ['transition_student_id', 'scheduled_at', 'duration_minutes', 'place'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0];
+    protected $attributes = ['lock_version' => 0, 'waiver_lifted' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -50,6 +51,7 @@ class ConversationAppointment extends Model
         return [
             'scheduled_at' => 'datetime',
             'duration_minutes' => 'integer',
+            'waiver_lifted' => 'boolean',
             'lock_version' => 'integer',
         ];
     }

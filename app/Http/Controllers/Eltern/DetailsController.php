@@ -13,6 +13,7 @@ use App\Transition\Parents\Details\DetailPage;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Second\PersonInvitations;
 use App\Transition\RelationshipType;
@@ -39,7 +40,7 @@ class DetailsController extends Controller
         $page = new DetailPage($access, $rights);
         $limited = $rights->limited;
         $readOnly = $rights->readOnly;
-        $other = $limited || $readOnly ? null : TransitionGuardian::query()->where('transition_student_id', $access->transition_student_id)
+        $other = $readOnly ? null : TransitionGuardian::query()->where('transition_student_id', $access->transition_student_id)
             ->where('id', '!=', $access->transition_guardian_id)->first();
 
         return Inertia::render('eltern/angaben', [
@@ -48,27 +49,27 @@ class DetailsController extends Controller
             // entschiedene Meldungen: nur Feld und Stand, der Wert ist gelöscht
             'decided' => array_values(array_map(fn (array $r): array => ['id' => $r['id'], 'label' => $r['label'], 'status' => $r['status']],
                 array_filter($page->reports, fn (array $r): bool => $r['status'] !== ParentReportItem::OPEN))),
-            'other_person' => $limited || $readOnly ? null : self::other($rights, $other),
-            'sharing' => $limited || $readOnly ? null : $access->contact_shared_at !== null,
+            'other_person' => $readOnly ? null : self::other($rights, $other),
+            'sharing' => $readOnly ? null : $access->contact_shared_at !== null,
             'confirmed_on' => $access->personal_data_confirmed_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             // mit Schalter lädt die Person die zweite ein (#846), sonst meldet sie sie selbst
             'invitation' => $limited || $readOnly || $other !== null || ! PersonInvitations::enabled() ? null : PersonInvitations::stateFor($access),
             'can_report_second' => ! PersonInvitations::enabled() && ! $limited && ! $readOnly && $other === null && ParentReports::canReportSecond($access->student),
-            'relationships' => $limited ? [] : RelationshipType::parentOptions(),
-            'authorities' => $limited ? [] : GuardianAuthority::options(),
+            'relationships' => RelationshipType::parentOptions(),
+            'authorities' => GuardianAuthority::options(),
             'read_only' => $readOnly,
-            'suggestions' => $limited ? null : ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
+            'suggestions' => ['country' => CodeNames::countries(), 'language' => CodeNames::languages()],
             // Kalender: Mitte des Jahrgangs, der auf dieses Schuljahr in die Sekundarschule kommt (August bis Juli, zwölfjährig)
             'birth_month' => ($access->student->round->school_year_start - 12).'-01',
             // Bildverwendung (#878): nur die eigenen Antworten
-            'images' => $limited || $readOnly ? null : [
+            'images' => $readOnly ? null : [
                 // Angabe aus der Gemeindeliste, solange die Person nicht selbst geantwortet hat
                 'recorded' => $access->guardian->image_answered_at !== null ? null : ($access->student->details->personal['image_use'] ?? null),
                 'recording' => $access->guardian->image_answered_at === null ? null : $access->guardian->image_recording,
                 'sharing' => $access->guardian->image_answered_at === null ? null : $access->guardian->image_sharing,
                 'answered_on' => $access->guardian->image_answered_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             ],
-            'office' => $limited ? null : DetailPage::office(),
+            'office' => DetailPage::office(),
             'session' => ParentSession::remaining($request),
             'limited' => $limited,
         ]);
@@ -98,6 +99,9 @@ class DetailsController extends Controller
         $areas = DetailPage::confirmable(new DetailRights($access));
         abort_if($area !== null && ! in_array($area, $areas, true), 404);
         $reports->confirm($access, $area === null ? $areas : [$area], $area === null);
+        if (PendingSubmissions::needed($access)) {
+            return back()->with('status', PendingSubmissions::RECEIVED);
+        }
 
         return back()->with('status', $area === null
             ? 'Vielen Dank. Sie haben bestätigt, dass die Angaben stimmen.'
@@ -132,14 +136,15 @@ class DetailsController extends Controller
     public function share(Request $request, ParentReports $reports): RedirectResponse
     {
         $share = (bool) $request->validate(['share' => ['required', 'boolean']])['share'];
-        $reports->share(ParentSession::access($request), $share);
+        $access = ParentSession::access($request);
+        $reports->share($access, $share);
 
         return back()->with('status', $share
-            ? 'Die andere erziehungsberechtigte Person darf Ihren Namen und Ihre E-Mail-Adresse sehen.'
+            ? (PendingSubmissions::needed($access) ? PendingSubmissions::RECEIVED : 'Die andere erziehungsberechtigte Person darf Ihren Namen und Ihre E-Mail-Adresse sehen.')
             : 'Ihre Freigabe ist aufgehoben.');
     }
 
-    /** Bildverwendung beantworten oder ändern (#878, Auflage 2235); gilt sofort, ohne Prüfung durch das Sekretariat. */
+    /** Bildverwendung beantworten oder ändern (#878, Auflage 2235); gilt sofort, ohne Prüfung durch das Sekretariat; ohne Brief gilt nur ein Nein sofort (#1046). */
     public function images(Request $request): RedirectResponse
     {
         $answers = $request->validate([
@@ -150,7 +155,9 @@ class DetailsController extends Controller
         ParentReports::assertOpen($access);
         ImageConsent::answer($access, (bool) $answers['recording'], (bool) $answers['sharing']);
 
-        return back()->with('status', 'Ihre Antworten zur Bildverwendung sind gespeichert.');
+        return back()->with('status', ! PendingSubmissions::needed($access) || (! $answers['recording'] && ! $answers['sharing'])
+            ? 'Ihre Antworten zur Bildverwendung sind gespeichert.'
+            : 'Ihre Antworten sind eingegangen. Ein Nein gilt sofort. Ein Ja gilt erst, wenn die Schule es mit Ihnen persönlich oder am Telefon bestätigt hat.');
     }
 
     /** Zweite Person melden; mit der Einladung (#846) gibt es diesen Weg nicht. */

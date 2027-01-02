@@ -3,12 +3,14 @@
 namespace App\Transition\Parents\Wishes;
 
 use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\PlacementWish;
 use App\Models\SecondarySchoolHouse;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Deadline;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishKind;
 use App\Transition\Process\WishOutcome;
@@ -16,6 +18,7 @@ use App\Transition\Process\WishReason;
 use App\Transition\RoundLock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -30,13 +33,16 @@ use Illuminate\Validation\ValidationException;
  *   erscheint danach auch bei den Eltern nicht mehr, sonst verriete sein Verschwinden, dass die Verwaltung ihn zugeordnet hat
  * - nach der Frist sind Gesuche zu anderen Kindern für die Eltern unsichtbar: Der Lösch-Job entfernt nur nicht zugeordnete,
  *   bliebe das andere stehen, verriete das die Zuordnung (Auflage 2031)
- * - Grund aus einer Liste, dazu freiwillig ein kurzer Hinweis. Bei «mit Kind» erscheint er nach dem Senden nicht mehr, er
- *   könnte den Namen des anderen Kindes enthalten (Auflage 1997)
+ * - Grund aus einer Liste, dazu freiwillig ein kurzer Hinweis. Beides erscheint nach dem Senden nicht mehr (Auflage 1997, #1046)
  * - die Person sieht nur die eigenen Gesuche, ohne Ergebnis; das Gesuch der anderen Person nie
  * - Sicherheitsprotokoll nur mit IDs
  */
 final class ParentWishes
 {
+    public const DELETED = 'deleted';
+
+    public const PENDING = 'pending';
+
     public const MAX_NAME = 100;
 
     /** Arten in Worten der Eltern */
@@ -76,19 +82,56 @@ final class ParentWishes
             fn (Builder $q) => $q->whereNotIn('kind', [WishKind::WithStudent->value, WishKind::NotWithStudent->value]));
     }
 
-    /** @return list<array{id: string, kind: string, kind_label: string, detail: string|null, reason: string|null, note: string|null, received_on: string|null}> */
+    /**
+     * Grund und Hinweis erscheinen nach dem Senden für niemanden mehr (#1046, RO21 c): Wer das Gerät oder Postfach öffnet, liest sie nicht.
+     * `pending`: ohne Brief gesendet, gilt erst nach der Bestätigung durch die Schule; `withdrawing`: der Rückzug wartet darauf; `replaced`: ein neues
+     * Gesuch derselben Art wartet darauf und ersetzt dieses.
+     *
+     * @return list<array{id: string, kind: string, kind_label: string, detail: string|null, received_on: string|null, pending: bool, withdrawing: bool, replaced: bool}>
+     */
     public static function forParent(ParentAccess $access): array
     {
-        return array_values(self::visible($access)->with('house')->orderBy('created_at')->orderBy('id')->get()->map(fn (PlacementWish $w): array => [
+        $withdrawing = PendingSubmissions::of($access, ParentPendingSubmission::WISH_WITHDRAWAL)->pluck('subject')->flip();
+        $replaced = PendingSubmissions::of($access, ParentPendingSubmission::WISH)->pluck('subject')->flip();
+
+        return [...array_values(self::visible($access)->with('house')->orderBy('created_at')->orderBy('id')->get()->map(fn (PlacementWish $w): array => [
             'id' => $w->id,
             'kind' => $w->kind,
             'kind_label' => self::LABELS[$w->kind] ?? $w->kind,
             // Name des Kindes nie zurückgeben, weder vor noch nach der Zuordnung
             'detail' => WishKind::from($w->kind)->needsStudent() ? null : PlacementWishes::detail($w),
-            'reason' => WishReason::tryFrom((string) $w->reason_code)?->label(),
-            'note' => WishKind::from($w->kind)->needsStudent() ? null : $w->reason_note,
             'received_on' => $w->received_on?->toDateString(),
-        ])->all());
+            'pending' => false,
+            'withdrawing' => $withdrawing->has($w->kind),
+            'replaced' => $replaced->has($w->kind),
+        ])->all()), ...array_values(self::pending($access)->map(fn (ParentPendingSubmission $p): array => [
+            'id' => $p->id,
+            'kind' => $p->subject,
+            'kind_label' => self::LABELS[$p->subject] ?? $p->subject,
+            'detail' => WishKind::from($p->subject)->needsStudent() ? null : PlacementWishes::detail(self::filled($p->payload)),
+            'received_on' => PendingSubmissions::day($p),
+            'pending' => true,
+            'withdrawing' => false,
+            'replaced' => false,
+        ])->all())];
+    }
+
+    /** @return Collection<int, ParentPendingSubmission> unbestätigte Gesuche, welche die Person sieht (wie {@see visible()}) */
+    public static function pending(ParentAccess $access): Collection
+    {
+        return PendingSubmissions::of($access, ParentPendingSubmission::WISH)->orderBy('received_at')->orderBy('id')->get()
+            ->when(! self::open($access->student), fn (Collection $all) => $all->reject(fn (ParentPendingSubmission $p): bool => WishKind::from($p->subject)->needsStudent()))
+            ->values()->toBase();
+    }
+
+    /**
+     * Gesuch aus geprüften Werten, nicht gespeichert (Anzeige).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function filled(array $values): PlacementWish
+    {
+        return (new PlacementWish)->forceFill($values);
     }
 
     /**
@@ -103,14 +146,30 @@ final class ParentWishes
         $student = $access->student;
         self::assertOpen($student);
         $values = self::validated($input);
-        $write = fn (): PlacementWish => DB::transaction(function () use ($access, $student, $values): PlacementWish {
+        if (PendingSubmissions::needed($access)) {
+            PendingSubmissions::submit($access, ParentPendingSubmission::WISH, $values, $values['kind']);
+
+            return;
+        }
+        $this->store($access, $values, now()->toDateString());
+    }
+
+    /**
+     * Geprüftes Gesuch speichern; ohne Brief nach der Bestätigung mit dem Tag des Eingangs, auch wenn die Frist seither vorbei ist.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function store(ParentAccess $access, array $values, string $receivedOn): void
+    {
+        $student = $access->student;
+        $write = fn (): PlacementWish => DB::transaction(function () use ($access, $student, $values, $receivedOn): PlacementWish {
             RoundLock::assertAccessible($student->transition_round_id, 'wish');
             $wish = self::own($access)->where('kind', $values['kind'])->lockForUpdate()->first() ?? new PlacementWish;
             $wish->forceFill($values + [
                 'transition_student_id' => $student->id,
                 'source' => PlacementWish::SOURCE_PARENT,
                 'submitted_by_guardian_id' => $access->transition_guardian_id,
-                'received_on' => now()->toDateString(),
+                'received_on' => $receivedOn,
                 // eine frühere Zuordnung und ein früheres Ergebnis galten dem bisherigen Gesuch
                 'target_student_id' => null,
                 'outcome' => WishOutcome::Open->value,
@@ -128,11 +187,39 @@ final class ParentWishes
         PlacementWishes::log($wish->wasRecentlyCreated ? 'placement_wish.created' : 'placement_wish.updated', $wish, $student, ParentAccessService::actor($access));
     }
 
-    /** Eigenes Gesuch zurückziehen: löscht es sofort; ein fremdes gibt es nicht (false). */
-    public function withdraw(ParentAccess $access, string $id): bool
+    /**
+     * Eigenes Gesuch zurückziehen; ein fremdes gibt es nicht (null). Ohne Brief gilt der Rückzug erst nach Bestätigung, ein unbestätigtes Gesuch ist sofort weg.
+     *
+     * @return self::DELETED|self::PENDING|null
+     *
+     * @throws ValidationException
+     */
+    public function withdraw(ParentAccess $access, string $id): ?string
+    {
+        self::assertOpen($access->student);
+        if (! PendingSubmissions::needed($access)) {
+            return $this->remove($access, $id) ? self::DELETED : null;
+        }
+        if (PendingSubmissions::of($access, ParentPendingSubmission::WISH)->whereKey($id)->delete() > 0) {
+            return self::DELETED;
+        }
+        $wish = self::own($access)->whereKey($id)->first();
+        if ($wish === null) {
+            return null;
+        }
+        // das neue ersetzt es beim Bestätigen; ein Rückzug des bisherigen träfe danach das neue
+        if (PendingSubmissions::of($access, ParentPendingSubmission::WISH, $wish->kind)->exists()) {
+            throw ValidationException::withMessages(['kind' => 'Ihr neues Gesuch ersetzt dieses. Bitte ziehen Sie zuerst das neue zurück.']);
+        }
+        PendingSubmissions::submit($access, ParentPendingSubmission::WISH_WITHDRAWAL, ['wish_id' => $wish->id], $wish->kind);
+
+        return self::PENDING;
+    }
+
+    /** Gesuch löschen; false, wenn es keines mehr gibt. */
+    public function remove(ParentAccess $access, string $id): bool
     {
         $student = $access->student;
-        self::assertOpen($student);
         $wish = DB::transaction(function () use ($access, $student, $id): ?PlacementWish {
             RoundLock::assertAccessible($student->transition_round_id, 'wish');
             $wish = self::own($access)->whereKey($id)->lockForUpdate()->first();

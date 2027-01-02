@@ -35,8 +35,7 @@ import type { ParentTexts } from '@/lib/parent-language';
 
 type Props = {
     portal: PortalHeader;
-    /** null bei der Anmeldung ohne Brief (#745), wie die Rückmeldung */
-    teachers: PortalTeacher[] | null;
+    teachers: PortalTeacher[];
     person: { first_name: string | null };
     other_person: { recorded: boolean } | null;
     appointment: PortalAppointment | null;

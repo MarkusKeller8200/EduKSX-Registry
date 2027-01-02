@@ -258,7 +258,7 @@ class TransitionClassController extends Controller
             ? 'Adresse geändert. Frühere Links gelten nicht mehr; ein neuer Link ging an '.$teacher->email.'.'
             : 'Adresse geändert. Frühere Links gelten nicht mehr.'.match (true) {
                 $teacher->round->isHeld() => ' Neue Links bitte nach dem Bestätigen des Standes senden.',
-                $invitations->roundExpiry($teacher->round)->isPast() => ' Für neue Links zuerst «Zugänge gültig bis» im Terminplan anpassen.',
+                $teacher->round->isAccessible() && $invitations->roundExpiry($teacher->round)->isPast() => ' Für neue Links zuerst «Zugänge gültig bis» im Terminplan anpassen.',
                 default => '',
             });
     }

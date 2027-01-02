@@ -247,9 +247,6 @@ final class ParentAccessService
         }
         $access = $this->accessFor($guardian, $known);
         self::assertMailable($access, $guardian);
-        if (LoginWithoutLetter::blocked($access, $guardian)) {
-            throw ValidationException::withMessages(['parent_access' => LoginWithoutLetter::BLOCKED]);
-        }
         self::throttleMail($access);
 
         $expires ??= self::linkExpiry($student);
@@ -257,6 +254,7 @@ final class ParentAccessService
             RoundLock::assertAccessible($student->transition_round_id, 'parent_access');
             // nach der Sperre neu gelesen: zwei gleichzeitige Aufträge beginnen nicht zwei Zugänge
             LoginWithoutLetter::lock($access);
+            $guardian->refresh();
             self::assertMailable($access, $guardian);
             $token = self::renewLink($access, $expires, $actor);
             $access->forceFill($fill)->save();
@@ -295,6 +293,7 @@ final class ParentAccessService
             RoundLock::assertAccessible($guardian->student->transition_round_id, 'parent_access');
             // eben erst auf «ohne Brief» gestellt (#745)?
             LoginWithoutLetter::lock($access);
+            $guardian->refresh();
             self::assertCodeAllowed($access, $guardian);
             LoginWithoutLetter::assertLetter($access->login_mode);
             // endet der Zugang im Core bald, nützte der neue Brief kaum: neuer Zugang, der Link geht dann ebenfalls neu hinaus
@@ -326,8 +325,12 @@ final class ParentAccessService
     private static function assertMailable(ParentAccess $access, TransitionGuardian $guardian): void
     {
         self::assertIssuable($access, $guardian, 'Die E-Mail-Adresse ist noch nicht bestätigt. Bitte zuerst die Bestätigung anfordern.');
-        if ($access->locked_at !== null) {
+        // auch eine Sperre, die erst der Core kennt: sonst begänne ohne Brief ein neuer, ungesperrter Zugang
+        if ($access->locked_at !== null || GuestAccesses::locked($access->guest_access_id)) {
             throw ValidationException::withMessages(['parent_access' => 'Der Zugang ist gesperrt. Entsperren kann nur die Verwaltung der Sekundarschule.']);
+        }
+        if (LoginWithoutLetter::blocked($access, $guardian)) {
+            throw ValidationException::withMessages(['parent_access' => LoginWithoutLetter::BLOCKED]);
         }
     }
 
@@ -339,6 +342,9 @@ final class ParentAccessService
 
     private static function assertIssuable(ParentAccess $access, TransitionGuardian $guardian, string $unconfirmed): void
     {
+        if ($guardian->blocked()) {
+            throw ValidationException::withMessages(['parent_access' => $guardian->blockedReason()]);
+        }
         if ($access->no_access_at !== null) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist «kein Elternzugang» vermerkt.']);
         }

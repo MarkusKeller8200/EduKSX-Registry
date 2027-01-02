@@ -24,7 +24,7 @@ export default function TransitionCode({
     minutes,
 }: Props) {
     const form = useForm({ code: '' });
-    // auch die Meldung nach «Code per E-Mail senden»
+    // Meldungen beider Aktionen: «Weiter» und «Code per E-Mail senden»
     const { errors } = usePage<{ errors: { code?: string } }>().props;
 
     const submit = (event: FormEvent) => {
@@ -82,7 +82,7 @@ export default function TransitionCode({
                     <Field
                         label="Code aus der E-Mail"
                         hint="8 Zeichen, zum Beispiel ABCD EFGH."
-                        error={form.errors.code ?? errors.code}
+                        error={errors.code}
                         required
                     >
                         <Input

@@ -57,7 +57,11 @@ class AccessLink extends Model
                 GuestAccesses::revoke($link->guest_access_id);
             }
         });
-        static::deleting(fn (AccessLink $link) => GuestAccesses::forget($link->guest_access_id));
+        static::deleting(function (AccessLink $link): void {
+            // zuerst die Zeile der Registry, wie überall: sonst droht in PostgreSQL eine Verklemmung
+            AccessLink::query()->whereKey($link->id)->lockForUpdate()->value('id');
+            GuestAccesses::forget($link->guest_access_id);
+        });
     }
 
     /** @return array<string, string> */

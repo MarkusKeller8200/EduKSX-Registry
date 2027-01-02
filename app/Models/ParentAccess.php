@@ -85,7 +85,11 @@ class ParentAccess extends Model
                 PendingSubmissions::forget($access);
             }
         });
-        static::deleting(fn (self $access) => GuestAccesses::forget($access->guest_access_id));
+        static::deleting(function (self $access): void {
+            // zuerst die Zeile der Registry, wie überall: sonst droht in PostgreSQL eine Verklemmung
+            self::query()->whereKey($access->id)->lockForUpdate()->value('id');
+            GuestAccesses::forget($access->guest_access_id);
+        });
     }
 
     /** Gilt ein Code vom Brief? Er endet spätestens mit dem Zugang im Core. */

@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -937,6 +938,45 @@ final class GuestAccessTest extends TestCase
             'Brief mit Code gilt bis' => $this->access()->code_expires_at?->format('d.m.Y'),
         ] as $label => $date) {
             $this->assertStringContainsString('"label":"'.$label.'","value":"'.$date, $text);
+        }
+    }
+
+    public function test_link_und_brief_pruefen_die_person_nach_der_sperre_neu(): void
+    {
+        $this->prepareAccess();
+        $guest = (string) $this->access()->guest_access_id;
+        $hash = $this->access()->link_token_hash;
+        $mails = Mail::sent(ParentAccessMail::class)->count();
+        $this->travel(2)->minutes();
+        foreach ([fn (TransitionGuardian $g) => app(ParentAccessService::class)->sendLink($g), fn (TransitionGuardian $g) => app(ParentAccessService::class)->issueCode($g, replace: true)] as $send) {
+            // noch mit der alten Adresse geladen, inzwischen hat sie gewechselt
+            $stale = TransitionGuardian::query()->findOrFail($this->mother->id);
+            DB::table('transition_guardians')->where('id', $stale->id)->update(['email' => TransitionGuardian::query()->make()->forceFill(['email' => 'andere@example.org'])->getAttributes()['email']]);
+            try {
+                $send($stale);
+                $this->fail('mit veralteter Person ausgestellt');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('parent_access', $e->errors());
+            }
+            DB::table('transition_guardians')->where('id', $stale->id)->update(['email' => $this->mother->getRawOriginal('email')]);
+        }
+        $this->assertSame([$guest, $hash], [$this->access()->guest_access_id, $this->access()->link_token_hash]);
+        $this->assertSame($mails, Mail::sent(ParentAccessMail::class)->count());
+    }
+
+    public function test_sperre_nur_im_core_verhindert_einen_neuen_link(): void
+    {
+        $this->confirmAddress($this->mother);
+        $this->travel(2)->minutes();
+        app(ParentAccessService::class)->sendLink($this->mother);
+        $guest = (string) $this->access()->guest_access_id;
+        DB::table('guest_accesses')->where('id', $guest)->update(['locked_at' => now('UTC')->format('Y-m-d H:i:s')]);
+        $this->travel(2)->minutes();
+        try {
+            app(ParentAccessService::class)->sendLink($this->mother->refresh());
+            $this->fail('trotz Sperre gesendet');
+        } catch (ValidationException) {
+            $this->assertSame($guest, $this->access()->guest_access_id);
         }
     }
 }

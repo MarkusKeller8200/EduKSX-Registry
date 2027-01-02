@@ -111,7 +111,7 @@ final class ClassAccesses
      */
     private static function newLinkClasses(TransitionRound $round, Collection $teacherIds, Collection $links): array
     {
-        if (! $round->isAccessible()) {
+        if (! $round->isAccessible() || app(InvitationService::class)->roundExpiry($round)->isPast()) {
             return [];
         }
         $counting = $links->filter(fn (AccessLink $l): bool => ! $round->isReopened() || ($l->revoked_at === null && $l->expires_at->isFuture()))

@@ -91,9 +91,10 @@ final class DeliveredState
     {
         $values = self::clean($values);
         $entry = $this->of($student);
-        $known = $entry->payload ?? ['family_name' => $student->family_name, 'given_name' => $student->given_name, 'born_on' => $student->born_on->toDateString()];
+        $current = ['family_name' => $student->family_name, 'given_name' => $student->given_name, 'born_on' => $student->born_on->toDateString()];
         $name = fn (array $from): array => [NameKey::normalize($from['family_name'] ?? ''), NameKey::normalize($from['given_name'] ?? ''), $from['born_on'] ?? null];
-        if ($name($known) !== $name($values)) {
+        $sameEntry = $entry !== null && $name($entry->payload) === $name($values);
+        if (! $sameEntry && $name($current) !== $name($values)) {
             return;
         }
         if ($entry === null) {
@@ -104,7 +105,7 @@ final class DeliveredState
         $old = $entry->payload;
         $new = array_filter($values, fn (string $key): bool => ! str_starts_with($key, 'guardian'), ARRAY_FILTER_USE_KEY);
         // Klasse und Schulhaus ändert ein erneuter Import nie
-        unset($new['class'], $new['school']);
+        unset($new['class'], $new['school'], $new['class_id'], $new['school_id']);
         foreach ([1, 2] as $position) {
             $place = self::guardianPlace($old, $values, $position);
             if ($place !== null) {
@@ -118,7 +119,9 @@ final class DeliveredState
                 $new = array_diff_key($new, array_flip(array_map(fn (string $key): string => $prefix.$key, self::ADDRESS)));
             }
         }
-        $this->save($entry, array_filter($new, fn (?string $value, string $key): bool => $value !== null && ! isset($old[$key]), ARRAY_FILTER_USE_BOTH));
+        $this->save($entry, array_filter($new, fn (?string $value, string $key): bool => $value !== null && ! isset($old[$key]), ARRAY_FILTER_USE_BOTH)
+            // die Gemeinde hat eine Korrektur des Namens übernommen und so geliefert
+            + ($sameEntry ? [] : array_intersect_key($values, $current)));
     }
 
     /**

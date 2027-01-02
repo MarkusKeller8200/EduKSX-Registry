@@ -1648,7 +1648,7 @@ final class SubjectAccessReport
             if (DeliveredState::guardianName($values, $position) === '') {
                 continue;
             }
-            array_push($entry, ...($position === $place ? $this->deliveredGuardian($position, $values) : $this->fields([$this->guardianLabel($position) => self::RECORDED])));
+            array_push($entry, ...($position === $place ? $this->deliveredGuardian($position, $values) : $this->fields([($own === null ? $this->guardianLabel($position) : 'Weitere gelieferte erziehungsberechtigte Person') => self::RECORDED])));
         }
 
         return $entry;
@@ -1685,7 +1685,7 @@ final class SubjectAccessReport
         }
 
         return DeliveredState::guardianName($values, 1).DeliveredState::guardianName($values, 2) === '' ? []
-            : $this->fields(['Hinweis' => 'Geliefert ist eine Person mit anderem Namen. Vor der Übergabe prüfen, ob es dieselbe Person ist.']);
+            : $this->fields(['Hinweis' => 'Unter diesem Namen ist keine Person geliefert. Die Lieferung nennt eine oder mehrere Personen mit anderem Namen.']);
     }
 
     /**

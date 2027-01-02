@@ -287,6 +287,36 @@ final class DeliveryListTest extends TestCase
         $this->assertSame([null, null], [$this->row()['class'], $this->row()['school']]);
     }
 
+    public function test_erneuter_import_zu_bestehenden_kindern(): void
+    {
+        $head = 'Name;Vorname;Geburtsdatum;Telefon;Schulhaus;Klasse;Name Mutter;Vorname Mutter;Externe ID';
+        // von der Sek erfasst und in eine andere Klasse eingeteilt: Die Liste nennt die gelieferte Klasse und folgt ihr
+        $other = TransitionClass::factory()->create(['transition_round_id' => $this->round->id, 'sending_school_id' => $this->school->id, 'name' => '6c']);
+        $student = TransitionStudent::factory()->create(['transition_class_id' => $other->id, 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id,
+            'family_name' => 'Neuimport', 'given_name' => 'Lou', 'born_on' => '2015-03-12', 'external_ref' => 'E-77', 'phone' => null]);
+        $this->import("{$head}\r\nNeuimport;Lou;12.03.2015;;Schulhaus Lindenhof;6a;Neuimport;Eva;E-77\r\n");
+        $this->assertSame('6a', $this->row()['class']);
+        $this->put($this->url('/klassen/'.$this->class->id), ['name' => '6b', 'school_id' => $this->school->id, 'lock_version' => $this->class->refresh()->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame('6b', $this->row()['class']);
+
+        // die Gemeinde übernimmt die Korrektur der Sek in ihre Datei
+        $student->refresh()->fill(['given_name' => 'Louise'])->save();
+        $this->assertSame('Lou', $this->row()['given_name']);
+        $this->import("{$head}\r\nNeuimport;Louise;12.03.2015;000 222 33 44;Schulhaus Lindenhof;6b;Neuimport;Eva;E-77\r\n");
+        $this->assertSame(['Louise', '000 222 33 44', '6b'], [$this->row()['given_name'], $this->row()['phone'], $this->row()['class']]);
+    }
+
+    public function test_zweite_person_rueckt_nach(): void
+    {
+        $student = $this->record();
+        $max = ['relationship' => 'father', 'last_name' => 'Talweg', 'first_name' => 'Max', 'email' => 'max.talweg@familie.example'];
+        $this->change($student, ['guardians' => [$this->child()['guardians'][0], $max]]);
+        $this->assertSame('Talweg Max', $this->row()['guardian2_name']);
+        $this->change($student, ['guardians' => [$max]]);
+        $row = $this->row();
+        $this->assertSame(['Talweg Max', 'max.talweg@familie.example', null, null], [$row['guardian1_name'], $row['guardian1_email'], $row['guardian1_mobile_phone'], $row['guardian2_name']]);
+    }
+
     public function test_umbenennen_stellt_entfernte_kontakte_nicht_wieder_her(): void
     {
         $student = $this->record();
@@ -541,6 +571,18 @@ final class DeliveryListTest extends TestCase
         $person = $delivered(SubjectAccessReport::forGuardian($admin, $student, $max, 'AUS-1'));
         $this->assertStringContainsString('max.talweg@familie.example', $person);
         $this->assertStringNotContainsString('Sonnenberg', $person);
+
+        // Plätze in der Kopie vertauscht: eigene Angaben nach Name, die andere Person ohne falsche Beschriftung
+        $entry = DeliveredStudent::query()->sole();
+        $swapped = [];
+        foreach ($entry->payload as $key => $value) {
+            $swapped[strtr($key, ['guardian1_' => 'guardian2_', 'guardian2_' => 'guardian1_'])] = $value;
+        }
+        $entry->forceFill(['payload' => $swapped])->save();
+        $own = $delivered(SubjectAccessReport::forStudent($admin, $student->refresh(), 'guardian_1', 'AUS-1', false));
+        $this->assertStringContainsString('eva.sonnenberg@familie.example', $own);
+        $this->assertStringNotContainsString('max.talweg', $own);
+        $this->assertStringNotContainsString('gesuchstellende', $own);
 
         // die Sek korrigiert den Namen: Hinweis statt «Keine Angaben»
         $max->fill(['last_name' => 'Talweger'])->save();

@@ -60,7 +60,7 @@ final class HandoverConsentTest extends TestCase
         HandoverConsent::answer($this->second, true);
         $this->assertSame(HandoverConsent::YES, $this->state());
         $this->assertSame(['handover_consent.consented', 'handover_consent.refused', 'handover_consent.erased', 'handover_consent.consented'],
-            DB::table('security_events')->where('action', 'like', 'handover_consent.%')->orderBy('created_at')->orderBy('id')->pluck('action')->all());
+            DB::table('security_events')->where('action', 'like', 'handover_consent.%')->orderBy('id')->pluck('action')->all());
     }
 
     public function test_ja_zaehlt_nur_mit_sorgerecht_und_fuer_die_geltende_fassung(): void

@@ -135,7 +135,7 @@ final class TeacherRoutesTest extends RouteMatrixCase
         $wish = PlacementWish::factory()->create(['transition_student_id' => $this->student->id]);
         $this->slot = new ConversationSlot;
         $this->slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays(10)->setTime(14, 0), 'duration_minutes' => 20, 'series_id' => (string) Str::uuid7()])->save();
-        $this->values = ['student' => $this->student->id, 'guardian' => $guardian->id, 'pending' => $pending->id, 'wish' => $wish->id, 'slot' => $this->slot->id, 'series' => (string) $this->slot->series_id];
+        $this->values = ['student' => $this->student->id, 'guardian' => $guardian->id, 'position' => '1', 'pending' => $pending->id, 'wish' => $wish->id, 'slot' => $this->slot->id, 'series' => (string) $this->slot->series_id];
     }
 
     /** @return array<string, mixed> angezeigte Fenster der Serie mit ihrem Stand */

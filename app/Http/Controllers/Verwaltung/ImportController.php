@@ -301,13 +301,12 @@ class ImportController extends Controller
         $rows = $run->rows()->orderBy('line_number')->get();
         $hidden = false;
         $blind = $this->blind($request);
-        if ($blind) {
-            // Hinweise zu besonderen Angaben nie je Kind, nur dass es solche gibt (1432)
-            foreach ($rows as $row) {
-                $codes = $row->warning_codes ?? [];
-                $row->warning_codes = array_values(array_filter($codes, fn (string $code): bool => ! in_array(explode('.', $code)[0], ImportGroups::fields(['special_details']), true)));
-                $hidden = $hidden || count($row->warning_codes) !== count($codes);
-            }
+        // Hinweise zu besonderen Angaben nie je Kind, nur dass es solche gibt (1432), auch nicht für das Sekretariat: Die
+        // Eltern haben noch nicht zugestimmt (#1081)
+        foreach ($rows as $row) {
+            $codes = $row->warning_codes ?? [];
+            $row->warning_codes = array_values(array_filter($codes, fn (string $code): bool => ! in_array(explode('.', $code)[0], ImportGroups::fields(['special_details']), true)));
+            $hidden = $hidden || count($row->warning_codes) !== count($codes);
         }
         $valid = $rows->filter(fn (ImportRow $row): bool => ! $row->hasErrors() && $row->duplicate_kind === null);
         // Zahlen und Vorschläge zu dem, was wirklich importiert wird, auch Dubletten «als eigenes Kind» (#627)

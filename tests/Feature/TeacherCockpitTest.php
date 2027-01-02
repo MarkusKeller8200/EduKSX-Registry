@@ -72,9 +72,9 @@ final class TeacherCockpitTest extends TestCase
             ->where('tasks', fn ($tasks): bool => collect($tasks)->pluck('done', 'key')->all() === ['list' => 1, 'talks' => 1, 'decision' => 1, 'signatures' => 1]
                 && collect($tasks)->pluck('total')->unique()->values()->all() === [2]));
         $props = $response->viewData('page')['props'];
-        // Namen stehen nur in der Checkliste, die fremde Klasse nirgends
+        // Namen stehen nur in der Checkliste und bei den fehlenden Antworten zur Einwilligung (#1081), die fremde Klasse nirgends
         $this->assertStringNotContainsString('Fremdklasse', (string) json_encode($props));
-        $sums = (string) json_encode(collect($props)->only(['class', 'figures', 'tasks', 'next']));
+        $sums = (string) json_encode(['class' => collect($props['class'])->except('consent_open'), ...collect($props)->only(['figures', 'tasks', 'next'])]);
         foreach (['Bärtschi', 'Testerin', $this->student->id] as $never) {
             $this->assertStringNotContainsString($never, $sums);
         }

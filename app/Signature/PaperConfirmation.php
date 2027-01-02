@@ -29,6 +29,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *   setzt transition_forms.paper_signature_confirmed_at.
  * - Formular, ZE1, ZE2 (Entscheid Markus 11.12.2026, Karte zu Z5): nur über «Papier zuordnen»; setzt
  *   transition_forms.form_paper_confirmed_at bzw. placement_decisions.signed_form_received_on der Stufe 1 oder 2.
+ * - Personaldaten (#1081): nur über «Papier zuordnen» und «Scan einlesen»; setzt transition_students.personal_data_confirmed_at.
  *
  * Zieht eine laufende digitale Unterschrift desselben Dokuments zurück (Formular bzw. ZE1 = Auftrag «Formular», ZE2 =
  * eigener Auftrag, siehe SignatureWorkflow::kinds) und schreibt das Sicherheitsprotokoll signatures.paper_confirmed (nur
@@ -81,7 +82,7 @@ final class PaperConfirmation
     /**
      * «Papier liegt vor» für Formular, ZE1 oder ZE2 über «Papier zuordnen» (Dokumentcode).
      *
-     * @param  string  $document  DocumentCodes::FORM, FIRST_DECISION oder SECOND_DECISION
+     * @param  string  $document  DocumentCodes::FORM, FIRST_DECISION, SECOND_DECISION oder PERSONAL_DATA
      * @param  string  $via  code (Papier zuordnen) oder scan (Scan einlesen, #231)
      * @param  DocumentCode|null  $sheet  das zugeordnete Blatt; seine Fassung des Formulars wird festgehalten (#933)
      * @return string Meldung für die Oberfläche
@@ -93,6 +94,9 @@ final class PaperConfirmation
         RoundLock::assertWritable($student->round, 'form');
         if ($student->not_entering_at !== null) {
             throw ValidationException::withMessages(['form' => TransitionClassController::NOT_ENTERING]);
+        }
+        if ($document === DocumentCodes::PERSONAL_DATA) {
+            return $this->confirmPersonalData($student, $via);
         }
         $form = $student->form;
         if ($form === null || $form->submitted_at === null) {
@@ -126,6 +130,18 @@ final class PaperConfirmation
         return self::DONE;
     }
 
+    /** «Personaldaten» (#1081, U192): nur das Datum am Kind, kein digitaler Auftrag und keine Fassung, weil nichts gespeichert wird. */
+    private function confirmPersonalData(TransitionStudent $student, string $via): string
+    {
+        if ($student->personal_data_confirmed_at !== null) {
+            return self::ALREADY;
+        }
+        $student->forceFill(['personal_data_confirmed_at' => now()])->save();
+        $this->log($student, DocumentCodes::PERSONAL_DATA, $via);
+
+        return self::DONE;
+    }
+
     /** Fassung des Formulars auf dem unterschriebenen Papier festhalten (#933, Auflage 2340). */
     private static function pin(TransitionStudent $student, string $document, ?DocumentCode $sheet): void
     {
@@ -138,6 +154,7 @@ final class PaperConfirmation
     public static function confirmedOn(TransitionStudent $student, string $document): ?string
     {
         return match ($document) {
+            DocumentCodes::PERSONAL_DATA => $student->personal_data_confirmed_at?->toDateString(),
             DocumentCodes::SPECIAL_NEEDS => $student->form?->paper_signature_confirmed_at?->toDateString(),
             DocumentCodes::FORM => $student->form?->form_paper_confirmed_at?->toDateString(),
             DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION => self::decision($student, $document)?->signed_form_received_on?->toDateString(),

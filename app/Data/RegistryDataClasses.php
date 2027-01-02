@@ -521,6 +521,7 @@ final class RegistryDataClasses
                 'locality' => self::P,
                 'phone' => self::P,
                 'personal_data_reviewed_at' => self::I,
+                'personal_data_confirmed_at' => self::I,
                 'schooling_reviewed_at' => self::I,
                 'external_ref' => self::P,
                 'platform_id' => self::I,

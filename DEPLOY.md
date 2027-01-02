@@ -450,6 +450,9 @@ Nach dem Update führt die Registry die AHV-Nummer mit echten Daten nicht mehr, 
 Listen und Importdateien lassen sie weg. **Nach dem Update:** Die Schule bestätigt die Punkte zur AHV-Nummer unter Administration › Einstellungen › «Bestätigungen», darunter die Meldung an die ZAS. Auf dem neuen
 Rollenmodell ist das Manifest neu freizugeben, weil die Administration zwei Rechte verliert und das Sekretariat eines erhält (Importdatei mit AHV-Nummer). Test und Entwicklung mit erfundenen Angaben (`APP_ENV=staging`) brauchen keine Bestätigung.
 
+**Unterschriebenes Blatt «Personaldaten»:** Die Registry speichert davon nur das Datum. Das Papier mit der AHV-Nummer bewahrt das Sekretariat verschlossen auf, scannt es nicht in eine andere
+Ablage und vernichtet es spätestens 3 Monate nach dem Stichtag der Schulstatistik, bei «nicht eintretend» sofort.
+
 ## Update auf `eduksx/core` 0.21.0 (#440)
 
 Status: Im Test.

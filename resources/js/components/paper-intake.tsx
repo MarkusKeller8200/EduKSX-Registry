@@ -181,6 +181,9 @@ function Result({ paper }: { paper: PaperCode }) {
                                 : INTAKE_STATE[result.state].meaning)}
                     </p>
                 )}
+                {result.state === 'recognized' && result.note ? (
+                    <Alert variant="warning">{result.note}</Alert>
+                ) : null}
                 {result.signature_running ? (
                     <Alert variant="warning">
                         Für dieses Dokument läuft eine digitale Unterschrift.

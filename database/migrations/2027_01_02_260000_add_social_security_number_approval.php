@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 /*
 | Bestätigung der Schule zur AHV-Nummer (#1081, KONZEPT-DATENSCHUTZ-ZH AH10, Auflage 2748): neuer Gegenstand (nur CHECKs). Dazu je
 | Download einer Importdatei, ob sie die Nummer enthielt (Auflage 2751), und je Kind
-| Art und Zeitpunkt eines Nachtrags oder einer gemeldeten Abweichung, ohne Nummer (Auflage 2756). Additiv.
+| Art und Zeitpunkt eines Nachtrags oder einer gemeldeten Abweichung, ohne Nummer (Auflage 2756), und wann das unterschriebene Blatt «Personaldaten» auf Papier vorlag (Auflage 2766). Additiv.
 |
 | down() bricht ab, sobald eine Bestätigung erfasst ist: Sie ist der Nachweis.
 */
@@ -30,6 +30,7 @@ return new class extends Migration
         StrictSchema::addColumns('transition_students', function (Blueprint $t): void {
             $t->string('social_security_number_note', 20)->nullable();
             $t->timestamp('social_security_number_noted_at')->nullable();
+            $t->timestamp('personal_data_confirmed_at')->nullable();
         }, ['social_security_number_note' => ['transition_students_ssn_note_check', '"social_security_number_note" in (\'supplement\', \'supplement_ignored\', \'mismatch\', \'delivery_ignored\')']]);
     }
 
@@ -43,7 +44,7 @@ return new class extends Migration
             $t->dropColumn('with_social_security_number');
         });
         Schema::table('transition_students', function (Blueprint $t): void {
-            $t->dropColumn(['social_security_number_note', 'social_security_number_noted_at']);
+            $t->dropColumn(['social_security_number_note', 'social_security_number_noted_at', 'personal_data_confirmed_at']);
         });
     }
 

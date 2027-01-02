@@ -273,7 +273,7 @@ final class FormLayout
     /**
      * @param  Entry  $entry
      * @param  Spot  $spot
-     * @return array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
+     * @return array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo'|'line', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
      */
     private static function field(array $entry, array $spot): array
     {

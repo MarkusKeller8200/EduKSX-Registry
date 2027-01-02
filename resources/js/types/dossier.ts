@@ -139,6 +139,7 @@ export type DossierProps = {
     special_needs_completed: boolean;
     paper_confirmed: boolean;
     form_paper_confirmed_on: string | null;
+    personal_data_confirmed_on: string | null;
     /** Scans unterschriebener Blätter (#231), nur Dokumente mit Recht */
     scans: {
         document: string;

@@ -44,8 +44,9 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; gelöst mit Core 0.22.0. Erst nach dem Release 0.11.0 mit einer eigenen Migration entfernen, sonst scheitert der Rückweg auf ein Image mit Core 0.21.0 | Offen |
 | #1044, Schritt 1: Beilage «Fördermassnahmen» im Zugang ohne Konto mit echten Daten gesperrt (`TeacherAccess::specialNeeds()`, Auflagen 2709, 2720), keine Migration | Im Test |
 | #1081, AHV-Nummer (U191, Auflagen 2748–2759, 2763, Migration `2027_01_02_260000`): einzige Stelle für Schalter und Sperre ist `SocialSecurityNumbers` | Im Test |
-| #1081, Übertritt ohne Einwilligung (UT13): wartet auf die Entscheide zu Nationalität, Erstsprache und Fördermassnahmen; noch nichts gebaut | Offen |
-| #1081, Unterschrift auf dem Blatt «Personaldaten» mit AHV-Nummer (Papier, Deepsign): wartet auf den Entscheid; bis dahin nur Ausdruck zur Kontrolle | Offen |
+| #1081, Übertritt ohne Einwilligung (UT13): Nationalität und Erstsprache gehen immer mit (Entscheid 02.01.2027); wartet auf den Entscheid zu den Fördermassnahmen; noch nichts gebaut | Offen |
+| #1081, Unterschrift auf dem Blatt «Personaldaten» mit AHV-Nummer, auf Papier (U192, Auflagen 2764–2767, `DataConfirmation`) | Im Test |
+| Dasselbe Blatt über Deepsign (#1090, `triage`): braucht Vertrag, Datenort Schweiz, Folgenabschätzung, zweiten Faktor und Löschung bei Deepsign | Offen |
 | Auskunftssperre beim Kind erfassen (#1089, `triage`); bis dahin gilt die eingeschränkte Bearbeitung als Sperre der AHV-Nummer | Offen |
 | #1044, Schritt 2: Freigabe durch zwei Personen, Code am Telefon, getrennte Angaben je Lehrperson, Druck; danach Unterschrift vor Ort und digital (UT9 n bis q) | Offen |
 | Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |

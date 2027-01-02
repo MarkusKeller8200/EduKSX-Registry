@@ -609,6 +609,7 @@ final class SubjectAccessReport
                 'Schulgemeinde' => $s->municipality->name,
                 'Stand' => str_replace(['ZE1', 'ZE2'], ['Zuteilungsentscheid 1', 'Zuteilungsentscheid 2'], StudentStage::of($s, $sensitive)->label()),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
+                'Personaldaten auf Papier unterschrieben (bestätigt am)' => self::date($s->personal_data_confirmed_at),
                 'Schule und Unterricht geprüft am' => self::date($s->schooling_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
                 // Resultat nach dem Abschluss (#324, Auflage 1233): Wert nur mit read_sensitive

@@ -2609,7 +2609,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 Vorschau dient der Kontrolle; zum Unterschreiben
                                 das PDF verwenden.
                                 {props.social_security_number?.viewable === true
-                                    ? ' «PDF mit AHV-Nummer» ist nur zur Kontrolle durch die Eltern: ausdrucken, nie per E-Mail senden und die Datei danach löschen. Jeder Abruf wird protokolliert.'
+                                    ? ' «PDF mit AHV-Nummer» ist zur Kontrolle und Unterschrift durch Sie und die Eltern: ausdrucken, Fehlendes und Falsches von Hand ergänzen, unterschreiben und dem Sekretariat der Sekundarschule persönlich übergeben. Nie per E-Mail senden und die Datei danach löschen. Jeder Abruf wird protokolliert.'
                                     : ''}
                                 {props.signature_placeholders
                                     ? ' «Für DeepSign» ist die Datei zum Hochladen von Hand. Nur mit dem Konto der Schule hochladen. Unterschriebenes in der Schule speichern und danach bei DeepSign löschen. Nicht Unterschriebenes nach spätestens 14 Tagen zurückziehen und löschen.'

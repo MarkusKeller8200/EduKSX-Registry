@@ -12,11 +12,12 @@ use RuntimeException;
  * und zuletzt mit «…» gekürzt (#65). Das PDF ist hell (schwarze Schrift auf der Vorlage) und wird nie gespeichert.
  *
  * Feldarten: text (eine Zeile, unten bündig), area (mehrzeilig), check (Kreuz im Kästchen), cover (Vorlagentext
- * weiss abdecken und durch eine Zeile ersetzen), coverarea (abdecken und mehrzeilig ersetzen), blank (nur abdecken)
+ * weiss abdecken und durch eine Zeile ersetzen), coverarea (abdecken und mehrzeilig ersetzen), blank (nur abdecken),
+ * line (waagrechte Linie)
  * und image (Bilddatei, Wert = Pfad, ins Feld eingepasst). Platzhalter der Schule (Kopf, Hinweise) nutzen font
  * «helvetica» (Metrik wie Arial der Vorlage) und style «B» für fett.
  *
- * @phpstan-type Field array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
+ * @phpstan-type Field array{type: 'text'|'area'|'check'|'box'|'cover'|'coverarea'|'blank'|'image'|'logo'|'line', x: float|int, y: float|int, w?: float|int, h?: float|int, size?: float|int, align?: 'L'|'C'|'R', font?: string, style?: string, dash?: bool, color?: array{int, int, int}}
  * @phpstan-type Signature array{label: string, page?: int, x: float|int, y: float|int, width: float|int, height: float|int}
  * @phpstan-type CodeSpot array{qr: array{x: float|int, y: float|int, size: float|int}, text: array{x: float|int, y: float|int, rotate?: 0|90}, size?: float, label?: bool, page?: bool}
  * @phpstan-type Layout array{template: string, sha256: string, page: int, title: string, fields: array<string, Field>, signatures?: array<string, Signature>, code?: CodeSpot, style?: string, dash?: bool, logo?: Logo|null, source?: \Closure(): string, printed?: array<string, Field>, labels?: list<array{for: string, page: int, x: float, y: float, w: float, h: float}>}
@@ -145,6 +146,14 @@ final class OverlayPdf
                 }
                 if ($field['type'] === 'logo') {
                     $this->logo($pdf, $field, $layout['logo'] ?? null);
+
+                    continue;
+                }
+                if ($field['type'] === 'line') {
+                    $pdf->SetDrawColor(...($field['color'] ?? [0, 0, 0]));
+                    $pdf->SetLineWidth(0.2);
+                    $pdf->Line((float) $field['x'], (float) $field['y'], (float) $field['x'] + (float) ($field['w'] ?? 0), (float) $field['y']);
+                    $pdf->SetDrawColor(0, 0, 0);
 
                     continue;
                 }

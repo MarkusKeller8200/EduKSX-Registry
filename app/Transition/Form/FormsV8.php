@@ -418,12 +418,16 @@ final class FormsV8
         $student->loadMissing('round');
         $model = SchoolModel::fromRound($student->round);
 
-        return array_map(fn (array $layout): array => [
+        $pages = array_map(fn (array $layout): array => [
             ...self::withLegal(self::offered(self::withLogo($layout), $model, $values), $document, $template, $legal),
             $row?->code,
             array_values(array_filter($marks, fn (array $mark): bool => $mark['page'] === $layout['page'])),
             ['preview' => $view->output === Output::Preview, 'placeholders' => $placeholders],
         ], FormTemplates::layouts($document, $template));
+
+        // auch ohne gedruckte Nummer: Das Blatt darf nicht verraten, dass sie gesperrt ist (Auflage 2764)
+        return $document === DocumentCodes::PERSONAL_DATA && $view->socialSecurityNumber && $view->output === Output::Document
+            ? DataConfirmation::add($pages, $template, $view->guardian) : $pages;
     }
 
     /**

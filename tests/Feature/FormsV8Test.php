@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Approvals\SchoolApprovals;
 use App\Http\Controllers\Verwaltung\PaperCodeController;
 use App\Http\Controllers\Verwaltung\PaperScanController;
+use App\Http\Middleware\RealDataLock;
 use App\Models\DocumentCode as DocumentCodeModel;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -23,6 +24,7 @@ use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\OverlayPdf;
 use EduKSX\Core\Settings\Settings;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -392,12 +394,14 @@ final class FormsV8Test extends TestCase
         $this->assertNull($student->refresh()->placementDecisions()->where('stage', 1)->sole()->signed_form_received_on);
     }
 
-    /** Auflage 2201: Personaldaten werden weder bestätigt noch als Scan gespeichert; Codes gehen mit den Angaben. */
+    /** Auflagen 2201, 2767: Ohne eingeschaltete AHV-Nummer werden Personaldaten nicht bestätigt; ein Scan wird nie gespeichert. */
     public function test_personaldaten_nie_bestaetigt_oder_abgelegt(): void
     {
         $student = $this->prepared();
         app(FormsV8::class)->bytes($student, DocumentCodes::PERSONAL_DATA);
         $row = DocumentCodeModel::query()->sole();
+        $this->app['env'] = 'production';
+        $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
         $this->assertFalse(PaperCodeState::confirmable($row));
         $this->signIn('admin');
         $this->post('/verwaltung/zuteilung/dokumenteneingang/papier', ['code' => $row->code.'/1'])->assertSessionHasNoErrors();

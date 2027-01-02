@@ -205,7 +205,7 @@ class PaperScanController extends Controller
             throw ValidationException::withMessages(['scan' => self::NOT_READY]);
         }
         // Blatt, auf dem die AHV-Nummer stehen kann: Das Papier zählt, der Scan wird weder verlangt noch gespeichert (#520, Auflage 1530)
-        $jpegs = $row->may_show_social_security_number ? null : $this->pages($request, $entry['pages']);
+        $jpegs = $row->paperOnly() ? null : $this->pages($request, $entry['pages']);
         $user = $request->user();
         if (! $user instanceof User) {
             abort(401);
@@ -362,7 +362,7 @@ class PaperScanController extends Controller
         if (PaperConfirmation::confirmedOn($row->student, $row->document) === null) {
             return 'ready';
         }
-        if ($row->may_show_social_security_number) {
+        if ($row->paperOnly()) {
             return 'paper_only';
         }
 
@@ -428,7 +428,7 @@ class PaperScanController extends Controller
             $status = 'unknown';
         }
         $student = $row?->student;
-        $storesScan = $row?->may_show_social_security_number !== true;
+        $storesScan = $row?->paperOnly() !== true;
 
         return [
             'index' => $index,

@@ -59,7 +59,8 @@ final class NotEnteringService
     /** Spalten K2/K3 am Kind (K1 bleibt: Name, Vorname, Geburtsdatum, Klasse, externe ID). */
     public const STUDENT_COLUMNS = [
         'social_security_number', 'social_security_number_note', 'social_security_number_noted_at',
-        'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality', 'phone', 'personal_data_reviewed_at', 'schooling_reviewed_at',
+        'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality', 'phone', 'personal_data_reviewed_at',
+        'personal_data_confirmed_at', 'schooling_reviewed_at',
     ];
 
     /**

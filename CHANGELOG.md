@@ -44,7 +44,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   diese Person das freigegebene Datum im Elternzugang und erhält die E-Mail. Ohne Schutz bleibt alles wie bisher. **Beim Update:** eine Migration.
 - **AHV-Nummer kontrollieren (#1081):** Mit dem Link sieht die Klassenlehrperson die AHV-Nummer je Kind auf Knopfdruck, bis die Klasse abgeschlossen ist. Stimmt sie nicht,
   meldet sie das; das Sekretariat findet die Meldung beim Kind und unter «Prüfliste». Fehlende Nummern trägt sie wie bisher nach. Für die Kontrolle durch die Eltern gibt
-  es das Blatt «Personaldaten» auch mit der Nummer. Jeder Abruf wird protokolliert. Mit echten Daten bleiben Anzeige und Blatt bei der Klassenlehrperson noch gesperrt (#1044).
+  es das Blatt «Personaldaten» auch mit der Nummer und mit Feldern für die Unterschrift. Das Sekretariat bestätigt das Papier unter «Dokumenteneingang»; das Blatt wird nie
+  gespeichert. Jeder Abruf wird protokolliert. Mit echten Daten bleiben Anzeige und Blatt bei der Klassenlehrperson noch gesperrt (#1044).
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
   gilt sofort, ebenso Termine und das Beenden der Freigabe. Hebt eine Buchung einen Verzicht auf, steht das im Elternzugang, in der Mail und in

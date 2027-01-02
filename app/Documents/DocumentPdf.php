@@ -9,10 +9,10 @@ use TCPDF;
  * (`header`) mit dem Logo der Schule (#578, #812), ohne Logo mit dem Namen; Absenderzeile, Fusszeile und Ränder aus `Letterhead` (#641). Ein Entwurf trägt den Vermerk auf jeder Seite.
  *
  * Zeilen bricht die Klasse selbst um, weil ein Absatz normale und fette Stücke mischt. Zwei Durchgänge, damit die
- * Fusszeile die Anzahl Seiten kennt.
+ * Fusszeile die Anzahl Seiten kennt. `signers` einer Partei beschriftet ihre Linien, sonst gilt `SIGNERS`.
  *
  * @phpstan-type Run array{text: string, bold: bool, open: bool}
- * @phpstan-type Party array{name: string, signers?: list<string>} signers: Beschriftung der Linien, sonst «Name, Funktion, Unterschrift»
+ * @phpstan-type Party array{name: string, signers?: list<string>}
  * @phpstan-type Block array{type: string, runs: list<Run>, right?: list<Run>}
  *
  * @phpstan-import-type Logo from DocumentLogo

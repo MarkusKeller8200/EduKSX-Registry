@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Transition\ClassStatus;
 use App\Http\Middleware\RealDataLock;
+use App\Models\DocumentCode;
+use App\Models\TransitionGuardian;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\ClassStatus;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\SocialSecurityNumberNotes;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -13,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ApprovesTexts;
+use Tests\Concerns\ReadsFormPdf;
 use Tests\Concerns\RestrictsStudents;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -23,7 +27,7 @@ use Tests\TestCase;
  */
 final class SocialSecurityNumberCheckTest extends TestCase
 {
-    use ApprovesTexts, RefreshDatabase, RestrictsStudents, TransitionFixtures;
+    use ApprovesTexts, ReadsFormPdf, RefreshDatabase, RestrictsStudents, TransitionFixtures;
 
     private const NUMBER = '756.9217.0769.85';
 
@@ -182,6 +186,44 @@ final class SocialSecurityNumberCheckTest extends TestCase
         $this->put('/verwaltung/kinder/'.$this->student->id.'/ahv-nummer', ['social_security_number' => self::NUMBER, 'version' => $this->student->refresh()->lock_version])->assertSessionHasNoErrors();
         $student = $this->student->refresh();
         $this->assertSame([self::NUMBER, null, null], [$student->social_security_number, $student->social_security_number_note, $student->social_security_number_noted_at]);
+    }
+
+    /** Auflage 2758: nur auf Verlangen auf den Personaldaten, mit Eintrag; der Dokumentcode bleibt gleich und das Blatt lässt sich nicht einlesen. */
+    public function test_nummer_auf_dem_blatt_personaldaten(): void
+    {
+        $this->round->forceFill(['form_version' => TransitionRound::FORMS_V8])->save();
+        TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1]);
+        $number = (string) $this->student->social_security_number;
+        $sheet = $this->url.'/personaldaten.pdf';
+        $this->signInTeacher();
+        $this->assertFalse(self::shows((string) $this->get($sheet)->assertOk()->getContent(), $number));
+        $this->assertSame(0, $this->events('read'));
+        $this->assertTrue(self::shows((string) $this->get($sheet.'?ahv=1')->assertOk()->getContent(), $number));
+        $this->assertTrue(self::shows((string) $this->get($sheet.'?person=1&ahv=1')->assertOk()->getContent(), $number));
+        $this->assertSame(2, $this->events('read'));
+        $this->assertSame(1, DocumentCode::query()->where('transition_student_id', $this->student->id)->count());
+        // kein anderes Blatt, keine Vorschau
+        $this->get($sheet.'?ahv=1&vorschau=1')->assertNotFound();
+        foreach (['formular.pdf', 'entscheid-1.pdf'] as $other) {
+            $this->assertFalse(self::shows((string) $this->get($this->url.'/'.$other.'?ahv=1')->getContent(), $number));
+        }
+
+        $office = '/verwaltung/kinder/'.$this->student->id.'/personaldaten.pdf';
+        $this->signIn('editor');
+        $this->get($office.'?ahv=1')->assertForbidden();
+        $this->signIn('secretariat');
+        $this->assertTrue(self::shows((string) $this->get($office.'?ahv=1')->assertOk()->getContent(), $number));
+        $this->assertFalse(self::shows((string) $this->get($office)->assertOk()->getContent(), $number));
+
+        // geschützte Kontaktangaben: nicht auf dem Blatt für eine Person; gesperrt: wie nicht erfasst
+        $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
+        $this->assertFalse(self::shows((string) $this->get($office.'?person=1&ahv=1')->getContent(), $number));
+        $this->student->forceFill(['contact_protected_at' => null])->save();
+        $this->restrictStudent($this->student);
+        $this->assertFalse(self::shows((string) $this->get($office.'?ahv=1')->assertOk()->getContent(), $number));
+
+        $this->signInTeacher();
+        $this->get($sheet.'?ahv=1')->assertNotFound();
     }
 
     public function test_vermerk_faellt_mit_der_nummer_bei_nicht_eintretend(): void

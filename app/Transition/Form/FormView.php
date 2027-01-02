@@ -21,5 +21,7 @@ final readonly class FormView
         /** Personaldaten für eine erziehungsberechtigte Person: nur ihr Block (Position 1 oder 2) */
         public ?int $guardian = null,
         public Output $output = Output::Document,
+        /** AHV-Nummer, nur auf den Personaldaten eines einzelnen Kindes und nur im gedruckten Dokument (#1081, AH7, Auflage 2758) */
+        public bool $socialSecurityNumber = false,
     ) {}
 }

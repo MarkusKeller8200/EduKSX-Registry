@@ -8,6 +8,8 @@ export type FormDocument = {
     href: string;
     /** Datei mit Platzhaltern zum Hochladen bei DeepSign (#825, Auflage 2196) */
     upload?: boolean;
+    /** Blatt auch mit der AHV-Nummer zur Kontrolle (#1081); jeder Abruf wird protokolliert */
+    withNumber?: boolean;
 };
 
 type Person = {
@@ -24,17 +26,20 @@ const withQuery = (href: string, query: string): string =>
 export function personalDocuments(
     base: string,
     persons: Person[],
+    withNumber = false,
 ): FormDocument[] {
     return [
         {
             label: 'Personaldaten (vollständig)',
             href: `${base}/personaldaten.pdf`,
+            withNumber,
         },
         ...persons
             .filter((person) => !person.no_delivery && person.name !== '')
             .map((person) => ({
                 label: `Personaldaten für ${person.name}`,
                 href: `${base}/personaldaten.pdf?person=${person.position}`,
+                withNumber,
             })),
     ];
 }
@@ -64,7 +69,7 @@ export function FormDocuments({ documents }: { documents: FormDocument[] }) {
 
     return (
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-            {documents.map(({ label, href, upload }) => (
+            {documents.map(({ label, href, upload, withNumber }) => (
                 <li
                     key={href}
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
@@ -84,6 +89,15 @@ export function FormDocuments({ documents }: { documents: FormDocument[] }) {
                                 Icon: Eye,
                             },
                             { text: 'PDF', query: null, Icon: FileDown },
+                            ...(withNumber
+                                ? [
+                                      {
+                                          text: 'PDF mit AHV-Nummer',
+                                          query: 'ahv=1',
+                                          Icon: FileDown,
+                                      },
+                                  ]
+                                : []),
                             ...(upload
                                 ? [
                                       {

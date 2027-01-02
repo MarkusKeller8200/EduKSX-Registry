@@ -497,12 +497,20 @@ class StudentController extends Controller
         $this->authorizeStudent($request, $student);
         abort_unless(SchoolModel::v8For($student), 404);
         $guardian = FormPdf::guardianPosition($request, $student);
+        $output = Output::fromRequest($request);
+        // mit AHV-Nummer zur Kontrolle durch die Eltern (#1081, AH4, Auflage 2758): gleiche Grenzen wie die Anzeige
+        $number = $request->boolean('ahv');
+        if ($number) {
+            abort_unless($output === Output::Document && self::socialSecurityNumberShown(TransitionSession::access($request), $student), 404);
+            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+        }
         ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
 
         return $pdf->personalData($student, new FormView(
             nationality: TransitionFormService::originOpen($student),
             guardian: $guardian,
-            output: Output::fromRequest($request),
+            output: $output,
+            socialSecurityNumber: $number,
         ));
     }
 

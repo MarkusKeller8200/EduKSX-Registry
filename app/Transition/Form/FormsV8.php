@@ -32,6 +32,7 @@ use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\SchoolModel;
+use App\Transition\SocialSecurityNumbers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -399,7 +400,7 @@ final class FormsV8
         [$row, $template] = $view->output === Output::Preview ? [null, $this->template($student, $document, $values)] : $this->sheet($student, $document, $values);
         self::assertTicks($document, $template, $values);
         $legal = $row === null ? $this->legal($student, $document, $values) : self::legalOf($row);
-        $values = self::limit($student, $document, $values + AddedFields::values($student, $document), $view) + self::schoolValues();
+        $values = self::limit($student, $document, $values + AddedFields::values($student, $document), $view) + self::socialSecurityNumber($student, $document, $view) + self::schoolValues();
         $marks = [];
         // Datei zum Hochladen: unterschrieben wird erst digital (Auflagen 607, 2196)
         if ($view->onsite && $view->remarks && $view->output !== Output::Upload && $document !== DocumentCodes::PERSONAL_DATA) {
@@ -574,6 +575,20 @@ final class FormsV8
     }
 
     /**
+     * AHV-Nummer zur Kontrolle (#1081, AH7, Auflage 2758): erst nach den Werten des Blatts, damit sie weder im Stand noch im Dokumentcode
+     * steht. Eine gesperrte erscheint wie nicht erfasst. Bei geschützten Kontaktangaben fehlt sie auf dem Blatt für eine Person.
+     *
+     * @return array<string, string|null>
+     */
+    private static function socialSecurityNumber(TransitionStudent $student, string $document, FormView $view): array
+    {
+        $printed = $view->socialSecurityNumber && $view->personal && $document === DocumentCodes::PERSONAL_DATA && $view->output === Output::Document
+            && ! ($view->guardian !== null && ContactProtection::applies($student));
+
+        return $printed ? ['social_security_number' => SocialSecurityNumbers::output($student)] : [];
+    }
+
+    /**
      * Bei geschützten Kontaktangaben (#884, U134, Auflage 2242) nennen Entscheide und Fördermassnahmen nicht, wo das Kind zur Schule geht:
      * ohne Schulgemeinde, Schulhaus, Klasse, Klassenlehrperson, Schulleitung und ohne Ort vor dem Datum. Gilt für jede Ausgabe, denn es ist ein Blatt für
      * alle. Der Dokumentcode bleibt gleich, bereits gedruckte Blätter lassen sich einlesen.
@@ -720,8 +735,8 @@ final class FormsV8
     }
 
     /**
-     * Personaldaten: alle Angaben der Gemeindeliste ausser AHV-Nummer und besonderen Angaben (K5). Beide stehen nie im
-     * Dokument und nie im Stand des Codes (Auflagen 1423, 2193); für die besonderen Angaben gibt es keine Felder (#847).
+     * Personaldaten: alle Angaben der Gemeindeliste ausser AHV-Nummer und besonderen Angaben (K5). Beide stehen nie im Stand des
+     * Codes (Auflagen 1423, 2193); die AHV-Nummer kommt nur auf Verlangen dazu (#1081); für die besonderen Angaben gibt es keine Felder (#847).
      *
      * @return array<string, string|bool|null>
      */

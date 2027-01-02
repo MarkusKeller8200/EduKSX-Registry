@@ -7,11 +7,12 @@ use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use EduKSX\Core\Testing\RouteMatrix;
+use Tests\Concerns\GivesHandoverConsent;
 
 /** Testmatrix: Seite eines Kindes mit Dokumenten, Entscheiden und Auskunft (/verwaltung/kinder). */
 final class StudentRoutesTest extends RouteMatrixCase
 {
-    use OfficeScene;
+    use GivesHandoverConsent, OfficeScene;
 
     public function matrix(): RouteMatrix
     {
@@ -75,5 +76,6 @@ final class StudentRoutesTest extends RouteMatrixCase
         $legacy = TransitionStudent::factory()->create(['transition_class_id' => TransitionClass::factory()->create(['transition_round_id' => $round->id])->id, 'family_name' => 'Erfundenkind', 'given_name' => 'Gian']);
         TransitionForm::factory()->create(['transition_student_id' => $legacy->id])->forceFill(['submitted_at' => now()])->save();
         $this->values['legacyStudent'] = $legacy->id;
+        $this->giveHandoverConsent(TransitionStudent::query()->findOrFail($this->values['student']));
     }
 }

@@ -6,6 +6,7 @@ use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -91,7 +92,8 @@ final readonly class EscolaRoundProgress
         foreach ($student->signatureRequests as $request) {
             /** @var SignatureRequest $request */
             $document = $request->signedDocument;
-            if ($request->status === 'stored' && $document !== null && ! isset($documents[$request->document_kind])) {
+            if ($request->status === 'stored' && $document !== null && ! isset($documents[$request->document_kind])
+                && ($request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS || HandoverConsent::allows($student))) {
                 $documents[$request->document_kind] = $document;
             }
         }

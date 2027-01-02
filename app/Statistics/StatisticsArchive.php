@@ -11,6 +11,7 @@ use App\Models\TransitionTeacher;
 use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Transition\ExitOutcome;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\LevelSubject;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\SchoolModel;
@@ -139,7 +140,7 @@ final class StatisticsArchive
     private static function collect(TransitionRound $round): array
     {
         $students = TransitionStudent::query()->where('transition_round_id', $round->id)->entering()
-            ->with(['details', 'form', 'measures', 'placementDecisions', 'transitionClass.school.municipality', 'municipality'])->get();
+            ->with(['details', 'form', 'guardians', 'measures', 'placementDecisions', 'transitionClass.school.municipality', 'municipality'])->get();
         if ($students->isEmpty()) {
             return [];
         }
@@ -180,8 +181,8 @@ final class StatisticsArchive
         if (! $model->schoolForm) {
             unset($totals['private_school'], $totals['gymnasium']);
         }
-        // Rückseiten schon gelöscht: keine Zahl statt einer falschen
-        if (! $model->specialNeedsPage || self::erased($round, ['special_needs'])) {
+        // Rückseiten schon gelöscht oder nicht für alle Kinder mit Einwilligung (#1081): keine Zahl statt einer falschen
+        if (! $model->specialNeedsPage || $students->contains(fn (TransitionStudent $s): bool => ! HandoverConsent::allows($s)) || self::erased($round, ['special_needs'])) {
             unset($totals['special_needs']);
         }
 

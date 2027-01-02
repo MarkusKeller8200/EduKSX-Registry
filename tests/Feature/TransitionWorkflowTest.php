@@ -161,6 +161,7 @@ final class TransitionWorkflowTest extends TestCase
         $editor = $this->signIn('editor');
         // Rückseite auf Papier: ohne Recht dafür nicht auf der Seite des Kindes (Z7, Auflage 632), sondern über den Code
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen', ['confirm' => true])->assertNotFound();
+        $this->giveHandoverConsent($this->student);
         app(PaperConfirmation::class)->confirm(TransitionStudent::query()->findOrFail($this->student->id), $editor, 'code');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/wieder-oeffnen', ['reason' => ''])->assertSessionHasErrors('reason');
         // Freitext statt Kategorie wird abgelehnt (#86, Auflage 139)

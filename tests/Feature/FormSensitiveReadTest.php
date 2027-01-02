@@ -47,6 +47,7 @@ final class FormSensitiveReadTest extends TestCase
             'appeal_filed_on' => now()->subDays(10)->toDateString(), 'appeal_decided_on' => now()->subDay()->toDateString(),
             'appeal_outcome' => 'changed', 'appeal_division' => 'A',
         ]);
+        $this->giveHandoverConsent($this->student);
     }
 
     private function url(string $suffix = ''): string

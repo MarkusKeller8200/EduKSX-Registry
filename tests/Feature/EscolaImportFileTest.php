@@ -82,6 +82,7 @@ final class EscolaImportFileTest extends TestCase
             'versions' => [TransitionStudent::query()->where('family_name', 'Testerin')->value('id') => null], 'house_id' => $ahorn->id, 'class_id' => $a->id,
         ])->assertSessionHasNoErrors();
         $this->round->forceFill(['placement_completed_at' => now()])->save();
+        $this->giveHandoverConsent($this->student);
     }
 
     private function placed(TransitionStudent $student, string $division): void

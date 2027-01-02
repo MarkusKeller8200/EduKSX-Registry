@@ -30,6 +30,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use OpenSpout\Reader\XLSX\Reader;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Concerns\GivesHandoverConsent;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 use ZipArchive;
@@ -37,7 +38,7 @@ use ZipArchive;
 /** Lernende und Personal einer Schulgemeinde als Tabelle (#1029, U187, Auflagen 2630–2643). Nur erfundene Daten. */
 final class MunicipalityListTest extends TestCase
 {
-    use RefreshDatabase, RoleModelFixtures;
+    use GivesHandoverConsent, RefreshDatabase, RoleModelFixtures;
 
     private const AHV = '756.1234.5678.90';
 
@@ -68,6 +69,7 @@ final class MunicipalityListTest extends TestCase
         $this->student = $this->student($this->class, ['family_name' => 'Muster', 'given_name' => '=1+1', 'born_on' => '2015-03-04', 'street_address' => 'Musterweg 1', 'social_security_number' => self::AHV, 'nationality_code' => 'CH']);
         TransitionStudentDetail::query()->create(['transition_student_id' => $this->student->id, 'gender' => 'female', 'isr' => 'yes', 'personal' => ['place_of_origin' => 'Musterhausen'], 'special' => ['allergies' => self::ALLERGY]]);
         TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1, 'last_name' => 'Muster', 'first_name' => 'Alex']);
+        $this->giveHandoverConsent($this->student);
         $this->base = "/verwaltung/schulen/{$this->municipality->id}/einschulungen/{$this->round->id}/listen";
     }
 
@@ -514,6 +516,7 @@ final class MunicipalityListTest extends TestCase
         foreach ($texts as $i => $text) {
             $student = $this->student($this->class, ['family_name' => 'Zeile'.$i, 'given_name' => $text, 'born_on' => '2015-01-01']);
             TransitionStudentDetail::query()->create(['transition_student_id' => $student->id, 'special' => ['allergies' => $text]]);
+            $this->giveHandoverConsent($student);
         }
         $user = $this->signIn('secretariat');
         $body = self::FULL;

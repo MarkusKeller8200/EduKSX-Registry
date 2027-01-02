@@ -244,6 +244,7 @@ final class SpecialNeedsRequiredTest extends TestCase
         $this->assertNotNull($this->fresh()->form?->submitted_at);
 
         // eine offene Beilage geht auch durch die Verwaltung nie an Deepsign
+        $this->giveHandoverConsent($this->student);
         $this->signIn('special_needs');
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasErrors();
         $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'special_needs')->count());
@@ -317,8 +318,10 @@ final class SpecialNeedsRequiredTest extends TestCase
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/zurueckziehen')->assertNotFound();
         $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift-bestaetigen', ['confirm' => true])->assertNotFound();
 
-        // mit dem Recht für die Rückseite sichtbar
+        // mit dem Recht für die Rückseite und der Einwilligung der Eltern sichtbar
         $this->signIn('special_needs');
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('special_needs_page', false)->missing('signatures.special_needs'));
+        $this->giveHandoverConsent($this->student);
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('special_needs_page', true)
             ->has('signatures.special_needs'));
@@ -482,6 +485,11 @@ final class SpecialNeedsRequiredTest extends TestCase
         $this->post($base.'/unterschrift/rueckseite/zurueckziehen')->assertNotFound();
         $this->post($base.'/unterschrift/rueckseite/erneut-senden')->assertNotFound();
 
+        // ohne Einwilligung auch mit dem Recht: 404 ohne Hinweis (#1081)
+        $this->signIn('special_needs');
+        $this->post($base.'/unterschrift/rueckseite/zurueckziehen')->assertNotFound();
+        $this->post($base.'/unterschrift/rueckseite/erneut-senden')->assertNotFound();
+        $this->giveHandoverConsent($this->student);
         foreach (['special_needs', 'school_head'] as $role) {
             $this->signIn($role);
             $this->get($base)->assertInertia(fn (AssertableInertia $page) => $page

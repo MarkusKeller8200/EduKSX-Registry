@@ -19,13 +19,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Tests\Concerns\GivesHandoverConsent;
 use Tests\Concerns\RoleModelFixtures;
 use Tests\TestCase;
 
 /** Schalter REGISTRY_ACCESS_CORE und Zugriffsprotokoll des neuen Rollenmodells (#322, Plan 322 M1, M5–M7, M9, M21). */
 final class RoleModelTest extends TestCase
 {
-    use RefreshDatabase, RoleModelFixtures;
+    use GivesHandoverConsent, RefreshDatabase, RoleModelFixtures;
 
     /** Heutige Rolle → Funktionen, die zusammen dasselbe dürfen (Plan Abschnitt 4). */
     private const FUNCTIONS = [
@@ -231,6 +232,8 @@ final class RoleModelTest extends TestCase
         $user = $this->login($this->account('administration.special_needs'));
         $student = TransitionStudent::factory()->create();
         (new TransitionForm)->forceFill(['transition_student_id' => $student->id, 'special_needs_required' => true])->save();
+        $this->assertArrayNotHasKey('special_needs', StudentView::forUser($user, $student), 'ohne Einwilligung (#1081)');
+        $this->giveHandoverConsent($student);
         $this->assertArrayHasKey('special_needs', StudentView::forUser($user, $student));
         AccessAudit::using(function (): void {
             throw new \RuntimeException('nicht schreibbar');

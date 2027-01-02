@@ -15,6 +15,7 @@ use App\Signature\SignedMeanwhile;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
 use App\Transition\Form\FormPdf;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Process\TalkWaiver;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
@@ -116,6 +117,7 @@ class SignatureController extends Controller
 
     public function specialNeeds(TransitionStudent $student): Response
     {
+        abort_unless(HandoverConsent::allows($student), 404);
         $document = $this->storedDocument($student, SignatureRequest::KIND_SPECIAL_NEEDS);
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);
 
@@ -144,7 +146,7 @@ class SignatureController extends Controller
     {
         $documentKind = self::KINDS[$kind] ?? abort(404);
         $user = $request->user();
-        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($user instanceof User && HouseScope::granted($user, $student, 'transition_students.read_special_needs'))) {
+        if ($documentKind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($user instanceof User && HouseScope::granted($user, $student, 'transition_students.read_special_needs') && HandoverConsent::allows($student))) {
             abort(404);
         }
         abort_unless($user instanceof User && self::mayControl($user, $documentKind), 403);

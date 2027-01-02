@@ -329,6 +329,7 @@ final class SchoolFormSettingTest extends TestCase
         $this->configure($schoolForm, $specialNeedsPage);
         $student = $this->submitted();
         $student->form?->forceFill(['is_registered_gymnasium' => true])->save();
+        $this->giveHandoverConsent($this->student);
         $this->signIn('admin');
         $base = '/verwaltung/kinder/'.$student->id;
 

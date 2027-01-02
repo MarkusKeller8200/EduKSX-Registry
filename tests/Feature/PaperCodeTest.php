@@ -195,6 +195,10 @@ final class PaperCodeTest extends TestCase
 
         $this->signIn('editor');
         $this->get(self::PAGE)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('verwaltung/zuteilung/dokumenteneingang')->where('result', null));
+        // ohne Einwilligung der Eltern nimmt die neue Schule das Blatt nicht an (#1081)
+        $this->post(self::URL, ['code' => $code])->assertSessionHasNoErrors();
+        $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page->where('result.state', 'invalid'));
+        $this->giveHandoverConsent($student);
         // tolerant: klein, Leerzeichen statt Bindestriche
         $this->post(self::URL, ['code' => strtolower(implode(' ', str_split($code, 4)))])->assertSessionHasNoErrors()->assertRedirect(self::PAGE);
         $this->get(self::PAGE)->assertInertia(fn (AssertableInertia $page) => $page
@@ -216,7 +220,7 @@ final class PaperCodeTest extends TestCase
             $this->assertStringNotContainsString($code, (string) $details);
             $this->assertStringNotContainsString(DocumentCode::format($code), (string) $details);
         }
-        $this->assertSame(2, DB::table('security_events')->where('action', 'paper_codes.lookup')->where('details', 'like', '%current%')->count());
+        $this->assertSame(3, DB::table('security_events')->where('action', 'paper_codes.lookup')->where('details', 'like', '%current%')->count());
     }
 
     public function test_ze1_erst_nach_abschluss_des_entscheids_bestaetigen(): void
@@ -418,6 +422,7 @@ final class PaperCodeTest extends TestCase
     public function test_laufende_unterschrift_der_rueckseite_ohne_recht_nicht_verraten(): void
     {
         $student = $this->prepared();
+        $this->giveHandoverConsent($student);
         app(FormPdf::class)->specialNeedsBytes($student);
         $running = new SignatureRequest;
         $running->forceFill([

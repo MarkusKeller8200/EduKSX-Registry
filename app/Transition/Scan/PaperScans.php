@@ -14,7 +14,7 @@ use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\DocumentPath;
-use App\Transition\SchoolModel;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\StudentView;
 use Closure;
 use EduKSX\Core\Security\SecurityLog;
@@ -144,7 +144,7 @@ final class PaperScans
     private static function visible(TransitionStudent $student, string $document, Closure $allows): bool
     {
         if ($document === DocumentCodes::SPECIAL_NEEDS) {
-            return $allows('transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student);
+            return $allows('transition_students.read_special_needs') && HandoverConsent::specialNeeds($student);
         }
 
         return $allows('placement_decisions.read_sensitive');

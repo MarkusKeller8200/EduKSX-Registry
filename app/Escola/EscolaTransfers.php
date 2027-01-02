@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -95,6 +96,10 @@ final class EscolaTransfers
             ->get(['id', 'organization_id', 'document_kind', 'transition_student_id']);
         $documents = [];
         foreach (SignatureRequest::KINDS as $kind) {
+            // Beilage «Fördermassnahmen» nur mit Einwilligung der Eltern (#1081)
+            if ($kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! HandoverConsent::allows($student)) {
+                continue;
+            }
             $request = $requests->firstWhere('document_kind', $kind);
             $document = $request !== null
                 ? SignedDocument::query()->withoutContent()->where('signature_request_id', $request->id)->first()

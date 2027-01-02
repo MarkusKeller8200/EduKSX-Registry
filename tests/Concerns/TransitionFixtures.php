@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Mail;
  */
 trait TransitionFixtures
 {
+    use GivesHandoverConsent;
+
     protected TransitionRound $round;
 
     protected TransitionClass $class;

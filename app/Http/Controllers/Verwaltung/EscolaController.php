@@ -19,6 +19,7 @@ use App\Models\SignedDocument;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -62,6 +63,8 @@ class EscolaController extends Controller
 
         /** @var array<string, Collection<string, SignedDocument>> $documents */
         $documents = $students->mapWithKeys(fn (TransitionStudent $s): array => [$s->id => EscolaState::documents($s)])->all();
+        // nur eine gesperrte Beilage: Das Kind steht nicht in der Liste (#1081)
+        $students = $students->filter(fn (TransitionStudent $s): bool => $documents[$s->id]->isNotEmpty())->values();
         $failed = EscolaState::failedDocuments(collect($documents)->flatMap(fn (Collection $d): array => $d->pluck('id')->all())->values());
         $current = AllocationController::menuRound($request)?->id;
 
@@ -301,7 +304,7 @@ class EscolaController extends Controller
     public function undo(Request $request, EscolaTransfer $transfer): RedirectResponse
     {
         // Rückseite ohne Recht dafür: 404 ohne Hinweis (Z7, #202, Auflage 632)
-        abort_if($transfer->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! $this->user($request)->can('transition_students.read_special_needs'), 404);
+        abort_if($transfer->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($this->user($request)->can('transition_students.read_special_needs') && HandoverConsent::allows($transfer->student)), 404);
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Datei in Escola gelöscht wird.']);
         $token = $this->session->token($request);
         if ($token === null) {
@@ -332,7 +335,7 @@ class EscolaController extends Controller
     {
         $student->loadMissing('transitionClass.school');
         $confirmedBy = $student->escola_link_confirmed_by_id !== null ? User::query()->find($student->escola_link_confirmed_by_id) : null;
-        $visible = self::visibleKinds($request);
+        $visible = array_values(array_filter(self::visibleKinds($request), fn (string $kind): bool => $kind !== SignatureRequest::KIND_SPECIAL_NEEDS || HandoverConsent::allows($student)));
         $documents = $this->transfers->documents($student);
         // offene Dokumente aller Arten (auch die Rückseite, die mitübertragen wird); ohne Recht für die Rückseite nur ja/nein
         $pending = array_filter($documents, fn (SignedDocument $d): bool => $d->transferred_at === null) !== [];

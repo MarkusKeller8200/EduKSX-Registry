@@ -6,6 +6,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\ClassStatus;
+use App\Transition\SchoolModel;
 use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
@@ -58,14 +59,20 @@ final class HandoverConsent
     public static function allows(TransitionStudent $student): bool
     {
         return $student->handover_informed_at !== null && $student->not_entering_at === null && self::state($student) === self::YES
-            && $student->form?->submitted_at !== null && $student->transitionClass?->status === ClassStatus::Submitted
+            && $student->form?->submitted_at !== null && ($student->transition_class_id === null || $student->transitionClass?->status === ClassStatus::Submitted)
             && ! SocialSecurityNumbers::withheld($student);
+    }
+
+    /** Gibt es für die neue Schule die Beilage «Fördermassnahmen»? Auch ob sie erforderlich ist, verrät weitere Angaben. */
+    public static function specialNeeds(TransitionStudent $student): bool
+    {
+        return self::allows($student) && SchoolModel::specialNeedsRequiredFor($student);
     }
 
     /** Lassen sich weitere Angaben noch erfassen? Nach einem Nein nicht mehr, auch nicht durch Import oder Lieferung. */
     public static function collects(TransitionStudent $student): bool
     {
-        return self::state($student) !== self::NO;
+        return $student->handover_erased_at === null && self::state($student) !== self::NO;
     }
 
     /**
@@ -78,6 +85,17 @@ final class HandoverConsent
     {
         return self::allows($student) ? $values
             : array_filter($values, fn (string $field): bool => ! HandoverFields::needsConsent($table, $field), ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * Fehlende Angaben der Statistik für die neue Schule: Ob die Sonderschulung (ISR) erfasst ist, zeigt sie erst mit Ja.
+     *
+     * @param  list<string>  $missing
+     * @return list<string>
+     */
+    public static function visibleMissing(TransitionStudent $student, array $missing): array
+    {
+        return self::allows($student) ? $missing : array_values(array_diff($missing, ['isr']));
     }
 
     /** Die Eltern wissen, was weitergeht. */

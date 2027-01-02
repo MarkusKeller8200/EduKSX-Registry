@@ -40,6 +40,7 @@ use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\ReviewState;
 use App\Transition\GuardianAuthority;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Manual\ClassStudents;
 use App\Transition\NameKey;
 use App\Transition\Parents\ChildAddress;
@@ -189,8 +190,8 @@ class TransitionClassController extends Controller
             'with_placement' => $withResult,
             'students' => $students->map(function (TransitionStudent $student) use ($withResult, $withSpecialNeeds, $results, $needs, $class, $passed): array {
                 $withResult = $withResult && isset($results[$student->id]);
-                $withSpecialNeeds = $withSpecialNeeds && isset($needs[$student->id]);
                 $student->setRelation('transitionClass', $class);
+                $withSpecialNeeds = $withSpecialNeeds && isset($needs[$student->id]) && HandoverConsent::allows($student);
                 // Stand nach U30 (#66): ohne read_sensitive neutral, auch kein «Rekurs hängig» (Auflage 196)
                 $stage = StudentStage::of($student, $withResult);
 
@@ -375,7 +376,7 @@ class TransitionClassController extends Controller
         // Abteilung und Elternerklärung aus ZE1/ZE2 (#747): auch das Sekretariat; alles andere zur Zuteilung hängt an $sensitive
         $formSensitive = HouseScope::granted($user, $student, 'placement_decisions.read_form_sensitive');
         // Zusatzformular (Z7, #202, Auflage 632): Stand der Rückseite (auch ob sie erforderlich ist) nur mit dem Recht dafür
-        $specialNeeds = SchoolModel::specialNeedsRequiredFor($student) && HouseScope::granted($user, $student, 'transition_students.read_special_needs');
+        $specialNeeds = HandoverConsent::specialNeeds($student) && HouseScope::granted($user, $student, 'transition_students.read_special_needs');
         $schoolForm = SchoolModel::schoolFormFor($student);
         $schoolFields = SchoolModel::schoolFieldsFor($student->round);
         $formsV8 = SchoolModel::v8For($student);
@@ -403,7 +404,7 @@ class TransitionClassController extends Controller
                 // «Papier liegt vor» über Papier zuordnen (Entscheid 11.12.2026)
                 'paper_received_on' => $d->signed_form_received_on?->toDateString(),
                 // Aktennotiz zum Zweitgespräch (#325, Auflage 1234): nur read_sensitive, im Leseprotokoll oben
-                'file_note' => $sensitive && $d->stage === 2 ? $d->file_note : null,
+                'file_note' => $sensitive && $d->stage === 2 && HandoverConsent::allows($student) ? $d->file_note : null,
             ])->values()->all();
         }
         $view = StudentView::forUser($user, $student);
@@ -434,7 +435,7 @@ class TransitionClassController extends Controller
             'gymnasium' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_gymnasium : null,
             'private_school' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_private_school : null,
             'sport_school' => $decisions !== null && $schoolFields ? (bool) $student->form->is_registered_sport_school : null,
-            'has_attachments' => $decisions !== null && $formsV8 ? (bool) $student->form->has_attachments : null,
+            'has_attachments' => $decisions !== null && $formsV8 && HandoverConsent::allows($student) ? (bool) $student->form->has_attachments : null,
             // Resultat nach dem Abschluss (#324, U65, Auflage 1233): Wert nur mit transition_rounds.write oder read_sensitive
             'exit_outcome' => ExitOutcomes::props($user, $student),
             'exit_outcomes' => ExitOutcome::options(),
@@ -603,7 +604,7 @@ class TransitionClassController extends Controller
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332).
         // Auf der Seite des Kindes nur mit dem Recht für die Rückseite (Z7, #202, Auflage 632); sonst über «Papier zuordnen»
         $user = $this->user($request);
-        abort_unless(HouseScope::granted($user, $student, 'transition_students.read_special_needs') && SchoolModel::specialNeedsRequiredFor($student), 404);
+        abort_unless(HouseScope::granted($user, $student, 'transition_students.read_special_needs') && HandoverConsent::specialNeeds($student), 404);
         // signature_requests.write_special_needs oder signature_requests.write (Z7, #202, Auflage 650)
         abort_unless(SignatureController::mayControl($user, SignatureRequest::KIND_SPECIAL_NEEDS), 403);
         RoundLock::assertWritable($student->round, 'form');
@@ -774,7 +775,7 @@ class TransitionClassController extends Controller
     {
         $form = $student->form;
         // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16); nur mit Rückseite (#124, Entscheid B)
-        if ($form === null || ! SchoolModel::specialNeedsRequiredFor($student) || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
+        if ($form === null || ! HandoverConsent::specialNeeds($student) || $student->not_entering_at !== null || $form->special_needs_completed_at === null || $form->submitted_at === null || ! SignatureWorkflow::specialNeedsSigned($student)) {
             abort(404);
         }
         ReadLog::specialNeeds('pdf', [$student->id], $student->transition_round_id);

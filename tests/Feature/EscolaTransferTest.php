@@ -88,6 +88,7 @@ final class EscolaTransferTest extends TestCase
             $document->setPdf($pdf, SignedDocument::keyRefFor($kind));
             $document->save();
         }
+        $this->giveHandoverConsent($student);
     }
 
     private function linked(int $escolaId = 650): void

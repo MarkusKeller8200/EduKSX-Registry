@@ -485,7 +485,6 @@ class FormPdf
         return $values + self::divisions('division', $decision, '') + self::levels($decision) + self::consent('', $decision) + [
             'decided_on' => self::date($decision->decided_on),
             'conversation_on' => self::conversationOn($decision),
-            'conversation_remark' => $decision->conversation_remark,
             'conversation_date' => self::date($decision->conversation_held_on),
             'parents_declared_on' => self::date($decision->parents_declared_on),
         ];

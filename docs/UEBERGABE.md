@@ -41,7 +41,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Links der Klassenlehrpersonen höchstens 90 statt 150 Tage (#440, Core E44): bestätigt per Kachel am 02.01.2027 | Im Test |
 | Leere Spalten `code_hash`, `otp_*` und Tabelle `one_time_codes` entfernen, in der Version nach 0.11.0 | Offen |
 | Listen der Primarschulgemeinde, erste Etappe (#1031, U188, Auflagen 2698–2707, eine Migration). Schalter `REGISTRY_DELIVERY_LISTS` bleibt aus bis #22 und #45 (2707) | Im Test |
-| Zweite Etappe #1031: geschützte Angaben und Excel-Datei mit eigenem Recht und zweiter Person; Kacheln zu Etappen und Schutz der Kontakte | Offen |
+| Zweite Etappe #1031: geschützte Angaben und Excel-Datei mit eigenem Recht und zweiter Person; Kachel zu den Etappen | Offen |
 | #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)

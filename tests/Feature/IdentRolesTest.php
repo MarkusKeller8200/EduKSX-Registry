@@ -1299,7 +1299,7 @@ final class IdentRolesTest extends TestCase
         $this->role('manager', 'administration.pupils_head');
         $this->viaIdent();
         $this->get('/verwaltung/einschulungen')->assertOk();
-        $this->assertTrue(RoleModel::shows($user, 'transition_students.export_ahv_sensitive'));
+        $this->assertTrue(RoleModel::shows($user, 'transition_students.export_special_details'));
 
         $export = route('verwaltung.runden.export', ['round' => $this->round->id]);
         $this->assertNotSame(403, $this->get($export)->getStatusCode());   // erst nach frischer Bestätigung
@@ -1307,7 +1307,7 @@ final class IdentRolesTest extends TestCase
         DB::table('access_states')->where('source', AccessState::IDENT)->update(['synced_at' => now()->utc()->subMinutes(5)]);
 
         $this->get($export)->assertForbidden();
-        $this->assertFalse(RoleModel::shows($user, 'transition_students.export_ahv_sensitive'));
+        $this->assertFalse(RoleModel::shows($user, 'transition_students.export_special_details'));
         $this->assertFalse(RoleModel::allowsRecords($user, 'student_origins.export_protected', [$this->student->id]));
     }
 

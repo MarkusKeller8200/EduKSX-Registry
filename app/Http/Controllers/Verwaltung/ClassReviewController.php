@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionClass;
 use App\Models\TransitionRound;
+use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Transition\Access\ClassAccesses;
@@ -19,6 +20,8 @@ use App\Transition\Assistant\ReviewBlockers;
 use App\Transition\Assistant\ReviewSnapshot;
 use App\Transition\Parents\ParentAddressCheck;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumberNotes;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -80,6 +83,13 @@ class ClassReviewController extends Controller
         return Inertia::render('verwaltung/runden/pruefliste', [
             'round' => TransitionClassController::roundProps($round) + ['closed' => $closed],
             'rounds' => TransitionClassController::rounds(),
+            // Nachträge und gemeldete Abweichungen zur AHV-Nummer (#1081, Auflage 2757): nur Sekretariat
+            'number_notes' => SocialSecurityNumbers::enabled() && ! $closed && AccountRights::granted($user, 'transition_students.write_ahv_sensitive', 'transition_students.read_personal')
+                ? SocialSecurityNumberNotes::open($round)->map(fn (TransitionStudent $s): array => [
+                    'id' => $s->id, 'name' => $s->family_name.' '.$s->given_name, 'class' => $s->className(),
+                    'kind' => $s->social_security_number_note, 'at' => $s->social_security_number_noted_at?->toIso8601String(),
+                ])->values()->all()
+                : [],
             'can_review' => $canInvite && ! $closed,
             // Namen und Adressen der Lehrpersonen nur mit invitations.write (Datenschutzprüfung P1), sonst Klassen
             'with_addresses' => $canInvite,

@@ -192,7 +192,8 @@ final class SpecialNeedsRequiredTest extends TestCase
                     ->where('student.special_needs_completed', false)
                     ->where('progress.sonderpaedagogik', false)
                     ->where('protected_elsewhere', 'special_needs')
-                    ->has('social_security_number.recorded')
+                    // ohne Bestätigung der Schule führt die Registry das Feld nicht (#1081)
+                    ->where('social_security_number', null)
                     ->missing('missing.special_needs')
                     ->where('onsite.documents', fn ($documents): bool => collect($documents)->pluck('document')->doesntContain('rueckseite'))
                     ->where('signature.documents', fn ($documents): bool => collect($documents)->pluck('kind')->doesntContain('special_needs')));

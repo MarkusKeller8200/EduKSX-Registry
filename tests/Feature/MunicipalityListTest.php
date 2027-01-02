@@ -141,12 +141,13 @@ final class MunicipalityListTest extends TestCase
             $url = $this->question("{$this->base}/lernende/geschuetzt");
             $this->confirm($user, $url);
             $this->postJson("{$this->base}/lernende/geschuetzt")->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-                ->assertJsonPath('rows.0.social_security_number', self::AHV)->assertJsonPath('rows.0.allergies', self::ALLERGY)->assertJsonPath('rows.0.isr', 'Ja')
+                ->assertJsonPath('rows.0.social_security_number', $role === 'secretariat' ? self::AHV : null)->assertJsonPath('rows.0.allergies', self::ALLERGY)->assertJsonPath('rows.0.isr', 'Ja')
                 ->assertJsonMissingPath('rows.0.family_name');
             // eingelöst
             $this->question("{$this->base}/lernende/geschuetzt");
         }
-        $this->assertCount(2, $this->events('social_security_numbers.read'));
+        // die AHV-Nummer sieht nur das Sekretariat (#1081)
+        $this->assertCount(1, $this->events('social_security_numbers.read'));
         $this->assertCount(2, $this->events('special_details.read'));
         $this->assertStringNotContainsString(self::ALLERGY, (string) json_encode(DB::table('security_events')->pluck('details')));
     }
@@ -204,14 +205,15 @@ final class MunicipalityListTest extends TestCase
         $this->assertSame('2015-03-04', $row[2] instanceof \DateTimeInterface ? $row[2]->format('Y-m-d') : $row[2]);
 
         [$head, $row] = $export(true, true);
-        $this->assertSame(self::AHV, $row[array_search('AHV-Nummer', $head, true)]);
+        $this->assertNotContains('AHV-Nummer', $head);
+        $this->assertNotContains(self::AHV, $row);
         $this->assertSame(self::ALLERGY, $row[array_search('Allergien', $head, true)]);
         $this->assertContains('Adresse', $head);
 
         $exported = $this->events('student_lists.exported');
         $this->assertSame(['main', 'all'], $exported->pluck('scope')->all());
         $this->assertSame([false, true], $exported->pluck('protected')->all());
-        $this->assertCount(1, $this->events('social_security_numbers.read'));
+        $this->assertCount(0, $this->events('social_security_numbers.read'));
     }
 
     public function test_personal(): void
@@ -255,7 +257,7 @@ final class MunicipalityListTest extends TestCase
         foreach ([
             ['lernende', [], ['student_lists.read']],
             ['lernende/geschuetzt', [], ['social_security_numbers.read', 'special_details.read']],
-            ['lernende/excel', self::FULL, ['student_lists.read', 'social_security_numbers.read', 'special_details.read', 'student_lists.exported']],
+            ['lernende/excel', self::FULL, ['student_lists.read', 'special_details.read', 'student_lists.exported']],
             ['personal', [], ['municipality_staff.listed']],
             ['personal/excel', [], ['municipality_staff.exported']],
         ] as [$path, $body, $actions]) {
@@ -305,10 +307,12 @@ final class MunicipalityListTest extends TestCase
                 [$head, $row] = $this->export($this->signIn($role), $all, $protected);
                 $this->assertSame($all, in_array('Adresse', $head, true), $role);
                 $this->assertSame($all, in_array('Nationalität', $head, true), $role);
-                foreach (['AHV-Nummer', 'ISR', 'Allergien'] as $label) {
+                foreach (['ISR', 'Allergien'] as $label) {
                     $this->assertSame($protected, in_array($label, $head, true), "{$role}: {$label}");
                 }
-                $this->assertSame($protected, in_array(self::AHV, $row, true), $role);
+                // nie in der Excel-Datei, auch nicht beim Sekretariat (#1081, Auflage 2750)
+                $this->assertNotContains('AHV-Nummer', $head, $role);
+                $this->assertNotContains(self::AHV, $row, $role);
                 $this->assertContains('Kontaktschutz', $head, $role);
                 $this->assertSame([], preg_grep('/Abteilung|Zuteilung|Elternerklärung|Sonderpädagog|Notiz/u', $head), $role);
             }
@@ -322,7 +326,7 @@ final class MunicipalityListTest extends TestCase
             $this->assertNoExport($role);
         }
         $this->assertCount(8, $this->events('student_lists.exported'));
-        $this->assertCount(4, $this->events('social_security_numbers.read'));
+        $this->assertCount(0, $this->events('social_security_numbers.read'));
     }
 
     public function test_angaben_zum_export_sind_pflicht(): void
@@ -360,7 +364,7 @@ final class MunicipalityListTest extends TestCase
             // alte Anmeldung: weiter die Frage, nicht «Kein Zugriff»
             $this->withSession([TwoFactor::SESSION_CONFIRMED => TwoFactor::staleAt()]);
             $this->confirm($user, $this->question("{$this->base}/lernende/geschuetzt"));
-            $this->postJson("{$this->base}/lernende/geschuetzt")->assertOk()->assertJsonPath('rows.0.social_security_number', self::AHV);
+            $this->postJson("{$this->base}/lernende/geschuetzt")->assertOk()->assertJsonPath('rows.0.social_security_number', $function === 'administration.pupils' ? self::AHV : null);
             [$head, $row] = $this->export($user, true, true);
             $this->assertSame(self::ALLERGY, $row[array_search('Allergien', $head, true)]);
             $this->postJson("{$this->base}/personal")->assertOk();
@@ -393,7 +397,7 @@ final class MunicipalityListTest extends TestCase
     /** Einen Super-Admin führt die Registry nicht (AD9): Rechteverwaltung, Technik und Genehmigung geben die Listen auch zusammen nicht. */
     public function test_kein_super_admin(): void
     {
-        foreach ([...MunicipalityListController::PROTECTED, 'student_lists.export'] as $ability) {
+        foreach ([MunicipalityListController::PROTECTED, 'student_lists.read_ahv_sensitive', 'student_lists.export'] as $ability) {
             $this->assertFalse(Abilities::superAdminAllows($ability), $ability);
         }
         // «Test Alle Rollen» ausserhalb des Testmodus

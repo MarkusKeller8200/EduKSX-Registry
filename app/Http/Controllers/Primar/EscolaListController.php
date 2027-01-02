@@ -19,6 +19,7 @@ use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportFileException;
 use App\Transition\Import\ImportStarter;
 use App\Transition\Manual\ManualEntry;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -197,7 +198,7 @@ final class EscolaListController extends Controller
             'with.*' => ['string', 'distinct', Rule::in(EscolaListColumns::OPTIONAL)],
         ], ['classes.required' => 'Bitte mindestens eine Klasse wählen.', 'classes.*.in' => 'Diese Klasse steht nicht zur Wahl. Bitte neu anmelden.']);
 
-        return [array_map(intval(...), array_values($data['classes'])), array_values(array_diff(EscolaListColumns::OPTIONAL, $data['with'] ?? []))];
+        return [array_map(intval(...), array_values($data['classes'])), array_values(array_diff(EscolaListColumns::OPTIONAL, SocialSecurityNumbers::enabled() ? $data['with'] ?? [] : array_diff($data['with'] ?? [], ['social_security_number'])))];
     }
 
     /**

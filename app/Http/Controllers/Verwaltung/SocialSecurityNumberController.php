@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumberNotes;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
@@ -19,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * AHV-Nummer eines Kindes durch die Schulverwaltung für Lernende erfassen, korrigieren oder löschen (DB-Standard RS11, Auflage
- * 1438). Die Klassenlehrperson trägt nur eine fehlende nach und sieht sie nie; Korrekturen und Dubletten liegen darum hier.
+ * 1438). Die Klassenlehrperson kontrolliert sie und trägt eine fehlende nach, ändert sie aber nie; Korrekturen und Dubletten liegen darum hier.
  * Meldungen und Protokoll nennen den Wert nie.
  */
 class SocialSecurityNumberController extends Controller
@@ -37,6 +39,8 @@ class SocialSecurityNumberController extends Controller
         ]);
         $value = trim((string) $data['social_security_number']);
         $version = (int) $data['version'];
+        // ohne Bestätigung der Schule nur löschen (Auflage 2748)
+        abort_if($value !== '' && ! SocialSecurityNumbers::enabled(), 404);
         $problem = $value === '' ? null : SocialSecurityNumber::problem($value);
         if ($problem !== null) {
             throw ValidationException::withMessages(['social_security_number' => (string) TransitionFormService::socialSecurityNumberMessage($problem)]);
@@ -54,6 +58,7 @@ class SocialSecurityNumberController extends Controller
             }
             $change = $new === null ? 'deleted' : ($before === '' ? 'recorded' : 'corrected');
             $fresh->forceFill(['social_security_number' => $new])->save();
+            SocialSecurityNumberNotes::settle($fresh);
             SecurityLog::record('social_security_numbers.changed', $fresh->organization_id, [
                 'student_id' => $fresh->id, 'change' => $change,
             ], actor: new Actor('user', $user->id));
@@ -68,11 +73,33 @@ class SocialSecurityNumberController extends Controller
         });
     }
 
+    /** Nachtrag oder gemeldete Abweichung geprüft, die Nummer bleibt wie sie ist (#1081). */
+    public function settle(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        abort_if($student->not_entering_at !== null, 404);
+        RoundLock::assertWritable($student->round, 'form');
+        $version = (int) $request->validate(['version' => ['required', 'integer']])['version'];
+        DB::transaction(function () use ($student, $user, $version): void {
+            $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->lock_version !== $version) {
+                throw ValidationException::withMessages(['social_security_number' => 'Die Angaben des Kindes wurden inzwischen geändert. Bitte die Seite neu laden und nochmals prüfen.']);
+            }
+            if ($fresh->social_security_number_note !== null) {
+                SocialSecurityNumberNotes::settle($fresh);
+                SecurityLog::record('social_security_numbers.note_settled', $fresh->organization_id, ['student_id' => $fresh->id], actor: new Actor('user', $user->id));
+            }
+        });
+
+        return back()->with('status', 'Als geprüft vermerkt.');
+    }
+
     /**
      * Für die Seite des Kindes: Schreibrecht, Fehler der Nummer und andere Kinder derselben Einschulung mit derselben Nummer. Die
      * Hinweise stehen nur da, wenn StudentView::forUser() die Nummer zeigt und den Zugriff festgehalten hat.
      *
-     * @return array{editable: bool, version: int, problem: string|null, duplicates: list<array{id: string, name: string}>}
+     * @return array{editable: bool, deletable: bool, printable: bool, version: int, note: array{kind: string, at: string|null}|null, problem: string|null, duplicates: list<array{id: string, name: string}>}
      */
     public static function props(User $user, TransitionStudent $student, bool $visible): array
     {
@@ -80,9 +107,16 @@ class SocialSecurityNumberController extends Controller
         $readable = $visible && $value !== '';
 
         return [
-            'editable' => $student->not_entering_at === null && ! $student->round->isClosed()
+            'editable' => SocialSecurityNumbers::enabled() && $student->not_entering_at === null && ! $student->round->isClosed()
                 && AccountRights::has($user, 'transition_students.write_ahv_sensitive'),
+            // Feld ausgeschaltet (Auflage 2748): eine früher erfasste Nummer lässt sich nur noch löschen
+            'deletable' => ! SocialSecurityNumbers::enabled() && $value !== '' && $student->not_entering_at === null && ! $student->round->isClosed()
+                && AccountRights::has($user, 'transition_students.write_ahv_sensitive'),
+            'printable' => SocialSecurityNumbers::enabled() && AccountRights::has($user, 'transition_students.read_ahv_sensitive'),
             'version' => $student->lock_version,
+            // Nachtrag oder Abweichung (#1081, Auflage 2757): nur mit dem Recht des Sekretariats
+            'note' => SocialSecurityNumbers::enabled() && $student->social_security_number_note !== null && AccountRights::has($user, 'transition_students.write_ahv_sensitive')
+                ? ['kind' => $student->social_security_number_note, 'at' => $student->social_security_number_noted_at?->toIso8601String()] : null,
             'problem' => $readable ? TransitionFormService::socialSecurityNumberProblem($student) : null,
             'duplicates' => $readable ? self::duplicates($student, $value) : [],
         ];

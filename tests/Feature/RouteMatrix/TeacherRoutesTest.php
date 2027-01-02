@@ -77,6 +77,7 @@ final class TeacherRoutesTest extends RouteMatrixCase
             'DELETE /uebertritt/gespraeche/fenster/serie/{series}' => ['data' => fn (): array => $this->versions()],
             'PUT /uebertritt/gespraeche/{student}', 'DELETE /uebertritt/gespraeche/{student}', 'GET /uebertritt/gespraeche/{student}/personen',
             'GET /uebertritt/kinder/{student}', 'PUT /uebertritt/kinder/{student}', 'POST /uebertritt/kinder/{student}/abschliessen', 'PUT /uebertritt/kinder/{student}/ahv-nummer',
+            'POST /uebertritt/kinder/{student}/ahv-nummer/anzeigen', 'POST /uebertritt/kinder/{student}/ahv-nummer/abweichung',
             'POST /uebertritt/kinder/{student}/eltern-mail/{document}' => $decision, 'DELETE /uebertritt/kinder/{student}/eltern-mail/{document}' => $decision,
             'POST /uebertritt/kinder/{student}/eltern-mail/{document}/senden' => $decision,
             'GET /uebertritt/kinder/{student}/entscheid-{decision}.pdf' => ['params' => ['decision' => DocumentPath::FIRST]],

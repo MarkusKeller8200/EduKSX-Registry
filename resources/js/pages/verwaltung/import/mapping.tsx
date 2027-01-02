@@ -46,6 +46,7 @@ type Props = {
         municipality: string;
         row_count: number;
         denied_groups: string[];
+        number_off: boolean;
     };
     columns: string[];
     droppedColumns: string[];
@@ -247,7 +248,10 @@ export default function ImportMapping({
 
     return (
         <ImportWizard layout={layout} round={run.round.name} step={1}>
-            <DeniedGroups groups={run.denied_groups} />
+            <DeniedGroups
+                groups={run.denied_groups}
+                numberOff={run.number_off}
+            />
             <form
                 onSubmit={submit}
                 noValidate

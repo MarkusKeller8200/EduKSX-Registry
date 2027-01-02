@@ -8,6 +8,7 @@ use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\ContactProtection;
+use App\Transition\SocialSecurityNumbers;
 
 /**
  * Wer sieht und meldet was unter «Angaben» (#841, U121, Auflagen 737, 738, 751, 2213, 2214)? Einzige Stelle für Anzeige und Meldung:
@@ -74,7 +75,7 @@ final class DetailRights
             // Schule und Unterricht prüft die Klassenlehrperson
             DetailFields::SCHOOL => false,
             DetailFields::CONTACT, DetailFields::EMERGENCY => $this->home,
-            default => $field !== DetailFields::SOCIAL_SECURITY_NUMBER || $this->access->student->social_security_number === null,
+            default => $field !== DetailFields::SOCIAL_SECURITY_NUMBER || (SocialSecurityNumbers::enabled() && ! SocialSecurityNumbers::answered($this->access->student)),
         };
     }
 

@@ -41,6 +41,7 @@ use App\Support\SchoolHolidays;
 use App\Support\TitlePictures;
 use App\Testing\TestMode;
 use App\Transition\RestoreHold;
+use App\Transition\SocialSecurityNumbers;
 use Carbon\CarbonInterface;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleTakeoverSource;
@@ -202,6 +203,7 @@ class AppServiceProvider extends ServiceProvider
         RestrictionHold::register();
         // Sperre vor echten Daten (#1070)
         RealDataGate::register();
+        SocialSecurityNumbers::register();
 
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());

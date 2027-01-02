@@ -42,6 +42,9 @@ final class PaperScans
      */
     public function store(TransitionStudent $student, DocumentCode $code, array $jpegs, User $user): ?PaperScan
     {
+        if ($code->document === DocumentCodes::PERSONAL_DATA) {
+            throw new \InvalidArgumentException('Das Blatt «Personaldaten» wird nie gespeichert.');
+        }
         $pdf = ScanPdf::fromJpegs($jpegs);
 
         return DB::transaction(function () use ($student, $code, $jpegs, $user, $pdf): ?PaperScan {

@@ -25,6 +25,7 @@ use Illuminate\Validation\ValidationException;
  * - Briefe «Entscheid der Schulpflege» und «Klassenzuteilung»: Ohne Bestätigung ihres heutigen Wortlauts tragen sie «ENTWURF».
  *   Eine Änderung an der Vorlage verlangt eine neue Bestätigung.
  * - Betriebsvertrag, Ergebnis der Vorabkontrolle, Auflagen (#1070): Ohne sie sperrt `RealDataGate` Angaben zu Lernenden und Eltern.
+ * - AHV-Nummer (#1081, AH10): Mit echten Daten führt die Registry das Feld erst danach (`SocialSecurityNumbers`).
  * - Information der Schulleitungen der Primarschulen: nur Nachweis.
  *
  * Festgehalten werden Funktion, Datum und Grundlage, nie der Name der bestätigenden Person.
@@ -52,6 +53,9 @@ final class SchoolApprovals
 
     public const CONDITIONS_MET = 'conditions_met';
 
+    /** Pflichten der Schule vor dem Einschalten der AHV-Nummer (#1081, Auflage 2748) */
+    public const SOCIAL_SECURITY_NUMBER = 'social_security_number';
+
     public const APPROVERS = [self::SCHOOL_HEAD => 'Schulleitung der Sekundarschule', self::SCHOOL_BOARD => 'Schulpflege'];
 
     public const MAX_REFERENCE = 120;
@@ -72,6 +76,8 @@ final class SchoolApprovals
     public const CONTRACT_CHANGED = 'Der Betriebsvertrag hat sich geändert. Bitte die Seite neu laden und nochmals prüfen.';
 
     public const PRIOR_CHECK_INCOMPLETE = 'In der Vorabkontrolle fehlen noch Angaben. Bitte zuerst dort ergänzen.';
+
+    public const STATEMENT_CHANGED = 'Der Wortlaut hat sich geändert. Bitte die Seite neu laden und nochmals prüfen.';
 
     public const IN_USE = 'Die digitale Unterschrift ersetzt zurzeit das Papier. Bitte zuerst die Einstellung auf «Nein, es gilt immer das Papier» stellen.';
 
@@ -99,6 +105,13 @@ final class SchoolApprovals
             'label' => 'Auflagen zu den genutzten Funktionen erledigt',
             'statement' => 'Alle Auflagen, die vor echten Daten gelten, sind für die genutzten Funktionen erledigt und belegt, auch jene der Firma: Aufbewahrung der Protokolle und Sicherungen, geübte Wiederherstellung, Sperre für KI-Werkzeuge. Die Eltern sind informiert, die Vereinbarungen mit den Primarschulgemeinden unterschrieben.',
             'effect' => 'Ohne Bestätigung bleiben Angaben zu Lernenden und Eltern gesperrt. Ändert sich in der Vorabkontrolle eine genutzte Funktion oder eine erfasste Angabe, braucht es eine neue.',
+            'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
+            'template' => null,
+        ],
+        self::SOCIAL_SECURITY_NUMBER => [
+            'label' => 'AHV-Nummer verwenden',
+            'statement' => 'Die Schule hat der Zentralen Ausgleichsstelle gemeldet, dass sie die AHV-Nummer verwendet, oder eine Meldung des Kantons gilt für sie. Eine zuständige Person ist bezeichnet. Die Berechtigten sind geschult. Das Vorgehen bei missbräuchlichem Zugriff ist festgelegt. Es ist geregelt, wer die Nummern regelmässig prüfen lässt.',
+            'effect' => 'Ohne Bestätigung bleibt das Feld AHV-Nummer überall ausgeschaltet: beim Import, im Formular, in Listen und Dateien. Erfasste Nummern bleiben gespeichert und verborgen. Ändert sich dieser Wortlaut, braucht es eine neue.',
             'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
             'template' => null,
         ],
@@ -266,6 +279,7 @@ final class SchoolApprovals
         if ($hash !== null && ! hash_equals($hash, (string) $shown)) {
             throw ValidationException::withMessages(['text_hash' => match (true) {
                 $subject === self::CONTRACT_SIGNED => self::CONTRACT_CHANGED,
+                $subject === self::SOCIAL_SECURITY_NUMBER => self::STATEMENT_CHANGED,
                 self::SUBJECTS[$subject]['template'] === null => self::SCOPE_CHANGED,
                 default => self::TEXT_CHANGED,
             }]);
@@ -352,6 +366,9 @@ final class SchoolApprovals
         }
         if (in_array($subject, [self::PRIOR_CHECK, self::CONDITIONS_MET], true)) {
             return PriorCheckDocument::scopeHash();
+        }
+        if ($subject === self::SOCIAL_SECURITY_NUMBER) {
+            return hash('sha256', self::SUBJECTS[$subject]['statement']);
         }
         if ($template === null) {
             return null;

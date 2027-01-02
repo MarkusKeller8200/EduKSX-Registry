@@ -22,6 +22,7 @@ use App\Transition\Deadline;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\MunicipalityCounts;
 use App\Transition\RoundStatus;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Mail\Mailable;
@@ -366,9 +367,8 @@ final class MunicipalityDeliveries
      */
     public static function bistaIncomplete(MunicipalityDelivery $delivery): int
     {
-        return TransitionStudent::query()->where('transition_round_id', $delivery->transition_round_id)
-            ->where('sending_municipality_id', $delivery->sending_municipality_id)
-            ->entering()->where('bista_missing_mask', '!=', 0)->count();
+        return SocialSecurityNumbers::incomplete(TransitionStudent::query()->where('transition_round_id', $delivery->transition_round_id)
+            ->where('sending_municipality_id', $delivery->sending_municipality_id)->entering())->count();
     }
 
     /**

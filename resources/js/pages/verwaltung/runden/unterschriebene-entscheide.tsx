@@ -76,6 +76,7 @@ export default function SignedDecisions({
     groupings,
     classes,
     selected,
+    import_files: importFiles,
     can_close: canClose,
 }: {
     round: { id: string; name: string; held: boolean };
@@ -84,6 +85,8 @@ export default function SignedDecisions({
     groupings: Grouping[];
     classes: DecisionClass[];
     selected: Selected | null;
+    /** CMI und Escola mit AHV-Nummer, nur Sekretariat (#1081); null: kein Recht, gesperrt oder Nummer nicht freigeschaltet */
+    import_files: { available: boolean } | null;
     /** darf «Abschluss und Datenübernahme» öffnen */
     can_close: boolean;
 }) {
@@ -189,7 +192,67 @@ export default function SignedDecisions({
                     number={classic ? 2 : undefined}
                 />
             ) : null}
+            {importFiles !== null ? (
+                <ImportFiles
+                    round={round.id}
+                    available={importFiles.available}
+                    number={classic ? (selected !== null ? 3 : 2) : undefined}
+                />
+            ) : null}
         </AdminLayout>
+    );
+}
+
+/** Importdateien für CMI und Escola mit der AHV-Nummer: nur das Sekretariat (#1081) */
+function ImportFiles({
+    round,
+    available,
+    number,
+}: {
+    round: string;
+    available: boolean;
+    number?: number;
+}) {
+    const id = useId();
+    const load = async (format: 'cmi' | 'escola') => {
+        // Code vorher abfragen: Sonst speicherte der Browser die Bestätigungsseite als Datei
+        if ((await ensureStepUp()) === 'cancelled') {
+            return;
+        }
+        const link = document.createElement('a');
+        link.href = `/verwaltung/einschulungen/${round}/export/${format}-import-ahv.csv`;
+        link.download = '';
+        link.click();
+    };
+
+    return (
+        <PageSection
+            number={number}
+            title="Importdateien mit AHV-Nummer"
+            description={
+                <p id={id}>
+                    {available
+                        ? 'Die Dateien für CMI und Escola enthalten die AHV-Nummer und weitere besonders schützenswerte Angaben aller eintretenden Kinder. Nur auf schuleigenen Geräten speichern, nicht per E-Mail versenden und nach dem Einlesen löschen. Jeder Download wird protokolliert.'
+                        : 'Verfügbar nach Abschluss der Klasseneinteilung.'}
+                </p>
+            }
+        >
+            <ButtonRow className="sm:w-fit">
+                {(['cmi', 'escola'] as const).map((format) => (
+                    <Button
+                        key={format}
+                        type="button"
+                        variant="outline"
+                        disabled={!available}
+                        aria-describedby={id}
+                        onClick={() => void load(format)}
+                    >
+                        <Download className="size-4" aria-hidden />
+                        {format === 'cmi' ? 'CMI-Datei' : 'Escola-Datei'}
+                    </Button>
+                ))}
+            </ButtonRow>
+        </PageSection>
     );
 }
 

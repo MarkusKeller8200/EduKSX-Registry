@@ -9,6 +9,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormTemplates;
 use App\Transition\SchoolModel;
+use App\Transition\SocialSecurityNumbers;
 
 /**
  * Stand eines Dokumentcodes für «Papier zuordnen» (#199) und «Scan einlesen» (#231): passt der Code zum heutigen Stand
@@ -34,11 +35,15 @@ final class PaperCodeState
 
     /**
      * «Papier liegt vor» möglich? Rückseite nur, wenn die Einschulung sie verwendet und sie abgeschlossen ist (#16);
-     * Formular nach dem Abschluss; ZE1 und ZE2, sobald der Entscheid abgeschlossen ist.
+     * «Personaldaten», sobald die Schule die AHV-Nummer führt (#1081); Formular nach dem Abschluss; ZE1 und ZE2, sobald der Entscheid abgeschlossen ist.
      */
     public static function confirmable(DocumentCode $row): bool
     {
         $student = $row->student;
+        if ($row->document === DocumentCodes::PERSONAL_DATA) {
+            // unabhängig vom Abschluss: Die Eltern kontrollieren die Angaben auch vorher (#1081)
+            return SocialSecurityNumbers::enabled();
+        }
         $form = $student->form;
         if ($form === null || $form->submitted_at === null) {
             return false;

@@ -47,7 +47,9 @@ class PaperCodeController extends Controller
     public const NOT_CONFIRMABLE = 'Dieses Dokument lässt sich noch nicht als unterschrieben bestätigen, weil es noch nicht abgeschlossen ist. Bitte das Blatt zu den Unterlagen des Kindes legen.';
 
     /** Personaldaten V8 (#825, Auflage 2201) */
-    public const NO_SIGNATURE = 'Das Blatt «Personaldaten» wird nicht unterschrieben und nicht bestätigt. Korrekturen bitte bei den Angaben des Kindes eintragen.';
+    public const NO_SIGNATURE = 'Das Blatt «Personaldaten» wird nur mit AHV-Nummer unterschrieben und bestätigt. Diese ist hier nicht eingeschaltet. Korrekturen bitte bei den Angaben des Kindes eintragen.';
+
+    public const PERSONAL_DATA = 'Erst bestätigen, wenn alle nötigen Unterschriften vorliegen, bei zwei Einzelblättern also beide. Danach die Korrekturen von Hand eintragen: Mit geänderten Angaben gilt der Code als älterer Stand. Auf dem Blatt kann die AHV-Nummer stehen: nie als Datei ablegen, nie per E-Mail senden.';
 
     public const CHECK_FIRST = 'Bitte zuerst den Dokumentcode prüfen.';
 
@@ -216,7 +218,7 @@ class PaperCodeController extends Controller
         $student = $row->student;
         $current = $this->isCurrent($row);
         $confirmable = $current && $this->confirmable($row);
-        $confirmed = PaperConfirmation::confirmedOn($student, $row->document) !== null;
+        $confirmed = PaperConfirmation::confirmed($row);
         $visible = $this->maySeeSignature($request, $row);
 
         return [
@@ -240,7 +242,8 @@ class PaperCodeController extends Controller
             'signature_running' => $confirmable && ! $confirmed && $visible && $this->signatureRunning($row),
             'signature_hidden' => $confirmable && ! $confirmed && ! $visible,
             'check' => $request->session()->get(self::SESSION_CONFIRM.'.row') === $row->id ? $request->session()->get(self::SESSION_CONFIRM.'.check') : null,
-            'note' => $current && ! $confirmable ? ($row->document === DocumentCodes::PERSONAL_DATA ? self::NO_SIGNATURE : self::NOT_CONFIRMABLE) : null,
+            'note' => $current && ! $confirmable ? ($row->document === DocumentCodes::PERSONAL_DATA ? self::NO_SIGNATURE : self::NOT_CONFIRMABLE)
+                : ($confirmable && ! $confirmed && $row->document === DocumentCodes::PERSONAL_DATA ? self::PERSONAL_DATA : null),
         ];
     }
 }

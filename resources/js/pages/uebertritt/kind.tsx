@@ -11,6 +11,7 @@ import {
     NativeSelect,
     Tabs,
     Textarea,
+    cn,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
@@ -33,6 +34,7 @@ import {
     UsersRound,
 } from '@eduksx/ui/lucide';
 import { useEffect, useRef, useState } from 'react';
+import { postJson } from '@/lib/post-json';
 import { AttendanceChoice } from '@/components/attendance-choice';
 import { ChoiceGroup } from '@/components/choice-group';
 import DemoHint from '@/components/demo-hint';
@@ -93,6 +95,7 @@ import type { StepId } from '@/lib/form-steps';
 import { AUTHORITY_HINT } from '@/lib/guardian-authority';
 import { formatDate } from '@/types/shared';
 import type {
+    TeacherNumber,
     Decision,
     Guardian,
     TransitionFormData,
@@ -137,18 +140,28 @@ function AppointmentHint({
  */
 function MissingSocialSecurityNumber({
     studentId,
-    recorded,
-    editable,
+    number,
     form,
 }: {
     studentId: string;
-    recorded: boolean;
-    editable: boolean;
+    number: TeacherNumber;
     /** in der Seite geführt, damit die Eingabe einen Schrittwechsel übersteht */
     form: InertiaFormProps<{ social_security_number: string }>;
 }) {
-    if (!editable) {
-        return recorded ? (
+    if (!number.editable) {
+        return number.viewable ? (
+            <NumberCheck studentId={studentId} />
+        ) : number.state === 'received' ? (
+            <p className="text-sm">
+                Der Nachtrag der AHV-Nummer ist eingegangen. Die Schulverwaltung
+                prüft ihn.
+            </p>
+        ) : number.state === 'mismatch' ? (
+            <p className="text-sm">
+                Sie haben gemeldet, dass die AHV-Nummer nicht stimmt. Die
+                Schulverwaltung prüft sie.
+            </p>
+        ) : number.state === 'recorded' ? (
             <p className="text-sm">
                 Die AHV-Nummer ist erfasst. Sie wird hier aus Datenschutzgründen
                 nicht angezeigt. Korrekturen macht die Schulverwaltung.
@@ -164,7 +177,7 @@ function MissingSocialSecurityNumber({
         <>
             <Field
                 label="Fehlende AHV-Nummer"
-                hint="Beispiel: 756.1234.5678.97. Nach dem Speichern wird die Nummer hier nicht mehr angezeigt. Ohne Nummer können Sie das Formular trotzdem abschliessen."
+                hint="Beispiel: 756.1234.5678.97. Die Schulverwaltung prüft den Nachtrag. Ohne Nummer können Sie das Formular trotzdem abschliessen."
                 error={form.errors.social_security_number}
             >
                 <Input
@@ -205,6 +218,94 @@ function MissingSocialSecurityNumber({
                 </SaveButton>
             </div>
         </>
+    );
+}
+
+/** Erfasste AHV-Nummer kontrollieren (#1081): auf Knopfdruck anzeigen, mit Eintrag im Protokoll, und eine falsche melden */
+function NumberCheck({ studentId }: { studentId: string }) {
+    const base = `/uebertritt/kinder/${studentId}/ahv-nummer`;
+    const [value, setValue] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [asking, setAsking] = useState(false);
+    const show = async () => {
+        setBusy(true);
+        const result = await postJson<{ social_security_number: string }>(
+            `${base}/anzeigen`,
+        ).catch(() => null);
+        setBusy(false);
+        setFailed(!result?.ok);
+        setValue(
+            result?.ok ? (result.data?.social_security_number ?? null) : null,
+        );
+    };
+    const report = () =>
+        new Promise<void>((resolve) => {
+            router.post(
+                `${base}/abweichung${stepHash('daten')}`,
+                {},
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    only: ['social_security_number', 'errors', 'flash'],
+                    onFinish: () => resolve(),
+                },
+            );
+        });
+
+    return (
+        <div className="flex flex-col gap-3">
+            <p className="text-sm">
+                Bitte kontrollieren Sie die erfasste AHV-Nummer, zum Beispiel
+                anhand der Angaben der Eltern. Jede Anzeige wird protokolliert.
+            </p>
+            <p
+                role="status"
+                className={cn('text-sm', value === null && 'sr-only')}
+            >
+                {value !== null ? (
+                    <>
+                        AHV-Nummer:{' '}
+                        <strong className="tabular-nums">{value}</strong>
+                    </>
+                ) : null}
+            </p>
+            {failed ? (
+                <Alert variant="destructive" announce>
+                    Die AHV-Nummer lässt sich nicht anzeigen. Bitte die Seite
+                    neu laden.
+                </Alert>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    loading={busy}
+                    onClick={() =>
+                        value === null ? void show() : setValue(null)
+                    }
+                >
+                    {value === null ? 'AHV-Nummer anzeigen' : 'Ausblenden'}
+                </Button>
+                {value !== null ? (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setAsking(true)}
+                    >
+                        Die Nummer stimmt nicht
+                    </Button>
+                ) : null}
+            </div>
+            <AlertDialog
+                open={asking}
+                onOpenChange={setAsking}
+                title="AHV-Nummer als falsch melden?"
+                description="Die Schulverwaltung prüft die Nummer und berichtigt sie. Hier können Sie sie danach nicht mehr anzeigen, bis sie geprüft ist."
+                confirmLabel="Melden"
+                onConfirm={report}
+            />
+        </div>
     );
 }
 
@@ -972,8 +1073,8 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                             open={openPart === 'personal'}
                             {...partState('personal')}
                             summary={
-                                props.social_security_number?.recorded ===
-                                    false &&
+                                props.social_security_number?.state ===
+                                    'missing' &&
                                 (readOnly || form.data.personal.reviewed) ? (
                                     <PartState icon={CircleAlert} done={false}>
                                         AHV-Nummer fehlt
@@ -1076,12 +1177,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                             {props.social_security_number ? (
                                 <MissingSocialSecurityNumber
                                     studentId={student.id}
-                                    recorded={
-                                        props.social_security_number.recorded
-                                    }
-                                    editable={
-                                        props.social_security_number.editable
-                                    }
+                                    number={props.social_security_number}
                                     form={ssnForm}
                                 />
                             ) : null}
@@ -2492,6 +2588,8 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                         ? personalDocuments(
                                               documentBase,
                                               props.personal_sheets,
+                                              props.social_security_number
+                                                  ?.printable === true,
                                           )
                                         : []),
                                     ...(combinedForm
@@ -2510,6 +2608,10 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 Alle Blätter zeigen den gespeicherten Stand. Die
                                 Vorschau dient der Kontrolle; zum Unterschreiben
                                 das PDF verwenden.
+                                {props.social_security_number?.printable ===
+                                true
+                                    ? ' «PDF zur Unterschrift» enthält die AHV-Nummer, falls Sie sie hier sehen. Den Eltern nur das Blatt mit ihrem Namen geben, das vollständige unterschreiben Sie selbst. Fehlendes und Falsches von Hand ergänzen und das Papier dem Sekretariat der Sekundarschule persönlich übergeben. Nach dem Druck hier nichts mehr ändern; Korrekturen trägt das Sekretariat ein. Nie per E-Mail senden und die Datei danach löschen. Jeder Abruf wird protokolliert.'
+                                    : ''}
                                 {props.signature_placeholders
                                     ? ' «Für DeepSign» ist die Datei zum Hochladen von Hand. Nur mit dem Konto der Schule hochladen. Unterschriebenes in der Schule speichern und danach bei DeepSign löschen. Nicht Unterschriebenes nach spätestens 14 Tagen zurückziehen und löschen.'
                                     : ''}

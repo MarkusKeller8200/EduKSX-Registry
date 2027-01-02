@@ -52,8 +52,12 @@ use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
+use App\Transition\SocialSecurityNumberNotes;
+use App\Transition\SocialSecurityNumbers;
+use Closure;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
-use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -163,11 +167,8 @@ class StudentController extends Controller
                 'reviewed' => $student->personal_data_reviewed_at !== null,
             ],
             'origin_visible' => $origin,
-            // AHV-Nummer (DB-Standard RS11, Auflage 1423): nur ob sie fehlt, nie der Wert
-            'social_security_number' => ! $protected ? null : [
-                'recorded' => self::hasSocialSecurityNumber($student),
-                'editable' => ! self::hasSocialSecurityNumber($student) && self::socialSecurityNumberOpen($student),
-            ],
+            // AHV-Nummer (DB-Standard RS11, Auflage 2755): nur ihr Stand, nie der Wert; ihn zeigt showSocialSecurityNumber()
+            'social_security_number' => ! $protected || ! SocialSecurityNumbers::enabled() ? null : self::socialSecurityNumber(TransitionSession::access($request), $student),
             // Schritt «Daten prüfen» (#193): Vermerk «Mit den Eltern geprüft», nur Zeitpunkt (Auflage 602)
             'data_checked' => $form?->data_checked_at !== null,
             'data_checked_on' => $form?->data_checked_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
@@ -345,38 +346,95 @@ class StudentController extends Controller
     }
 
     /**
-     * Fehlende AHV-Nummer nachtragen (DB-Standard RS11, Auflage 1423): eigene Klasse, nur in ein leeres Feld, bis zum Abschluss der
-     * Klasse. Antwort, Meldung und Protokoll nennen weder den Wert noch, ob er schon bei einem anderen Kind steht.
+     * Fehlende AHV-Nummer nachtragen (DB-Standard RS11, #1081, Auflage 2753): eigene Klasse, bis zum Abschluss der Klasse. Überschreibt nie;
+     * Antwort, Meldung und Protokoll nennen weder den Wert noch, ob schon eine Nummer erfasst ist oder bei einem anderen Kind steht.
      */
     public function recordSocialSecurityNumber(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
-        abort_unless(TransitionSession::access($request)->protectedData(), 404);
+        abort_unless(TransitionSession::access($request)->protectedData() && SocialSecurityNumbers::enabled(), 404);
         $value = $request->input('social_security_number');
         if (! is_string($value) || mb_strlen($value) > 40 || SocialSecurityNumber::problem(trim($value)) !== null) {
             throw ValidationException::withMessages(['social_security_number' => 'Die AHV-Nummer ist ungültig. Bitte die Eingabe kontrollieren.']);
         }
-        DB::transaction(function () use ($request, $student, $value): void {
+        $this->onSocialSecurityNumber($request, $student, fn (TransitionStudent $fresh, Actor $actor) => SocialSecurityNumberNotes::supplement($fresh, $value, $actor));
+
+        return back()->with('status', SocialSecurityNumberNotes::RECEIVED);
+    }
+
+    /** Nummer zur Kontrolle anzeigen (#1081, AH4, Auflage 2755): einzeln, auf Knopfdruck, nie in den Angaben der Seite. */
+    public function showSocialSecurityNumber(Request $request, TransitionStudent $student): JsonResponse
+    {
+        $this->authorizeStudent($request, $student);
+        abort_unless(self::socialSecurityNumberShown(TransitionSession::access($request), $student), 404);
+        ReadLog::socialSecurityNumbers('detail', [$student->id], $student->transition_round_id);
+
+        return response()->json(['social_security_number' => $student->social_security_number], headers: ['Cache-Control' => 'no-store, private']);
+    }
+
+    /** «Die Nummer stimmt nicht»: ohne Wert und ohne freien Text, das Sekretariat klärt es. */
+    public function reportSocialSecurityNumber(Request $request, TransitionStudent $student): RedirectResponse
+    {
+        $this->authorizeStudent($request, $student);
+        abort_unless(self::socialSecurityNumberShown(TransitionSession::access($request), $student), 404);
+        $this->onSocialSecurityNumber($request, $student, function (TransitionStudent $fresh, Actor $actor) use ($request): void {
+            // inzwischen gelöscht, gesperrt oder schon gemeldet
+            if (! self::socialSecurityNumberShown(TransitionSession::access($request), $fresh)) {
+                throw ValidationException::withMessages(['social_security_number' => 'Die Angaben des Kindes wurden inzwischen geändert. Bitte die Seite neu laden.']);
+            }
+            SocialSecurityNumberNotes::mismatch($fresh, $actor);
+        });
+
+        return back()->with('status', 'Gemeldet. Die Schulverwaltung prüft die AHV-Nummer.');
+    }
+
+    /** @param  Closure(TransitionStudent, Actor): void  $change */
+    private function onSocialSecurityNumber(Request $request, TransitionStudent $student, Closure $change): void
+    {
+        DB::transaction(function () use ($request, $student, $change): void {
             RoundLock::assertAccessible($student->transition_round_id, 'social_security_number');
             $fresh = TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->firstOrFail();
             $this->authorizeStudent($request, $fresh);
             if (! self::socialSecurityNumberOpen($fresh)) {
                 throw ValidationException::withMessages(['social_security_number' => 'Die Erfassung ist abgeschlossen. Die AHV-Nummer ergänzt die Schulverwaltung.']);
             }
-            if (self::hasSocialSecurityNumber($fresh)) {
-                throw ValidationException::withMessages(['social_security_number' => 'Die AHV-Nummer ist schon erfasst. Eine Korrektur macht die Schulverwaltung.']);
-            }
-            $fresh->forceFill(['social_security_number' => SocialSecurityNumber::format(trim($value))])->save();
-            SecurityLog::record('social_security_numbers.recorded', $fresh->organization_id, ['student_id' => $fresh->id],
-                actor: TransitionSession::access($request)->actor());
+            $change($fresh, TransitionSession::access($request)->actor());
         });
-
-        return back()->with('status', 'AHV-Nummer gespeichert. Sie wird hier nicht mehr angezeigt.');
     }
 
-    private static function hasSocialSecurityNumber(TransitionStudent $student): bool
+    /**
+     * Stand der AHV-Nummer, nie der Wert. «received»: selbst nachgetragen und noch nicht geprüft, auch bei einer gesperrten Nummer; danach «recorded».
+     *
+     * @return array{state: 'missing'|'recorded'|'received'|'mismatch', editable: bool, viewable: bool, printable: bool}
+     */
+    private static function socialSecurityNumber(TeacherAccess $access, TransitionStudent $student): array
     {
-        return trim((string) $student->social_security_number) !== '';
+        $state = match (true) {
+            $student->social_security_number_note === SocialSecurityNumberNotes::MISMATCH => 'mismatch',
+            SocialSecurityNumberNotes::pending($student) => 'received',
+            SocialSecurityNumbers::answered($student) => 'recorded',
+            default => 'missing',
+        };
+
+        return [
+            'state' => $state,
+            'editable' => $state === 'missing' && self::socialSecurityNumberOpen($student),
+            'viewable' => self::socialSecurityNumberShown($access, $student),
+            'printable' => self::confirmationSheet($access, $student),
+        ];
+    }
+
+    /** Blatt «Personaldaten» zur Unterschrift: gleiche Grenzen wie die Anzeige, aber auch ohne Nummer (Auflage 2764) */
+    private static function confirmationSheet(TeacherAccess $access, TransitionStudent $student): bool
+    {
+        return $access->readsSocialSecurityNumber() && SocialSecurityNumbers::enabled() && self::socialSecurityNumberOpen($student);
+    }
+
+    /** Anzeigen nur bis zum Abschluss der Klasse und nicht, solange das Sekretariat einen Nachtrag prüft */
+    private static function socialSecurityNumberShown(TeacherAccess $access, TransitionStudent $student): bool
+    {
+        return $access->readsSocialSecurityNumber() && SocialSecurityNumbers::enabled() && SocialSecurityNumbers::recorded($student)
+            && ! SocialSecurityNumberNotes::pending($student) && self::socialSecurityNumberOpen($student);
     }
 
     private static function socialSecurityNumberOpen(TransitionStudent $student): bool
@@ -451,12 +509,25 @@ class StudentController extends Controller
         $this->authorizeStudent($request, $student);
         abort_unless(SchoolModel::v8For($student), 404);
         $guardian = FormPdf::guardianPosition($request, $student);
+        $output = Output::fromRequest($request);
+        // mit AHV-Nummer zur Kontrolle durch die Eltern (#1081, AH4, Auflage 2758): gleiche Grenzen wie die Anzeige
+        $number = $request->boolean('ahv');
+        $shown = $number && self::socialSecurityNumberShown(TransitionSession::access($request), $student);
+        if ($number) {
+            abort_unless($output === Output::Document && self::confirmationSheet(TransitionSession::access($request), $student), 404);
+            if ($shown && FormsV8::printsSocialSecurityNumber($student, $guardian)) {
+                ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+            }
+        }
         ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
 
         return $pdf->personalData($student, new FormView(
             nationality: TransitionFormService::originOpen($student),
             guardian: $guardian,
-            output: Output::fromRequest($request),
+            output: $output,
+            socialSecurityNumber: $number,
+            // fehlend, gesperrt und Nachtrag in Prüfung sehen gleich aus
+            withoutNumber: ! $shown,
         ));
     }
 
@@ -682,7 +753,7 @@ class StudentController extends Controller
             // «Weitere Beilagen vorhanden» (#825), nur auf dem ZE1 V8
             'ze1.has_attachments' => SchoolModel::v8For($student) ? ['boolean'] : ['prohibited'],
             // Abteilungswunsch der Eltern (#214): nur Abteilung, keine Begründung; geleert ausser bei «nicht einverstanden»
-            'ze1.parent_division' => ['nullable', Rule::in($model->divisionValues()), function (string $attribute, mixed $value, \Closure $fail): void {
+            'ze1.parent_division' => ['nullable', Rule::in($model->divisionValues()), function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== null && $value === request()->input('ze1.division')) {
                     $fail('Der Wunsch der Eltern entspricht dem Antrag. Bitte «Keine Angabe» wählen.');
                 }
@@ -692,7 +763,7 @@ class StudentController extends Controller
             'ze2.school_head_name' => ['nullable', 'string', 'max:200'],
             // ZE2 über Deepsign (E3): Adressen für die Einladung zur Unterschrift
             'ze2.secondary_teacher_email' => ['nullable', 'email', 'max:254'],
-            'ze2.school_head_email' => ['nullable', 'email', 'max:254', function (string $attribute, mixed $value, \Closure $fail) use ($student): void {
+            'ze2.school_head_email' => ['nullable', 'email', 'max:254', function (string $attribute, mixed $value, Closure $fail) use ($student): void {
                 // immer die Schulleitung der Primarschule (#735): nur Adressen ihrer Schulgemeinde
                 if (is_string($value) && trim($value) !== '' && ! PrimarySchoolHeads::allowsSecondTalk($student, $value)) {
                     $domains = PrimarySchoolHeads::domains($student);

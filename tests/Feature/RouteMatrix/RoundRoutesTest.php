@@ -106,6 +106,10 @@ final class RoundRoutesTest extends RouteMatrixCase
             'GET /verwaltung/einschulungen/{round}/export/einteilung.csv', 'GET /verwaltung/einschulungen/{round}/export/{format}-import.csv' => ['params' => ['format' => 'escola']],
         ], as: 'Administration', tooLow: ['Sekretariat', 'Schulleitung'], foreign: 'Administration, andere Schule');
 
+        // transition_students.export_ahv_sensitive: auch die Administration nicht (#1081)
+        $this->guard($matrix, ['GET /verwaltung/einschulungen/{round}/export/{format}-import-ahv.csv' => ['params' => ['format' => 'escola']]],
+            as: 'Sekretariat', tooLow: ['Administration', 'Schulleitung', 'Bearbeiten'], foreign: 'Sekretariat, andere Schule');
+
         // transition_statistics.read, signed_decisions.export
         $this->guard($matrix, ['GET /verwaltung/dashboard', 'GET /verwaltung/statistik', 'GET /verwaltung/unterschriebene-entscheide'], as: 'Sekretariat', tooLow: ['Bearbeiten', 'Lesen']);
         $this->guard($matrix, ['GET|POST /verwaltung/einschulungen/{round}/unterschriebene-entscheide'], as: 'Sekretariat', tooLow: ['Bearbeiten', 'Lesen'], foreign: 'Sekretariat, andere Schule');

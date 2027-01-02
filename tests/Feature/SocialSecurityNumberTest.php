@@ -60,7 +60,7 @@ final class SocialSecurityNumberTest extends TestCase
 
         $response = $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('personal.social_security_number')
-            ->where('social_security_number', ['recorded' => true, 'editable' => false]));
+            ->where('social_security_number', ['state' => 'recorded', 'editable' => false, 'viewable' => true, 'printable' => true]));
         $this->assertStringNotContainsString($valid, (string) $response->getContent());
         $this->get($this->url().'/formular.pdf')->assertOk();
         // nichts gelesen, also auch kein Eintrag im Leseprotokoll
@@ -68,7 +68,7 @@ final class SocialSecurityNumberTest extends TestCase
 
         $this->set(null);
         $this->get($this->url())->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('social_security_number', ['recorded' => false, 'editable' => true]));
+            ->where('social_security_number', ['state' => 'missing', 'editable' => true, 'viewable' => false, 'printable' => true]));
     }
 
     public function test_klassenlehrperson_traegt_fehlende_nummer_nach_ohne_dass_der_wert_zurueckkommt(): void
@@ -90,7 +90,7 @@ final class SocialSecurityNumberTest extends TestCase
         $this->assertStringNotContainsString($valid, json_encode($event, JSON_THROW_ON_ERROR));
 
         // zweites Mal: nicht überschreiben
-        $this->put($this->url().'/ahv-nummer', ['social_security_number' => '756.9217.0769.85'])->assertSessionHasErrors('social_security_number');
+        $this->put($this->url().'/ahv-nummer', ['social_security_number' => '756.9217.0769.85'])->assertSessionHasNoErrors();
         $this->assertSame($valid, $this->stored());
     }
 
@@ -118,7 +118,7 @@ final class SocialSecurityNumberTest extends TestCase
         $this->signInTeacher();
 
         $this->put($this->url().'/ahv-nummer', ['social_security_number' => $valid])->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'AHV-Nummer gespeichert. Sie wird hier nicht mehr angezeigt.');
+            ->assertSessionHas('status', 'Der Nachtrag ist eingegangen. Die Schulverwaltung prüft ihn.');
     }
 
     public function test_nachtragen_nur_bis_zum_abschluss_der_klasse_und_zur_frist(): void

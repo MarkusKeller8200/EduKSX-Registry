@@ -15,6 +15,7 @@ use App\Transition\Delivery\DeliveredState;
 use App\Transition\ImportStatus;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\DataChanges;
 use Illuminate\Support\Facades\DB;
 
@@ -140,7 +141,7 @@ final class ImportApplier
                     'family_name' => $v['family_name'],
                     'given_name' => $v['given_name'],
                     'born_on' => $v['born_on'],
-                    'social_security_number' => $nullable('social_security_number'),
+                    'social_security_number' => SocialSecurityNumbers::enabled() ? $nullable('social_security_number') : null,
                     'nationality_code' => $nullable('nationality_code'),
                     'first_language_code' => $nullable('first_language_code'),
                     'street_address' => $nullable('street_address'),

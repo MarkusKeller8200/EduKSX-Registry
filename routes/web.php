@@ -700,7 +700,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::prefix('{municipality}/einschulungen/{round}/listen')->whereUuid(['municipality', 'round'])->controller(MunicipalityListController::class)->name('listen.')->group(function (): void {
                 Route::middleware('can:transition_students.read_personal')->group(function (): void {
                     Route::post('/lernende', 'students')->middleware('throttle:60,1')->name('students');
-                    Route::post('/lernende/geschuetzt', 'protected')->middleware(['can:student_lists.read_ahv_sensitive', 'can:student_lists.read_special_details', 'throttle:20,1,student-lists-protected'])->name('students.protected')->block(30, 10);
+                    Route::post('/lernende/geschuetzt', 'protected')->middleware(['can:student_lists.read_special_details', 'throttle:20,1,student-lists-protected'])->name('students.protected')->block(30, 10);
                     Route::post('/lernende/excel', 'exportStudents')->middleware(['can:student_lists.export', 'throttle:10,1,student-lists-export'])->name('students.export')->block(30, 10);
                 });
                 Route::middleware('can:invitations.write')->group(function (): void {
@@ -810,6 +810,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // AHV-Nummer erfassen, korrigieren, löschen (RS11): Schulverwaltung für Lernende
         Route::put('/kinder/{student}/ahv-nummer', [SocialSecurityNumberController::class, 'update'])->whereUuid('student')
             ->middleware(['can:transition_students.write_ahv_sensitive', 'throttle:30,1'])->name('kinder.ssn');
+        // Nachtrag oder gemeldete Abweichung geprüft (#1081)
+        Route::post('/kinder/{student}/ahv-nummer/geprueft', [SocialSecurityNumberController::class, 'settle'])->whereUuid('student')
+            ->middleware(['can:transition_students.write_ahv_sensitive', 'throttle:30,1'])->name('kinder.ssn.settle');
         // Resultat nach dem Abschluss (#324, U65): Gymiprüfung, Sportschule, Privatschule
         Route::put('/kinder/{student}/resultat', [ExitOutcomeController::class, 'update'])->whereUuid('student')->middleware('can:transition_rounds.write')->name('kinder.exit-outcome');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
@@ -979,10 +982,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.download');
             });
         // Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785, 850–853): wie
-        // oben, dazu Lesen von K2; AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
+        // oben, dazu Lesen von K2; K5 ist enthalten (Auflage 780), die AHV-Nummer nicht (#1081)
         Route::get('/einschulungen/{round}/export/{format}-import.csv', EscolaImportFileController::class)
-            ->middleware(['can:transition_students.export', 'can:transition_students.export_ahv_sensitive', 'can:transition_students.export_special_details', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
+            ->middleware(['can:transition_students.export', 'can:transition_students.export_special_details', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->whereIn('format', ['escola', 'cmi'])->name('runden.escola-datei');
+        // dieselben Dateien mit der AHV-Nummer, nur Sekretariat (#1081, Auflage 2751)
+        Route::get('/einschulungen/{round}/export/{format}-import-ahv.csv', [EscolaImportFileController::class, 'withNumber'])
+            ->middleware(['can:transition_students.export_ahv_sensitive', 'can:transition_students.read_special_details', 'can:placement_decisions.read_form_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
+            ->whereUuid('round')->whereIn('format', ['escola', 'cmi'])->name('runden.import-datei-ahv');
         /*
         | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
         | Lehrpersonen mit Quittung je Gemeinde und Sammelversand, Prüfstand der Formulare («geprüft» / «Rückfrage»).
@@ -1491,6 +1498,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         // fehlende AHV-Nummer nachtragen (RS11): eigener Endpunkt, die Antwort enthält den Wert nie
         Route::put('/kinder/{student}/ahv-nummer', [StudentController::class, 'recordSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn');
+        // erfasste AHV-Nummer kontrollieren (#1081, AH4): anzeigen mit Eintrag im Protokoll, Abweichung melden
+        Route::post('/kinder/{student}/ahv-nummer/anzeigen', [StudentController::class, 'showSocialSecurityNumber'])->middleware('throttle:60,1')->name('uebertritt.student.ssn.show');
+        Route::post('/kinder/{student}/ahv-nummer/abweichung', [StudentController::class, 'reportSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn.report');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->middleware('throttle:60,1')->name('uebertritt.student.pdf');
         Route::get('/kinder/{student}/entscheid-{decision}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware('throttle:60,1')->name('uebertritt.student.placement-decision-pdf');

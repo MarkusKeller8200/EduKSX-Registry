@@ -35,6 +35,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Form\FormReviewService;
+use App\Transition\Form\FormsV8;
 use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\ReviewState;
@@ -61,6 +62,7 @@ use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
+use App\Transition\SocialSecurityNumbers;
 use App\Transition\StudentView;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use Closure;
@@ -444,6 +446,7 @@ class TransitionClassController extends Controller
             'paper_confirmed' => $specialNeeds && $student->form?->paper_signature_confirmed_at !== null,
             // Formular auf Papier unterschrieben (Papier zuordnen, Entscheid 11.12.2026)
             'form_paper_confirmed_on' => $student->form?->form_paper_confirmed_at?->toDateString(),
+            'personal_data_confirmed_on' => $student->personal_data_confirmed_at?->toDateString(),
             // Scans unterschriebener Blätter (#231): nur Dokumente, die die Person ansehen darf
             'scans' => PaperScans::forStudent($user, $student),
             // unterschriebene Blätter im Original, geltend und ersetzt (#833)
@@ -709,6 +712,17 @@ class TransitionClassController extends Controller
         $protected = fn (string $ability, ?string $code, array $fields): bool => HouseScope::has($user, $student, $ability)
             && (array_filter([$code, ...array_values(Arr::only($details, $fields))], filled(...)) === [] || AccountRights::grantedOrFail($user, $ability, [$student->id]));
         $office = HouseScope::granted($user, $student, 'transition_students.read_special_details');
+        $output = Output::fromRequest($request);
+        // AHV-Nummer nur auf Verlangen, nie in der Vorschau (#1081, Auflage 2758)
+        $number = $request->boolean('ahv');
+        if ($number) {
+            abort_unless($output === Output::Document && SocialSecurityNumbers::enabled(), 404);
+            abort_unless(HouseScope::has($user, $student, 'transition_students.read_ahv_sensitive'), 403);
+            AccountRights::grantedOrFail($user, 'transition_students.read_ahv_sensitive', [$student->id]);
+            if (FormsV8::printsSocialSecurityNumber($student, $guardian)) {
+                ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+            }
+        }
         ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
 
         return $pdf->personalData($student, new FormView(
@@ -716,7 +730,8 @@ class TransitionClassController extends Controller
             language: $protected('student_languages.read_protected', $student->first_language_code, SubjectAccessReport::LANGUAGE_DETAILS),
             office: $office,
             guardian: $guardian,
-            output: Output::fromRequest($request),
+            output: $output,
+            socialSecurityNumber: $number,
         ), true);
     }
 

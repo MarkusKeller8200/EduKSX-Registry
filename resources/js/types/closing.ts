@@ -28,7 +28,10 @@ export type FileKind = 'list' | 'cmi' | 'escola';
 
 export type Transfer = {
     /** letzter Download je Datei */
-    downloads: Record<FileKind, { at: string; count: number } | null>;
+    downloads: Record<
+        FileKind,
+        { at: string; count: number; number: boolean | null } | null
+    >;
     state: 'no_download' | 'open' | 'outdated' | 'confirmed';
     confirmed_at: string | null;
 };

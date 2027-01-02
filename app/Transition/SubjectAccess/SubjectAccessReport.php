@@ -81,6 +81,7 @@ use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
+use App\Transition\SocialSecurityNumberNotes;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use EduKSX\Core\Security\SecurityLog;
@@ -608,6 +609,7 @@ final class SubjectAccessReport
                 'Schulgemeinde' => $s->municipality->name,
                 'Stand' => str_replace(['ZE1', 'ZE2'], ['Zuteilungsentscheid 1', 'Zuteilungsentscheid 2'], StudentStage::of($s, $sensitive)->label()),
                 'Personalien geprüft am' => self::date($s->personal_data_reviewed_at),
+                'Personaldaten auf Papier unterschrieben (bestätigt am)' => self::date($s->personal_data_confirmed_at),
                 'Schule und Unterricht geprüft am' => self::date($s->schooling_reviewed_at),
                 'Nicht eintretend seit' => self::date($s->not_entering_at),
                 // Resultat nach dem Abschluss (#324, Auflage 1233): Wert nur mit read_sensitive
@@ -647,12 +649,21 @@ final class SubjectAccessReport
 
         $categories[] = $this->category('ahv', 'AHV-Nummer', 'transition_students.read_ahv_sensitive', function () use ($s): array {
             $delivered = $this->deliveredSecret($s, 'ahv');
-            if ($s->social_security_number === null && $delivered === []) {
+            if ($s->social_security_number === null && $s->social_security_number_noted_at === null && $delivered === []) {
                 return [];
             }
             $this->reads['ahv'] = true;
 
-            return [$this->fields(['AHV-Nummer' => $s->social_security_number]), ...$delivered];
+            return [$this->fields([
+                'AHV-Nummer' => $s->social_security_number,
+                'Nachtrag oder Abweichung' => match ($s->social_security_number_note) {
+                    SocialSecurityNumberNotes::SUPPLEMENT => 'nachgetragen',
+                    SocialSecurityNumberNotes::SUPPLEMENT_IGNORED, SocialSecurityNumberNotes::DELIVERY_IGNORED => 'Nachtrag eingegangen, nicht gespeichert',
+                    SocialSecurityNumberNotes::MISMATCH => 'als falsch gemeldet',
+                    default => null,
+                },
+                'Nachtrag oder Abweichung gemeldet am' => $s->social_security_number_noted_at?->timezone('Europe/Zurich')->format('d.m.Y H:i'),
+            ]), ...$delivered];
         });
 
         $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste', 'transition_students.read_special_details', function () use ($s): array {

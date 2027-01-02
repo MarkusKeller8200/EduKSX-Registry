@@ -33,6 +33,8 @@ use App\Transition\NameKey;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumberNotes;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
@@ -125,9 +127,9 @@ class StudentsController extends Controller
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
                 // «nicht eintretend» setzt die Sek: Die Gemeinde sieht nur, dass nichts nachzutragen ist (RS9, Auflage 1435)
-                'missing' => $student->isNotEntering() ? [] : Bista::missing($student->bista_missing_mask),
+                'missing' => $student->isNotEntering() ? [] : SocialSecurityNumbers::missing($student),
                 // davon erfasst, aber ungültig (#904): nur der Name des Felds, nie der Wert, und nur solange es sich korrigieren lässt (2262)
-                'invalid' => $student->isNotEntering() || ! ManualEntry::editable($delivery) ? [] : Bista::invalid($student),
+                'invalid' => $student->isNotEntering() || ! ManualEntry::editable($delivery) ? [] : SocialSecurityNumbers::invalid($student),
             ])->values()->all(),
             'classes' => $classes->map(fn (TransitionClass $class): array => [
                 'id' => $class->id, 'name' => $class->name, 'school' => $class->school->name,
@@ -206,7 +208,7 @@ class StudentsController extends Controller
         ]);
         $given = fn (TransitionStudent $child): array => array_filter(
             // «nicht eintretend»: nichts nachzutragen wie in der Liste, Gelöschtes kommt nicht zurück (2401)
-            $child->isNotEntering() ? [] : array_intersect_key($data, array_flip(Bista::missing($child->bista_missing_mask))),
+            $child->isNotEntering() ? [] : array_intersect_key($data, array_flip(SocialSecurityNumbers::missing($child))),
             fn (mixed $value): bool => is_string($value) && trim($value) !== '',
         );
         $values = $given($student);
@@ -247,7 +249,7 @@ class StudentsController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
-        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($student, $studentValues, $values, $given): void {
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($user, $student, $studentValues, $values, $given): void {
             // hat die Sek eine Angabe inzwischen ergänzt, überschreibt der Nachtrag sie nicht
             $student = $this->students($delivery)->whereKey($student->id)->lockForUpdate()->firstOrFail();
             if (array_diff_key($values, $given($student)) !== []) {
@@ -259,7 +261,13 @@ class StudentsController extends Controller
                 $detail->fill($details)->save();
             }
             $plain = array_diff_key($studentValues, array_flip(['gender', 'isr']));
-            $student->forceFill($plain);
+            $own = $plain;
+            if (isset($plain['social_security_number']) && SocialSecurityNumbers::withheld($student)) {
+                // gesperrt: nie überschreiben, der Stand danach ist für die Schulgemeinde derselbe (#1081, Auflage 2754)
+                SocialSecurityNumberNotes::deliveryIgnored($student, new Actor('user', $user->id));
+                unset($own['social_security_number']);
+            }
+            $student->forceFill($own);
             // die AHV-Nummer steht nicht auf dem Formular (RS11)
             self::delivered($delivery)?->changed($student, $plain + $details);
             $onForm = array_diff(array_keys($student->getDirty()), ['social_security_number']) !== [];

@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RestrictsStudents;
 use Tests\TestCase;
 
 /**
@@ -36,7 +37,7 @@ use Tests\TestCase;
  */
 final class PrimaryDeliverySightTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, RestrictsStudents;
 
     private TransitionRound $round;
 
@@ -148,6 +149,22 @@ final class PrimaryDeliverySightTest extends TestCase
         $this->assertSame($ahv, $student->refresh()->social_security_number);
         $this->get($this->url('/kinder/'.$student->id))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('student.values.nationality_code', 'PT')->where('student.hidden', []))->assertDontSee($ahv);
+    }
+
+    /** #1081, Auflage 2754: Eine gesperrte Nummer sieht für die Schulgemeinde aus wie nicht erfasst und lässt sich nicht überschreiben. */
+    public function test_gesperrte_ahv_nummer_gilt_nach_dem_nachtrag_als_erledigt(): void
+    {
+        $this->post($this->url('/kinder'), $this->child())->assertSessionHasNoErrors();
+        $student = TransitionStudent::query()->sole();
+        $ahv = StudentsWithoutClassTest::validSocialSecurityNumber();
+        $student->forceFill(['social_security_number' => $ahv])->save();
+        $missing = fn (): bool => in_array('social_security_number', $this->get($this->url('/kinder'))->assertOk()->viewData('page')['props']['students'][0]['missing'], true);
+        $this->assertFalse($missing());
+        $this->restrictStudent($student);
+        $this->assertTrue($missing());
+        $this->put($this->url('/kinder/'.$student->id.'/bista'), ['social_security_number' => '756.9217.0769.85'])->assertSessionHasNoErrors();
+        $this->assertFalse($missing());
+        $this->assertSame([$ahv, 'delivery_ignored'], [$student->refresh()->social_security_number, $student->social_security_number_note]);
     }
 
     public function test_person_und_kontakt_von_der_sek_bleiben_unsichtbar_und_erhalten(): void

@@ -222,12 +222,14 @@ final class ClosingPageTest extends TestCase
     {
         $this->get($this->page())->assertInertia(fn (AssertableInertia $page) => $page->where('fields', null));
         $this->get($this->page('&ansicht=vergleich'))->assertInertia(function (AssertableInertia $page): void {
-            $page->has('fields.list', 10)->has('fields.escola', 65);
+            $page->has('fields.list', 10)->has('fields.escola', 64);
             $props = $page->toArray()['props'];
             $cmi = collect((array) $props['fields']['cmi'])->keyBy('name');
-            foreach (['S_Sozialversicherungsnummer', 'S_Konfession', 'ISR', 'Allergien', 'S_Nationalität'] as $name) {
+            foreach (['S_Konfession', 'ISR', 'Allergien', 'S_Nationalität'] as $name) {
                 $this->assertTrue($cmi[$name]['sensitive'], $name);
             }
+            // die AHV-Nummer steht nur in der Datei des Sekretariats (#1081)
+            $this->assertFalse($cmi->has('S_Sozialversicherungsnummer'));
             $this->assertFalse($cmi['S_Name']['sensitive']);
             // Aufenthaltsbewilligung gibt die Registry nicht weiter
             $this->assertTrue($cmi['S_Aufenthaltsbewilligung']['empty']);

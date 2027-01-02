@@ -8,8 +8,8 @@
 | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
 | special_needs (SHP/Koordination Sonderpädagogik), secretariat (Sekretariat / Fachabteilung Lernende, #27).
 | Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
-| Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
-| K4 nur school_head und special_needs. K3 (AHV-Nummer) vorerst nur secretariat (Entscheid K3, 2026-12-06, #27).
+| Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 und U191 hat admin weder K3 noch K4;
+| K4 nur school_head und special_needs. K3 (AHV-Nummer) nur secretariat (U191, #1081).
 |
 | Administration /admin (#39, KONZEPT-ADMIN AD3–AD5): eigenes Recht je Seite. Rechte, die nur in der Administration
 | gelten, haben scope_action «admin» (Schutzklasse privileged), auch wenn sie nur lesen (system.read,
@@ -92,13 +92,13 @@ return [
         'system.develop' => ['scope_action' => 'admin', 'label' => 'Entwicklermodus: Bausteine der Oberfläche und Gerätevorschau zeigen (nicht in Produktion)'],
         // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
         // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
-        // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
-        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit AHV und besonderen Angaben) herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
+        // Importdateien für CMI und Escola (#142): alle Angaben inkl. K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780), ohne AHV-Nummer (#1081)
+        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit besonderen Angaben, ohne AHV-Nummer) herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
         // Unterschriebene Entscheide je Klasse (#732, Auflage 1990, Entscheid Projektverantwortliche:r 28.12.2026): Administration, Schulleitung und
         // Sekretariat; öffnet dem Sekretariat weder die Originale einzeln noch placement_decisions.read_sensitive
         'signed_decisions.export' => ['scope_action' => 'admin', 'label' => 'Unterschriebene Entscheide je Klasse für das Schülerdossier herunterladen', 'sensitive' => true],
-        // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), dieselbe Rolle wie der Export
-        'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in den Importdateien für CMI und Escola weitergeben', 'sensitive' => true],
+        // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), nur Sekretariat (#1081)
+        'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'Importdateien für CMI und Escola mit der AHV-Nummer herunterladen', 'sensitive' => true],
         // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)
         'transition_students.export_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'sensitive' => true],
         // Import je Feldgruppe (RS8): Rollen wie beim Lesen; besondere Angaben importiert auch admin (1432)
@@ -115,9 +115,9 @@ return [
         // Personen der eigenen Primarschulgemeinde (#159 Teil A): neue Person (wartet auf Bestätigung der Sek),
         // bearbeiten ohne E-Mail, Passwort zurücksetzen; frischer zweiter Faktor an der Route (Auflagen 432, 433)
         'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
-        // Lernende einer Schulgemeinde als Tabelle (#1029, U187, Entscheide 31.12.2026): AHV-Nummer und besondere Angaben für Sekretariat
-        // und Administration, nur in dieser Liste und je Abruf mit neuer Bestätigung; sonst bleiben K3 und K5 wie bisher
-        'student_lists.read_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren', 'sensitive' => true],
+        // Lernende einer Schulgemeinde als Tabelle (#1029, U187, Entscheide 31.12.2026): AHV-Nummer nur fürs Sekretariat (#1081), besondere
+        // Angaben auch für die Administration, nur in dieser Liste und je Abruf mit neuer Bestätigung; sonst bleiben K3 und K5 wie bisher
+        'student_lists.read_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen', 'sensitive' => true],
         'student_lists.read_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5)', 'sensitive' => true],
         'student_lists.export' => ['scope_action' => 'admin', 'label' => 'Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren', 'sensitive' => true],
         // Zugänge über EduKSX-Ident (#510 Paket 6c, UT5, UT6, UT14): Vorschlagen und die eigene Klasse gibt es nur mit einer Zuweisung aus
@@ -156,7 +156,7 @@ return [
             // Schulgemeinde (#158, Entscheid Markus 2026-12-09): Primarschulgemeinden pflegt auch die Schulverwaltung Sek
             'organizations.write'],
         // U15: admin (Administration der Schule) ohne K3 und K4; «Administration» für die Importdateien CMI/Escola ist
-        // die Rolle admin, nicht secretariat (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
+        // die Rolle admin; die Fassung mit AHV-Nummer nur secretariat (#1081) (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
         // (eigene Rolle subject_access, Auflage 949)
         'admin' => [
             'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write',
@@ -166,7 +166,7 @@ return [
             'transition_students.mark_not_entering',
             // das Formular als Dokument (RS10, Auflage 1422); «Bearbeiten» öffnet es nicht
             'transition_students.read_protected',
-            'signed_decisions.export', 'student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export', 'transition_students.export', 'transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'transition_students.write_special_details',
+            'signed_decisions.export', 'student_lists.read_special_details', 'student_lists.export', 'transition_students.export', 'transition_students.export_special_details', 'transition_students.write_special_details',
             'student_languages.read', 'student_languages.read_protected', 'student_origins.read', 'student_origins.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected',
             'second_talks.write', 'second_talk_teachers.write', 'placement_wishes.write',
             'class_assignments.write', 'class_assignments.manage_houses',
@@ -195,6 +195,8 @@ return [
             'signed_decisions.export',
             // Tabelle je Schulgemeinde (#1029)
             'student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export',
+            // Importdateien mit der AHV-Nummer (#1081, Auflage 2751): kein übriger Export
+            'transition_students.export_ahv_sensitive',
             // Dashboard und Statistik ohne Abteilungen und Zuteilungsentscheide (#564)
             'transition_statistics.read'],
         // Schulverwaltung Primarschule (#111): an genau eine Primarschulgemeinde gebunden, ohne reader – sieht nur die

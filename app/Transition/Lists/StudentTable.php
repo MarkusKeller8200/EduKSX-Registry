@@ -11,9 +11,9 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\CodeNames;
-use App\Transition\Bista;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\ReadLog;
+use App\Transition\SocialSecurityNumbers;
 use App\Transition\StudentView;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -142,7 +142,8 @@ final class StudentTable
     }
 
     /**
-     * AHV-Nummer und besondere Angaben; der Aufrufer prüft Rechte und die neue Bestätigung.
+     * Besondere Angaben, AHV-Nummer nur in der Anzeige und nur mit eigenem Recht (#1081, Auflage 2750); der Aufrufer prüft das Recht auf
+     * besondere Angaben und die neue Bestätigung. In der Datei steht die AHV-Nummer nie.
      *
      * @return array{columns: list<Column>, rows: list<Row>}
      */
@@ -150,16 +151,20 @@ final class StudentTable
     {
         $students = self::students($user, $municipality, $round);
         $ids = array_values($students->pluck('id')->all());
-        ReadLog::socialSecurityNumbers($context, $ids, $round->id, $municipality->id);
+        $number = $context === 'list' && SocialSecurityNumbers::enabled() && AccountRights::granted($user, 'student_lists.read_ahv_sensitive');
+        if ($number) {
+            ReadLog::socialSecurityNumbers($context, $ids, $round->id, $municipality->id);
+        }
         ReadLog::specialDetails($context, $ids, $round->id, $municipality->id);
+        $columns = $number ? self::PROTECTED : array_diff_key(self::PROTECTED, ['social_security_number' => true]);
 
-        return ['columns' => self::describe(self::PROTECTED), 'rows' => array_values($students->map(function (TransitionStudent $s): array {
+        return ['columns' => self::describe($columns), 'rows' => array_values($students->map(function (TransitionStudent $s) use ($number): array {
             $k5 = $s->details->special ?? [];
             $schooling = $s->details->schooling ?? [];
 
             return [
                 'id' => $s->id,
-                'social_security_number' => $s->social_security_number,
+                ...($number ? ['social_security_number' => $s->social_security_number] : []),
                 'isr' => self::yesNo($s->details?->isr),
                 'isr_text' => $k5['isr_text'] ?? null,
                 'curriculum' => $schooling['curriculum'] ?? null,
@@ -215,7 +220,7 @@ final class StudentTable
             // Antworten im Elternzugang gehen der Angabe der Gemeinde vor (#878)
             'image_use' => ImageConsent::text($student) ?? $personal['image_use'] ?? null,
             'external_ref' => $student->external_ref,
-            'missing' => count(Bista::missing($student->bista_missing_mask)),
+            'missing' => count(SocialSecurityNumbers::missing($student)),
         ];
         foreach (['country', 'mobile_phone', 'email', 'emergency1_person', 'emergency1_phone', 'emergency2_person', 'emergency2_phone', 'place_of_origin', 'origin_country', 'colloquial_language', 'call_name', 'all_given_names', 'moved_in_on'] as $key) {
             $values[$key] = $personal[$key] ?? null;

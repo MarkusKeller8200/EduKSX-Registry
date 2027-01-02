@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Form\DocumentCodes;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $organization_id
  * @property string $transition_student_id
- * @property string $document formular, rueckseite, ze1, ze2
+ * @property string $document formular, rueckseite, ze1, ze2, personaldaten
  * @property string $state_hash
  * @property string $code verschlüsselt, kompakt (12 Zeichen)
  * @property string $code_hash
@@ -42,6 +43,15 @@ class DocumentCode extends Model
     protected function casts(): array
     {
         return ['code' => 'encrypted', 'may_show_social_security_number' => 'boolean', 'signed_at' => 'datetime'];
+    }
+
+    /**
+     * Kann auf dem Blatt die AHV-Nummer stehen? Dann zählt nur das Papier, der Scan wird nie gespeichert (Auflagen 1530, 2765). «Personaldaten»
+     * mit und ohne Nummer tragen denselben Code, deshalb gilt es für beide.
+     */
+    public function paperOnly(): bool
+    {
+        return $this->may_show_social_security_number || $this->document === DocumentCodes::PERSONAL_DATA;
     }
 
     /** @return BelongsTo<TransitionStudent, $this> */

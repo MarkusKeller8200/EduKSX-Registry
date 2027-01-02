@@ -87,7 +87,8 @@ final class AccessManifestTest extends TestCase
         }
         $with = fn (string $ability): array => array_keys(array_filter($roles, fn (array $granted): bool => in_array($ability, $granted, true)));
         $this->assertSame(['secretariat'], $with('transition_students.read_ahv_sensitive'));
-        foreach (['transition_students.export_ahv_sensitive', 'transition_students.export_special_details', 'student_languages.export_protected', 'student_origins.export_protected'] as $export) {
+        $this->assertSame(['secretariat'], $with('transition_students.export_ahv_sensitive'));
+        foreach (['transition_students.export_special_details', 'student_languages.export_protected', 'student_origins.export_protected'] as $export) {
             $this->assertSame(['manager'], $with($export));
         }
         // RS7 (1419): Sprache und Herkunft nur für die Schulverwaltung für Lernende
@@ -98,8 +99,9 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['secretariat'], $with('transition_students.write_ahv_sensitive'));
         $this->assertSame(['secretariat', 'manager'], $with('transition_students.write_special_details'));
         $this->assertSame(['secretariat'], $with('transition_students.read_special_details'));
-        // U187 (#1029): in der Liste je Schulgemeinde liest und exportiert auch die Leitung der Verwaltung AHV-Nummer und besondere Angaben
-        foreach (['student_lists.read_ahv_sensitive', 'student_lists.read_special_details', 'student_lists.export'] as $list) {
+        // U187 (#1029): in der Liste je Schulgemeinde liest und exportiert auch die Leitung der Verwaltung besondere Angaben, die AHV-Nummer nicht (#1081)
+        $this->assertSame(['secretariat'], $with('student_lists.read_ahv_sensitive'));
+        foreach (['student_lists.read_special_details', 'student_lists.export'] as $list) {
             $this->assertSame(['secretariat', 'manager'], $with($list));
         }
         // #747: das Sekretariat liest Abteilung und Elternerklärung nur auf dem Formular

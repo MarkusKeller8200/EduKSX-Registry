@@ -663,6 +663,15 @@ function StudentPage(props: DossierProps) {
     );
     const paperRows = (
         <>
+            {props.personal_data_confirmed_on ? (
+                <>
+                    <dt className="font-medium">Personaldaten</dt>
+                    <dd>
+                        Auf Papier unterschrieben (bestätigt am{' '}
+                        {formatDate(props.personal_data_confirmed_on)})
+                    </dd>
+                </>
+            ) : null}
             {props.form_paper_confirmed_on ? (
                 <>
                     <dt className="font-medium">Formular</dt>
@@ -1254,6 +1263,7 @@ function StudentPage(props: DossierProps) {
                                             name: `${g.first_name ?? ''} ${g.last_name}`.trim(),
                                             no_delivery: g.no_delivery,
                                         })),
+                                        props.social_security_number.printable,
                                     )
                                   : []),
                               ...(props.decisions && props.school_form
@@ -1493,6 +1503,7 @@ function StudentPage(props: DossierProps) {
     );
     const hasPaper =
         props.form_paper_confirmed_on !== null ||
+        props.personal_data_confirmed_on !== null ||
         props.scans.length > 0 ||
         props.signed_originals.length > 0;
     const documentsTab = (

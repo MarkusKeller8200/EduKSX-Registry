@@ -394,7 +394,7 @@ final class TransitionTeacherAccountTest extends TestCase
         $this->signOut();
         TransitionAssignmentBinding::query()->sole()->delete();
         $this->signInTeacher();
-        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('protected_elsewhere', null)->where('special_needs_required', true)->has('social_security_number.recorded'));
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('protected_elsewhere', null)->where('special_needs_required', true)->has('social_security_number.state'));
     }
 
     public function test_kein_kalenderabo_ohne_link(): void

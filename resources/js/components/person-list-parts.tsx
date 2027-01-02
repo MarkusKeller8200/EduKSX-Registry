@@ -80,7 +80,7 @@ export function ExcelExport({
     url: string;
     /** Personen in der Datei; null, solange die Liste lädt */
     count: number | null;
-    /** Umfang wählbar; `protected`: auch AHV-Nummer und besondere Angaben */
+    /** Umfang wählbar; `protected`: auch besondere Angaben, nie die AHV-Nummer */
     options?: { protected: boolean };
     /** geschützte Gruppen, einzeln wählbar, Vorgabe keine */
     groups?: { value: string; label: string }[];
@@ -163,7 +163,7 @@ export function ExcelExport({
                     {options?.protected ? (
                         <Checkbox
                             label="Mit geschützten Angaben"
-                            hint="AHV-Nummer und besondere Angaben wie Allergien oder Konfession"
+                            hint="Besondere Angaben wie Allergien oder Konfession. Die AHV-Nummer ist nie in der Datei."
                             checked={withProtected}
                             onChange={(e) => setWithProtected(e.target.checked)}
                         />

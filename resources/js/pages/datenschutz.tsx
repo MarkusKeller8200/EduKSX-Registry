@@ -179,8 +179,10 @@ export default function Datenschutz({ school, notice }: Props) {
                     </li>
                     <li>
                         In der Sekundarschule bestimmt die Rolle, wer was sieht.
-                        Sonderpädagogische Angaben und die AHV-Nummer sehen nur
-                        wenige Rollen.
+                        Sonderpädagogische Angaben sehen nur wenige Rollen, die
+                        AHV-Nummer nur das Sekretariat. Bis zum Abschluss der
+                        Klasse können sie auch die Klassenlehrperson und die
+                        Schulgemeinde sehen, um sie zu kontrollieren.
                     </li>
                     <li>
                         Eltern sehen nur Angaben zum eigenen Kind, ihre eigenen

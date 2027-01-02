@@ -92,7 +92,10 @@ export function dossierTasks(
     }
     const tasks: DossierTask[] = [];
     const ssn = source.social_security_number;
-    if (ssn.editable && (ssn.problem !== null || ssn.duplicates.length > 0)) {
+    if (
+        ssn.editable &&
+        (ssn.problem !== null || ssn.duplicates.length > 0 || ssn.note !== null)
+    ) {
         tasks.push({
             id: 'ahv',
             text: 'AHV-Nummer prüfen',

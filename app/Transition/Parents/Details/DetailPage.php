@@ -7,6 +7,7 @@ use App\Models\ParentReportItem;
 use App\Models\TransitionTeacher;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\SocialSecurityNumbers;
 use Illuminate\Support\Carbon;
 
 /**
@@ -98,6 +99,9 @@ final class DetailPage
         $target = $area === DetailFields::GUARDIANS ? DetailFields::GUARDIAN : DetailFields::STUDENT;
         foreach (DetailFields::inArea($target, $area) as $field) {
             $number = $field === DetailFields::SOCIAL_SECURITY_NUMBER;
+            if ($number && ! SocialSecurityNumbers::enabled()) {
+                continue;
+            }
             $allowed = $this->rights->allows($target, $field);
             if (! $this->rights->shows($target, $field) && ! $number) {
                 continue;
@@ -117,7 +121,7 @@ final class DetailPage
                 'label' => DetailFields::labels($target)[$field],
                 // die AHV-Nummer verlässt den Server nie (Auflagen 737, 2213)
                 'value' => match (true) {
-                    $number => $value === null ? null : 'Erfasst (hier nicht angezeigt)',
+                    $number => ! SocialSecurityNumbers::answered($this->access->student) ? null : 'Erfasst (hier nicht angezeigt)',
                     default => DetailFields::display($target, $field, $value),
                 },
                 'type' => DetailFields::type($target, $field),

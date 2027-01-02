@@ -8,6 +8,7 @@ use App\Escola\EscolaSession;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -94,6 +95,8 @@ final class EscolaListSession
             'expires_at' => $state !== null ? date(DATE_ATOM, $state['expires_at']) : null,
             'methods' => $state['methods'] ?? [],
             'classes' => self::classes($state['classes'] ?? null),
+            // Führt die Schule die AHV-Nummer noch nicht (#1081, Auflage 2748), steht sie nicht zur Wahl
+            'social_security_number' => SocialSecurityNumbers::enabled(),
         ];
     }
 

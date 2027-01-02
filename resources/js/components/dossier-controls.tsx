@@ -6,12 +6,17 @@ import {
     Field,
     Input,
     NativeSelect,
+    formatDateTime,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { SaveButton } from '@/components/save-button';
 import { AUTHORITY_HINT } from '@/lib/guardian-authority';
 import { hasChanges } from '@/lib/form-changes';
-import type { Guardian, SocialSecurityNumberProps } from '@/types/dossier';
+import type {
+    Guardian,
+    NumberNoteKind,
+    SocialSecurityNumberProps,
+} from '@/types/dossier';
 
 /**
  * «Kontaktangaben schützen» (#841, Auflage 2214): Der Elternzugang zeigt dann keiner Person Adresse, Telefon und Notfallkontakte des
@@ -350,6 +355,33 @@ export function NoDeliveryToggle({
     );
 }
 
+/** Nachtrag oder Abweichung zur AHV-Nummer (#1081) */
+export const NUMBER_NOTES: Record<
+    NumberNoteKind,
+    { title: string; short: string; text: string }
+> = {
+    supplement: {
+        title: 'AHV-Nummer nachgetragen',
+        short: 'nachgetragen',
+        text: 'Die fehlende Nummer wurde nachgetragen und gespeichert. Bitte prüfen.',
+    },
+    supplement_ignored: {
+        title: 'Nachtrag zur AHV-Nummer nicht gespeichert',
+        short: 'Nachtrag nicht gespeichert',
+        text: 'Es war schon eine Nummer erfasst, darum wurde der Nachtrag nicht gespeichert. Wer ihn gemacht hat, erfährt das nicht. Bitte die erfasste Nummer prüfen.',
+    },
+    delivery_ignored: {
+        title: 'Gelieferte AHV-Nummer nicht gespeichert',
+        short: 'Lieferung nicht gespeichert',
+        text: 'Die Schulgemeinde, die Eltern oder eine Liste haben eine Nummer geliefert. Die erfasste ist gesperrt, darum wurde nichts gespeichert. Ausserhalb des Sekretariats erfährt das niemand. Bitte die erfasste Nummer prüfen.',
+    },
+    mismatch: {
+        title: 'AHV-Nummer als falsch gemeldet',
+        short: 'als falsch gemeldet',
+        text: 'Die Klassenlehrperson hat gemeldet, dass die erfasste Nummer nicht stimmt. Bitte mit den Eltern klären und berichtigen.',
+    },
+};
+
 /** AHV-Nummer erfassen, korrigieren oder löschen (RS11); leer speichern löscht sie. */
 export function SocialSecurityNumberEditor({
     studentId,
@@ -362,10 +394,17 @@ export function SocialSecurityNumberEditor({
 }) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [settling, setSettling] = useState(false);
+    const [settleError, setSettleError] = useState<string | null>(null);
     const form = useForm({ social_security_number: current ?? '' });
-    const save = () =>
+    const save = (remove = false) =>
         new Promise<void>((resolve) => {
-            form.transform((data) => ({ ...data, version: info.version }));
+            form.transform((data) => ({
+                social_security_number: remove
+                    ? ''
+                    : data.social_security_number,
+                version: info.version,
+            }));
             form.put(`/verwaltung/kinder/${studentId}/ahv-nummer`, {
                 preserveScroll: true,
                 preserveState: true,
@@ -380,6 +419,52 @@ export function SocialSecurityNumberEditor({
             {info.problem ? (
                 <Alert variant="warning" title="AHV-Nummer prüfen">
                     {info.problem}
+                </Alert>
+            ) : null}
+            {info.note !== null ? (
+                <Alert
+                    variant="warning"
+                    title={NUMBER_NOTES[info.note.kind].title}
+                >
+                    <p>{NUMBER_NOTES[info.note.kind].text}</p>
+                    {info.note.at !== null ? (
+                        <p>Eingegangen am {formatDateTime(info.note.at)}.</p>
+                    ) : null}
+                    {info.editable ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="mt-2"
+                            loading={settling}
+                            onClick={() =>
+                                router.post(
+                                    `/verwaltung/kinder/${studentId}/ahv-nummer/geprueft`,
+                                    { version: info.version },
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                        onStart: () => {
+                                            setSettling(true);
+                                            setSettleError(null);
+                                        },
+                                        onError: (errors) =>
+                                            setSettleError(
+                                                errors.social_security_number ??
+                                                    'Das hat nicht geklappt. Bitte die Seite neu laden.',
+                                            ),
+                                        onFinish: () => setSettling(false),
+                                    },
+                                )
+                            }
+                        >
+                            Geprüft, Nummer stimmt
+                        </Button>
+                    ) : null}
+                    {settleError !== null ? (
+                        <p role="alert" className="mt-2 font-medium">
+                            {settleError}
+                        </p>
+                    ) : null}
                 </Alert>
             ) : null}
             {info.duplicates.length > 0 ? (
@@ -397,6 +482,32 @@ export function SocialSecurityNumberEditor({
                             </li>
                         ))}
                     </ul>
+                </Alert>
+            ) : null}
+            {info.deletable ? (
+                <Alert
+                    variant="info"
+                    title="AHV-Nummer ist noch nicht freigeschaltet"
+                >
+                    <p>
+                        Zu diesem Kind ist eine Nummer gespeichert. Die Registry
+                        zeigt und verwendet sie nicht, bis die Schule die
+                        Voraussetzungen bestätigt hat.
+                    </p>
+                    {form.errors.social_security_number ? (
+                        <p role="alert" className="text-destructive">
+                            {form.errors.social_security_number}
+                        </p>
+                    ) : null}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2"
+                        loading={form.processing}
+                        onClick={() => setDeleting(true)}
+                    >
+                        AHV-Nummer löschen
+                    </Button>
                 </Alert>
             ) : null}
             {info.editable && !open ? (
@@ -474,10 +585,14 @@ export function SocialSecurityNumberEditor({
                 open={deleting}
                 onOpenChange={setDeleting}
                 title="AHV-Nummer löschen?"
-                description="Die Nummer wird bei diesem Kind entfernt und gilt danach als fehlend."
+                description={
+                    info.deletable
+                        ? 'Die Nummer wird bei diesem Kind entfernt.'
+                        : 'Die Nummer wird bei diesem Kind entfernt und gilt danach als fehlend.'
+                }
                 tone="destructive"
                 confirmLabel="Löschen"
-                onConfirm={save}
+                onConfirm={() => save(true)}
             />
         </>
     );

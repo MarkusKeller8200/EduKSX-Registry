@@ -20,15 +20,15 @@ use Illuminate\Http\Response;
 
 /**
  * Register «Lernende» und «Personal» einer Schulgemeinde (#1029, U187, Auflagen 2630–2643), nur auf Abruf und nur per POST: nichts steht in
- * der Seite, im Verlauf oder im Zwischenspeicher. AHV-Nummer und besondere Angaben, in Anzeige und Datei, nur nach einer neuen
+ * der Seite, im Verlauf oder im Zwischenspeicher. AHV-Nummer (nur Anzeige) und besondere Angaben nur nach einer neuen
  * Bestätigung für genau diesen Abruf. Rechte an der Route.
  */
 class MunicipalityListController extends Controller
 {
     private const HEADERS = ['Cache-Control' => 'no-store, private'];
 
-    /** AHV-Nummer (K3) und besondere Angaben (K5) in diesen Listen */
-    public const PROTECTED = ['student_lists.read_ahv_sensitive', 'student_lists.read_special_details'];
+    /** Besondere Angaben (K5) in diesen Listen; die AHV-Nummer (K3) hat ein eigenes Recht und steht nie in der Datei (#1081) */
+    public const PROTECTED = 'student_lists.read_special_details';
 
     public function students(Request $request, SendingMunicipality $municipality, TransitionRound $round): JsonResponse
     {
@@ -56,7 +56,7 @@ class MunicipalityListController extends Controller
         $protected = (bool) $data['protected'];
         $user = $this->user($request);
         $purpose = "students.export:{$municipality->id}:{$round->id}:".($all ? 'all' : 'main').($protected ? ':protected' : '');
-        abort_unless(! $protected || AccountRights::granted($user, ...self::PROTECTED), 403);
+        abort_unless(! $protected || AccountRights::granted($user, self::PROTECTED), 403);
         if (! PurposeConfirmation::consume($request, $purpose)) {
             return PurposeConfirmation::ask($request, $purpose);
         }

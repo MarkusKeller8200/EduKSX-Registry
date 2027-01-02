@@ -17,17 +17,18 @@ use Illuminate\Support\Carbon;
  * @property string $kind list, cmi, escola, confirmed
  * @property Carbon $recorded_at
  * @property int|null $student_count
+ * @property bool|null $with_social_security_number Importdatei mit der AHV-Nummer (#1081)
  */
 class TransitionDataTransfer extends Model
 {
     use BelongsToOrganization, HasUuids;
 
     /** @var list<string> */
-    protected $fillable = ['transition_round_id', 'kind', 'recorded_at', 'student_count'];
+    protected $fillable = ['transition_round_id', 'kind', 'recorded_at', 'student_count', 'with_social_security_number'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['recorded_at' => 'datetime', 'student_count' => 'integer'];
+        return ['recorded_at' => 'datetime', 'student_count' => 'integer', 'with_social_security_number' => 'boolean'];
     }
 }

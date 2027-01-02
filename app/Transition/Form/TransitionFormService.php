@@ -466,6 +466,7 @@ final class TransitionFormService
                 PaperScans::keep($student);
             } else {
                 SignedOriginals::discardCurrent($student);
+                TransitionStudent::query()->whereKey($student->id)->toBase()->update(['personal_data_confirmed_at' => null]);
             }
             // Unterschriften vor Ort gelten nur für den abgeschlossenen Stand (#201, Auflage 608)
             OnsiteSignatures::forget($student);

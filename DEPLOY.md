@@ -444,6 +444,15 @@ Mit diesem Update ist die Beilage «Fördermassnahmen» im Zugang der Klassenleh
 Aufträge bei Deepsign zur Beilage in der Verwaltung auf der Seite des Kindes prüfen und zurückziehen. Kinder mit begonnener, aber nicht
 ausgefüllter Beilage vor dem Update mit der Klassenlehrperson klären: Danach kann sie niemand fertigstellen, bis der neue Weg gebaut ist.
 
+## AHV-Nummer nur nach Bestätigung der Schule (#1081)
+
+Nach dem Update führt die Registry die AHV-Nummer mit echten Daten nicht mehr, bis die Schule das bestätigt hat. Erfasste Nummern bleiben gespeichert, aber verborgen; Import,
+Listen und Importdateien lassen sie weg. **Nach dem Update:** Die Schule bestätigt die Punkte zur AHV-Nummer unter Administration › Einstellungen › «Bestätigungen», darunter die Meldung an die ZAS. Auf dem neuen
+Rollenmodell ist das Manifest neu freizugeben, weil die Administration zwei Rechte verliert und das Sekretariat eines erhält (Importdatei mit AHV-Nummer). Test und Entwicklung mit erfundenen Angaben (`APP_ENV=staging`) brauchen keine Bestätigung.
+
+**Unterschriebenes Blatt «Personaldaten»:** Die Registry speichert davon nur das Datum. Das Papier mit der AHV-Nummer bewahrt das Sekretariat verschlossen auf, scannt es nicht in eine andere
+Ablage und vernichtet es spätestens 3 Monate nach dem Stichtag der Schulstatistik, bei «nicht eintretend» sofort.
+
 ## Update auf `eduksx/core` 0.21.0 (#440)
 
 Status: Im Test.

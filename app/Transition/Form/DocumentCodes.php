@@ -28,7 +28,7 @@ final class DocumentCodes
 
     public const SECOND_DECISION = 'ze2';
 
-    /** Personaldaten (V8, #825): nur zum Prüfen, ohne Unterschrift und ohne Ablage */
+    /** Personaldaten (V8, #825): nur zum Prüfen, Unterschrift nur auf Papier (#1081), ohne Ablage */
     public const PERSONAL_DATA = 'personaldaten';
 
     /** @var array<string, string> Dokument → Bezeichnung für die Oberfläche */

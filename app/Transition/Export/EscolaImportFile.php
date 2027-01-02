@@ -13,6 +13,7 @@ use App\Transition\GuardianAuthority;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumbers;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -27,8 +28,8 @@ use Illuminate\Support\Str;
  *
  * Zeilen wie #116: nur eintretende Kinder mit massgebender Abteilung, sortiert nach Sek-Schulhaus, Sek-Klasse, Name,
  * Vorname. Werte nur über die feste Zuordnung je Spalte (Allowlist, Auflage 782), nie aus allen Feldern der Details.
- * AHV (K3) und besondere Angaben (K5) gehören dazu (Entscheid Markus 11.12.2026: für admin immer vollständig,
- * Abweichung zu U15/K3, Auflage 780). Nie: Rückseite K4, Bemerkungen der Zuteilung, Elternerklärung, Wünsche, Quelle
+ * Besondere Angaben (K5) gehören dazu (Auflage 780). Die AHV-Nummer (K3) steht nur in der Datei des Sekretariats; in der Datei der
+ * Administration fehlt die Spalte ganz (#1081, Auflagen 2751, 2752). Nie: Rückseite K4, Bemerkungen der Zuteilung, Elternerklärung, Wünsche, Quelle
  * der Zuteilung, platform_id.
  */
 final class EscolaImportFile
@@ -37,6 +38,9 @@ final class EscolaImportFile
 
     /** Kennung am Ende beider Formate (#142, Entscheide Markus 12.12.2026) */
     public const ID_COLUMNS = ['Registry-ID'];
+
+    /** Spalte der AHV-Nummer je Format */
+    private const NUMBER_COLUMNS = ['AHV-Nummer', 'S_Sozialversicherungsnummer'];
 
     /** Escola-Export der Primar (Format B), Reihenfolge wie im Original. */
     public const ESCOLA_COLUMNS = [
@@ -141,11 +145,11 @@ final class EscolaImportFile
      *
      * @return list<array{name: string, sensitive: bool, empty: bool}>
      */
-    public static function fields(string $format): array
+    public static function fields(string $format, bool $number = false): array
     {
         $fields = [];
-        $keys = self::columnMap($format);
-        foreach (self::columns($format) as $i => $name) {
+        $keys = self::columnMap($format, $number);
+        foreach (self::columns($format, $number) as $i => $name) {
             if ($name !== '') {
                 $fields[] = [
                     'name' => $name,
@@ -159,10 +163,16 @@ final class EscolaImportFile
         return $fields;
     }
 
-    /** @return list<string> */
-    public static function columns(string $format): array
+    /**
+     * @param  bool  $number  mit der Spalte der AHV-Nummer (nur Sekretariat); sonst fehlt sie, statt leer zu sein: Eine leere Spalte könnte
+     *                        beim Einlesen eine vorhandene Nummer löschen
+     * @return list<string>
+     */
+    public static function columns(string $format, bool $number = false): array
     {
-        return [...($format === 'cmi' ? self::CMI_COLUMNS : self::ESCOLA_COLUMNS), ...self::ID_COLUMNS];
+        $columns = [...($format === 'cmi' ? self::CMI_COLUMNS : self::ESCOLA_COLUMNS), ...self::ID_COLUMNS];
+
+        return $number ? $columns : array_values(array_filter($columns, fn (string $column): bool => ! in_array($column, self::NUMBER_COLUMNS, true)));
     }
 
     /**
@@ -179,9 +189,9 @@ final class EscolaImportFile
      *
      * @return list<array{student: TransitionStudent, row: list<string>}>
      */
-    public static function rows(TransitionRound $round, string $format): array
+    public static function rows(TransitionRound $round, string $format, bool $number = false): array
     {
-        $map = self::columnMap($format);
+        $map = self::columnMap($format, $number);
         $today = now()->format('d.m.Y');
         // Beginn des Schuljahres wie beim Eintritt in die Schullaufbahn (TransitionTakeover)
         $entry = TransitionTakeover::schoolYearBegin($round)->format('d.m.Y');
@@ -208,11 +218,11 @@ final class EscolaImportFile
     }
 
     /** Dateiname ohne Namen, z. B. «escola-import-sj-27-28.csv» bzw. «cmi-import-sj-27-28.csv» (Auflage 784). */
-    public static function fileName(TransitionRound $round, string $format): string
+    public static function fileName(TransitionRound $round, string $format, bool $number = false): string
     {
         $year = Str::slug(str_replace(['/', "\u{00A0}"], ['-', ' '], SchoolYear::format($round->school_year_start)));
 
-        return ($format === 'cmi' ? 'cmi-import-' : 'escola-import-').$year.'.csv';
+        return ($format === 'cmi' ? 'cmi-import-' : 'escola-import-').($number ? 'ahv-' : '').$year.'.csv';
     }
 
     /**
@@ -220,10 +230,10 @@ final class EscolaImportFile
      *
      * @return list<string|null>
      */
-    private static function columnMap(string $format): array
+    private static function columnMap(string $format, bool $number): array
     {
         $map = [];
-        foreach (self::columns($format) as $column) {
+        foreach (self::columns($format, $number) as $column) {
             if (in_array($column, self::ID_COLUMNS, true)) {
                 $map[] = 'registry_id';
 
@@ -269,7 +279,7 @@ final class EscolaImportFile
             'given_name' => $student->given_name,
             'born_on' => $student->born_on->format('d.m.Y'),
             'gender' => self::gender($gender),
-            'social_security_number' => (string) $student->social_security_number,
+            'social_security_number' => (string) SocialSecurityNumbers::output($student),
             'nationality' => $p('nationality_text') !== '' ? $p('nationality_text') : (string) $student->nationality_code,
             'first_language' => $p('first_language_text') !== '' ? $p('first_language_text') : (string) $student->first_language_code,
             'street_address' => (string) $student->street_address,

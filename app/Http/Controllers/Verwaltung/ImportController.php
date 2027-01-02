@@ -28,6 +28,7 @@ use App\Transition\NameKey;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
 use App\Transition\RoundStatus;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Spreadsheet\Download;
@@ -736,7 +737,9 @@ class ImportController extends Controller
             'row_count' => $run->row_count,
             'file_encoding' => $run->file_encoding,
             // abgewiesene Feldgruppen mit Namen (RS8)
-            'denied_groups' => ImportGroups::labels($run->denied_groups ?? []),
+            'denied_groups' => ImportGroups::labels(array_values(array_diff($run->denied_groups ?? [], SocialSecurityNumbers::enabled() ? [] : ['social_security_number']))),
+            // die Schule hat die Verwendung nicht bestätigt (#1081, Auflage 2748): gilt für jede Rolle
+            'number_off' => ! SocialSecurityNumbers::enabled() && in_array('social_security_number', $run->denied_groups ?? [], true),
         ];
     }
 

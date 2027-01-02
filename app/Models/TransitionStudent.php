@@ -42,6 +42,8 @@ use Illuminate\Support\Carbon;
  * @property string $given_name
  * @property Carbon $born_on
  * @property string|null $social_security_number
+ * @property string|null $social_security_number_note Nachtrag oder Abweichung, die das Sekretariat prüft (SocialSecurityNumberNotes)
+ * @property Carbon|null $social_security_number_noted_at
  * @property string|null $nationality_code
  * @property string|null $first_language_code
  * @property string|null $street_address
@@ -49,6 +51,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $locality
  * @property string|null $phone
  * @property Carbon|null $personal_data_reviewed_at
+ * @property Carbon|null $personal_data_confirmed_at Blatt «Personaldaten» auf Papier unterschrieben (#1081)
  * @property Carbon|null $schooling_reviewed_at «Schule und Unterricht» von der Klassenlehrperson geprüft (#874)
  * @property string|null $external_ref
  * @property string|null $platform_id
@@ -100,7 +103,7 @@ class TransitionStudent extends Model
     ];
 
     /** @var list<string> AHV-Nummer nie in Ausgaben (Auflage 39) */
-    protected $hidden = ['social_security_number'];
+    protected $hidden = ['social_security_number', 'social_security_number_note', 'social_security_number_noted_at'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['lock_version' => 0, 'bista_missing_mask' => Bista::ALL];
@@ -151,6 +154,7 @@ class TransitionStudent extends Model
         return [
             'born_on' => 'date',
             'social_security_number' => 'encrypted',
+            'social_security_number_noted_at' => 'datetime',
             'nationality_code' => 'encrypted',
             'first_language_code' => 'encrypted',
             'street_address' => 'encrypted',
@@ -158,6 +162,7 @@ class TransitionStudent extends Model
             'locality' => 'encrypted',
             'phone' => 'encrypted',
             'personal_data_reviewed_at' => 'datetime',
+            'personal_data_confirmed_at' => 'datetime',
             'schooling_reviewed_at' => 'datetime',
             'lock_version' => 'integer',
             'escola_student_id' => 'integer',

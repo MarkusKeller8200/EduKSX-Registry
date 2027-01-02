@@ -400,6 +400,7 @@ final class RegistryDataClasses
                 'kind' => self::I,
                 'recorded_at' => self::I,
                 'student_count' => self::I,
+                'with_social_security_number' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 // Organisation in EduKSX-Ident (#1045, Auflage 2656)
@@ -510,6 +511,9 @@ final class RegistryDataClasses
                 'born_on' => self::P,
                 // K3 AHV-Nummer und K2 erweiterte Personalien (nur «changed» in der Historie)
                 'social_security_number' => self::S,
+                // Nachtrag oder Abweichung (#1081): nur Art und Zeitpunkt
+                'social_security_number_note' => self::S,
+                'social_security_number_noted_at' => self::S,
                 'nationality_code' => self::S,
                 'first_language_code' => self::S,
                 'street_address' => self::P,
@@ -517,6 +521,7 @@ final class RegistryDataClasses
                 'locality' => self::P,
                 'phone' => self::P,
                 'personal_data_reviewed_at' => self::I,
+                'personal_data_confirmed_at' => self::I,
                 'schooling_reviewed_at' => self::I,
                 'external_ref' => self::P,
                 'platform_id' => self::I,

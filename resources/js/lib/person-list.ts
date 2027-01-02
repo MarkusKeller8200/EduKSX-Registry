@@ -112,7 +112,7 @@ const VISIBLE_MS = 10 * 60 * 1000;
  */
 export function useProtectedTable(
     url: string,
-    what = 'AHV-Nummer und besondere Angaben wie Allergien oder Konfession sind besonders schützenswert.',
+    what = 'Angaben wie AHV-Nummer, Allergien oder Konfession sind besonders schützenswert.',
 ) {
     const [state, setState] = useState<{
         url: string;

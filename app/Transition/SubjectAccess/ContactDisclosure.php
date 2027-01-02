@@ -2,7 +2,9 @@
 
 namespace App\Transition\SubjectAccess;
 
+use App\Documents\OperatingContractDocument;
 use App\Models\AccessLink;
+use App\Models\OperatingContractPerson;
 use App\Models\SecondTalkTeacher;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
@@ -22,13 +24,13 @@ use InvalidArgumentException;
 
 /**
  * Auskunft nach § 20 IDG zu Personen, die ohne Konto erfasst sind (#1025, Entscheid U186, Auflagen 2625–2629): Klassenlehrpersonen und
- * Schulleitungen der Primarschule, Lehrpersonen für Zweitgespräche. Feste Feldliste, nie `toArray()`, ohne Kinder, Eltern und andere
+ * Schulleitungen der Primarschule, Lehrpersonen für Zweitgespräche, Personen im Betriebsvertrag (#1061). Feste Feldliste, nie `toArray()`, ohne Kinder, Eltern und andere
  * Personen. Alle Einträge derselben Art mit gleicher Adresse und gleichem Namen gehören zur selben Person; die Adresse allein genügt
  * nicht, sie kann einer Stelle gehören. Neue Spalten gehören hierher oder begründet nach {@see NOT_DISCLOSED}.
  *
  * @phpstan-import-type Section from DisclosureSections
  *
- * @phpstan-type Contact TransitionTeacher|SecondTalkTeacher|SendingSchoolHead
+ * @phpstan-type Contact TransitionTeacher|SecondTalkTeacher|SendingSchoolHead|OperatingContractPerson
  */
 final class ContactDisclosure
 {
@@ -39,14 +41,17 @@ final class ContactDisclosure
 
     public const HEAD = 'schulleitung';
 
+    public const CONTRACT = 'vertrag';
+
     /** Art → Rechte neben der Zusatzrolle «Auskunft»: wie dort, wo diese Angaben sonst stehen (Auflage 2625) */
     public const RIGHTS = [
         self::TEACHER => ['invitations.write'],
         self::SECOND_TALK => ['second_talk_teachers.write'],
         self::HEAD => ['organizations.write', 'invitations.write'],
+        self::CONTRACT => ['settings.write', 'users.manage'],
     ];
 
-    /** Spalten, deren Wert nicht in der Auskunft steht, mit Grund (alle drei Tabellen) */
+    /** Spalten, deren Wert nicht in der Auskunft steht, mit Grund (alle vier Tabellen) */
     public const NOT_DISCLOSED = [
         'id' => 'interne Kennung ohne Aussage zur Person',
         'organization_id' => 'gleich für alle Einträge dieser Installation',
@@ -62,6 +67,7 @@ final class ContactDisclosure
         self::TEACHER => ['Kontakt und Zugang der Klassenlehrpersonen der Primarschule beim Übertritt.', self::BASIS, 'Bis 3 Monate nach Beginn des Schuljahrs in der Sekundarschule, länger nur bei einem laufenden Rekurs oder solange Unterschriften, ein gültiger Link oder das Versandprotokoll darauf verweisen.'],
         self::SECOND_TALK => ['Auswahl der Lehrpersonen der Sekundarschule für Zweitgespräche und, wo freigegeben, für Standortgespräche.', self::BASIS, 'Bis die Schulleitung den Eintrag entfernt, längstens bis 3 Monate nach Beginn des Schuljahrs in der Sekundarschule.'],
         self::HEAD => ['Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Gesprächen und für die Unterschrift des Zuteilungsentscheids 2.', self::BASIS, 'Bis 3 Monate nach Beginn des Schuljahrs in der Sekundarschule, spätestens mit der Einschulung.'],
+        self::CONTRACT => ['Unterschrift und Kontakt bei Vorfällen im Betriebsvertrag der Registry; beim Kontakt der Firma auch ihr Name und ihre Adresse.', '§ 6 IDG und § 25 IDV (Bearbeiten im Auftrag), § 12a IDG (Meldung von Vorfällen)', 'Bis die Administration den Eintrag entfernt, längstens bis 30 Tage nach dem Ende des Vertrags.'],
         'classes' => ['Die Klassenlehrperson ihrer Klasse zuordnen.', self::BASIS, 'Bis die Zuordnung endet, spätestens mit dem Eintrag der Klassenlehrperson.'],
         'links' => ['Persönlicher Zugang zur eigenen Klasse mit Link und Code.', self::BASIS, '30 Tage nach Ablauf oder Widerruf, länger nur, solange das Versandprotokoll oder eine Unterschrift darauf verweist.'],
         'ident' => ['Zugang zur eigenen Klasse über EduKSX-Ident.', self::BASIS, 'Bis der Zugang endet, Vorschläge bis zum Entscheid, höchstens 14 Tage.'],
@@ -75,14 +81,15 @@ final class ContactDisclosure
             self::TEACHER => TransitionTeacher::query(),
             self::SECOND_TALK => SecondTalkTeacher::query(),
             self::HEAD => SendingSchoolHead::query(),
+            self::CONTRACT => OperatingContractPerson::query(),
             default => throw new InvalidArgumentException('Unbekannte Datensatzart'),
         })->orderByDesc('created_at')->orderByDesc('id')->get();
     }
 
     /** @param Contact $record */
-    public static function name(TransitionTeacher|SecondTalkTeacher|SendingSchoolHead $record): string
+    public static function name(TransitionTeacher|SecondTalkTeacher|SendingSchoolHead|OperatingContractPerson $record): string
     {
-        return $record instanceof SecondTalkTeacher ? $record->name : $record->given_name.' '.$record->family_name;
+        return $record instanceof SecondTalkTeacher || $record instanceof OperatingContractPerson ? $record->name : $record->given_name.' '.$record->family_name;
     }
 
     /**
@@ -90,9 +97,16 @@ final class ContactDisclosure
      *
      * @param  Contact  $record
      */
-    public static function key(TransitionTeacher|SecondTalkTeacher|SendingSchoolHead $record): string
+    public static function key(TransitionTeacher|SecondTalkTeacher|SendingSchoolHead|OperatingContractPerson $record): string
     {
-        return ($record instanceof SecondTalkTeacher ? $record->email_hash : $record->email_normalized).'|'.NameKey::normalize(self::name($record));
+        // im Betriebsvertrag gibt es keine Adresse; bei höchstens fünf Einträgen genügt der Name
+        $address = match (true) {
+            $record instanceof OperatingContractPerson => '',
+            $record instanceof SecondTalkTeacher => $record->email_hash,
+            default => $record->email_normalized,
+        };
+
+        return $address.'|'.NameKey::normalize(self::name($record));
     }
 
     /** @return non-empty-list<Contact>|null alle Einträge der Person, zu der diese ID gehört */
@@ -104,7 +118,7 @@ final class ContactDisclosure
             return null;
         }
         $key = self::key($record);
-        $records = array_values($all->filter(fn (TransitionTeacher|SecondTalkTeacher|SendingSchoolHead $other): bool => self::key($other) === $key)->all());
+        $records = array_values($all->filter(fn (TransitionTeacher|SecondTalkTeacher|SendingSchoolHead|OperatingContractPerson $other): bool => self::key($other) === $key)->all());
 
         return $records === [] ? null : $records;
     }
@@ -116,13 +130,14 @@ final class ContactDisclosure
      */
     public static function of(string $kind, array $records, bool $freeText = false): array
     {
-        $rounds = TransitionRound::query()->withTrashed()->whereKey(array_map(fn (TransitionTeacher|SecondTalkTeacher|SendingSchoolHead $r): string => $r->transition_round_id, $records))->pluck('name', 'id')->all();
+        $rounds = TransitionRound::query()->withTrashed()->whereKey(array_filter(array_map(fn (TransitionTeacher|SecondTalkTeacher|SendingSchoolHead|OperatingContractPerson $r): ?string => $r instanceof OperatingContractPerson ? null : $r->transition_round_id, $records)))->pluck('name', 'id')->all();
         $entries = [];
         $teachers = [];
         foreach ($records as $record) {
-            $entries[] = ['Einschulung' => (string) ($rounds[$record->transition_round_id] ?? '')] + match (true) {
+            $entries[] = ($record instanceof OperatingContractPerson ? [] : ['Einschulung' => (string) ($rounds[$record->transition_round_id] ?? '')]) + match (true) {
                 $record instanceof TransitionTeacher => self::teacher($record, $freeText),
                 $record instanceof SecondTalkTeacher => self::secondTalk($record, $freeText),
+                $record instanceof OperatingContractPerson => ['Aufgabe' => OperatingContractPerson::TASKS[$record->task][0], 'Name' => $record->name, 'Telefon' => $record->phone] + self::company($record),
                 default => self::head($record),
             } + ['Erfasst am' => DisclosureSections::time($record->created_at), 'Zuletzt geändert am' => DisclosureSections::time($record->updated_at)];
             if ($record instanceof TransitionTeacher) {
@@ -173,6 +188,21 @@ final class ContactDisclosure
             'Übernimmt nach den Sommerferien eine 1. Klasse' => $teacher->takes_first_class ? 'ja' : 'nein',
             'Für Standortgespräche freigegeben' => $teacher->joins_location_talks ? 'ja' : 'nein',
         ];
+    }
+
+    /**
+     * Bei einer Einzelfirma sind Name und Adresse der Firma Angaben zur Person.
+     *
+     * @return array<string, string|null>
+     */
+    private static function company(OperatingContractPerson $person): array
+    {
+        if ($person->task !== OperatingContractPerson::COMPANY) {
+            return [];
+        }
+        $details = OperatingContractDocument::contract()->details ?? [];
+
+        return ['Firma' => $details['firma'] ?? null, 'Adresse der Firma' => implode(', ', array_filter([$details['firma_strasse'] ?? '', $details['firma_plz_ort'] ?? '']))];
     }
 
     /** @return array<string, string|null> */

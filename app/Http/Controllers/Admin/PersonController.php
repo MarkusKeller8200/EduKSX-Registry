@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
+use App\Models\OperatingContractPerson;
 use App\Models\RoleRequest;
 use App\Models\SecondTalkTeacher;
 use App\Models\SendingSchoolHead;
@@ -98,7 +99,7 @@ class PersonController extends Controller
         return redirect()->route('admin.personen.auskunft', [$kind, $person]);
     }
 
-    /** @return non-empty-list<TransitionTeacher|SecondTalkTeacher|SendingSchoolHead> */
+    /** @return non-empty-list<TransitionTeacher|SecondTalkTeacher|SendingSchoolHead|OperatingContractPerson> */
     private function records(Request $request, string $kind, string $person): array
     {
         abort_unless(PersonDirectory::allows($this->user($request), $kind), 403);

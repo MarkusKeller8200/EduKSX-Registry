@@ -6,6 +6,7 @@ use App\Access\AccountDisclosure;
 use App\Access\AccountRights;
 use App\Access\HouseScope;
 use App\Models\Learner;
+use App\Models\OperatingContractPerson;
 use App\Models\SecondTalkTeacher;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
@@ -39,6 +40,7 @@ final class PersonDirectory
         ContactDisclosure::TEACHER => 'Lehrpersonen der Primarschule',
         ContactDisclosure::SECOND_TALK => 'Lehrpersonen für Zweitgespräche',
         ContactDisclosure::HEAD => 'Schulleitungen der Primarschule',
+        ContactDisclosure::CONTRACT => 'Personen im Betriebsvertrag',
         self::ACCOUNT => 'Mitarbeitende mit Konto',
     ];
 
@@ -181,7 +183,7 @@ final class PersonDirectory
             }
             $name = ContactDisclosure::name($record);
             $words = preg_split('/\s+/', trim($name)) ?: [];
-            $family = $record instanceof SecondTalkTeacher ? (string) end($words) : $record->family_name;
+            $family = $record instanceof SecondTalkTeacher || $record instanceof OperatingContractPerson ? (string) end($words) : $record->family_name;
             $rows[$key] = ['id' => $record->id, 'kind' => $kind, 'name' => $name, 'sort' => NameSearch::sortKey($family, $name), 'href' => "/admin/personen/{$kind}/{$record->id}/auskunft", 'blocked' => null];
         }
 

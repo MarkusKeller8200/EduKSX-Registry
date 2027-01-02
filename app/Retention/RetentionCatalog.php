@@ -5,6 +5,7 @@ namespace App\Retention;
 use App\Retention\Categories\AccessLinkCategory;
 use App\Retention\Categories\CareerCategory;
 use App\Retention\Categories\ChildCategory;
+use App\Retention\Categories\ContractPeopleCategory;
 use App\Retention\Categories\EmailCategory;
 use App\Retention\Categories\FormTemplateDraftCategory;
 use App\Retention\Categories\FormTemplateVersionCategory;
@@ -175,6 +176,13 @@ final class RetentionCatalog
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 27.12.2026, #649, #971, #983, Auflagen 1757, 2402, 2404',
             ],
+            'contract_people' => [
+                'label' => 'Unterzeichnende und Kontakte im Betriebsvertrag',
+                'tables' => ['operating_contract_people', 'operating_contracts'],
+                'retention' => '30 Tage nach dem Vertragsende',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 02.01.2027, #1061, Auflage 2663',
+            ],
             'form_template_drafts' => [
                 'label' => 'Liegen gebliebene Entwürfe der Übertrittsformulare',
                 'tables' => ['form_templates'],
@@ -238,6 +246,7 @@ final class RetentionCatalog
             new QueueCategory,
             new CareerCategory,
             new TemplateHistoryCategory,
+            new ContractPeopleCategory,
             new FormTemplateDraftCategory,
             new FormTemplateVersionCategory,
         ];

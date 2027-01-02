@@ -904,6 +904,18 @@ final class RegistryDataClasses
                 'secondary_notified_at' => self::I,
                 'lock_version' => self::I,
             ],
+            // Betriebsvertrag (#1061, Auflage 2661): verschlüsselt, in der Historie nur «changed»
+            'operating_contracts' => $standard + [
+                'providers' => self::I,
+                'details' => self::S,
+                'ends_on' => self::I,
+                'lock_version' => self::I,
+            ],
+            'operating_contract_people' => $standard + [
+                'task' => self::I,
+                'name' => self::S,
+                'phone' => self::S,
+            ],
             // Lehrpersonen der Sek für Zweitgespräche (#216, Auflagen 681, 682): Name und Adresse nur «changed» in der
             // Historie, HMAC nie
             'second_talk_teachers' => $standard + [

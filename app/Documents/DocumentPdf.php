@@ -9,10 +9,10 @@ use TCPDF;
  * (`header`) mit dem Logo der Schule (#578, #812), ohne Logo mit dem Namen; Absenderzeile, Fusszeile und Ränder aus `Letterhead` (#641). Ein Entwurf trägt den Vermerk auf jeder Seite.
  *
  * Zeilen bricht die Klasse selbst um, weil ein Absatz normale und fette Stücke mischt. Zwei Durchgänge, damit die
- * Fusszeile die Anzahl Seiten kennt.
+ * Fusszeile die Anzahl Seiten kennt. `signers` einer Partei beschriftet ihre Linien, sonst gilt `SIGNERS`.
  *
  * @phpstan-type Run array{text: string, bold: bool, open: bool}
- * @phpstan-type Party array{name: string}
+ * @phpstan-type Party array{name: string, signers?: list<string>}
  * @phpstan-type Block array{type: string, runs: list<Run>, right?: list<Run>}
  *
  * @phpstan-import-type Logo from DocumentLogo
@@ -27,6 +27,9 @@ final class DocumentPdf
     private const PAGE_WIDTH = 210.0;
 
     private const PAGE_HEIGHT = 297.0;
+
+    /** Unterschrift zu zweien, Namen von Hand */
+    public const SIGNERS = ['Name, Funktion, Unterschrift', 'Name, Funktion, Unterschrift'];
 
     private const SIGNATURE_HEIGHT = 72.0;
 
@@ -334,10 +337,10 @@ final class DocumentPdf
             $pdf->MultiCell($width, 10, $party['name'], 0, 'L', false, 1, $x, $top, true, 0, false, true, 10, 'T', true);
             $pdf->SetDrawColor(0, 0, 0);
             $pdf->SetFont(self::FONT, '', 7.5);
-            foreach (['Ort, Datum' => 22, 'Name, Funktion, Unterschrift' => 42, 'Name, Funktion, Unterschrift ' => 62] as $label => $offset) {
+            foreach (['Ort, Datum', ...($party['signers'] ?? self::SIGNERS)] as $line => $label) {
+                $offset = 22 + $line * 20;
                 $pdf->Line($x, $top + $offset, $x + $width, $top + $offset);
-                $pdf->SetXY($x, $top + $offset + 0.8);
-                $pdf->Cell($width, 4, trim($label));
+                $pdf->MultiCell($width, 8, $label, 0, 'L', false, 1, $x, $top + $offset + 0.8, true, 0, false, true, 8, 'T', true);
             }
         }
         $this->y = $top + self::SIGNATURE_HEIGHT;

@@ -10,6 +10,7 @@ use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Vermerk «Kontaktangaben geschützt» je Kind (#841, U121, Auflage 2214): Der Elternzugang zeigt danach niemandem Adresse, Kontakt und
@@ -24,7 +25,7 @@ class ContactProtectionController extends Controller
         RoundLock::assertWritable($student->round, 'protected');
         $set = (bool) $data['protected'];
         if (($student->contact_protected_at !== null) !== $set) {
-            $student->forceFill(['contact_protected_at' => $set ? now() : null])->save();
+            DB::transaction(fn (): bool => $student->forceFill(['contact_protected_at' => $set ? now() : null])->save());
             SecurityLog::record('student.contact_protected', Organization::id(), ['student_id' => $student->id, 'set' => $set]);
         }
 

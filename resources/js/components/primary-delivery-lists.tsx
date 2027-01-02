@@ -39,7 +39,7 @@ const ROLES: Parameters<typeof tableColumns>[1] = {
 };
 
 /** Einschulung mit den freigegebenen Gruppen dieser Person; der Server prüft sie bei jedem Abruf neu */
-export type DeliveryRound = Round & { rights: string[] };
+export type DeliveryRound = Round & { rights: string[]; releasable: boolean };
 
 const GROUPS = [
     { value: 'ahv', label: 'AHV-Nummer' },
@@ -63,7 +63,7 @@ export type ListKind = keyof typeof LIST_TITLES;
 
 const ABOUT: Record<ListKind, string> = {
     lernende:
-        'Zeigt, was Ihre Schulgemeinde selbst erfasst oder hochgeladen hat, bis die Lieferung abgeschlossen ist. Früher Geliefertes kann fehlen. Änderungen der Sekundarschule erscheinen hier nicht. AHV-Nummer, Herkunft, Sprache und besondere Angaben stehen nicht in dieser Liste; die Sekundarschule kann sie für einzelne Personen Ihrer Schulverwaltung freigeben. Kontaktangaben können fehlen. Jeder Abruf wird protokolliert.',
+        'Zeigt, was Ihre Schulgemeinde selbst erfasst oder hochgeladen hat, bis die Lieferung abgeschlossen ist. Früher Geliefertes kann fehlen. Änderungen der Sekundarschule erscheinen hier nicht. AHV-Nummer, Herkunft, Sprache und besondere Angaben stehen nicht in dieser Liste. Kontaktangaben können fehlen. Jeder Abruf wird protokolliert.',
     personal:
         'Zeigt die Klassenlehrpersonen und Schulleitungen Ihrer Schulgemeinde und die Personen Ihrer Schulverwaltung, bis die Lieferung abgeschlossen ist. Die Liste dient dazu, die Lieferung zu prüfen. Jeder Abruf wird protokolliert.',
 };
@@ -83,6 +83,9 @@ export function PrimaryDeliveryList({
         <div className="flex min-w-0 flex-col gap-4">
             <p className="max-w-prose text-sm text-muted-foreground">
                 {ABOUT[kind]}
+                {kind === 'lernende' &&
+                    round?.releasable &&
+                    ' Die Sekundarschule kann geschützte Angaben für einzelne Personen Ihrer Schulverwaltung freigeben.'}
             </p>
             {round === undefined ? (
                 <Alert>

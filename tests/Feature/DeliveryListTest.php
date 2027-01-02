@@ -396,11 +396,12 @@ final class DeliveryListTest extends TestCase
             ->where('student.values.street_address', null)->where('student.values.phone', null)->where('student.guardians.0.email', null))
             ->assertDontSee('Erfundenweg 3');
 
-        // die Seite speichert leere Felder: Weder Bestand noch Kopie verlieren etwas
+        // die Seite speichert leere Felder: Der Bestand verliert nichts
         $this->change($student, ['street_address' => '', 'postal_code' => '', 'locality' => '', 'phone' => '']);
         $this->assertSame('Erfundenweg 3', $student->refresh()->street_address);
+        // aus der Kopie sind sie entfernt und kehren nach dem Aufheben nicht zurück (Auflage 2725)
         $student->forceFill(['contact_protected_at' => null])->save();
-        $this->assertSame('Erfundenweg 3', $this->row()['street_address']);
+        $this->assertNull($this->row()['street_address']);
     }
 
     public function test_schutz_ueberdauert_nicht_eintretend_und_die_entfernte_person(): void
@@ -496,7 +497,7 @@ final class DeliveryListTest extends TestCase
         $this->list()->assertOk()->assertJsonCount(0, 'rows');
 
         $this->enter($this->office);
-        $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page->where('lists', [['id' => $this->round->id, 'name' => $this->round->name, 'classes' => [], 'rights' => []]]));
+        $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page->where('lists', [['id' => $this->round->id, 'name' => $this->round->name, 'classes' => [], 'rights' => [], 'releasable' => true]]));
         config(['registry.features.delivery_lists' => false]);
         $this->list()->assertNotFound();
         $this->list('personal')->assertNotFound();

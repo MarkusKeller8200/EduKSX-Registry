@@ -15,6 +15,7 @@ use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -36,7 +37,7 @@ class GuardianDeliveryController extends Controller
         if (($guardian->no_delivery_at !== null) === $set) {
             return back();
         }
-        $guardian->forceFill(['no_delivery_at' => $set ? now() : null])->save();
+        DB::transaction(fn (): bool => $guardian->forceFill(['no_delivery_at' => $set ? now() : null])->save());
         SecurityLog::record('guardian.no_delivery', Organization::id(), [
             'student_id' => $student->id,
             'guardian_id' => $guardian->id,

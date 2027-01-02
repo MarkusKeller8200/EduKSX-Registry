@@ -12,6 +12,7 @@ use App\Transition\Import\ImportFields;
 use App\Transition\NameKey;
 use App\Transition\Parents\ContactProtection;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Gelieferter Stand der Primarschulgemeinde (#1031, DB-Standard RS12 b, Auflagen 2698–2707), die einzige Quelle ihrer Listen.
@@ -220,7 +221,8 @@ final class DeliveredState
     }
 
     /**
-     * Kontaktangaben dauerhaft weglassen, bevor der Vermerk, der sie schützt, mit der Person oder mit «nicht eintretend» gelöscht wird.
+     * Kontaktangaben dauerhaft aus der Kopie entfernen: sobald ein Vermerk sie schützt (Auflage 2725) und bevor er mit der Person oder
+     * mit «nicht eintretend» gelöscht wird. Sie kehren auch nach dem Aufheben nicht zurück.
      */
     public static function keepProtection(string $studentId): void
     {
@@ -228,11 +230,13 @@ final class DeliveredState
         if ($student === null || ! DeliveredStudent::query()->where('transition_student_id', $studentId)->exists() || ! ContactProtection::applies($student)) {
             return;
         }
-        foreach (DeliveredStudent::query()->where('transition_student_id', $studentId)->lockForUpdate()->get() as $entry) {
-            $entry->payload = self::withoutContacts($entry->payload) + [self::WITHHELD => true];
-            $entry->protected_payload = self::withoutSecretContacts($entry->protected_payload);
-            $entry->save();
-        }
+        DB::transaction(function () use ($studentId): void {
+            foreach (DeliveredStudent::query()->where('transition_student_id', $studentId)->orderBy('id')->lockForUpdate()->get() as $entry) {
+                $entry->payload = self::withoutContacts($entry->payload) + [self::WITHHELD => true];
+                $entry->protected_payload = self::withoutSecretContacts($entry->protected_payload);
+                $entry->save();
+            }
+        });
     }
 
     /** @return Builder<DeliveredStudent> */

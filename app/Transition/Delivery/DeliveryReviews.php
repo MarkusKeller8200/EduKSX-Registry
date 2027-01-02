@@ -17,7 +17,6 @@ use App\Testing\TestMode;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -43,6 +42,12 @@ final class DeliveryReviews
 
     public const ROLE_LABEL = 'Prüfung der Lieferung (geschützte Angaben)';
 
+    /** Lassen sich geschützte Angaben zurzeit überhaupt freigeben? */
+    public static function available(): bool
+    {
+        return Features::deliveryListsProtected() && ! RoleModel::active();
+    }
+
     /**
      * Wirksam freigegebene Gruppen. Erfüllt das Konto die Bedingungen nicht mehr, endet die Freigabe hier endgültig.
      *
@@ -50,7 +55,7 @@ final class DeliveryReviews
      */
     public static function rights(User $user, MunicipalityDelivery $delivery): array
     {
-        if (! Features::deliveryListsProtected() || RoleModel::active() || ! DeliveredState::readable($delivery)) {
+        if (! self::available() || ! DeliveredState::readable($delivery)) {
             return [];
         }
         $grant = DeliveryReviewGrant::query()->where('user_id', $user->id)->where('municipality_delivery_id', $delivery->id)->where('status', 'approved')->first();
@@ -134,9 +139,9 @@ final class DeliveryReviews
 
     public function approve(User $actor, DeliveryReviewGrant $grant): void
     {
-        $grant = $this->decide($grant, function (DeliveryReviewGrant $locked) use ($actor): void {
-            // Konto unter Sperre: eine gleichzeitige Änderung am Zugang beendet die Freigabe danach
-            $target = User::query()->lockForUpdate()->find($locked->user_id);
+        $grant = $this->decide($actor, $grant, function (DeliveryReviewGrant $locked) use ($actor): void {
+            // gesperrt in decide(): eine gleichzeitige Änderung am Zugang beendet die Freigabe danach
+            $target = User::query()->find($locked->user_id);
             $requester = $locked->requested_by_id === null ? null : User::query()->find($locked->requested_by_id);
             $this->denyUnavailable('request', $locked->delivery);
             $reason = match (true) {
@@ -156,9 +161,13 @@ final class DeliveryReviews
     /** Ablehnen (zweite Person) oder zurückziehen (antragstellende Person). */
     public function reject(User $actor, DeliveryReviewGrant $grant): void
     {
-        $grant = $this->decide($grant, function (DeliveryReviewGrant $locked) use ($actor): void {
+        $grant = $this->decide($actor, $grant, function (DeliveryReviewGrant $locked) use ($actor): void {
             if (! self::canReject($actor, $locked)) {
                 $this->deny('request', 'Für diesen Schritt fehlt das Recht.');
+            }
+            $reason = TestMode::denial($actor, $locked->target);
+            if ($reason !== null) {
+                $this->deny('request', $reason);
             }
             $withdrawn = $actor->id === $locked->requested_by_id;
             $locked->forceFill(['status' => 'rejected', 'decided_by_id' => $withdrawn ? null : $actor->id, 'decided_at' => now()])->save();
@@ -173,6 +182,10 @@ final class DeliveryReviews
         if (! AccountRights::has($actor, 'users.manage') && ! AccountRights::has($actor, 'roles.confirm')) {
             $this->deny('request', 'Für diesen Schritt fehlt das Recht.');
         }
+        $reason = TestMode::denial($actor, $grant->target);
+        if ($reason !== null) {
+            $this->deny('request', $reason);
+        }
         if (self::close([$grant], 'withdrawn', $actor) === 0) {
             $this->deny('request', 'Die Freigabe ist bereits beendet.');
         }
@@ -182,19 +195,19 @@ final class DeliveryReviews
     /** Ende der Lieferung: auch offene Anträge. */
     public static function endDelivery(MunicipalityDelivery $delivery): void
     {
-        self::close(self::current()->where('municipality_delivery_id', $delivery->id)->get()->all(), 'delivery');
+        self::close(self::current()->where('municipality_delivery_id', $delivery->id)->orderBy('id')->get()->all(), 'delivery');
     }
 
     /** Änderung am Zugang des Kontos. */
     public static function endAccount(User $user): void
     {
-        self::close(self::current()->where('user_id', $user->id)->get()->all(), 'account');
+        self::close(self::current()->where('user_id', $user->id)->orderBy('id')->get()->all(), 'account');
     }
 
     /** Offene Anträge einer Person, die gesperrt ist oder `users.manage` verloren hat. */
     public static function expireRequestedBy(User $requester): void
     {
-        self::close(DeliveryReviewGrant::query()->where('requested_by_id', $requester->id)->where('status', 'pending')->get()->all(), 'requester');
+        self::close(DeliveryReviewGrant::query()->where('requested_by_id', $requester->id)->where('status', 'pending')->orderBy('id')->get()->all(), 'requester');
     }
 
     /** Täglicher Abgleich (Auflage 2728): abgelaufene Anträge und alles, was ohne laufende Lieferung, Schalter oder gültiges Konto steht. */
@@ -203,7 +216,7 @@ final class DeliveryReviews
         $count = self::expireOverdue();
         foreach (self::current()->with(['delivery.round', 'delivery.municipality', 'target'])->get() as $grant) {
             $reason = match (true) {
-                ! Features::deliveryListsProtected() || RoleModel::active() => 'switched_off',
+                ! self::available() => 'switched_off',
                 ! DeliveredState::readable($grant->delivery) => 'delivery',
                 self::accountBlockReason($grant->target, $grant->delivery) !== null => 'account',
                 default => null,
@@ -212,12 +225,6 @@ final class DeliveryReviews
         }
 
         return $count;
-    }
-
-    public static function prune(Carbon $before): int
-    {
-        return (int) DeliveryReviewGrant::query()->acrossOrganizations()->whereNotIn('status', ['pending', 'approved'])
-            ->whereRaw('coalesce(ended_at, decided_at) < ?', [$before->copy()->utc()->toDateTimeString()])->delete();
     }
 
     /** @param  list<string>  $groups */
@@ -263,11 +270,16 @@ final class DeliveryReviews
         return $count;
     }
 
-    /** @param  callable(DeliveryReviewGrant): void  $step */
-    private function decide(DeliveryReviewGrant $grant, callable $step): DeliveryReviewGrant
+    /**
+     * Zuerst die Konten, dann der Antrag, wie bei Änderungen am Konto ({@see endAccount()}): sonst droht in PostgreSQL eine Verklemmung.
+     *
+     * @param  callable(DeliveryReviewGrant): void  $step
+     */
+    private function decide(User $actor, DeliveryReviewGrant $grant, callable $step): DeliveryReviewGrant
     {
         try {
-            return DB::transaction(function () use ($grant, $step): DeliveryReviewGrant {
+            return DB::transaction(function () use ($actor, $grant, $step): DeliveryReviewGrant {
+                User::query()->whereIn('id', [$actor->id, $grant->user_id])->orderBy('id')->lockForUpdate()->pluck('id');
                 $locked = DeliveryReviewGrant::query()->lockForUpdate()->find($grant->id);
                 if (! $locked instanceof DeliveryReviewGrant || ! $locked->isOpen()) {
                     $this->deny('request', 'Der Antrag ist erledigt oder verfallen. Bitte die Seite neu laden.');

@@ -133,6 +133,9 @@ class TransitionStudent extends Model
             if ($student->wasChanged(['street_address', 'postal_code', 'locality', 'sending_municipality_id', 'contact_protected_at'])) {
                 AddressRelease::forget($student->id);
             }
+            if ($student->wasChanged('contact_protected_at') && $student->contact_protected_at !== null) {
+                DeliveredState::keepProtection($student->id);
+            }
             // neue Gemeinde: auch die Vermerke der Erziehungsberechtigten gelten nicht mehr (RS9)
             if ($student->wasChanged('sending_municipality_id')) {
                 DeliveredState::forgetStudent($student);

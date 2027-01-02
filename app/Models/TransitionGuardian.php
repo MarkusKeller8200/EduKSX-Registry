@@ -103,6 +103,9 @@ class TransitionGuardian extends Model
             if ($guardian->wasChanged('authority')) {
                 $guardian->logAuthority();
             }
+            if ($guardian->wasChanged('no_delivery_at') && $guardian->no_delivery_at !== null) {
+                DeliveredState::keepProtection($guardian->transition_student_id);
+            }
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
             }

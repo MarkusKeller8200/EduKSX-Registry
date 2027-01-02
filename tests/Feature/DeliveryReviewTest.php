@@ -8,12 +8,15 @@ use App\Models\DeliveredStudent;
 use App\Models\DeliveryReviewGrant;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
+use App\Models\ParentAccess;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
 use App\Models\TransitionClass;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Testing\TestMode;
 use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\DeliveryReviews;
@@ -25,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -333,6 +337,49 @@ final class DeliveryReviewTest extends TestCase
         $this->admin->forceFill(['role' => 'reader'])->save();
         $this->enter($this->second)->post('/admin/rollenantraege/freigabe/'.$third->id.'/bestaetigen')->assertSessionHasErrors('request');
         $this->assertSame([], DeliveryReviews::rights($this->office, $this->delivery));
+    }
+
+    public function test_kontaktschutz_entfernt_die_angaben_dauerhaft_aus_der_kopie(): void
+    {
+        $guardian = TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 1]);
+        $sources = [
+            fn () => $this->student->forceFill(['contact_protected_at' => now()])->save(),
+            fn () => $guardian->forceFill(['no_delivery_at' => now()])->save(),
+            fn () => (new ParentAccess)->forceFill(['transition_student_id' => $this->student->id, 'transition_guardian_id' => $guardian->id, 'no_access_at' => now()])->save(),
+        ];
+        foreach ($sources as $index => $set) {
+            DeliveredStudent::query()->delete();
+            $this->deliver([]);
+            $this->assertSame('Externe Musterschule', DeliveredStudent::query()->sole()->protected_payload['external_school'] ?? null, (string) $index);
+            $set();
+            $entry = DeliveredStudent::query()->sole();
+            $stored = (string) json_encode([$entry->payload, $entry->protected_payload]);
+            foreach (['Externe Musterschule', 'Bemerkung mit Ort', 'Vorjahresort', '000 000 00 00'] as $value) {
+                $this->assertStringNotContainsString($value, $stored, $index.' '.$value);
+            }
+            $this->assertStringContainsString($this->ahv, $stored);
+            // Vermerk weg, damit die nächste Quelle allein wirkt
+            DB::table('transition_students')->update(['contact_protected_at' => null]);
+            DB::table('transition_guardians')->update(['no_delivery_at' => null]);
+            $this->student->refresh();
+        }
+    }
+
+    public function test_testpersonen_entscheiden_nicht_ueber_echte_konten(): void
+    {
+        config(['registry.test_mode.enabled' => true]);
+        $persona = User::factory()->withTwoFactor()->create(['role' => 'school_head', 'email' => 'leitung@'.TestMode::PERSONA_DOMAIN, 'is_test_persona' => true]);
+        $grant = $this->grant(['ahv']);
+        $pending = app(DeliveryReviews::class)->request($this->admin, $this->officeOf($this->municipality, 'b.huber@beispielhausen.example'), $this->delivery, ['ahv'], 'GV-15');
+        foreach ([fn () => app(DeliveryReviews::class)->end($persona, $grant), fn () => app(DeliveryReviews::class)->reject($persona, $pending)] as $step) {
+            try {
+                $step();
+                $this->fail('Testperson durfte entscheiden');
+            } catch (ValidationException $e) {
+                $this->assertStringContainsString('Testpersonen', $e->getMessage());
+            }
+        }
+        $this->assertSame(['approved', 'pending'], [$grant->refresh()->status, $pending->refresh()->status]);
     }
 
     public function test_freigabe_gilt_nur_fuer_diese_lieferung_und_dieses_konto(): void

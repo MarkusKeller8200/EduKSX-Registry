@@ -64,7 +64,7 @@ final class PublicPagesTest extends TestCase
         $this->assertStringContainsString('Senden Sie keine AHV-Nummern', $texts);
         $content = [$texts, array_diff_key(PrivacyNotice::props(), array_flip(['edition', 'contact', 'school_url', 'glossary']))];
 
-        $this->assertSame(['3.1', '2027-01-02', '2bc6fe53911437e3'],
+        $this->assertSame(['3.1', '2027-01-02', '466841a8c2c01a6a'],
             [PrivacyNotice::VERSION, PrivacyNotice::UPDATED, substr(hash('sha256', (string) json_encode($content)), 0, 16)]);
         $this->withoutVite()->get('/datenschutz')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('notice.edition', ['version' => PrivacyNotice::VERSION, 'updated' => PrivacyNotice::UPDATED]));

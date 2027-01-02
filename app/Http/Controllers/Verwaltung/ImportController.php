@@ -778,7 +778,7 @@ class ImportController extends Controller
             'corrected' => ($row->corrected_fields ?? []) !== [],
             'differences' => array_map(fn (string $code): string => ImportErrors::message($code), $row->difference_codes ?? []),
             'warnings' => array_map(fn (string $code): string => ImportErrors::message($code), $row->warning_codes ?? []),
-            'bista_missing' => array_map(ImportFields::label(...), array_values(array_diff(ImportPreparer::bistaMissing($v), $blind ? ImportGroups::fields(['special_details']) : []))),
+            'bista_missing' => array_map(ImportFields::label(...), array_values(array_diff(ImportPreparer::bistaMissing($v), HandoverFields::delivered()))),
         ];
     }
 

@@ -204,7 +204,7 @@ final class HandoverRecordingTest extends TestCase
         }
         $this->assertStringNotContainsString('Nüsse', $entries, 'sieht die Klassenlehrperson nicht');
         // geänderter Text heisst neue Fassung in HandoverConsent::TEXT
-        $this->assertSame(['2027-01' => 'a423cd0dbd580186'], [HandoverConsent::TEXT => substr(hash('sha256', HandoverSheets::CONSENT), 0, 16)]);
+        $this->assertSame(['2027-01' => 'd2722a812cfd7f21'], [HandoverConsent::TEXT => substr(hash('sha256', HandoverSheets::CONSENT), 0, 16)]);
         $this->assertSame([], DocumentTemplates::missing(HandoverSheets::CONSENT, ['kind' => 'x', 'person' => 'x', 'schule' => 'x', 'kontakt' => 'x']));
     }
 

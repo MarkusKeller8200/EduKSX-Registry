@@ -105,12 +105,13 @@ class EscolaController extends Controller
     private function pendingRemovals(array $visible): array
     {
         return array_values(EscolaTransfer::query()->removable()->whereIn('document_kind', $visible)
-            // dazu die Beilage «Fördermassnahmen» von Kindern ohne Ja zu den weiteren Angaben (#1081, UT13)
             ->where(fn ($w) => $w->whereHas('student', fn ($q) => $q->notEntering())
-                ->orWhere(fn ($k) => $k->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS)
-                    ->whereHas('student', fn ($q) => $q->whereNotNull('handover_erased_at'))))
-            ->with('student.transitionClass')
-            ->orderBy('performed_at')->limit(200)->get()
+                ->orWhere(fn ($k) => $k->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS)->whereHas('student')))
+            ->with(['student.transitionClass', 'student.form', 'student.guardians'])
+            ->orderBy('performed_at')->get()
+            // dazu die Beilage «Fördermassnahmen», sobald die Schule sie nicht (mehr) sehen darf (#1081, UT13), auch vor dem Löschen bei einem Rekurs
+            ->filter(fn (EscolaTransfer $t): bool => $t->student?->not_entering_at !== null || ($t->student !== null && ! HandoverConsent::allows($t->student)))
+            ->take(200)
             ->map(fn (EscolaTransfer $t): array => [
                 'id' => $t->id,
                 'student' => $t->student !== null ? $t->student->family_name.' '.$t->student->given_name : '–',

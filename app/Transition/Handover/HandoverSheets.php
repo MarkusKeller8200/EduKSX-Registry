@@ -41,6 +41,8 @@ final class HandoverSheets
 
         Die neue Schule braucht diese Angaben, um Ihr Kind von Anfang an passend zu fördern und zu betreuen. Es sehen sie nur die Personen, die das Kind unterrichten, betreuen oder seine Akte führen.
 
+        Sind Sie mit der Zuteilung nicht einverstanden, kann die Klassenlehrperson der neuen Schule für das Zweitgespräch eine Nachricht schreiben. Diese liest die neue Schule auch ohne Ihr Ja, weil sie nur der Zuteilung dient. Sie wird danach gelöscht, bei einem Nein sofort.
+
         Dieses Blatt ist für alle Kinder gleich. Es sagt nicht, ob zu Ihrem Kind etwas erfasst ist. Bevor Sie antworten, zeigt Ihnen die Klassenlehrperson, was sie erfasst hat. Auskunft über die Angaben der Gemeinde und die Beilage «Fördermassnahmen» erhalten Sie auf Wunsch hier: {kontakt}
 
         ## Ihre Antwort (bitte eines ankreuzen)

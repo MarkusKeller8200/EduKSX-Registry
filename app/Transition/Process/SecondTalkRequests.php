@@ -293,7 +293,7 @@ final class SecondTalkRequests
                         throw ValidationException::withMessages(['second_talk_request' => self::PLANNED]);
                     }
                 }
-                $request->forceFill(['message' => HandoverConsent::collects($student) ? $message : null])->save();
+                $request->forceFill(['message' => HandoverConsent::collects($fresh) ? $message : null])->save();
 
                 return [$request, $created];
             });

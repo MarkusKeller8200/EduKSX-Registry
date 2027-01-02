@@ -374,7 +374,7 @@ final class Purposes
             'second_talk_requests' => [
                 'purpose' => 'Anfrage für ein Zweitgespräch, automatisch beim Speichern der Uneinigkeit im ZE1 (#703), mit freiwilliger kurzer Nachricht der Klassenlehrperson und Weiterleitung an die zuständige Schulleitung bzw. die Verwaltung Sek (#229); Stand offen, geplant, erledigt',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
-                'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
+                'retention' => '30 Tage nach «erledigt», spätestens Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31); weitere Angaben bzw. Nachricht ohne Ja der Eltern früher: bei einem Nein sofort, sonst am Tag nach dem Abschluss der Klasse (#1081, UT13)',
                 'proposal' => true,
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
@@ -450,7 +450,7 @@ final class Purposes
             'delivered_students' => [
                 'purpose' => 'Liste der Lernenden, wie die Primarschulgemeinde sie geliefert hat, damit sie ihre Lieferung vollständig prüfen kann (#1031, DB-Standard RS12); getrennte, verschlüsselte Kopie; AHV-Nummer, Herkunft, Sprache und besondere Angaben in eigener Spalte, nur mit zweitem Schalter und nur für freigegebene Konten (Auflagen 2723–2733); nie in Auswertung oder Übergabe',
                 'legal_basis' => self::LEGAL_BASIS.' (Sammelliste ZU PRÜFEN, #22, #45, Auflage 2707)',
-                'retention' => 'bis zum Abschluss der Lieferung, spätestens 30 Tage nach dem Liefertermin oder am Stichtag (registry:lieferungen-abschliessen, täglich); mit dem Kind, bei Wechsel der Gemeinde und beim Abschluss der Einschulung; bei «nicht eintretend» erst mit der Lieferung (Entscheid Projektverantwortliche:r 02.01.2027); spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'retention' => 'bis zum Abschluss der Lieferung, spätestens 30 Tage nach dem Liefertermin oder am Stichtag (registry:lieferungen-abschliessen, täglich); mit dem Kind, bei Wechsel der Gemeinde und beim Abschluss der Einschulung; bei «nicht eintretend» erst mit der Lieferung (Entscheid Projektverantwortliche:r 02.01.2027); spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich)); weitere Angaben bzw. Nachricht ohne Ja der Eltern früher: bei einem Nein sofort, sonst am Tag nach dem Abschluss der Klasse (#1081, UT13)',
                 'proposal' => true,
             ],
             // Freigabe geschützter Angaben im gelieferten Stand (#1031, RS12 d)

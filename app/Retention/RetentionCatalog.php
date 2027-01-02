@@ -53,7 +53,7 @@ final class RetentionCatalog
             ],
             'handover' => [
                 'label' => 'Weitere Angaben ohne Einwilligung der Eltern: Bemerkungen, Aktennotiz, Beilage «Fördermassnahmen» samt Scans und PDF, besondere Angaben, Werdegang',
-                'tables' => ['transition_students', 'transition_forms', 'placement_decisions', 'transition_measures', 'transition_student_details', 'document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals', 'signature_requests', 'signed_documents'],
+                'tables' => ['transition_students', 'transition_forms', 'placement_decisions', 'transition_measures', 'transition_student_details', 'document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals', 'signature_requests', 'signed_documents', 'second_talk_requests', 'delivered_students'],
                 'retention' => 'bei einem Nein sofort, ohne Ja am Tag nach dem Abschluss der Klasse; während eines Rekurses gesperrt und danach gelöscht',
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 02.01.2027, #1081, EduKSX-Architektur UT13',

@@ -196,6 +196,7 @@ final class HandoverConsent
             $student->unsetRelation('guardians');
             if ($consent && self::supersedesEarlierRefusal($student)) {
                 self::writeStudent($student, 'handover_refused_at', null);
+                self::log('refusal_lifted', $student, $fresh->id, $actor);
             }
             // mit dem Ja lässt sich wieder erfassen; Gelöschtes kommt nicht zurück
             if ($student->handover_erased_at !== null && self::state($student) === self::YES) {
@@ -251,7 +252,7 @@ final class HandoverConsent
     public static function personDeleted(TransitionGuardian $guardian): void
     {
         if (TransitionGuardian::query()->whereKey($guardian->id)->where('handover_consent', false)->exists()) {
-            TransitionStudent::query()->whereKey($guardian->transition_student_id)->whereNull('handover_refused_at')->toBase()->update(['handover_refused_at' => now()]);
+            TransitionStudent::query()->whereKey($guardian->transition_student_id)->toBase()->update(['handover_refused_at' => now()]);
         }
     }
 

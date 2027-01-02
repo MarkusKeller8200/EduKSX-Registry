@@ -457,10 +457,13 @@ Ablage und vernichtet es spätestens 3 Monate nach dem Stichtag der Schulstatist
 
 Status: Im Test. Eine Migration (`2027_01_02_270000`), keine neuen Werte in der `.env`.
 
-Nach dem Update sieht die Sekundarschule Bemerkungen, Fördermassnahmen, Werdegang und besondere Angaben nur noch von Kindern, deren Eltern zugestimmt haben. **Vor dem
-Update:** Ist eine Klasse schon abgeschlossen, löscht der nächste tägliche Lauf (03:35) diese Angaben bei allen Kindern ohne erfasstes Ja, endgültig. Wer sie braucht, hält
-den Zeitplan (`scheduler`) an, holt die Antworten ein und erfasst sie auf der Seite des Kindes unter «Weitere Angaben der bisherigen Schule»; erst danach läuft der
-Zeitplan wieder. Mit `registry:loeschfristen --vorschau` steht vorher fest, wie viele Kinder betroffen sind.
+Nach dem Update sieht die Sekundarschule Bemerkungen, Fördermassnahmen, Werdegang und besondere Angaben nur noch von Kindern, deren Eltern zugestimmt haben.
+Ist eine Klasse schon abgeschlossen, löscht der nächste tägliche Lauf (03:35) diese Angaben bei allen Kindern ohne erfasstes Ja, endgültig. Wer sie noch braucht:
+
+1. Vor dem Update den Zeitplan (`scheduler`) anhalten.
+2. Aktualisieren und mit `registry:loeschfristen --vorschau` nachsehen, wie viele Kinder betroffen sind.
+3. Antworten einholen und auf der Seite des Kindes unter «Weitere Angaben der bisherigen Schule» erfassen.
+4. Den Zeitplan wieder starten, höchstens wenige Tage später: Solange er steht, laufen auch alle anderen Löschfristen nicht.
 
 Früher unterschriebene Entscheide können Bemerkungen enthalten (Auflage 2775): vor dem Betrieb mit echten Daten löschen. Liegt die Beilage
 «Fördermassnahmen» schon in Escola, steht sie nach einem Nein unter «Escola-Entfernung offen».

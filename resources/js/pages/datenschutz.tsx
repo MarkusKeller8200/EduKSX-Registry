@@ -237,7 +237,10 @@ export default function Datenschutz({ school, notice }: Props) {
                     Sorge. Das Ja ist freiwillig und lässt sich jederzeit
                     widerrufen. Ohne Ja löscht die Registry diese Angaben nach
                     dem Abschluss der Klasse, bei einem Nein sofort; läuft ein
-                    Rekurs, sind sie bis zu dessen Ende gesperrt.
+                    Rekurs, sind sie bis zu dessen Ende gesperrt. Schreibt die
+                    Klassenlehrperson eine Nachricht für das Zweitgespräch,
+                    liest die Sekundarschule diese auch ohne Ja, aber nur für
+                    das Gespräch.
                 </p>
             </InfoSection>
 

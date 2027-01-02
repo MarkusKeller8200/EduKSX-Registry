@@ -433,7 +433,8 @@ Status: Im Test.
 | `EDUKSX_COMMAND_CONTACT` | überall, wenn die Meldungen an eine andere Adresse gehen sollen | Es gilt `EDUKSX_ACCOUNT_CONTACT` |
 | `EDUKSX_MAIL_REDIRECT_TO`, `EDUKSX_MAIL_ALLOWED_DOMAINS` | nur dev und test | Mails an andere Adressen als `.example` entfallen |
 
-Neun Migrationen laufen beim Start des Containers. Danach gilt:
+Neun Migrationen aus dem Core laufen beim Start des Containers, dazu `2027_01_02_110000_allow_lower_on_uuid`: Sie legt unter PostgreSQL eine Funktion
+`lower(uuid)` an, ohne die die Kontoverwaltung mit Core 0.21.0 abbricht (EduKSX-Core #696). Danach gilt:
 
 - **Geschützte Konten** (alle ausser «Lesen» und den Zugängen der Primarschule) entsperrt nicht mehr dieselbe Person, die gesperrt hat, ausser nach einem Austritt oder auf
   Wunsch der Person. Beim Entsperren und Zurücksetzen gibt man an, wie die Anfrage geprüft wurde: persönlich oder mit Rückruf. Ist nicht festgehalten, wer

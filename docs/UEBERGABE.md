@@ -15,6 +15,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Punkt | Status |
 | --- | --- |
 | Core 0.21.0 (Vorarbeit zu #440), neun Migrationen; vor dem Update DEPLOY.md «Update auf `eduksx/core` 0.21.0» | Im Test |
+| PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; dann entfernen | Offen |
 | Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |
 | Besondere Angaben aus Escola nur mit ausdrücklicher Wahl (#1058), Auflagen 2281, 2653 | Im Test |
 | Eigenes Recht der Primar-Verwaltung für besondere Angaben (CP6, 2653) | Offen |

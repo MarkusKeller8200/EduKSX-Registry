@@ -38,7 +38,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Nein zu Bildern nach der Übertragung an Escola melden (#1073) | Offen |
 | Terminmails bei geschützten Kontaktangaben des Kindes: an wen, und ohne den Schutz zu verraten (#1074) | Offen |
 | Link, Codes, Sperre und Sitzung ohne Konto über `GuestAccess` im Core (#440, Auflagen 2694–2697, vier Migrationen). Beim Update enden alle bisherigen Links und Briefe. Regeln der Registry vor jedem Schritt: `InvitationService::open()`, `ParentAccessService::usable()` | Im Test |
-| Links der Klassenlehrpersonen neu höchstens 90 statt 150 Tage (#440, Core E44): Entscheid Projektverantwortliche:r | Offen |
+| Links der Klassenlehrpersonen höchstens 90 statt 150 Tage (#440, Core E44): bestätigt per Kachel am 02.01.2027 | Im Test |
 | Leere Spalten `code_hash`, `otp_*` und Tabelle `one_time_codes` entfernen, in der Version nach 0.11.0 | Offen |
 | #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
 

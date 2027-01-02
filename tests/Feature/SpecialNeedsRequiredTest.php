@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\RealDataLock;
 use App\Models\DocumentCode;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -20,6 +21,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\SchoolModel;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
@@ -201,6 +203,44 @@ final class SpecialNeedsRequiredTest extends TestCase
         $after = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->getAttributes();
         $this->assertSame($before, $after);
         $this->assertSame(1, TransitionMeasure::query()->count());
+    }
+
+    /** #1044: Ein leerer Wert schaltet nichts aus und fragt nicht nach vorhandenen Angaben; eine offene Beilage verrät sich nicht. */
+    public function test_gesperrte_beilage_laesst_sich_weder_abfragen_noch_ausschalten(): void
+    {
+        // nur die Regel der Beilage prüfen, nicht die Sperre vor echten Daten (#1070)
+        $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $required = fn (): bool => TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->special_needs_required;
+        $production = function (callable $step): void {
+            $this->app['env'] = 'production';
+            try {
+                $step();
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        };
+        $send = function (mixed $value): void {
+            $this->put($this->url(), $this->payload(['special_needs_required' => $value]))->assertSessionHasNoErrors();
+        };
+        foreach ([null, ''] as $empty) {
+            $production(fn () => $send($empty));
+            $this->assertTrue($required());
+        }
+        $production(fn () => $this->put($this->url(), $this->payload(['special_needs_required' => false]))->assertSessionHasErrors('special_needs_required'));
+        $this->completeSpecialNeeds();
+        $production(fn () => $send(null));
+        $this->assertTrue($required());
+        $this->assertSame(1, TransitionMeasure::query()->count());
+
+        // offen und gesperrt: abschliessen wie bei jedem anderen Kind
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->toBase()->update(['special_needs_completed_at' => null]);
+        $production(function (): void {
+            $this->assertSame([], $this->get($this->url())->assertOk()->inertiaProps('missing'));
+            $this->post($this->url('/abschliessen'), ['lock_version' => $this->version()])->assertSessionHasNoErrors();
+        });
+        $this->assertNotNull($this->fresh()->form?->submitted_at);
     }
 
     /** #1044, Auflage 2709: Übersicht, Checkliste und Zahlen der Klasse verraten nie, dass einem Kind die Beilage fehlt. */

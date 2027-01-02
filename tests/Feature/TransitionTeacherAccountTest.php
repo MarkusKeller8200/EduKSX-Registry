@@ -380,15 +380,15 @@ final class TransitionTeacherAccountTest extends TestCase
         $url = '/uebertritt/kinder/'.$student->id;
         $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('social_security_number', null)->where('protected_elsewhere', 'all')
             ->where('special_needs_page', false)->where('special_needs_required', false)->where('special_needs_has_data', false)->where('student.special_needs_completed', false)
-            ->missing('missing.special_needs')->has('missing.form')->where('signature.documents', fn ($documents): bool => ! collect($documents)->contains('kind', 'special_needs')));
+            ->missing('missing.special_needs')->where('signature.documents', fn ($documents): bool => ! collect($documents)->contains('kind', 'special_needs')));
         $this->put($url.'/ahv-nummer', ['social_security_number' => '756.1234.5678.97'])->assertNotFound();
         foreach (['/rueckseite', '/rueckseite.pdf', '/unterschrift-vor-ort/code'] as $path) {
             $this->get($url.$path)->assertNotFound();
         }
         $this->put($url.'/rueckseite', ['lock_version' => 0])->assertNotFound();
         $this->put($url, ['special_needs_required' => false])->assertSessionHasErrors('special_needs_required');
-        $response = $this->post($url.'/abschliessen', ['lock_version' => TransitionFormService::version($student->refresh())]);
-        $response->assertSessionHasErrors('form')->assertSessionDoesntHaveErrors('special_needs');
+        // die offene Beilage steht auch nicht mittelbar in der Meldung (#1044)
+        $this->post($url.'/abschliessen', ['lock_version' => TransitionFormService::version($student->refresh())])->assertSessionDoesntHaveErrors(['form', 'special_needs']);
 
         // mit einem Link bleibt alles wie bisher; er geht erst nach dem Ende des Zugangs über Ident
         $this->signOut();

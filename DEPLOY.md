@@ -440,6 +440,9 @@ Keine Migration, keine neuen Werte in der `.env`. Wer noch nicht auf 0.21.0 ist,
   `REGISTRY_ACCESS_CORE`, auch für die Stellen zum Halt. Der tägliche Lauf um 04:10 hält den Verfall fest und löscht den Antrag 30 Tage danach. Eine Mail
   dazu gibt es noch nicht (#1084). Solche Anträge vor dem Update genehmigen oder danach neu stellen.
 
+Mit diesem Update ist die Beilage «Fördermassnahmen» im Zugang der Klassenlehrperson mit echten Daten gesperrt (#1044). **Vor dem Update:** laufende
+Aufträge bei Deepsign zur Beilage in der Verwaltung auf der Seite des Kindes prüfen und zurückziehen.
+
 ## Update auf `eduksx/core` 0.21.0 (#440)
 
 Status: Im Test.

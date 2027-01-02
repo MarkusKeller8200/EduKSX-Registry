@@ -245,7 +245,8 @@ class StudentController extends Controller
                 'remarks_signed_place' => $form->remarks_signed_place ?? '',
                 'remarks_signed_on' => $form?->remarks_signed_on?->toDateString() ?? '',
             ] : null,
-            'missing' => self::visibleMissing(TransitionSession::access($request), $missing),
+            // eine offene Beilage steht nur da, wo sie sich öffnen lässt; sonst verriete sie sich
+            'missing' => array_diff_key($missing, $specialNeeds ? [] : ['special_needs' => true]),
             // Menü «Zuteilung» (#919): Fortschritt je Schritt nur für dieses Kind, Unterschriften getrennt vom Formular
             'progress' => FormProgress::of($student, $missing, $specialNeeds),
             'signed' => TeacherChecklist::signed($student),
@@ -309,7 +310,12 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         self::assertOpen($student);
-        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round), $student, TransitionSession::access($request)->specialNeeds()));
+        $specialNeeds = TransitionSession::access($request)->specialNeeds();
+        $data = $request->validate($this->rules(SchoolModel::fromRound($student->round), $student, $specialNeeds));
+        if (! $specialNeeds) {
+            // «prohibited» lässt leere Werte durch: Sie dürfen den Schalter weder ausschalten noch nach vorhandenen Angaben fragen
+            unset($data['special_needs_required'], $data['special_needs_discard']);
+        }
         $personal = (array) ($data['personal'] ?? []);
         if (! TransitionFormService::originOpen($student)) {
             // nicht angezeigt, also auch nicht überschreiben
@@ -385,12 +391,9 @@ class StudentController extends Controller
         $version = (int) $request->validate(['lock_version' => ['required', 'integer', 'min:0']])['lock_version'];
         try {
             // prüft die Pflichtangaben am gesperrten, aktuellen Stand
-            $this->forms->submit($student, $version);
+            $this->forms->submit($student, $version, TransitionSession::access($request)->specialNeeds());
         } catch (FormConflict $conflict) {
             throw ValidationException::withMessages(['lock_version' => $conflict->getMessage()]);
-        } catch (ValidationException $e) {
-            $access = TransitionSession::access($request);
-            throw $access->specialNeeds() ? $e : ValidationException::withMessages(self::visibleMissing($access, $e->errors()));
         }
 
         // weiter zur Unterschrift (#16): Empfänger:innen prüfen und versenden (ohne Sek-Formular die ZE, #124 Entscheid A)
@@ -589,23 +592,6 @@ class StudentController extends Controller
     public static function signatureKinds(TeacherAccess $access, TransitionStudent $student): array
     {
         return array_values(array_filter(SignatureWorkflow::kinds($student), fn (string $kind): bool => $access->specialNeeds() || $kind !== SignatureRequest::KIND_SPECIAL_NEEDS));
-    }
-
-    /**
-     * Fehlende Angaben. Ohne Zugang zur Rückseite steht statt ihres Standes, wer hilft: Nur die Sekundarschule kann das Formular dann
-     * abschliessen lassen.
-     *
-     * @param  array<string, mixed>  $missing
-     * @return array<string, mixed>
-     */
-    private static function visibleMissing(TeacherAccess $access, array $missing): array
-    {
-        if ($access->specialNeeds() || ! array_key_exists('special_needs', $missing)) {
-            return $missing;
-        }
-        unset($missing['special_needs']);
-
-        return $missing + ['form' => 'Dieses Formular lässt sich mit Ihrem Zugang nicht abschliessen. Bitte melden Sie sich bei der Sekundarschule: '.RegistrySettings::contact()];
     }
 
     /**

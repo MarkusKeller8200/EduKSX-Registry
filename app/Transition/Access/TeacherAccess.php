@@ -2,6 +2,7 @@
 
 namespace App\Transition\Access;
 
+use App\Access\RoleModel;
 use App\Models\AccessLink;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClass;
@@ -73,11 +74,20 @@ final readonly class TeacherAccess
     }
 
     /**
-     * Rückseite «Sonderpädagogische Massnahmen» und AHV-Nummer gibt es nur mit einem Link, über EduKSX-Ident auch nicht als Stand, Zähler
-     * oder PDF (Auflage 1540).
+     * Die AHV-Nummer gibt es nur mit einem Link, über EduKSX-Ident auch nicht als Stand (Auflage 1540).
      */
     public function protectedData(): bool
     {
         return $this->source instanceof AccessLink;
+    }
+
+    /**
+     * Beilage «Fördermassnahmen» (K4) öffnen und bearbeiten? Nie über EduKSX-Ident (Auflage 1540) und mit einem Link nur in Umgebungen
+     * ohne echte Daten: Der Code per E-Mail genügt dafür nicht mehr (#1044, UT9 d, Auflage 2720). Sonst fehlt sie ganz, auch als Stand,
+     * Zähler, PDF und Unterschrift.
+     */
+    public function specialNeeds(): bool
+    {
+        return $this->source instanceof AccessLink && RoleModel::withoutRealData();
     }
 }

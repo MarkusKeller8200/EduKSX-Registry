@@ -107,7 +107,7 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     /** null: mit einem Zugang über EduKSX-Ident nie sichtbar (#510, Auflage 1540) */
     social_security_number: { recorded: boolean; editable: boolean } | null;
     /** Zugang über EduKSX-Ident: Rückseite und AHV-Nummer erfasst die Sekundarschule */
-    protected_elsewhere: boolean;
+    protected_elsewhere: 'all' | 'special_needs' | null;
     /** ohne Formular der Sekundarschule null (#124, M6) */
     remarks: TransitionFormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */

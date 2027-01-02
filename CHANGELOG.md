@@ -60,6 +60,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 ### Geändert
 
 - **Klassenlisten aus Escola (#1058):** Besondere Angaben wie Gesundheit, Konfession und Bemerkungen kommen nur noch mit, wenn man sie ausdrücklich wählt.
+- **Beilage «Fördermassnahmen» ohne Konto gesperrt (#1044):** Mit echten Daten fehlt die Beilage im Zugang der Klassenlehrperson ganz, auch als Stand oder PDF. Ein
+  Hinweis nennt die Sekundarschule als Ansprechstelle. Der neue Weg mit Freigabe durch zwei Personen und Code am Telefon folgt. Test und Entwicklung bleiben, wie sie sind.
 - **Gemeinsamer Kern auf Stand 0.21.0 (#440):** Geschützte Konten entsperrt oder zurücksetzt nur, wer angibt, wie die Anfrage geprüft wurde (persönlich oder mit
   Rückruf). Das gilt auch für eine neue E-Mail-Adresse, eine neue Einladung und für das Passwort einer weiteren Administration der Schulgemeinde (#1048). Nach einer Sperre wegen eines Vorfalls öffnet eine andere Person als jene, die gesperrt hat. Heikle Befehle auf dem Server verlangen ein Kürzel und
   meist eine zweite Person. Auf dev und test gehen Mails nur noch an erlaubte Adressen. **Vor dem Update:** Werte in der `.env` nach DEPLOY.md setzen.

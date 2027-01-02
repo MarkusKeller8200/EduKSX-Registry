@@ -169,6 +169,52 @@ final class SpecialNeedsRequiredTest extends TestCase
         $this->assertEqualsCanonicalizing(['form', 'special_needs'], SignatureRequest::query()->pluck('document_kind')->all());
     }
 
+    /** #1044, Auflage 2720: Mit echten Daten genügt der Code per E-Mail nicht; die Beilage fehlt im Zugang ohne Konto ganz. */
+    public function test_mit_echten_daten_fehlt_die_beilage_im_zugang_ohne_konto(): void
+    {
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->completeSpecialNeeds();
+        $before = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->getAttributes();
+
+        // auch ein unbekannter Name gilt als Umgebung mit echten Daten
+        foreach (['production', 'unbekannt'] as $environment) {
+            $this->app['env'] = $environment;
+            try {
+                $this->get($this->url('/rueckseite'))->assertNotFound();
+                $this->get($this->url('/rueckseite.pdf'))->assertNotFound();
+                $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                    ->where('special_needs_page', false)
+                    ->where('special_needs_required', false)
+                    ->where('special_needs_has_data', false)
+                    ->where('student.special_needs_completed', false)
+                    ->where('progress.sonderpaedagogik', false)
+                    ->where('protected_elsewhere', 'special_needs')
+                    ->has('social_security_number.recorded')
+                    ->missing('missing.special_needs')
+                    ->where('onsite.documents', fn ($documents): bool => collect($documents)->pluck('document')->doesntContain('rueckseite'))
+                    ->where('signature.documents', fn ($documents): bool => collect($documents)->pluck('kind')->doesntContain('special_needs')));
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        }
+        $after = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->getAttributes();
+        $this->assertSame($before, $after);
+        $this->assertSame(1, TransitionMeasure::query()->count());
+    }
+
+    /** #1044, Auflage 2709: Übersicht, Checkliste und Zahlen der Klasse verraten nie, dass einem Kind die Beilage fehlt. */
+    public function test_uebersicht_der_klasse_nennt_die_beilage_nie(): void
+    {
+        $this->signInTeacher();
+        $form = fn (): mixed => collect($this->get('/uebertritt/uebersicht')->assertOk()->inertiaProps('students'))->firstWhere('id', $this->student->id)['checklist'];
+        $this->put($this->url(), $this->payload())->assertSessionHasNoErrors();
+        $without = $form();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->assertSame($without, $form());
+        $this->assertTrue($without['form']);
+    }
+
     /** Auflage 632: «erforderlich» nur für die KLP der eigenen Klasse und mit dem Recht für die Rückseite. */
     public function test_erforderlich_nur_fuer_klp_und_recht_rueckseite(): void
     {

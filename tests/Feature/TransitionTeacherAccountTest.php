@@ -378,7 +378,7 @@ final class TransitionTeacherAccountTest extends TestCase
         // Blätter der Klasse (#723): kein Hinweis auf die Rückseite
         $this->get('/uebertritt/unterschriften')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('special_needs_page', false));
         $url = '/uebertritt/kinder/'.$student->id;
-        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('social_security_number', null)->where('protected_elsewhere', true)
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('social_security_number', null)->where('protected_elsewhere', 'all')
             ->where('special_needs_page', false)->where('special_needs_required', false)->where('special_needs_has_data', false)->where('student.special_needs_completed', false)
             ->missing('missing.special_needs')->has('missing.form')->where('signature.documents', fn ($documents): bool => ! collect($documents)->contains('kind', 'special_needs')));
         $this->put($url.'/ahv-nummer', ['social_security_number' => '756.1234.5678.97'])->assertNotFound();
@@ -394,7 +394,7 @@ final class TransitionTeacherAccountTest extends TestCase
         $this->signOut();
         TransitionAssignmentBinding::query()->sole()->delete();
         $this->signInTeacher();
-        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('protected_elsewhere', false)->where('special_needs_required', true)->has('social_security_number.recorded'));
+        $this->get($url)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('protected_elsewhere', null)->where('special_needs_required', true)->has('social_security_number.recorded'));
     }
 
     public function test_kein_kalenderabo_ohne_link(): void

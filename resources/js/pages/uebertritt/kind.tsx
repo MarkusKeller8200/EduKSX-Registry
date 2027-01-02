@@ -1093,7 +1093,9 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 tone="amber"
                             >
                                 <p className="text-sm">
-                                    AHV-Nummer und sonderpädagogische Massnahmen
+                                    {props.protected_elsewhere === 'all'
+                                        ? 'AHV-Nummer und sonderpädagogische Massnahmen'
+                                        : 'Sonderpädagogische Massnahmen'}{' '}
                                     erfassen Sie hier nicht. Hat ein Kind
                                     Massnahmen, einen Nachteilsausgleich oder
                                     braucht es ein besonderes Augenmerk, melden

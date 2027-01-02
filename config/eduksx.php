@@ -236,6 +236,8 @@ return [
     | - smtp_ca_file: eigene Zertifizierungsstelle für SMTP mit TLS (interner Mailserver)
     | - smtp_private_hosts: SMTP-Server mit interner Adresse beim Versand erlauben (Core prüft im Transport); aus,
     |   solange registry interne Server auch beim Speichern ablehnt (MailHostGuard, Auflage 284)
+    | - microsoft_app: App-Registrierung des Betriebs für «Mit Microsoft anmelden» (#1071); leer = jede Verbindung nennt ihre
+    |   eigene. microsoft_callback: eigene Route für den Rücksprung
     | - smtp_ports: erlaubte Ports, auch für MailHostGuard (SmtpHost::ports())
     */
     'mail' => [
@@ -249,6 +251,11 @@ return [
         'smtp_ca_file' => env('EDUKSX_MAIL_SMTP_CA_FILE'),
         'smtp_private_hosts' => false,
         'smtp_ports' => [25, 465, 587, 2525],
+        'microsoft_app' => [
+            'client_id' => env('EDUKSX_MAIL_MICROSOFT_CLIENT_ID'),
+            'client_secret' => env('EDUKSX_MAIL_MICROSOFT_CLIENT_SECRET'),
+        ],
+        'microsoft_callback' => 'admin.mail.microsoft.callback',
         'endpoints' => [
             'microsoft_login' => 'https://login.microsoftonline.com',
             'microsoft_graph' => 'https://graph.microsoft.com',

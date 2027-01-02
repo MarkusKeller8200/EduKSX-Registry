@@ -24,6 +24,7 @@ import HeaderTools, {
 } from '@/components/header-tools';
 import { RealDataNotice } from '@/components/real-data-notice';
 import InertiaLinks from '@/components/inertia-links';
+import { TextLink } from '@/components/text-link';
 import { withNavCounts } from '@/lib/nav-counts';
 import RegistryFooter from '@/components/registry-footer';
 import TestModeBar from '@/components/test-mode-bar';
@@ -81,8 +82,14 @@ export default function SidebarShell({
 }) {
     const page = usePage<SharedProps>();
     const { flash, footer, navCounts, testMode } = page.props;
-    const { auth, shell, mailNotice, withoutHouse } = guest
-        ? { auth: null, shell: null, mailNotice: null, withoutHouse: false }
+    const { auth, shell, mailNotice, mailSignIn, withoutHouse } = guest
+        ? {
+              auth: null,
+              shell: null,
+              mailNotice: null,
+              mailSignIn: null,
+              withoutHouse: false,
+          }
         : page.props;
     // Stufe nach Core-Schema (GITHUB-ABLAUF «Stufe in der Anwendung»): nur «stabil» ohne Stempel und ohne Commit
     const stabil = footer.stage === 'stabil';
@@ -284,6 +291,17 @@ export default function SidebarShell({
                     >
                         {mailNotice ? (
                             <Alert variant="warning">{mailNotice}</Alert>
+                        ) : null}
+                        {mailSignIn ? (
+                            <Alert
+                                variant="warning"
+                                title="E-Mails gehen nicht hinaus"
+                            >
+                                {mailSignIn.text}{' '}
+                                <TextLink href={mailSignIn.url}>
+                                    Zu den Verbindungen
+                                </TextLink>
+                            </Alert>
                         ) : null}
                         <RealDataNotice guest={guest !== undefined} />
                         {withoutHouse ? (

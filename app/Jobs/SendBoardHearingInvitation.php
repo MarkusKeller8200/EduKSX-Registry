@@ -10,6 +10,7 @@ use App\Support\MailRouting;
 use App\Transition\Process\BoardHearings;
 use App\Transition\Process\PrimarySchoolHeads;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -24,7 +25,7 @@ use Throwable;
  * board_hearing.invitation_skipped nur mit IDs). Versandprotokoll email_dispatches (Art «hearing_invitation») nur mit
  * dienstlicher Adresse, Zeit, Art, Status und Versandweg, ohne Bezug zum Kind.
  */
-final class SendBoardHearingInvitation implements ShouldQueue
+final class SendBoardHearingInvitation implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

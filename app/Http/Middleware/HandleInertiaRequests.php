@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Support\Appearance;
 use App\Support\AppVersion;
 use App\Support\Features;
+use App\Support\MailSignInNotice;
 use App\Support\RegistrySettings;
 use App\Support\TitlePictures;
 use App\Testing\TestMode;
@@ -94,6 +95,8 @@ class HandleInertiaRequests extends Middleware
             // Änderung am E-Mail-Versand (#322, Auflage 1362): nur für die zweite Stelle, sonst null; im Elternzugang fehlt
             // die Angabe ganz
             ...($user instanceof User ? ['mailNotice' => fn (): ?string => MailSettingsNotice::for($user)] : []),
+            // Versandkonto bei Microsoft abgemeldet (#1071): nur für die Administration, sonst null
+            ...($user instanceof User ? ['mailSignIn' => fn (): ?array => MailSignInNotice::for($user)] : []),
             // Schulleitung ohne Schulhaus (#439 R6): Hinweis auf jeder Seite; nur angemeldet
             ...($user instanceof User ? ['withoutHouse' => HouseScope::sight($user, 'transition_rounds.read')->houses === []] : []),
             // Sperre vor echten Daten (#1070): Hinweis auf jeder Seite, nur angemeldet; null, sobald die Vorgaben erfüllt sind

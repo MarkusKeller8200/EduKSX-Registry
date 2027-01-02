@@ -12,6 +12,7 @@ use App\Transition\Access\TeacherEmailDomains;
 use App\Transition\Process\PrimarySchoolHeads;
 use App\Transition\Process\SecondTalkPlanning;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -28,7 +29,7 @@ use Throwable;
  * «failed»; nur dienstliche Adresse, Zeit, Art, Status und Versandweg (Mailer, #107; wie SendTransitionMail), ohne
  * Bezug zum Kind.
  */
-final class SendSecondTalkNotice implements ShouldQueue
+final class SendSecondTalkNotice implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

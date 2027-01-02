@@ -3,9 +3,11 @@
 namespace App\Jobs;
 
 use App\Jobs\Middleware\InOrganization;
+use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
 use App\Support\MailRouting;
+use App\Transition\Access\InvitationService;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -40,12 +42,18 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
     public function handle(): void
     {
         $dispatch = EmailDispatch::query()->inOrganization($this->organizationId)->find($this->dispatchId);
-        if ($dispatch === null) {
+        if ($dispatch === null || $dispatch->status === 'sent') {
             return;
         }
         // Auftrag aus einer zurückgespielten Sicherung: verwerfen, nicht aufschieben (Auflage 1534)
         if (TransitionRound::query()->inOrganization($this->organizationId)->find($dispatch->transition_round_id)?->isHeld()) {
             $dispatch->forceFill(['status' => 'failed', 'error_code' => 'round_held'])->save();
+
+            return;
+        }
+        // Die Mail kann gewartet haben (#1071): nichts an eine inzwischen geänderte Adresse oder mit einem ungültigen Link
+        if ($dispatch->access_link_id !== null && ! $this->current($dispatch)) {
+            $dispatch->forceFill(['status' => 'failed', 'error_code' => 'skipped_stale'])->save();
 
             return;
         }
@@ -57,6 +65,14 @@ final class SendTransitionMail implements ShouldBeEncrypted, ShouldQueue
             'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
             'error_code' => null,
         ])->save();
+    }
+
+    private function current(EmailDispatch $dispatch): bool
+    {
+        $link = AccessLink::query()->inOrganization($this->organizationId)->find($dispatch->access_link_id);
+
+        return $link !== null && InvitationService::usable($link)
+            && $link->teacher()->value('email') === $dispatch->recipient_email;
     }
 
     public function failed(?Throwable $exception): void

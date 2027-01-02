@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Transition\Deadline;
 use App\Transition\Process\RoundSchedule;
 use App\Transition\ScheduleReminders;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
@@ -22,7 +23,7 @@ use Throwable;
  * Bezeichnungen und Link entstehen beim Ausführen (Domain des Mandanten). Ist die Einschulung inzwischen gesperrt oder
  * abgeschlossen (Auflage 1534), die Person ersetzt oder die Frist verschoben oder vorbei, geht nichts hinaus.
  */
-final class SendScheduleReminder implements ShouldQueue
+final class SendScheduleReminder implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

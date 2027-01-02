@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\MailRouting;
 use App\Transition\Process\SecondTalkRequests;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -23,7 +24,7 @@ use Throwable;
  * Versandprotokoll email_dispatches «second_talk_request»: dienstliche Adresse, Zeit, Status, Versandweg, ohne Bezug
  * zum Kind.
  */
-final class SendSecondTalkRequestNotice implements ShouldQueue
+final class SendSecondTalkRequestNotice implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

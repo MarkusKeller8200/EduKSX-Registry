@@ -68,6 +68,7 @@ RUN apt-get update \
         'SetEnvIf Request_URI "^/kalender/" dontlog' \
         'SetEnvIf Request_URI "^/konto/zweiter-faktor/" dontlog' \
         'SetEnvIf Request_URI "^/anmelden/extern/[a-z0-9]+/rueck" rueckkehr' \
+        'SetEnvIf Request_URI "^/admin/einstellungen/e-mail-verbindungen/microsoft/rueckkehr" rueckkehr' \
         'LogFormat "%h %l %u %t \"%m %U %H\" %>s %O \"-\" \"%{User-Agent}i\"" rueckkehr' \
         '<Directory /var/www/html/public>' \
         '    AllowOverride All' \

@@ -424,6 +424,17 @@ Notfallkontos. Bei der ersten Einrichtung reicht auf dev und test eine Person, i
 `entfernen` sowie `eduksx:rollen-uebernehmen` gehen allein. Jeder Lauf steht im Sicherheitsprotokoll und geht an `EDUKSX_COMMAND_CONTACT`, auch ein
 abgewiesener. Ohne diese Adresse (oder `EDUKSX_ACCOUNT_CONTACT`) und ohne eingerichteten Mailversand gehen im Betrieb keine Befehle zu zweit.
 
+## Mailversand mit «Mit Microsoft anmelden» (#1071)
+
+Status: Im Test. Der Knopf folgt mit der nächsten Version von `@eduksx/ui`; der bisherige Weg bleibt.
+
+- Eine Migration (`2027_01_02_230000_add_microsoft_sign_in_to_mail_connections`) läuft beim Start des Containers.
+- In Microsoft Entra braucht es eine App-Registrierung mit dem delegierten Recht `Mail.Send` und der Umleitungsadresse
+  `<Adresse der Registry>/admin/einstellungen/e-mail-verbindungen/microsoft/rueckkehr` (Typ «Web»).
+- Gilt dieselbe App für alle Verbindungen, stehen ihre Angaben in `EDUKSX_MAIL_MICROSOFT_CLIENT_ID` und `EDUKSX_MAIL_MICROSOFT_CLIENT_SECRET`. Ohne
+  diese Werte trägt die Administration sie je Verbindung ein.
+- Verlangt Microsoft eine neue Anmeldung, warten E-Mails bis zu 3 Tage. Danach gelten sie als fehlgeschlagen.
+
 ## Update auf `eduksx/core` 0.22.0 (#1048)
 
 Status: Im Test.

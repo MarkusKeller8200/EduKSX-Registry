@@ -73,7 +73,12 @@ final class EnsureRecentTwoFactor
         if (self::staysOnPage($request)) {
             return self::question($request);
         }
-        $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
+        // Rücksprung von Microsoft (#1071): `code` nicht in der Sitzung ablegen, die Anmeldung beginnt neu
+        $request->session()->put('url.intended', match (true) {
+            $request->routeIs('admin.mail.microsoft.callback') => route('admin.mail.verbindungen'),
+            $request->isMethod('GET') => $request->fullUrl(),
+            default => url()->previous(),
+        });
 
         if (IdentRoles::session($request)) {
             return self::viaIdent($request);

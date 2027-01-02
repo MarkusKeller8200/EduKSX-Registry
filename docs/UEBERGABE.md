@@ -8,6 +8,16 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2027-01-02: Mailversand mit Microsoft-Anmeldung (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Routen für Start, Rücksprung und Trennen, Mails warten bei abgelaufener Anmeldung, Warnung (#1071); AD125, Auflagen 2770–2776, Migration `2027_01_02_230000` | Im Test |
+| Knopf und Wahl des Wegs: `MailConnections` in der nächsten Version von `@eduksx/ui` (EduKSX-UI #523), dazu `createRegistryMailClient` um die neuen Aufrufe ergänzen; Anleitung #1068 | Offen |
+| Versuch mit einem echten Microsoft-Konto (Anmeldung, Zustimmung, Widerruf) durch Projektverantwortliche:r | Offen |
+| Kopien in «Gesendete Elemente» und Vertrag mit Microsoft (2775) | Offen |
+| Neue Mail mit einem kurz gültigen Code: `mayWait()` auf false setzen | – |
+
 ## Nachtrag 2027-01-02: Umstieg auf den neuen Core abgeschlossen (0.11.0)
 
 | Punkt | Status |

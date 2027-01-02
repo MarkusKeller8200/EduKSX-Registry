@@ -280,9 +280,9 @@ final class Purposes
                 'proposal' => true,
             ],
             'mail_connections' => [
-                'purpose' => 'Verbindungen für den E-Mail-Versand (Server bzw. Anbieter, Absender, Zugangsdaten verschlüsselt; #107)',
+                'purpose' => 'Verbindungen für den E-Mail-Versand (Server bzw. Anbieter, Absender, Zugangsdaten verschlüsselt; #107; auch die Anmeldung des Versandkontos bei Microsoft, #1071)',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'bis die Administration die Verbindung löscht; Zugangsdaten beim Entfernen sofort',
+                'retention' => 'bis die Administration die Verbindung löscht; Zugangsdaten beim Entfernen oder Trennen sofort',
                 'proposal' => true,
             ],
             // Lieferaufträge an die Primarschulgemeinden (#111, Auflage 256)

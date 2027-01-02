@@ -430,6 +430,16 @@ Notfallkontos. Bei der ersten Einrichtung reicht auf dev und test eine Person, i
 `entfernen` sowie `eduksx:rollen-uebernehmen` gehen allein. Jeder Lauf steht im Sicherheitsprotokoll und geht an `EDUKSX_COMMAND_CONTACT`, auch ein
 abgewiesener. Ohne diese Adresse (oder `EDUKSX_ACCOUNT_CONTACT`) und ohne eingerichteten Mailversand gehen im Betrieb keine Befehle zu zweit.
 
+## Update auf `eduksx/core` 0.22.0 (#1048)
+
+Status: Im Test.
+
+Keine Migration, keine neuen Werte in der `.env`. Wer noch nicht auf 0.21.0 ist, liest zuerst den nächsten Abschnitt.
+
+- **Anträge auf Zuweisungen**, die länger als 30 Tage offen sind, lassen sich ab dem Update nicht mehr genehmigen. Das gilt bei jedem Wert von
+  `REGISTRY_ACCESS_CORE`, auch für die Stellen zum Halt. Der tägliche Lauf um 04:10 hält den Verfall fest und löscht den Antrag 30 Tage danach. Eine Mail
+  dazu gibt es noch nicht (#1084). Solche Anträge vor dem Update genehmigen oder danach neu stellen.
+
 ## Update auf `eduksx/core` 0.21.0 (#440)
 
 Status: Im Test.

@@ -58,6 +58,10 @@ final class IdentRoutesTest extends RouteMatrixCase
             'POST /anmelden/extern/konto/abbrechen' => 'Anmeldung abbrechen, betrifft nur die eigene Sitzung',
             'POST /anmelden/extern/konto/verknuepfen' => 'Anmeldung, stattdessen ein bestehendes Konto verknüpfen; nur nach der Rückkehr von Ident in der Sitzung',
             'GET /anmelden/extern/konto/angelegt' => 'Hinweis nach dem Anlegen, betrifft nur die eigene Sitzung',
+            'GET /anmelden/extern/konto/angaben' => 'geänderte Angaben aus Ident; ohne offenes Angebot in der Sitzung Umleitung zur Startseite (in der Registry aus)',
+            'POST /anmelden/extern/konto/angaben' => 'geänderte Angaben übernehmen; nur mit offenem Angebot in der eigenen Sitzung (in der Registry aus)',
+            'POST /anmelden/extern/konto/angaben/spaeter' => 'geänderte Angaben zurückstellen, betrifft nur die eigene Sitzung (in der Registry aus)',
+            'POST /anmelden/extern/konto/angaben/neu' => 'Angaben aus Ident neu holen, betrifft nur die eigene Sitzung (in der Registry aus)',
         ] as $route => $reason) {
             $matrix->public($route, $reason);
         }

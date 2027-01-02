@@ -99,6 +99,28 @@ final class AccountDisclosureTest extends TestCase
         $this->assertSame(['durch ein neues Konto ersetzt', 'fake-sub-0002', '01.12.2026'], [$values['Grund der Sperre'], $values['Kennung der Person bei EduKSX-Ident'], $values['Verknüpft am']]);
     }
 
+    /** Core 0.22.0 (#1048): Nach 30 Tagen verfällt ein offener Antrag; niemand hat ihn abgelehnt. */
+    public function test_verfallener_antrag_auf_eine_zuweisung(): void
+    {
+        $user = User::factory()->role('reader')->withTwoFactor()->create();
+        $id = (string) Str::uuid();
+        DB::table('access_assignments')->insert(['id' => $id, 'organization_id' => Organization::id(), 'actor' => 'person', 'subject' => $user->id, 'function_role' => 'org_admin', 'scopes' => json_encode(['organization' => Organization::id()]),
+            'valid_from' => now(), 'state' => Assignments::REQUESTED, 'requested_by_id' => $this->admin->id, 'created_at' => now()->subDays(29), 'updated_at' => now()]);
+        $this->assertSame('beantragt', $this->values($user)['Stand']);
+
+        DB::table('access_assignments')->where('id', $id)->update(['created_at' => now()->subDays(31)]);
+        $this->assertSame('verfallen', $this->values($user)['Stand']);
+
+        $this->artisan('eduksx:zuweisungen-pruefen')->assertSuccessful();
+        $this->assertDatabaseHas('access_assignments', ['id' => $id, 'state' => Assignments::REJECTED]);
+        $values = $this->values($user);
+        $this->assertSame('verfallen', $values['Stand']);
+        $this->assertArrayNotHasKey('Entschieden am', array_filter($values));
+
+        DB::table('access_assignments')->where('id', $id)->update(['decided_by_id' => $this->admin->id]);
+        $this->assertSame('abgelehnt', $this->values($user)['Stand']);
+    }
+
     public function test_nur_mit_recht_frischem_faktor_und_nie_zum_eigenen_konto(): void
     {
         $user = User::factory()->role('editor')->withTwoFactor()->create();

@@ -216,6 +216,26 @@ final class TransitionAccesses
         });
     }
 
+    /**
+     * In EduKSX-Ident erneuert (#1045, UT17): Das spätere Ende gilt. Nur ohne Organisation, solange der Zugang hier noch besteht, höchstens 90 Tage
+     * ab heute und nie nach dem letzten Tag des Übertritts. Nennt Ident mehr als 90 Tage, gilt es nicht: Sonst verlängerte sich der Zugang täglich.
+     * Eine Sperre nach dem Zurückspielen bleibt; nach einem Austritt gibt es den Zugang nicht mehr.
+     */
+    public static function renewed(TransitionLeadBinding|TransitionAssignmentBinding $binding, string $validUntil, string $last): void
+    {
+        $endsOn = min($validUntil, $last);
+        if ($binding->anchored || $endsOn <= $binding->ends_on->toDateString() || $binding->ends_on->lt(today()) || $validUntil > today()->addDays(TransitionHandovers::DAYS_WITHOUT_ORGANIZATION)->toDateString()) {
+            return;
+        }
+        DB::transaction(function () use ($binding, $endsOn): void {
+            if ($binding->newQuery()->whereKey($binding->id)->where('ends_on', '<', $endsOn)->update(['ends_on' => $endsOn, 'renewal_reminded_at' => null]) === 0) {
+                return;   // inzwischen beendet
+            }
+            SecurityLog::record('transition_access.'.($binding instanceof TransitionLeadBinding ? 'lead' : 'teacher').'_renewed', Organization::id(),
+                ['id' => $binding->id, 'ends_on' => $endsOn] + self::subject($binding), actor: Actor::system());
+        });
+    }
+
     /** Täglich: verfallene Einladungen und Vorschläge löschen, Zugänge nach ihrem Enddatum beenden (Auflage 2118). Gibt die Anzahl zurück. */
     public static function prune(): int
     {
@@ -269,13 +289,17 @@ final class TransitionAccesses
      */
     public static function departed(TransitionScope $scope, string $teacherId): void
     {
-        $claims = self::teacher(TransitionAssignmentProposal::query(), $teacherId)->whereNotNull('transition_claim_id')->select('transition_claim_id');
+        // Vorschläge vor den Codes sperren, wie beim Zurückziehen und Neusenden: sonst warten beide aufeinander
+        $claims = self::teacher(TransitionAssignmentProposal::query(), $teacherId)->orderBy('id')->lockForUpdate()->get()->pluck('transition_claim_id')->filter()->values()->all();
         TransitionClaim::query()->whereIn('id', $claims)->update(['end_assignment' => true, 'next_attempt_at' => null]);
         self::teacher(TransitionAssignmentBinding::query(), $teacherId)->orderBy('id')->get()
             ->each(fn (TransitionAssignmentBinding $binding) => TransitionCodes::endAssignment($scope, $binding->assignment_id));
         self::endAssignments(fn (Builder $q): Builder => self::teacher($q, $teacherId), self::DEPARTED);
         self::teacher(AccessLink::query(), $teacherId)->whereNull('revoked_at')->orderBy('id')->get()
-            ->each(fn (AccessLink $link) => $link->forceFill(['revoked_at' => now()])->save());
+            ->each(function (AccessLink $link): void {
+                $link->forceFill(['revoked_at' => now()])->save();
+                SecurityLog::record('invitation.revoked', Organization::id(), ['access_link_id' => $link->id]);
+            });
     }
 
     /**

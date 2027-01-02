@@ -9,6 +9,7 @@ use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionClaim;
 use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
+use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Transition\TransitionReporting;
 use Carbon\CarbonImmutable;
@@ -205,9 +206,9 @@ final class TransitionCodes
 
     /**
      * Einen Übertritt abgleichen; bestätigte Übergaben werden dabei übernommen. `claims` nennt je Kennung, ob der Code eingelöst ist, `assigned`
-     * die Kennungen, aus denen bei Ident eine gültige Zuweisung besteht.
+     * die Kennungen, aus denen bei Ident eine gültige Zuweisung besteht, `origins` je Zuweisung die Kennung ihres Codes.
      *
-     * @return array{lost: int, ended: int, claims: array<string, bool>, assigned: list<string>}|string
+     * @return array{lost: int, ended: int, claims: array<string, bool>, assigned: list<string>, origins: array<string, string>}|string
      */
     public static function reconcileScope(TransitionScope $scope): array|string
     {
@@ -225,7 +226,8 @@ final class TransitionCodes
         $lost = self::keepLost($scope, array_keys($claims));
         self::note($scope, ['access_checked_at' => $asked, 'access_error' => null, 'access_unknown' => self::unknown($assignments)]);
 
-        return ['lost' => $lost, 'ended' => $ended, 'claims' => $claims, 'assigned' => array_values(array_filter(array_column($assignments, 'claim_id')))];
+        return ['lost' => $lost, 'ended' => $ended, 'claims' => $claims, 'assigned' => array_values(array_filter(array_column($assignments, 'claim_id'))),
+            'origins' => array_filter(array_map(fn (array $a): ?string => $a['claim_id'], $assignments))];
     }
 
     /**
@@ -281,7 +283,7 @@ final class TransitionCodes
 
     /**
      * Zugänge dieses Übertritts mit dem Stand aus Ident vergleichen: Fehlt die Zuweisung oder nennt sie etwas anderes, endet der Zugang. Ein
-     * früheres Ende gilt, ein späteres nie. Was erst nach der Anfrage entstand, bleibt.
+     * früheres Ende gilt, ein späteres nur nach einer Erneuerung ({@see TransitionAccesses::renewed()}). Was erst nach der Anfrage entstand, bleibt.
      *
      * @param  array<string, array{claim_id: string|null, function_role: string, scope: array<string, string>, valid_until: string}>  $assignments
      */
@@ -292,6 +294,7 @@ final class TransitionCodes
                 return 0;
             }
             $ended = 0;
+            $round = TransitionRound::query()->find($scope->transition_round_id);
             foreach (self::bindings($scope, $asked) as $binding) {
                 [$function, $granted] = $binding instanceof TransitionLeadBinding
                     ? [AccessFunctions::LEAD, ['sending_organization' => $binding->municipality?->reference]]
@@ -302,6 +305,8 @@ final class TransitionCodes
                     $ended++;
                 } elseif ($assignment['valid_until'] < $binding->ends_on->toDateString()) {
                     TransitionAccesses::shortened($binding, $assignment['valid_until']);
+                } elseif ($round !== null) {
+                    TransitionAccesses::renewed($binding, $assignment['valid_until'], TransitionHandovers::lastDay($round));
                 }
             }
 

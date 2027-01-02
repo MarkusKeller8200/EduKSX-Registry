@@ -426,6 +426,40 @@ final class TransitionHandoversTest extends TestCase
         $this->assertSame('2027-04-15', TransitionAssignmentBinding::query()->sole()->ends_on->toDateString());
     }
 
+    /** In EduKSX-Ident erneuert (UT17): Das spätere Ende gilt, höchstens 90 Tage ab heute und nie nach dem Übertritt; Gesperrtes und Beendetes lebt nicht auf. */
+    public function test_erneuert_in_ident(): void
+    {
+        $this->grantor();
+        $proposal = $this->proposal();
+        $mark = $this->mark($proposal);
+        $this->handOver($proposal);
+        $this->confirmed($proposal, '2027-05-02');
+        $this->back();
+        $ends = fn (): string => TransitionAssignmentBinding::query()->sole()->ends_on->toDateString();
+        $this->assertSame('2027-05-02', $ends());
+
+        // dasselbe Kennzeichen wie im Portal, ohne Angaben zur Person in der Adresse; mit Organisation keines
+        $page = fn () => $this->get('/verwaltung/uebertritt-zugaenge')->assertOk();
+        $page()->assertInertia(fn (AssertableInertia $p) => $p->where('rounds.0.accesses.1.mark', $mark)->where('portal_url', 'https://ident.example'));
+        TransitionAssignmentBinding::query()->update(['anchored' => true]);
+        $page()->assertInertia(fn (AssertableInertia $p) => $p->where('rounds.0.accesses.1.mark', null));
+        TransitionAssignmentBinding::query()->update(['anchored' => false]);
+
+        $this->travelTo('2027-04-20 09:00:00');
+        TransitionAssignmentBinding::query()->update(['renewal_reminded_at' => now(), 'held_at' => now()]);
+        $this->assignments[array_key_last($this->assignments)]['valid_until'] = '2027-07-20';   // mehr als 90 Tage: gilt nicht
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-05-02', $ends());
+
+        $this->assignments[array_key_last($this->assignments)]['valid_until'] = '2027-07-19';
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-07-19', $ends());
+        $binding = TransitionAssignmentBinding::query()->sole();
+        $this->assertNull($binding->renewal_reminded_at);
+        $this->assertNotNull($binding->held_at);
+        $this->assertDatabaseHas('security_events', ['action' => 'transition_access.teacher_renewed']);
+    }
+
     /** Hier sofort, bei Ident bis es gelingt; auch ohne Sitzung über Ident und nach dem Ausschalten (2123). */
     public function test_beenden(): void
     {

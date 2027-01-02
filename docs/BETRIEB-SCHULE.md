@@ -293,7 +293,9 @@ Adresse, die Art «Code EduKSX-Ident» und der Zeitpunkt, bis 30 Tage nach dem S
 **Zugänge im Übertritt vergeben (#510, Auflagen 2130, 2131):** Die Rechteverwaltung meldet sich über EduKSX-Ident an und öffnet «Zugänge im Übertritt».
 Steht «Code eingelöst», ruft sie die Lehrperson über eine Nummer an, die nicht aus dem Vorschlag stammt, und lässt sich das Kennzeichen vorlesen (sie nennt es nie selbst), das
 diese in EduKSX-Ident unter «Übertritt» sieht. Stimmt es, bestätigt sie den Zugang in EduKSX-Ident. Erfährt die Schule von einem Austritt, beendet sie den
-Zugang sofort in der Registry unter «Zugänge im Übertritt»; EduKSX-Ident folgt, von selbst endet er nicht. Ein in EduKSX-Ident ausgesetzter Zugang endet in der Registry endgültig, es braucht danach einen neuen
+Zugang sofort in der Registry unter «Zugänge im Übertritt»; EduKSX-Ident folgt. Von selbst endet er nur, wenn für die Schulgemeinde unter «Organisation in EduKSX-Ident» eine Organisation gewählt ist. Die Leitung der
+Schulgemeinde meldet Austritte ihrer Lehrpersonen unter «Klassen»; eine irrtümliche Meldung hebt die Schulverwaltung unter «Vorgeschlagene Zugänge» auf. Tritt die Leitung selbst aus, meldet das
+eine zweite Stelle der Gemeinde der Sekundarschule. Ohne Organisation gilt ein Zugang höchstens 90 Tage: 14 Tage davor kommt eine E-Mail, erneuert wird in EduKSX-Ident unter «Überprüfung». Ein in EduKSX-Ident ausgesetzter Zugang endet in der Registry endgültig, es braucht danach einen neuen
 Vorschlag. Nach dem Zurückspielen einer Sicherung vergleicht sie die Kennung der gesperrten Zugänge mit der
 Liste des Betriebs aus dem Abzug und gibt jeden einzeln frei. Ist der Abzug nicht lesbar, beendet sie im Zweifel. Bis zur ersten Anmeldung der Lehrperson
 steht ihr Zugang auf dieser Seite und in der Auskunft unter «Personen und Auskunft», nicht in der Auskunft zum Konto. Danach sieht sie ihre Angaben selbst unter «Meine Angaben».

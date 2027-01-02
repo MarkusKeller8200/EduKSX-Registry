@@ -102,7 +102,7 @@ class ClassesController extends Controller
                 'departed_on' => $teacher->departed_at?->toDateString(),
                 'classes' => $classesOfTeacher->get($teacher->id, collect())
                     ->map(fn (TransitionClassTeacher $ct): ?string => $classNames->get($ct->transition_class_id))->filter()->sort()->values()->all(),
-                'deletable' => ! $fixed && ! $classesOfTeacher->has($teacher->id) && ! in_array($teacher->id, $invitedTeachers, true),
+                'deletable' => ! $fixed && $teacher->departed_at === null && ! $classesOfTeacher->has($teacher->id) && ! in_array($teacher->id, $invitedTeachers, true),
             ])->values()->all(),
             // Kontakt für Einladungen zu den Gesprächen, erfasst je Schulhaus (Auflage 1595)
             'heads' => $people->headRows($delivery->municipality, $round->id),
@@ -386,7 +386,7 @@ class ClassesController extends Controller
         $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($target): void {
             ManualEntry::assertNotFixed($delivery, 'teacher');
             $fresh = TransitionTeacher::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
-            if (TransitionClassTeacher::query()->where('transition_teacher_id', $fresh->id)->exists() || ManualEntry::invited($fresh)) {
+            if (TransitionClassTeacher::query()->where('transition_teacher_id', $fresh->id)->exists() || ManualEntry::invited($fresh) || $fresh->departed_at !== null) {
                 throw ValidationException::withMessages(['teacher' => TransitionCodes::wanted() ? 'Diese Lehrperson lässt sich hier nicht löschen.' : 'Die Lehrperson ist noch einer Klasse zugeordnet oder schon eingeladen und lässt sich nicht löschen.']);
             }
             $fresh->delete();
@@ -507,7 +507,7 @@ class ClassesController extends Controller
                 'proposed' => isset($open[$class->id.'|'.$teacher->id]),
                 'departed' => $own && $teacher->departed_at !== null,
                 // mit Zugängen über EduKSX-Ident nie nach einem Link: Sonst zeigte der Austritt, ob es einen gab (Auflage 2655)
-                'detachable' => ! $fixed && ($neutral ? $teacher->departed_at === null : ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null)),
+                'detachable' => ! $fixed && ($neutral ? ! $own || $teacher->departed_at === null : ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null)),
             ];
         })->values()->all();
     }

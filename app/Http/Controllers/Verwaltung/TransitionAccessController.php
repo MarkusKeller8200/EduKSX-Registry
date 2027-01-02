@@ -50,6 +50,7 @@ class TransitionAccessController extends Controller
         return Inertia::render('verwaltung/uebertritt-zugaenge', [
             'active' => TransitionCodes::active(),
             'via_ident' => $user instanceof User && RoleModel::viaIdent($user),
+            'portal_url' => IdentAccessClient::baseUrl(),
             'rounds' => $rows,
         ]);
     }
@@ -117,17 +118,20 @@ class TransitionAccessController extends Controller
         $invitations = fn () => TransitionLeadInvitation::query()->whereIn('transition_scope_municipality_id', $municipalities)->whereNotNull('transition_claim_id')->where('expires_at', '>', now());
         // zuerst lesen, was Ident weiss: Wer dort bestätigt hat und nicht zurückkam, hat den Zugang trotzdem (UT16)
         $compared = $proposals()->exists() || $invitations()->exists() || $teachers()->exists() || $leads()->exists()
-            ? ($down ? 'unreachable' : TransitionCodes::reconcileScope($scope)) : ['claims' => []];
+            ? ($down ? 'unreachable' : TransitionCodes::reconcileScope($scope)) : ['claims' => [], 'origins' => []];
         $claims = is_string($compared) ? null : $compared['claims'];
+        // dasselbe Kennzeichen wie im Portal von Ident, zum Erneuern ohne Organisation (UT17); nur gelesen, nie gespeichert
+        $mark = fn (TransitionAssignmentBinding|TransitionLeadBinding $b): ?string => $b->anchored || is_string($compared) || ! isset($compared['origins'][$b->assignment_id])
+            ? null : TransitionCodes::mark($scope->reference, $compared['origins'][$b->assignment_id]);
 
         $accesses = [
-            ...$leads()->with(['municipality', 'user'])->orderBy('created_at')->orderBy('id')->get()->map(fn (TransitionLeadBinding $b): array => self::access($b, $b->user?->name,
+            ...$leads()->with(['municipality', 'user'])->orderBy('created_at')->orderBy('id')->get()->map(fn (TransitionLeadBinding $b): array => self::access($b, $mark($b), $b->user?->name,
                 'Leitung der Schulverwaltung', SendingMunicipality::query()->find($b->municipality?->sending_municipality_id)?->name))->all(),
-            ...$teachers()->with(['transitionClass.school.municipality'])->orderBy('created_at')->orderBy('id')->get()->map(function (TransitionAssignmentBinding $b): array {
+            ...$teachers()->with(['transitionClass.school.municipality'])->orderBy('created_at')->orderBy('id')->get()->map(function (TransitionAssignmentBinding $b) use ($mark): array {
                 $teacher = TransitionTeacher::query()->find($b->transition_teacher_id);
                 $school = $b->transitionClass->school;
 
-                return self::access($b, $teacher === null ? null : trim($teacher->given_name.' '.$teacher->family_name), 'Klasse '.$b->transitionClass->name, $school->name.', '.$school->municipality->name);
+                return self::access($b, $mark($b), $teacher === null ? null : trim($teacher->given_name.' '.$teacher->family_name), 'Klasse '.$b->transitionClass->name, $school->name.', '.$school->municipality->name);
             })->all(),
         ];
 
@@ -194,8 +198,8 @@ class TransitionAccessController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private static function access(TransitionAssignmentBinding|TransitionLeadBinding $binding, ?string $name, string $what, ?string $where): array
+    private static function access(TransitionAssignmentBinding|TransitionLeadBinding $binding, ?string $mark, ?string $name, string $what, ?string $where): array
     {
-        return ['id' => $binding->id, 'name' => $name, 'what' => $what, 'where' => $where, 'since' => $binding->created_at->toDateString(), 'ends_on' => $binding->ends_on->toDateString(), 'held' => $binding->held_at !== null, 'anchored' => $binding->anchored];
+        return ['id' => $binding->id, 'name' => $name, 'what' => $what, 'where' => $where, 'since' => $binding->created_at->toDateString(), 'ends_on' => $binding->ends_on->toDateString(), 'held' => $binding->held_at !== null, 'anchored' => $binding->anchored, 'mark' => $mark];
     }
 }

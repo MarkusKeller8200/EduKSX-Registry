@@ -464,7 +464,7 @@ final class RegistryDataClasses
             ],
             'transition_teachers' => $standard + [
                 // Austritt gemeldet (#1045): nur der Zeitpunkt
-                'departed_at' => self::I,
+                'departed_at' => self::P,
                 'transition_round_id' => self::I,
                 'sending_municipality_id' => self::I,
                 'family_name' => self::P,

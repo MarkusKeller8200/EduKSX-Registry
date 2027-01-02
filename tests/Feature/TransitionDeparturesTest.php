@@ -103,6 +103,23 @@ final class TransitionDeparturesTest extends TestCase
         return (string) DB::table('transition_scope_classes')->where('transition_class_id', $this->class->id)->value('reference');
     }
 
+    /** In Ident schon bestätigt, hier vor der Rückkehr zurückgezogen, danach Austritt: Auch diese Zuweisung endet. */
+    public function test_zuweisung_endet_auch_nach_dem_zurueckziehen(): void
+    {
+        $proposal = $this->proposal(TransitionAssignmentProposal::HANDED_OVER);
+        $claim = (string) $proposal->claim?->claim_id;
+        $other = $this->assignments;
+        $this->assignments[] = ['assignment_id' => (string) Str::uuid(), 'claim_id' => $claim, 'function_role' => 'transition.teacher', 'scope' => ['transition_class' => $this->lastReference()], 'valid_until' => '2027-05-02'];
+        $this->answer = 'down';
+        TransitionProposals::withdraw($proposal);
+        $this->depart();
+        $this->answer = null;
+        $this->travel(5)->minutes();
+        TransitionCodes::cleanUp();
+        $this->assertSame($other, $this->assignments);
+        $this->assertDatabaseCount('transition_claims', 0);
+    }
+
     public function test_danach_kein_link_und_kein_vorschlag_bis_zum_aufheben(): void
     {
         $teacher = $this->depart();

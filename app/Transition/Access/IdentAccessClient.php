@@ -278,7 +278,7 @@ final class IdentAccessClient
         }
     }
 
-    private static function baseUrl(): ?string
+    public static function baseUrl(): ?string
     {
         $url = config('registry.ident_transitions.url');
 

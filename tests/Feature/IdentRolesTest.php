@@ -887,8 +887,13 @@ final class IdentRolesTest extends TestCase
         $log = (string) json_encode(DB::table('security_events')->where('action', 'transition_access.departure_reported')->get());
         $this->assertStringNotContainsString('beispielhausen', $log);
 
+        // löschen und neu erfassen hebt die Meldung nicht auf
+        TransitionClassTeacher::query()->where('transition_teacher_id', $teachers[0]->id)->delete();
+        $this->delete("/primar/einschulungen/{$round->id}/lehrpersonen/{$teachers[0]->id}")->assertSessionHasErrors('teacher');
+        $this->assertModelExists($teachers[0]);
+
         MunicipalityDelivery::query()->where('transition_round_id', $round->id)->update(['delivered_at' => now(), 'completed_at' => now()]);
-        $this->post("/primar/einschulungen/{$round->id}/klassen/{$class->id}/lehrpersonen/{$teachers[0]->id}/vorschlag")->assertSessionHasErrors('proposal');
+        $this->post("/primar/einschulungen/{$round->id}/klassen/{$class->id}/lehrpersonen/{$teachers[1]->id}/vorschlag")->assertSessionHasErrors('proposal');
     }
 
     private function ownTeacher(TransitionRound $round, User $user, TransitionClass $class, string $email): TransitionTeacher

@@ -42,7 +42,7 @@ class RemindExpiringAccessesCommand extends Command
                     TransitionLeadBinding::query()->whereIn('transition_scope_municipality_id', TransitionScopeMunicipality::query()->where('transition_scope_id', $scope->id)->select('id')),
                     TransitionAssignmentBinding::query()->whereIn('transition_scope_class_id', TransitionScopeClass::query()->where('transition_scope_id', $scope->id)->select('id')),
                 ] as $query) {
-                    array_push($due, ...$query->where('anchored', false)->whereNull('renewal_reminded_at')->where('ends_on', '>=', today()->toDateString())->where('ends_on', '<', $before)->lockForUpdate()->get()->all());
+                    array_push($due, ...$query->where('anchored', false)->whereNull('renewal_reminded_at')->where('ends_on', '>=', today()->toDateString())->where('ends_on', '<', $before)->orderBy('id')->lockForUpdate()->get()->all());
                 }
             }
             if ($due !== [] && $office !== '') {

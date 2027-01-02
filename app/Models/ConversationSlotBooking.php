@@ -18,7 +18,6 @@ use Illuminate\Support\Carbon;
  * @property string $conversation_slot_id
  * @property string $conversation_appointment_id
  * @property bool $by_teacher von der Klassenlehrperson belegt; die Eltern ändern den Termin dann nicht online
- * @property bool $waiver_lifted diese Buchung der Eltern hat einen geltenden Verzicht des Kindes aufgehoben (#1046)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read ConversationSlot $slot
@@ -32,12 +31,12 @@ class ConversationSlotBooking extends Model
     protected $fillable = [];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['by_teacher' => false, 'waiver_lifted' => false];
+    protected $attributes = ['by_teacher' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['by_teacher' => 'boolean', 'waiver_lifted' => 'boolean'];
+        return ['by_teacher' => 'boolean'];
     }
 
     /** @return BelongsTo<ConversationSlot, $this> */

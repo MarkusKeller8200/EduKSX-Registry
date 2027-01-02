@@ -3,11 +3,11 @@
 namespace App\Mail;
 
 use App\Mail\Templates\MailTemplateCatalog;
+use App\Mail\Templates\MailTemplates;
 use App\Mail\Templates\TemplatedMail;
 use App\Transition\Parents\Slots\AppointmentIcs;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Bestätigung einer Buchung bzw. Absage eines Gesprächsfensters (#227 E4, Auflagen 740, 748): Mail an eine
@@ -17,9 +17,11 @@ use Illuminate\Mail\Mailables\Envelope;
 final class ParentBookingMail extends Mailable
 {
     use RoutedMail;
-    use TemplatedMail;
+    use TemplatedMail {
+        rendered as private renderedTemplate;
+    }
 
-    /** Zeile nach dem Termin (RO21 c): nennt weder, wer verzichtet, noch wer gebucht hat */
+    /** Absatz nach dem Termin (RO21 c): nennt weder, wer verzichtet, noch wer gebucht hat */
     public const WAIVER_LIFTED = 'Ein früherer Verzicht auf diesen Termin gilt damit nicht mehr.';
 
     public const SUBJECT = 'Gesprächstermin Übertritt';
@@ -47,10 +49,29 @@ final class ParentBookingMail extends Mailable
         ];
     }
 
-    /** Der Hinweis auf den Verzicht steht nie im Betreff, auch wenn eine angepasste Vorlage dort den Termin nennt. */
-    public function envelope(): Envelope
+    /**
+     * Hinweis auf den aufgehobenen Verzicht als eigener Absatz nach dem Termin, auch in angepassten Vorlagen; nie im Betreff.
+     *
+     * @return array{subject: string, body: string, source: string, values: array<string, string>}
+     */
+    protected function rendered(): array
     {
-        return new Envelope(subject: trim(str_replace(self::WAIVER_LIFTED, '', $this->rendered()['subject'])));
+        $mail = $this->renderedTemplate();
+        if (! $this->waiverLifted || $this->cancelled) {
+            return $mail;
+        }
+        $blocks = explode("\n\n", $mail['source']);
+        $position = count($blocks) - 1;
+        foreach ($blocks as $index => $block) {
+            if (str_contains($block, '{termin}')) {
+                $position = $index + 1;
+                break;
+            }
+        }
+        array_splice($blocks, $position, 0, [self::WAIVER_LIFTED]);
+        $mail['source'] = implode("\n\n", $blocks);
+
+        return ['body' => MailTemplates::text($mail['source'], $mail['values'])] + $mail;
     }
 
     protected function template(): array
@@ -62,8 +83,7 @@ final class ParentBookingMail extends Mailable
     {
         return [
             'anrede' => ParentAccessMail::greeting($this->firstName),
-            // am Termin statt als eigener Platzhalter: erscheint auch in angepassten Vorlagen
-            'termin' => $this->appointment.($this->waiverLifted && ! $this->cancelled ? "\n".self::WAIVER_LIFTED : ''),
+            'termin' => (string) $this->appointment,
             'aenderbar_stunden' => (string) $this->changeHours,
         ];
     }

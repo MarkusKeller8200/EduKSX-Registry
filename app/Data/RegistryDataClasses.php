@@ -966,6 +966,7 @@ final class RegistryDataClasses
                 'scheduled_at' => self::P,
                 'duration_minutes' => self::P,
                 'place' => self::P,
+                'waiver_lifted' => self::P,
                 'lock_version' => self::I,
             ],
             // Anhörung vor der Schulpflege (#203, U45): der Termin verrät das Verfahren vor der Schulpflege (S),
@@ -1053,7 +1054,6 @@ final class RegistryDataClasses
                 'conversation_slot_id' => self::I,
                 'conversation_appointment_id' => self::I,
                 'by_teacher' => self::I,
-                'waiver_lifted' => self::I,
             ],
             // Vorinformation der Eltern (#228, Paket E5): Antwort verschlüsselt (S, Historie nur «changed»); Zeitpunkte P
             'parent_preliminary_responses' => $standard + [

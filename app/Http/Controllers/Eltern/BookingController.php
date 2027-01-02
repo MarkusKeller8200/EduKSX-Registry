@@ -61,7 +61,7 @@ class BookingController extends Controller
                 'online' => $booking !== null,
                 'changeable' => $writable && $changeable,
                 // ohne zu nennen, wer verzichtet oder gebucht hat (RO21 c)
-                'waiver_lifted' => $booking !== null && $booking->waiver_lifted,
+                'waiver_lifted' => $appointment !== null && $appointment->waiver_lifted,
             ],
             'slots' => $canChoose && ! LoginWithoutLetter::bookingLocked($access) ? ConversationSlots::freeFor($student) : [],
             'change_hours' => ConversationAppointments::changeHours(),

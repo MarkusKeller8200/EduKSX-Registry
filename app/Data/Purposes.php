@@ -379,7 +379,7 @@ final class Purposes
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'conversation_appointments' => [
-                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198)',
+                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198); ob eine Buchung der Eltern einen Verzicht aufgehoben hat, ohne Person (#1046)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -413,7 +413,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'conversation_slot_bookings' => [
-                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern oder die Klassenlehrperson: Verbindung Fenster ↔ Termin des Kindes und wer gebucht hat (#227, #684); ob die Buchung einen Verzicht aufgehoben hat, ohne Person (#1046)',
+                'purpose' => 'Buchung eines Gesprächsfensters durch die Eltern oder die Klassenlehrperson: Verbindung Fenster ↔ Termin des Kindes und wer gebucht hat (#227, #684)',
                 'legal_basis' => self::LEGAL_BASIS.' (wie Gespräche planen, ZU PRÜFEN, Auflage 260; Elternzugang Auflagen 732, 733)',
                 'retention' => 'mit dem Termin (Absage, Löschen durch die KLP, «nicht eintretend» U31) bzw. mit dem Fenster',
                 'proposal' => true,

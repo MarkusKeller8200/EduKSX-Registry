@@ -159,16 +159,16 @@ final class ParentReports
     /** Freigabe einer Person ohne Brief, von der Schule bestätigt (#1046) */
     public function shareConfirmed(ParentAccess $access): void
     {
-        $this->setShared($access, true);
+        $this->setShared($access, true, 'confirmation');
     }
 
-    private function setShared(ParentAccess $access, bool $share): void
+    private function setShared(ParentAccess $access, bool $share, string $by = 'parent'): void
     {
         if (($access->contact_shared_at !== null) === $share) {
             return;
         }
         $access->forceFill(['contact_shared_at' => $share ? now() : null])->save();
-        self::log('parent_access.contact_shared', $access, ['shared' => $share]);
+        self::log('parent_access.contact_shared', $access, ['shared' => $share, 'by' => $by, 'login' => $access->login_mode]);
     }
 
     /**

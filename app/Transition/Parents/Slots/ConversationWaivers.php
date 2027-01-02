@@ -66,7 +66,7 @@ final class ConversationWaivers
                 $waiver->forceFill(['transition_round_id' => $student->transition_round_id, 'transition_student_id' => $student->id, 'waived_at' => now()])->save();
             }
         });
-        SecurityLog::record('conversation.waived', Organization::id(), ['parent_access_id' => $access->id]);
+        SecurityLog::record('conversation.waived', Organization::id(), ['parent_access_id' => $access->id, 'by' => $confirmed ? 'confirmation' : 'parent', 'login' => $access->login_mode]);
     }
 
     /** Eine Buchung im Elternzugang hebt den Verzicht des Kindes auf; das Protokoll nennt den Auslöser und die Art der Anmeldung. True, wenn einer bestand. */
@@ -81,7 +81,7 @@ final class ConversationWaivers
     }
 
     /** Verzicht zurücknehmen (Eltern) bzw. aufheben (Buchung); true, wenn einer bestand. */
-    public static function withdraw(TransitionStudent $student, ?ParentAccess $access = null): bool
+    public static function withdraw(TransitionStudent $student, ?ParentAccess $access = null, string $by = 'parent'): bool
     {
         $waiver = ConversationWaiver::query()->where('transition_student_id', $student->id)->first();
         if ($waiver === null) {
@@ -89,7 +89,7 @@ final class ConversationWaivers
         }
         $waiver->delete();
         if ($access !== null) {
-            SecurityLog::record('conversation.waiver_withdrawn', Organization::id(), ['parent_access_id' => $access->id]);
+            SecurityLog::record('conversation.waiver_withdrawn', Organization::id(), ['parent_access_id' => $access->id, 'by' => $by, 'login' => $access->login_mode]);
         }
 
         return true;

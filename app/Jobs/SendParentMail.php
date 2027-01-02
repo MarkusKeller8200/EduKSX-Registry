@@ -141,7 +141,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
                 $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter,
-                (bool) $access->student->conversationAppointment?->booking?->waiver_lifted),
+                (bool) $access->student->conversationAppointment?->waiver_lifted),
             self::INVITATION => ! $access->guardian->parental()
                 // nur der Link: Termin und Wahl des Termins sind für Erziehungsberechtigte (#877)
                 ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter)
@@ -220,7 +220,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::BOOKING) {
-            if ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null) {
+            // nie bei einer Sperre (RO21 c), auch wenn sie erst nach dem Einreihen kam
+            if ($access->locked_at !== null || ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null)) {
                 return 'stale';
             }
 

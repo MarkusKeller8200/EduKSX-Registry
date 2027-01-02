@@ -230,8 +230,6 @@ final class ConversationAppointments
                 if ($appointment !== null && ($existing === null || $existing->by_teacher)) {
                     throw ValidationException::withMessages(['slot' => 'Der Termin ist bereits festgelegt. Für eine Änderung wenden Sie sich bitte an die Klassenlehrperson.']);
                 }
-                // beim Umbuchen bleibt der Hinweis stehen
-                $noted = $existing !== null && $existing->waiver_lifted;
                 if ($existing !== null) {
                     if (! self::beforeChangeLimit($existing->slot->starts_at)) {
                         throw ValidationException::withMessages(['slot' => self::limitMessage()]);
@@ -242,15 +240,19 @@ final class ConversationAppointments
                     $appointment = new ConversationAppointment;
                     $appointment->forceFill(['transition_student_id' => $student->id, 'lock_version' => 1]);
                 }
+                // zuerst der Termin: Wer gleichzeitig einen Verzicht bestätigt, findet ihn
                 $appointment->forceFill(['scheduled_at' => $fresh->starts_at, 'duration_minutes' => $fresh->duration_minutes, 'place' => $fresh->place])->save();
                 $lifted = false;
                 if ($access !== null) {
                     // unbestätigte zuerst (#1046): Ein eben bestätigter Verzicht bliebe sonst neben dem Termin bestehen
                     PendingSubmissions::forgetWaivers($student);
                     $lifted = ConversationWaivers::liftByBooking($student, $access);
+                    if ($lifted) {
+                        $appointment->forceFill(['waiver_lifted' => true])->save();
+                    }
                 }
                 $booking = new ConversationSlotBooking;
-                $booking->forceFill(['conversation_slot_id' => $fresh->id, 'conversation_appointment_id' => $appointment->id, 'waiver_lifted' => $noted || $lifted])->save();
+                $booking->forceFill(['conversation_slot_id' => $fresh->id, 'conversation_appointment_id' => $appointment->id])->save();
 
                 return [$appointment, $lifted];
             });

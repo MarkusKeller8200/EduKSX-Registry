@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Mail\ParentBookingMail;
+use App\Mail\Templates\MailTemplates;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
-use App\Models\ConversationSlotBooking;
 use App\Models\ConversationWaiver;
 use App\Models\ParentAccess;
 use App\Models\ParentPendingSubmission as Pending;
@@ -357,10 +357,13 @@ final class ParentPendingSubmissionsTest extends TestCase
         $this->assertSame('Gesprächstermin', $mail->envelope()->subject);
         $this->assertSame(['parent_access_id' => $this->access()->id, 'login' => LoginWithoutLetter::MAIL, 'waiver_lifted' => true],
             array_intersect_key($this->details('conversation_slot.booked'), array_flip(['parent_access_id', 'login', 'waiver_lifted'])));
+        // in einer angepassten Vorlage ohne den Platzhalter steht der Hinweis vor dem Schluss
+        app(Settings::class)->set([MailTemplates::keys('eltern-buchung', 'booked_ohne_brief')[1] => "{anrede}\n\nDer Termin ist gebucht.\n\nFreundliche Grüsse\n{signatur}"], null);
+        $this->assertMatchesRegularExpression('/gebucht.*'.preg_quote(ParentBookingMail::WAIVER_LIFTED, '/').'.*Freundliche/s', $mail->render());
         // Umbuchen behält den Hinweis, die Absage nennt ihn nicht mehr und stellt keinen Verzicht wieder her
         $later = $this->slot(12);
         $this->post('/eltern/termin', ['slot' => $later->id, 'shown' => ConversationSlots::shownAs($later)])->assertSessionHasNoErrors();
-        $this->assertTrue(ConversationSlotBooking::query()->sole()->waiver_lifted);
+        $this->assertTrue(ConversationAppointment::query()->sole()->waiver_lifted);
         $this->delete('/eltern/termin')->assertSessionHasNoErrors();
         $this->assertSame($this->access()->id, $this->details('conversation_slot.cancelled')['parent_access_id']);
         $this->assertSame(0, ConversationWaiver::query()->count());

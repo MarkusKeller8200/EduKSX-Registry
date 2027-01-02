@@ -215,7 +215,7 @@ final class PendingSubmissions
             Pending::WISH_WITHDRAWAL => $this->wishes->remove($access, (string) $payload['wish_id']),
             Pending::RESPONSE => $this->response($access, (string) $payload['response']),
             Pending::WAIVER => $this->waiver($access),
-            Pending::WAIVER_WITHDRAWAL => ConversationWaivers::withdraw($access->student, $access),
+            Pending::WAIVER_WITHDRAWAL => ConversationWaivers::withdraw($access->student, $access, 'confirmation'),
             Pending::DETAILS_CONFIRMED => $this->reports->confirmAt($access, array_values(array_map(strval(...), (array) $payload['areas'])), (bool) $payload['all'], $pending->received_at),
             Pending::IMAGES_YES => ImageConsent::confirmYes($access, (bool) $payload['recording'], (bool) $payload['sharing']),
             Pending::SHARE => $this->reports->shareConfirmed($access),

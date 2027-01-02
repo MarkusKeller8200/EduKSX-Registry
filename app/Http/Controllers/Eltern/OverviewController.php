@@ -8,6 +8,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentDates;
@@ -73,7 +74,7 @@ class OverviewController extends Controller
                 'booking' => $readOnly ? null : [
                     'online' => ConversationSlots::bookingOf($student) !== null,
                     'waived' => ConversationWaivers::waived($student),
-                    'free_slots' => $appointment === null ? count(ConversationSlots::freeFor($student)) : 0,
+                    'free_slots' => $appointment === null && ! LoginWithoutLetter::bookingLocked($access) ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
                 // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
                 'response' => $readOnly ? null : [

@@ -816,7 +816,7 @@ final class SubjectAccessReport
                     true => 'von der Klassenlehrperson belegt',
                     false => 'von den Eltern online gebucht',
                 },
-                'Früherer Verzicht durch die Buchung aufgehoben' => $a->booking?->waiver_lifted ? 'ja' : null,
+                'Früherer Verzicht durch die Buchung aufgehoben' => $a->waiver_lifted ? 'ja' : null,
             ])];
         });
 

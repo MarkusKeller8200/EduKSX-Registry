@@ -132,12 +132,14 @@ final class RealDataGateTest extends TestCase
             ->where('problems.missing', fn ($missing): bool => collect($missing)->contains('Firma (Betriebsvertrag)') && collect($missing)->contains('Konfession')));
 
         $this->documents();
-        $this->put(self::PAGE, $this->input(['vk_freitext' => "Keine Diagnosen.\nKeine Dritten.", 'vk_f_eltern' => 'used']))->assertSessionHasNoErrors()->assertRedirect(self::PAGE);
+        $this->put(self::PAGE, $this->input(['vk_freitext' => "Keine Diagnosen.\nKeine Dritten.", 'vk_f_eltern' => 'used', 'vk_eigene' => 'Online-Zugang: eigener Ablauf.']))->assertSessionHasNoErrors()->assertRedirect(self::PAGE);
         $values = PriorCheckDocument::values();
         $this->assertSame('genutzt', $values['vk_f_eltern']);
         $this->assertSame(PriorCheckFields::OMITTED, $values['vk_angabe_konfession']);
         $this->assertSame('Musterdorf', $values['vk_gemeinden']);
         $this->assertTrue(PriorCheckDocument::complete());
+        $this->put(self::PAGE, $this->input(['vk_f_eltern' => 'used']))->assertSessionHasNoErrors();
+        $this->assertSame(['Eigene Themen: Online-Zugang für Eltern beschreiben'], PriorCheckDocument::problems()['missing']);
         foreach (['pdf' => '%PDF', 'docx' => 'PK'] as $format => $start) {
             $this->assertStringStartsWith($start, (string) $this->get(self::PAGE.'/vorabkontrolle.'.$format)->assertOk()->getContent());
         }
@@ -204,7 +206,7 @@ final class RealDataGateTest extends TestCase
         // andere Worte ändern nichts, eine andere Funktion schon
         $this->put(self::PAGE, $this->input(['vk_freitext' => 'Anders formuliert.']))->assertSessionHasNoErrors();
         $this->assertFalse(RealDataGate::childrenBlocked());
-        $this->put(self::PAGE, $this->input(['vk_f_eltern' => 'used']))->assertSessionHasNoErrors();
+        $this->put(self::PAGE, $this->input(['vk_f_eltern' => 'used', 'vk_eigene' => 'Online-Zugang: eigener Ablauf.']))->assertSessionHasNoErrors();
         $this->assertTrue(RealDataGate::childrenBlocked());
         $this->confirm(SchoolApprovals::PRIOR_CHECK);
         $this->confirm(SchoolApprovals::CONDITIONS_MET);

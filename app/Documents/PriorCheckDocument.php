@@ -6,6 +6,7 @@ use App\Mail\Templates\MailTemplates;
 use App\Models\PriorCheck;
 use App\Models\SendingMunicipality;
 use App\Support\Features;
+use App\Support\RegistrySettings;
 use Illuminate\Support\Str;
 
 /**
@@ -66,11 +67,17 @@ final class PriorCheckDocument
     {
         $text = DocumentTemplates::text(DocumentTemplateCatalog::PRIOR_CHECK);
 
+        // diese Funktionen bringen eigene Datenflüsse mit, die Ziffer 11 beschreiben muss
+        $details = self::details();
+        $described = ! in_array(trim($details['vk_eigene'], ' .'), ['', 'Keine eigenen Themen'], true);
+        $used = array_filter(['vk_f_signatur', 'vk_f_eltern', 'vk_f_laufbahn'], fn (string $key): bool => $details[$key] === 'used');
+        $own = $used === [] || $described ? [] : ['Eigene Themen: '.implode(', ', array_map(fn (string $key): string => PriorCheckFields::all()[$key]['label'], $used)).' beschreiben'];
+
         return [
-            'missing' => array_map(
+            'missing' => [...$own, ...array_map(
                 fn (string $name): string => DocumentTemplateCatalog::describe($name)[0].(in_array($name, PriorCheckFields::CONTRACT, true) ? ' (Betriebsvertrag)' : ''),
                 DocumentTemplates::missing($text, self::values()),
-            ),
+            )],
             'open' => DocumentTemplates::openPoints($text),
         ];
     }
@@ -89,8 +96,8 @@ final class PriorCheckDocument
     {
         $details = self::details();
         $on = [
-            'vk_f_signatur' => Features::deepsign() || Features::onsiteSignature(),
-            'vk_f_schnittstelle' => Features::escolaTransfer(),
+            'vk_f_signatur' => Features::deepsign() || Features::onsiteSignature() || RegistrySettings::signaturePlaceholders(),
+            'vk_f_schnittstelle' => Features::escolaTransfer() || Features::enabled(Features::ESCOLA_LISTS),
             'vk_f_eltern' => config('registry.parents.enabled') === true,
             'vk_f_entscheidmail' => config('registry.parent_mail.enabled') === true,
             'vk_f_klassen' => Features::classAssignment(),

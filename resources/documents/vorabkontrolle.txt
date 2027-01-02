@@ -46,7 +46,7 @@ Vor jedem späteren Einschalten ergänzt die Schule diese Abschätzung und prüf
 | Klasseneinteilung | {vk_f_klassen} |
 | Schullaufbahn | {vk_f_laufbahn} |
 
-Ist eine dieser Funktionen genutzt, beschreibt die Schule unter Ziffer 11 zusätzlich Datenfluss, Anbieter, Zugriff, Löschung und Risiken, vor allem bei der digitalen Unterschrift, beim Online-Zugang für Eltern und bei der Schullaufbahn.
+Zur digitalen Unterschrift, zum Online-Zugang für Eltern und zur Schullaufbahn beschreibt die Schule unter Ziffer 11 zusätzlich Datenfluss, Anbieter, Zugriff, Löschung und Risiken, sobald sie genutzt sind.
 
 ## 5. Daten, Zugriff und Löschung
 
@@ -201,7 +201,7 @@ Scans verschlüsselt, jedes Öffnen protokolliert. Transport, Ablage und Vernich
 Werte unter 5 zeigt die Registry nicht an. Restrisiko: niedrig.
 
 **Datenverlust oder längerer Ausfall** (mittel, niedrig)
-Tägliche Sicherung. Letzte geübte Wiederherstellung: {vk_wiederherstellung} Restrisiko: niedrig.
+Tägliche Sicherung vorgesehen, von der Betreiberin zu belegen. Letzte geübte Wiederherstellung: {vk_wiederherstellung} Restrisiko: niedrig.
 
 **Angriff auf den Server** (schwer, niedrig)
 Vorgesehen, von der Betreiberin vor den ersten echten Daten zu belegen: geschützter Zugang, Aktualisierungen, Überwachung, Vorfallplan mit Stellvertretung. Restrisiko: mittel.

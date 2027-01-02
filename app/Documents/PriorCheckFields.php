@@ -108,7 +108,7 @@ final class PriorCheckFields
             'vk_protokolle' => $lines('security', 'Protokolle: Arten, Ort und Fristen', 'Zugriffe auf den Server 90 Tage auf dem Überwachungsserver; Sicherheitsprotokoll in der Registry.'),
             'vk_sicherung' => $text('security', 'Aufbewahrung der Sicherungen', 'höchstens 30 Tage, verschlüsselt.'),
             'vk_wiederherstellung' => $text('security', 'Letzte geübte Wiederherstellung', 'am 15.01.2027, erfolgreich.', 'Datum und Ergebnis.'),
-            'vk_eigene' => $lines('own', 'Was ist an Ihrer Schule anders?', 'Keine eigenen Themen.', 'Je Thema: was es für Daten und Risiken bedeutet und welche Massnahme gilt. Gibt es keines: «Keine eigenen Themen.» Keine Namen.'),
+            'vk_eigene' => $lines('own', 'Was ist an Ihrer Schule anders?', 'Keine eigenen Themen.', 'Digitale Unterschrift, Online-Zugang für Eltern und Schullaufbahn hier beschreiben, wenn genutzt: Datenfluss, Anbieter, Zugriff, Löschung. Je Thema: was es für Daten und Risiken bedeutet und welche Massnahme gilt. Gibt es keines: «Keine eigenen Themen.» Keine Namen.'),
         ];
     }
 

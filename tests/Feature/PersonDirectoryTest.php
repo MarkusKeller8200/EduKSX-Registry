@@ -121,7 +121,7 @@ final class PersonDirectoryTest extends TestCase
     {
         $this->officer('secretariat');
         $this->get('/admin/personen')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('missing', ['Lehrpersonen für Zweitgespräche', 'Mitarbeitende mit Konto'])
+            ->where('missing', ['Lehrpersonen für Zweitgespräche', 'Personen im Betriebsvertrag', 'Mitarbeitende mit Konto'])
             ->where('auth.can', fn ($can): bool => $can['administration.access'] === false && $can['subject_access.export'] === true));
         $this->assertArrayNotHasKey('Sven Zweitgespräch', $this->people(['art' => 'zweitgespraech']));
         $this->get("/admin/personen/zweitgespraech/{$this->second->id}/auskunft")->assertForbidden();
@@ -197,7 +197,7 @@ final class PersonDirectoryTest extends TestCase
     public function test_jede_spalte_ist_enthalten_oder_begruendet_ausgenommen(): void
     {
         $source = (string) file_get_contents(app_path('Transition/SubjectAccess/ContactDisclosure.php'));
-        foreach (['transition_teachers', 'second_talk_teachers', 'sending_school_heads'] as $table) {
+        foreach (['transition_teachers', 'second_talk_teachers', 'sending_school_heads', 'operating_contract_people'] as $table) {
             foreach (Schema::getColumnListing($table) as $column) {
                 $this->assertTrue(isset(ContactDisclosure::NOT_DISCLOSED[$column]) || preg_match('/\$(record|teacher|head)->'.$column.'\b/', $source) === 1, "{$table}.{$column} fehlt in der Auskunft oder in NOT_DISCLOSED");
             }

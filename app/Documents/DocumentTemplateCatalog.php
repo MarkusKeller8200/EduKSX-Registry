@@ -21,6 +21,9 @@ final class DocumentTemplateCatalog
     /** Vereinbarung mit einer Primarschulgemeinde (Auflage 257). */
     public const AGREEMENT = 'vereinbarung-primar';
 
+    /** Betriebsvertrag der Schule mit der Firma, welche die Registry betreibt (#1061, AD122). */
+    public const CONTRACT = 'vertrag-betrieb';
+
     /** Entscheid der Schulpflege an eine erziehungsberechtigte Person (#740), nur je Kind (`BoardDecisionLetter`). */
     public const BOARD_DECISION = 'entscheid-schulpflege';
 
@@ -99,6 +102,15 @@ final class DocumentTemplateCatalog
                 'placeholders' => ['gemeinde', 'gemeinde_empfaenger', 'gemeinde_strasse', 'gemeinde_plz_ort', 'gemeinde_email', 'gemeinde_telefon', 'dritte', 'schuljahr', 'datum', self::SIGNATURES],
                 'body' => $text(self::AGREEMENT),
             ],
+            self::CONTRACT => [
+                'label' => 'Betriebsvertrag',
+                'recipients' => 'Trägerschaft der Schule und Firma, welche die Registry betreibt',
+                'usage' => 'Administration › Betriebsvertrag: Angaben erfassen, als PDF oder Word herunterladen und unterschreiben lassen.',
+                'file' => 'Betriebsvertrag-Registry',
+                'signatures' => true,
+                'placeholders' => [...OperatingContractFields::placeholders(), 'datum', self::SIGNATURES],
+                'body' => $text(self::CONTRACT),
+            ],
             self::BOARD_DECISION => [
                 'label' => 'Entscheid der Schulpflege',
                 'recipients' => 'Eltern, je Person ein Brief',
@@ -167,7 +179,7 @@ final class DocumentTemplateCatalog
     {
         $own = $letter ? (LetterPlaceholders::catalog()[$name] ?? null) : null;
 
-        return $own !== null ? [$own[0], $own[1]] : (self::PLACEHOLDERS[$name] ?? MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, '']);
+        return $own !== null ? [$own[0], $own[1]] : (self::PLACEHOLDERS[$name] ?? OperatingContractFields::descriptions()[$name] ?? MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, '']);
     }
 
     /** Gruppe in der Legende. */
@@ -179,6 +191,7 @@ final class DocumentTemplateCatalog
             in_array($name, ['eltern_name', 'eltern_adresse', 'kind_name', 'kind_geburtsdatum'], true) => 'Kind und Eltern',
             in_array($name, self::BOARD_DECISION_PLACEHOLDERS, true) => 'Entscheid',
             in_array($name, self::CLASS_ASSIGNMENT_PLACEHOLDERS, true) => 'Klasse der Sekundarschule',
+            in_array($name, OperatingContractFields::placeholders(), true) => 'Betriebsvertrag',
             str_starts_with($name, 'gemeinde') => 'Primarschulgemeinde',
             default => 'Schule und Dokument',
         };

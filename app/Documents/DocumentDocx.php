@@ -162,7 +162,7 @@ final class DocumentDocx
     /**
      * Unterschriften wie im PDF: je Partei eine Spalte mit Ort und Datum und zwei Linien.
      *
-     * @param  list<array{name: string}>  $parties
+     * @param  list<array{name: string, signers?: list<string>}>  $parties
      */
     private function signatures(array $parties): string
     {
@@ -170,7 +170,7 @@ final class DocumentDocx
         $cells = '';
         foreach ($parties as $party) {
             $content = '<w:p><w:pPr><w:keepNext/></w:pPr>'.$this->run($party['name'], true).'</w:p>';
-            foreach (['Ort, Datum', 'Name, Funktion, Unterschrift', 'Name, Funktion, Unterschrift'] as $label) {
+            foreach (['Ort, Datum', ...($party['signers'] ?? DocumentPdf::SIGNERS)] as $label) {
                 $content .= '<w:p><w:pPr><w:pStyle w:val="Unterschrift"/><w:keepNext/></w:pPr>'.$this->run($label).'</w:p>';
             }
             $cells .= $this->cell($width, $content);

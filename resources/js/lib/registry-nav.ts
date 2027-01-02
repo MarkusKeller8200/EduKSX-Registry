@@ -25,6 +25,7 @@ import {
     Grid3x3,
     Import,
     KeyRound,
+    Handshake,
     Languages,
     Layers,
     LayoutDashboard,
@@ -92,6 +93,7 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/listen': Languages,
     '/admin/uebersetzungen': MessageSquareText,
     '/admin/ferien': CalendarDays,
+    '/admin/betriebsvertrag': Handshake,
     '/sitemap': Network,
 };
 

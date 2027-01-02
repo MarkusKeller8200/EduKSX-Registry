@@ -148,6 +148,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
         recht: 'settings.write',
         ready: true,
     },
+    // Betriebsvertrag (#1061)
+    {
+        href: '/admin/betriebsvertrag',
+        label: 'Betriebsvertrag',
+        recht: 'settings.write',
+        ready: true,
+    },
     // Länder und Sprachen (#965)
     {
         href: '/admin/listen',

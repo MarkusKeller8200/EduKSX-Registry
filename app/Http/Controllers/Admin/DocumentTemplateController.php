@@ -8,6 +8,7 @@ use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
 use App\Documents\Letters;
 use App\Documents\MunicipalityAgreement;
+use App\Documents\OperatingContractDocument;
 use App\Documents\TemplateStore;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
@@ -235,11 +236,17 @@ class DocumentTemplateController extends Controller
     }
 
     /** Vorschau der gespeicherten Fassung als PDF. */
-    public function preview(MunicipalityAgreement $agreement, Letters $letters, string $key): HttpResponse
+    public function preview(MunicipalityAgreement $agreement, OperatingContractDocument $contract, Letters $letters, string $key): HttpResponse
     {
         DocumentTemplateCatalog::get($key) ?? abort(404);
 
-        return response($key === DocumentTemplateCatalog::AGREEMENT ? $agreement->example() : $letters->example($key), 200, [
+        $bytes = match ($key) {
+            DocumentTemplateCatalog::AGREEMENT => $agreement->example(),
+            DocumentTemplateCatalog::CONTRACT => $contract->example(),
+            default => $letters->example($key),
+        };
+
+        return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="vorschau.pdf"',
             'Cache-Control' => 'no-store, private',

@@ -344,6 +344,19 @@ final class Purposes
                 'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
             ],
+            // Betriebsvertrag (#1061, AD122, Auflagen 2660–2665)
+            'operating_contracts' => [
+                'purpose' => 'Angaben zum Vertrag über das Bearbeiten im Auftrag mit der Firma, welche die Registry betreibt (Parteien, Beauftragte, Fristen, Beträge), zum Erzeugen des Vertrags; bei einer Einzelfirma Name und Adresse ihrer Inhaberin oder ihres Inhabers',
+                'legal_basis' => '§ 6 IDG, § 25 IDV (Bearbeiten im Auftrag)',
+                'retention' => 'solange die Schule die Registry nutzt; jederzeit änderbar. Der unterschriebene Vertrag liegt bei der Schule, nicht in der Registry',
+                'proposal' => true,
+            ],
+            'operating_contract_people' => [
+                'purpose' => 'Unterzeichnende des Betriebsvertrags und Kontakte bei Vorfällen (Name, dienstliches Telefon); nur die Administration sieht sie',
+                'legal_basis' => '§ 6 IDG, § 25 IDV (Bearbeiten im Auftrag), § 12a IDG (Meldung von Vorfällen)',
+                'retention' => '30 Tage nach dem Vertragsende (Löschjob registry:loeschfristen); sofort beim Leeren des Namens; Historie 30 Tage nach der Löschung (Entscheid Projektverantwortliche:r 02.01.2027)',
+                'proposal' => false,
+            ],
             // Lehrpersonen für Zweitgespräche (#216, U52, Auflagen 682–684, 691); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'second_talk_teachers' => [
                 'purpose' => 'Liste der Lehrpersonen der Sekundarschule, die die Schulleitung Sek für Zweitgespräche meldet (Name, dienstliche Adresse, optional dienstliches Telefon und Erreichbarkeit, #222; optional Schulhaus, unterrichtete Abteilungen und Übernahme einer 1. Klasse, #702), zur Auswahl in der Planung des zweiten Gesprächs (#216); mit Freigabe der Schulleitung zusätzlich, damit die Klassenlehrperson das Datum eines Standortgesprächs mailen kann (#744; sie sieht nur Name und Schulhaus); befristet bis connect Lehrpersonen liefert',

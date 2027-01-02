@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Betriebsvertrag (#1061):** Unter «Administration» gibt es neu die Seite «Betriebsvertrag» für den Vertrag der Schule mit der Firma, welche die Registry betreibt.
+  Die Seite fragt alle fehlenden Angaben ab und erzeugt den Vertrag als PDF oder Word, mit Vorschau. Fehlt etwas, steht «Entwurf» darauf. Den Text ändert die
+  Schule unter «Dokumente». Namen und Telefonnummern sind verschlüsselt gespeichert und werden 30 Tage nach dem Vertragsende gelöscht.
 - **Benutzerverwaltung für alle Personen mit Anmeldung (#1051):** Unter Administration › «Benutzer» stehen neu auch Klassenlehrpersonen und Eltern, je in einem
   eigenen Register mit Suche und Filtern. Zugänge von Klassenlehrpersonen lassen sich dort entsperren und widerrufen. Bei den Eltern nennt die Liste das Kind nicht;
   «Zugang öffnen» führt zur Seite «Elternzugänge». Die Konten haben neu ebenfalls eine Suche sowie Filter nach Rolle und Zustand.

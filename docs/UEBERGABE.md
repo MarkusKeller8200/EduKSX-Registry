@@ -8,6 +8,16 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Dokumentvorlage `vertrag-betrieb` und Seite Administration › Betriebsvertrag (#1061); AD122, Auflagen 2660–2665, Migration `2027_01_02_100000` | Im Test |
+| Namen und Telefonnummern verschlüsselt, in der Auskunft, Löschung 30 Tage nach dem Vertragsende (Entscheide Projektverantwortliche:r, 02.01.2027) | Im Test |
+| Neue Angabe im Vertrag: in `OperatingContractFields` und als Platzhalter im Text ergänzen; ein Test prüft, dass beide übereinstimmen | – |
+| Vertragstext durch eine externe Fachperson prüfen lassen, danach den Standard der Vorlage nachführen | Offen |
+| Angaben der eigenen Schule auf der Seite erfassen und den Vertrag unterschreiben lassen | Offen |
+
 ## Nachtrag 2027-01-01: Benutzerverwaltung (0.11.0)
 
 | Punkt | Status |

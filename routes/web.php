@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\IdentHandoverController;
 use App\Http\Controllers\Admin\IdentLinkController;
 use App\Http\Controllers\Admin\LetterheadController;
 use App\Http\Controllers\Admin\MailCommunicationController;
+use App\Http\Controllers\Admin\OperatingContractController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PersonController;
@@ -1271,6 +1272,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // Ferien je Schuljahr (#966)
         Route::get('/ferien', [HolidayController::class, 'index'])->middleware('can:settings.write')->name('ferien');
         Route::put('/ferien/{year}', [HolidayController::class, 'update'])->where('year', '20[0-9]{2}')->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:60,1'])->name('ferien.update');
+        // Betriebsvertrag (#1061): enthält Namen und Telefonnummern, darum ohne Zwischenspeicher und mit verschlüsseltem Verlauf
+        Route::controller(OperatingContractController::class)->prefix('betriebsvertrag')->name('vertrag')
+            ->middleware(['can:settings.write', TransitionHeaders::class, EncryptHistoryMiddleware::class])->group(function (): void {
+                Route::get('/', 'show');
+                Route::get('/bestaetigen', 'stepUp')->middleware('two-factor.fresh')->name('.step-up');
+                Route::get('/vertrag.{format}', 'document')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('.dokument');
+                Route::put('/', 'update')->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.update');
+            });
         // signierte Eildatei von EduKSX (#969)
         Route::controller(StandardPackageController::class)->prefix('standardwerte/eildatei')->name('standardwerte.eildatei')->middleware('can:settings.write')->group(function (): void {
             Route::get('/', 'show');

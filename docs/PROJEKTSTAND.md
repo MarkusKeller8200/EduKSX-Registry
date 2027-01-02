@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2027-01-02: Betriebsvertrag als Vorlage für jede Schule mit eigener Seite in der Administration (#1061). AD122, Auflagen 2660–2665, `OperatingContractDocument`, `OperatingContractFields`. Migration `2027_01_02_100000`. Status: Im Test.
+>
 > 2027-01-01: Auskunftsseiten in Sitemap und «Zugriff je Seite» nach den betroffenen Personen benannt (#1053). Nur Bezeichnungen, Rechte und Adressen unverändert. Keine Migration. Status: Im Test.
 >
 > 2027-01-01: Benutzerverwaltung mit den Registern «Konten», «Klassenlehrpersonen» und «Eltern», mit Suche und Filtern (#1051). AD121, Auflagen 2650–2652, `AccessRegister`, `NameSearch`. Keine Migration. Status: Im Test.

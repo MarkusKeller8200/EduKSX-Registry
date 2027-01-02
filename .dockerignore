@@ -10,3 +10,4 @@ storage/app/database/*.sqlite
 **/.env
 docs
 tests
+.zap

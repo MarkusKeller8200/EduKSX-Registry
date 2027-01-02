@@ -22,6 +22,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   der Anzahl Einträge.
 - Auskunft nach § 20 IDG: Übergabe mit Datum und Weg bestätigen (#1023). Die Seite zeigt, welche Übergaben noch offen sind.
 
+- **Angriffstests (#1047):** Ein Test prüft jede Adresse der Registry ohne Anmeldung, mit fremden Datensätzen und mit zu tiefer Rolle; eine neue Adresse ohne Eintrag
+  lässt ihn scheitern. Jede Woche läuft ein passiver Sicherheitsscan gegen test. Anleitung für eigene Tests: `docs/PENTEST-SELBST.md`.
+
 ### Geändert
 
 - **Gemeinsamer Kern auf Stand 0.21.0 (#440):** Geschützte Konten entsperrt oder zurücksetzt nur, wer angibt, wie die Anfrage geprüft wurde (persönlich oder mit

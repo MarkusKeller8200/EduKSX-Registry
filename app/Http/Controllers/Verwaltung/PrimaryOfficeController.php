@@ -230,8 +230,8 @@ class PrimaryOfficeController extends Controller
     /** «Admin» setzen bzw. entziehen (Auflage 432: nur die Schulverwaltung Sek). */
     public function admin(Request $request, string $user): RedirectResponse
     {
-        $data = $request->validate(['admin' => ['required', 'boolean']]);
         $target = $this->account($user);
+        $data = $request->validate(['admin' => ['required', 'boolean']]);
         $this->staff->setAdmin($this->actor($request), $target, (bool) $data['admin']);
 
         return back()->with('status', (bool) $data['admin'] ? $target->name.' ist jetzt Admin.' : $target->name.' ist nicht mehr Admin.');

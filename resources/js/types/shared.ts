@@ -38,7 +38,7 @@ export type SharedProps = {
     /** Änderung am E-Mail-Versand (#322): nur für die zweite Stelle, sonst null */
     mailNotice?: string | null;
     /** Versandkonto bei Microsoft abgemeldet (#1071): nur für die Administration */
-    mailSignIn?: { text: string; url: string } | null;
+    mailSignIn?: { title: string; text: string; url: string } | null;
     /** Schulleitung ohne Schulhaus (#439); fehlt ohne Anmeldung */
     withoutHouse?: boolean;
     /** Sperre vor echten Daten (#1070); fehlt, sobald die Vorgaben erfüllt sind */

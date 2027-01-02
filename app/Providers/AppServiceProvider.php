@@ -44,12 +44,14 @@ use App\Testing\TestMode;
 use App\Transition\RestoreHold;
 use Carbon\CarbonInterface;
 use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\CommandNoticeMail;
 use EduKSX\Core\Access\RoleTakeoverSource;
 use EduKSX\Core\Accounts\ManagedAccounts;
 use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Events\PlatformEventReceived;
+use EduKSX\Core\Federation\EmergencyNoticeMail;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MicrosoftSignInExpired;
 use EduKSX\Core\Settings\Settings;
@@ -284,7 +286,13 @@ class AppServiceProvider extends ServiceProvider
         $this->callAfterResolving('mail.manager', fn () => MailRouting::enforce());
         // Mails warten, solange sich das Versandkonto erneut bei Microsoft anmelden muss (#1071)
         Bus::pipeThrough([HoldMailForSignIn::class]);
-        Event::listen(fn (MicrosoftSignInExpired $event) => MailRouting::signInExpired($event->connectionId));
+        Event::listen(fn (MicrosoftSignInExpired $event) => MailRouting::trackOutage());
+        // Sicherheitsmeldungen des Core haben keine Mailart (RoutedMail); sie warten ebenso (#1071)
+        Event::listen(function (MessageSending $event): void {
+            if (in_array($event->data['__laravel_mailable'] ?? null, [EmergencyNoticeMail::class, CommandNoticeMail::class], true)) {
+                MailRouting::holdForSignIn(null);
+            }
+        });
 
         // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert – und nur
         // für Mails über die Server-Einstellung (MAIL_*): Mails über eine Verbindung des E-Mail-Versands (`eduksx-<id>`,

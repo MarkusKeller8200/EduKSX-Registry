@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Jobs\Middleware\HoldMailForSignIn;
 use App\Mail\AccountNoticeMail;
+use App\Mail\MailWaiting;
 use App\Mail\OneTimeCodeMail;
 use App\Support\MailRouting;
+use EduKSX\Core\Federation\EmergencyNoticeMail;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MicrosoftSignInResult;
@@ -195,6 +197,59 @@ final class MicrosoftMailSignInTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count());
     }
 
+    public function test_waehrend_des_ausfalls_weicht_keine_aenderung_auf_die_server_einstellung_aus(): void
+    {
+        $this->signIn('admin');
+        $this->microsoft();
+        $connection = $this->expired();
+        $send = fn () => Mail::to('person@schule.example')->sendNow(new AccountNoticeMail('enabled', 'Anna Muster'));
+        $core = fn () => Mail::to('sicherheit@schule.example')->sendNow(new EmergencyNoticeMail('created', 1, now()->toIso8601String()));
+        $waits = function (string $case) use ($send, $core): void {
+            MailRouting::refresh();
+            $this->assertThrows($send, MailWaiting::class);
+            $this->assertThrows($core, MailWaiting::class);
+            $this->assertSame(false, MailRouting::outage()['partial'] ?? null, $case);
+        };
+        $waits('abgelaufen');
+
+        // anderer Standard, noch ungeprüft
+        $other = MailConnection::query()->findOrFail($this->connection());
+        MailConnection::query()->whereKey($connection->id)->update(['is_default' => false]);
+        MailConnection::query()->whereKey($other->id)->update(['is_default' => true, 'verified_at' => null]);
+        $waits('anderer Standard');
+
+        // zurück zum abgelaufenen Konto, dann andere Anmeldeart
+        MailConnection::query()->whereKey($other->id)->update(['is_default' => false]);
+        MailConnection::query()->whereKey($connection->id)->update(['is_default' => true]);
+        $waits('zurück');
+        MailConnection::query()->whereKey($connection->id)->update(['auth_method' => 'app', 'verified_at' => null, 'sign_in_required_at' => null]);
+        $waits('App-Recht, ungeprüft');
+
+        // ein zweiter Ausfall eines unbenutzten Kontos ändert nichts
+        MailConnection::query()->whereKey($other->id)->update(['verified_at' => now()]);
+        MailConnections::connectAccount(MailConnections::find($other->id), self::TENANT, 'erneuern-3');
+        MailConnections::signInExpired(MailConnections::find($other->id));
+        $waits('zweiter Ausfall');
+
+        // bewusst keine Verbindung mehr: Server-Einstellung
+        MailConnection::query()->whereKey($connection->id)->update(['is_default' => false, 'is_active' => false]);
+        MailRouting::refresh();
+        $this->assertNull(MailRouting::outage());
+        $this->assertSame(MailRouting::serverMailer(), MailRouting::mailerFor((new AccountNoticeMail('enabled', 'Anna Muster'))->mailGroup()));
+        $send();
+        $this->assertSame(0, $this->sentMails());
+    }
+
+    public function test_code_steht_nicht_in_der_sitzung(): void
+    {
+        $url = self::BASE.'/microsoft/rueckkehr?code=geheim&state=x';
+        $this->get($url)->assertRedirect();
+        $this->assertStringNotContainsString('geheim', (string) json_encode(session()->all()));
+        $this->signIn('admin');
+        $this->get($url)->assertRedirectContains('mail_sign_in=');
+        $this->assertStringNotContainsString('geheim', (string) json_encode(session()->all()));
+    }
+
     public function test_rueckkehr_steht_ohne_abfrage_im_zugriffsprotokoll(): void
     {
         $this->assertStringContainsString('"^'.route('admin.mail.microsoft.callback', absolute: false).'" rueckkehr', (string) file_get_contents(base_path('Dockerfile')));
@@ -245,8 +300,10 @@ final class MicrosoftMailSignInTest extends TestCase
         $this->assertSame('/admin/mail/verbindungen', $notice['url']);
         $this->assertStringNotContainsString(self::SENDER, $notice['text']);
         MailConnection::query()->whereKey($connection->id)->update(['is_default' => false]);
+        MailRouting::refresh();
         $this->assertNull($this->get('/admin/mail/verbindungen')->inertiaProps('mailSignIn'), 'nicht mehr verwendet');
         MailConnection::query()->whereKey($connection->id)->update(['is_default' => true]);
+        MailRouting::refresh();
         $this->signIn('editor');
         $this->assertNull($this->get('/verwaltung/einschulungen')->assertOk()->inertiaProps('mailSignIn'));
         MailConnections::connectAccount(MailConnections::find($connection->id), self::TENANT, 'erneuern-2');

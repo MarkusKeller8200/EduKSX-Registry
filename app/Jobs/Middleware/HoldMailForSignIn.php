@@ -13,7 +13,7 @@ use Illuminate\Queue\Jobs\SyncJob;
  * Mails warten, solange sich das Versandkonto erneut bei Microsoft anmelden muss (#1071, Entscheid Projektverantwortliche:r vom
  * 02.01.2027). Gilt für jeden Auftrag, der {@see MailWaiting} auslöst (`Bus::pipeThrough`, AppServiceProvider): Der unveränderte
  * Auftrag kommt neu in die Warteschlange, ohne einen Versuch zu verbrauchen. Was vor dem Senden zu prüfen ist (Zugang widerrufen, Link
- * ersetzt), prüft er beim nächsten Mal wieder. Wie lange gewartet wird, begrenzt `MailRouting::signInState()`.
+ * ersetzt), prüft er beim nächsten Mal wieder. Wie lange gewartet wird, begrenzt `MailRouting::holdForSignIn()`.
  */
 final class HoldMailForSignIn
 {

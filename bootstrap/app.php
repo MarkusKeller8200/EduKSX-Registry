@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureNotDemo;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Http\Middleware\EnsureTestMode;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
+use App\Http\Middleware\ForgetSignInQuery;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HoldOnlySession;
 use App\Http\Middleware\OwnSchoolHouse;
@@ -82,6 +83,8 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        // vor der Sitzung: `code` aus dem Rücksprung von Microsoft nie darin ablegen (#1071)
+        $middleware->append(ForgetSignInQuery::class);
         $middleware->appendToPriorityList(StartSession::class, UseDemoSandbox::class);
         $middleware->appendToPriorityList(SubstituteBindings::class, OwnSchoolHouse::class);
 

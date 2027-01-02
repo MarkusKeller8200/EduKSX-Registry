@@ -293,10 +293,7 @@ export default function SidebarShell({
                             <Alert variant="warning">{mailNotice}</Alert>
                         ) : null}
                         {mailSignIn ? (
-                            <Alert
-                                variant="warning"
-                                title="E-Mails gehen nicht hinaus"
-                            >
+                            <Alert variant="warning" title={mailSignIn.title}>
                                 {mailSignIn.text}{' '}
                                 <TextLink href={mailSignIn.url}>
                                     Zu den Verbindungen

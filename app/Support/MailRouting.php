@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Access\AccountAdministration;
 use App\Demo\DemoMode;
 use App\Mail\MailGroup;
+use App\Mail\MailWaiting;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Settings\Settings;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Throwable;
 
 /**
@@ -47,7 +49,7 @@ final class MailRouting
     /** So lange warten Mails höchstens auf eine neue Anmeldung des Versandkontos (#1071); danach gelten sie als fehlgeschlagen. */
     public const WAIT_DAYS = 3;
 
-    /** Vermerk in `settings`: Verbindung und Beginn des Ausfalls. Keine Einstellung der Oberfläche. */
+    /** Vermerk in `settings`: Beginn des Ausfalls der Standard-Verbindung. Keine Einstellung der Oberfläche. */
     private const OUTAGE = 'mail.sign_in_outage';
 
     /** Beim Start (register): Werte aus der Umgebung festhalten; Core übernimmt die Verbindungen erst später. */
@@ -113,60 +115,76 @@ final class MailRouting
     }
 
     /**
-     * Zustand einer Mailart, deren Versandkonto sich erneut bei Microsoft anmelden muss (#1071): `waiting` bis {@see WAIT_DAYS} Tage
-     * nach dem Ausfall, danach `over`, null ohne Ausfall. Gilt, bis die Verbindung wieder angemeldet und geprüft ist. So geht auch
-     * beim Beheben (ändern, trennen, neu anmelden) nichts über die Server-Einstellung.
+     * Hält eine Mail zurück, wenn ihr Versandkonto sich erneut bei Microsoft anmelden muss (#1071): Bis {@see WAIT_DAYS} Tage nach
+     * dem Ausfall wartet sie, danach scheitert sie. Ohne geprüfte Verbindung ginge sie an die Server-Einstellung; auch das ist
+     * während eines Ausfalls gesperrt, egal wie die Verbindung inzwischen geändert wurde.
+     *
+     * @param  MailGroup|null  $group  null: Mail ohne Mailart, geht über die Standard-Verbindung
      */
-    public static function signInState(MailGroup $group): ?string
+    public static function holdForSignIn(?MailGroup $group, bool $mayWait = true): void
     {
-        if (MailConnections::locked() || DemoMode::enabled() || ($outage = self::outage()) === null) {
-            return null;
+        if (MailConnections::locked() || DemoMode::enabled()) {
+            return;
         }
-        $id = $outage['connection']->id;
-        $assigned = self::assigned($group);
-        $affected = $assigned !== null ? $assigned->id === $id : self::chosen($group) === $id || $outage['connection']->is_default;
-
-        return ! $affected ? null : ($outage['over'] ? 'over' : 'waiting');
+        $since = self::outageSince(($group !== null ? self::assigned($group) : null) ?? self::activeConnection());
+        if ($since !== null) {
+            throw $mayWait && ! self::waitedTooLong($since) ? new MailWaiting : new TransportException('Microsoft sign-in required.');
+        }
     }
 
     /**
-     * Ausfall der Anmeldung einer verwendeten Verbindung, null ohne Ausfall. `over`: Die Wartezeit ist vorbei.
+     * Ausfall für die Warnung an die Administration, null ohne Ausfall. `over`: Die Wartezeit ist vorbei. `partial`: Betroffen ist
+     * nur eine zugeordnete Verbindung, nicht die Standard-Verbindung.
      *
-     * @return array{connection: MailConnection, over: bool}|null
+     * @return array{over: bool, partial: bool}|null
      */
     public static function outage(): ?array
     {
-        $value = DB::table('settings')->where('key', self::OUTAGE)->value('value');
-        $outage = is_string($value) ? json_decode($value, true) : null;
-        $connection = is_array($outage) ? MailConnection::query()->find($outage['connection'] ?? '') : null;
-        if (! $connection instanceof MailConnection || ! $connection->is_active || ! $connection->usesAccount() || self::healthy($connection)
-            || ! ($connection->is_default || in_array($connection->id, array_map(self::chosen(...), MailGroup::assignable()), true))) {
-            return null;
+        $since = self::outageSince(self::activeConnection());
+        if ($since !== null) {
+            return ['over' => self::waitedTooLong($since), 'partial' => false];
+        }
+        foreach (MailGroup::assignable() as $group) {
+            $connection = self::assigned($group);
+            $since = $connection !== null ? self::outageSince($connection) : null;
+            if ($since !== null) {
+                return ['over' => self::waitedTooLong($since), 'partial' => true];
+            }
         }
 
-        return ['connection' => $connection, 'over' => ! Carbon::parse((string) $outage['since'])->isAfter(now()->subDays(self::WAIT_DAYS))];
+        return null;
     }
 
-    /** Microsoft nimmt die Anmeldung nicht mehr an (Ereignis des Core, einmal je Ausfall). */
-    public static function signInExpired(string $connectionId): void
+    /** Microsoft nimmt die Anmeldung nicht mehr an (Ereignis des Core) oder die Verbindungen haben geändert: Vermerk nachführen. */
+    public static function trackOutage(): void
     {
-        DB::table('settings')->updateOrInsert(['key' => self::OUTAGE], [
-            'value' => json_encode(['connection' => $connectionId, 'since' => now()->toIso8601String()]), 'updated_at' => now(),
-        ]);
+        $default = RegistrySettings::defaultConnection();
+        $row = DB::table('settings')->where('key', self::OUTAGE);
+        // Ende: Standard-Verbindung wieder angemeldet und geprüft, oder bewusst keine mehr (gelöscht, ausgeschaltet)
+        if ($default === null || ! $default->is_active || (self::usable($default) && ! $default->signInRequired())) {
+            $row->delete();
+        } elseif ($default->signInRequired() && ! $row->exists()) {
+            DB::table('settings')->insertOrIgnore([
+                'key' => self::OUTAGE, 'value' => json_encode(($default->sign_in_required_at ?? now())->toIso8601String()), 'updated_at' => now(),
+            ]);
+        }
     }
 
-    private static function healthy(MailConnection $connection): bool
+    /** Beginn des Ausfalls auf diesem Versandweg; ohne Verbindung (Server-Einstellung) zählt der Vermerk zur Standard-Verbindung. */
+    private static function outageSince(?MailConnection $connection): ?Carbon
     {
-        return $connection->verified() && ! $connection->signInRequired();
+        if ($connection !== null) {
+            return $connection->signInRequired() ? Carbon::parse($connection->sign_in_required_at ?? now()) : null;
+        }
+        $value = DB::table('settings')->where('key', self::OUTAGE)->value('value');
+        $since = is_string($value) ? json_decode($value, true) : null;
+
+        return is_string($since) ? Carbon::parse($since) : null;
     }
 
-    /** ID der zugeordneten Verbindung, auch wenn sie gerade nicht verwendbar ist. */
-    private static function chosen(MailGroup $group): ?string
+    private static function waitedTooLong(Carbon $since): bool
     {
-        $key = $group->routable() ? $group->settingKey() : null;
-        $id = $key !== null ? trim(app(Settings::class)->string($key)) : '';
-
-        return $id !== '' ? $id : null;
+        return ! $since->isAfter(now()->subDays(self::WAIT_DAYS));
     }
 
     /** Zugeordnete, verwendbare Verbindung einer Mailart; null = keine (dann Standard). */
@@ -227,11 +245,7 @@ final class MailRouting
     {
         MailConnections::apply(force: true);
         self::enforce();
-        // wieder angemeldet und geprüft: Der Ausfall ist vorbei, spätere Änderungen folgen der üblichen Regel (#1071)
-        $outage = self::outage();
-        if ($outage === null) {
-            DB::table('settings')->where('key', self::OUTAGE)->delete();
-        }
+        self::trackOutage();
     }
 
     /**

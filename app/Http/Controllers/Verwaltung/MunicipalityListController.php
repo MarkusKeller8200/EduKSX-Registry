@@ -8,9 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Models\User;
-use App\Support\MemoryXlsx;
 use App\Support\Organization;
-use App\Support\SchoolYear;
+use App\Transition\Lists\PersonFile;
 use App\Transition\Lists\StaffTable;
 use App\Transition\Lists\StudentTable;
 use App\Transition\RoundStatus;
@@ -18,15 +17,11 @@ use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 
 /**
  * Register «Lernende» und «Personal» einer Schulgemeinde (#1029, U187, Auflagen 2630–2643), nur auf Abruf und nur per POST: nichts steht in
  * der Seite, im Verlauf oder im Zwischenspeicher. AHV-Nummer und besondere Angaben, in Anzeige und Datei, nur nach einer neuen
  * Bestätigung für genau diesen Abruf. Rechte an der Route.
- *
- * @phpstan-import-type Column from StudentTable
- * @phpstan-import-type Row from StudentTable
  */
 class MunicipalityListController extends Controller
 {
@@ -77,7 +72,7 @@ class MunicipalityListController extends Controller
         }
         $this->record('student_lists.exported', $municipality, $round, count($table['rows']), ['scope' => $all ? 'all' : 'main', 'protected' => $protected]);
 
-        return $this->file('Lernende', 'lernende', $round, $table);
+        return PersonFile::response('Lernende', 'lernende', $round, $table);
     }
 
     public function staff(Request $request, SendingMunicipality $municipality, TransitionRound $round, StaffTable $staff): JsonResponse
@@ -99,7 +94,7 @@ class MunicipalityListController extends Controller
         $table = $staff->read($municipality, $round, true);
         $this->record('municipality_staff.exported', $municipality, $round, count($table['rows']));
 
-        return $this->file('Personal', 'personal', $round, $table);
+        return PersonFile::response('Personal', 'personal', $round, $table);
     }
 
     /** Wie die Seite: abgeschlossene Einschulungen erscheinen nicht (Auflage 2641). */
@@ -112,18 +107,6 @@ class MunicipalityListController extends Controller
     private function record(string $action, SendingMunicipality $municipality, TransitionRound $round, int $count, array $more = []): void
     {
         SecurityLog::record($action, Organization::id(), ['municipality_id' => $municipality->id, 'round_id' => $round->id, 'count' => $count] + $more);
-    }
-
-    /** @param  array{columns: list<Column>, rows: list<Row>}  $table */
-    private function file(string $sheet, string $name, TransitionRound $round, array $table): Response
-    {
-        $rows = array_map(fn (array $row): array => array_map(fn (array $column): string|int|null => $row[$column['key']] ?? null, $table['columns']), $table['rows']);
-        $year = Str::slug(str_replace(['/', "\u{00A0}"], ['-', ' '], SchoolYear::format($round->school_year_start)));
-
-        return response(MemoryXlsx::bytes($sheet, $table['columns'], $rows), 200, self::HEADERS + [
-            'Content-Type' => MemoryXlsx::MIME,
-            'Content-Disposition' => 'attachment; filename="'.$name.'-'.$year.'.xlsx"',
-        ]);
     }
 
     private function user(Request $request): User

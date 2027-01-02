@@ -15,6 +15,9 @@ use App\Models\PrimaryOfficeProfile;
 use App\Models\SendingMunicipalityLogo;
 use App\Models\User;
 use App\Standards\StandardRules;
+use App\Support\Features;
+use App\Transition\Delivery\DeliveredState;
+use App\Transition\Delivery\DeliveryReviews;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Form\FormPdf;
 use App\Transition\Parents\Letter\ParentLetterPdf;
@@ -91,6 +94,9 @@ class MunicipalityController extends Controller
                 ->map(fn (MunicipalityDelivery $d): array => [
                     'name' => $d->round->name, 'classes_url' => route('primar.klassen', $d->round, false),
                 ])->values()->all(),
+            // Register «Lernende» und «Personal» (#1031, RS12): nur laufende Lieferungen; null = ausgeschaltet
+            'lists' => Features::deliveryLists() ? MunicipalityDeliveries::grantedTo($user)->filter(DeliveredState::readable(...))
+                ->map(fn (MunicipalityDelivery $d): array => ['id' => $d->transition_round_id, 'name' => $d->round->name, 'classes' => [], 'rights' => DeliveryReviews::rights($user, $d), 'releasable' => DeliveryReviews::available()])->values()->all() : null,
             'can_manage' => $canManage,
             // Verlauf der Änderungen (#918, Auflage 2403): nur wer Personen verwalten darf, erst auf Abruf
             'history' => Inertia::optional(fn (): ?array => $canManage ? MunicipalityHistory::of($municipality) : null),

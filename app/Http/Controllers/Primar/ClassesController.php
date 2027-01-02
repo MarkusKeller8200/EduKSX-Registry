@@ -16,6 +16,7 @@ use App\Transition\Access\TransitionCodes;
 use App\Transition\Access\TransitionDepartures;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\ClassStatus;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Manual\MunicipalityPeople;
 use App\Transition\NameKey;
@@ -141,6 +142,7 @@ class ClassesController extends Controller
             }
             $this->assertSchoolNameFree($delivery, $name, $target->id);
             ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Schulgemeinde schon.', fn () => $target->fill(['name' => $name])->save());
+            self::delivered($delivery)?->renamedSchool($target);
         });
         ManualEntry::log('school_updated', $user, $delivery, ['school_id' => $target->id, 'fields' => ['name']]);
 
@@ -201,6 +203,9 @@ class ClassesController extends Controller
             $fresh->fill(['name' => $name, 'sending_school_id' => $school->id]);
             $fields = array_values(array_intersect(array_keys($fresh->getDirty()), ['name', 'sending_school_id']));
             ManualEntry::unique('name', 'Diese Klasse gibt es im Schulhaus schon.', fn () => $fresh->save());
+            if ($fields !== []) {
+                self::delivered($delivery)?->renamedClass($fresh->id, $fresh->setRelation('school', $school));
+            }
 
             return $fields;
         });
@@ -224,6 +229,8 @@ class ClassesController extends Controller
             }
             $students = $fresh->students()->count();
             $fresh->delete();
+            // nach den Kindern: gleiche Reihenfolge der Sperren wie bei «nicht eintretend»
+            self::delivered($delivery)?->renamedClass($target->id, null);
 
             return $students;
         });
@@ -510,5 +517,10 @@ class ClassesController extends Controller
                 'detachable' => ! $fixed && ($neutral ? ! $own || $teacher->departed_at === null : ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null)),
             ];
         })->values()->all();
+    }
+
+    private static function delivered(MunicipalityDelivery $delivery): ?DeliveredState
+    {
+        return DeliveredState::recording($delivery->transition_round_id, $delivery->sending_municipality_id);
     }
 }

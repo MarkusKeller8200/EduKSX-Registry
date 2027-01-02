@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Access\GuestAccesses;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\Pending\PendingSubmissions;
@@ -79,6 +80,7 @@ class ParentAccess extends Model
         static::saved(function (self $access): void {
             if ($access->no_access_at !== null && ($access->wasRecentlyCreated || $access->wasChanged('no_access_at'))) {
                 AddressRelease::forget($access->transition_student_id);
+                DeliveredState::keepProtection($access->transition_student_id);
             }
             // zurück auf Brief, auch bei neuer Adresse, Widerruf und «kein Elternzugang»: Unbestätigtes gilt nie (#1046)
             if ($access->wasChanged('login_mode') && $access->login_mode !== LoginWithoutLetter::MAIL) {

@@ -87,6 +87,12 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             reach: 'link',
             via: 'Primarschulgemeinde › Importprofil',
         },
+        {
+            path: '/verwaltung/schulen/{municipality}/freigaben',
+            label: 'Freigaben für die Listen der Schulgemeinde',
+            reach: 'link',
+            via: 'Primarschulgemeinde › Freigaben für die Listen',
+        },
     ],
     ablauf: [{ path: `${ROUND}/ablauf`, label: 'Ablauf', reach: 'menu' }],
     import: [

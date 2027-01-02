@@ -752,7 +752,13 @@ function Lines({ lines }: { lines: (string | null)[] }) {
 }
 
 /** Knöpfe im Kopfband der Schulgemeinde; `ClassicBand` stellt sie gleich gross nebeneinander. */
-export function MunicipalityBandActions({ base }: { base: string }) {
+export function MunicipalityBandActions({
+    base,
+    canRelease,
+}: {
+    base: string;
+    canRelease: boolean;
+}) {
     return (
         <>
             <a
@@ -767,6 +773,14 @@ export function MunicipalityBandActions({ base }: { base: string }) {
             >
                 Importprofil
             </Link>
+            {canRelease ? (
+                <Link
+                    href={`${base}/freigaben`}
+                    className={buttonClasses({ variant: 'outline' })}
+                >
+                    Freigaben für die Listen
+                </Link>
+            ) : null}
         </>
     );
 }

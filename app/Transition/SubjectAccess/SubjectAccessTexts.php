@@ -121,6 +121,8 @@ final class SubjectAccessTexts
             'parent_access' => ['Zugang der Erziehungsberechtigten zu den Angaben des Kindes', $law, false, "Beim Abschluss des Übertritts, {$closing}", false],
             'parent_reports' => ['Korrekturen, die Eltern zu den Personalien melden, bis das Sekretariat sie geprüft hat', $law, false,
                 "30 Tage nach dem Entscheid oder beim Abschluss des Übertritts, {$closing}", false],
+            'delivered' => ['Nur wenn die Schule diese Liste einsetzt: Die Schulverwaltung der Primarschule prüft damit ihre Lieferung, bis diese abgeschlossen ist. Die Liste enthält die gelieferten Angaben zum Kind, zu den Eltern und zu Notfallkontakten. AHV-Nummer, Herkunft, Sprache und besondere Angaben sehen nur einzelne Personen dieser Schulverwaltung, wenn zwei Personen der Sekundarschule es freigegeben haben. Mit dieser Freigabe können sie die Liste auch als Datei speichern; die Datei löschen sie nach Gebrauch selbst', $law, false,
+                'Beim Abschluss der Lieferung, spätestens 30 Tage nach dem Liefertermin.', false],
             'parent_pending' => ['Eingaben einer Person, die sich ohne Brief anmeldet, bis die Schule sie mit ihr bestätigt hat; sie gelten noch nicht', $law, false,
                 PendingSubmissions::KEEP_DAYS." Tage nach dem Eingang, früher beim Bestätigen oder Verwerfen, spätestens beim Abschluss des Übertritts, {$closing}", false],
             'preliminary' => ['Vorbereitung der Klassenlehrperson auf das Zuteilungsgespräch; ohne rechtliche Wirkung', $law, false,

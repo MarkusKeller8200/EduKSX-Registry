@@ -170,3 +170,21 @@ export type DeletionState = {
     /** Das letzte Öffnen von Hand ist gebraucht: danach nur noch nach Prüfung oder nie mehr */
     last_reopening: 'review' | 'never' | null;
 };
+
+/** Freigabe geschützter Angaben in den Listen einer Schulgemeinde (#1031) */
+export type DeliveryReviewRow = {
+    id: string;
+    name: string;
+    municipality?: string;
+    /** Einschulung */
+    round: string;
+    groups: string[];
+    reference: string;
+    requester_name: string;
+    status: 'pending' | 'approved' | 'rejected' | 'expired' | 'ended';
+    expires_at: string;
+    can_approve: boolean;
+    approve_blocked: string | null;
+    can_reject: boolean;
+    can_end: boolean;
+};

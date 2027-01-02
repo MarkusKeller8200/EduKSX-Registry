@@ -1066,6 +1066,28 @@ final class RegistryDataClasses
                 'response' => self::S,
                 'lock_version' => self::I,
             ],
+            // Gelieferter Stand der Primarschulgemeinde (#1031): Inhalt verschlüsselt (S), ohne Historie
+            'delivered_students' => $standard + [
+                'municipality_delivery_id' => self::I,
+                'transition_student_id' => self::I,
+                'payload' => self::S,
+                'protected_payload' => self::S,
+            ],
+            // Freigaben je Lieferung für die geschützten Angaben darin (#1031): nur Kennungen, Gruppen und Geschäftsnummer, ohne Historie
+            'delivery_review_grants' => $standard + [
+                'user_id' => self::I,
+                'municipality_delivery_id' => self::I,
+                'groups' => self::I,
+                'mandate_reference' => self::I,
+                'requested_by_id' => self::I,
+                'status' => self::I,
+                'decided_by_id' => self::I,
+                'decided_at' => self::I,
+                'expires_at' => self::I,
+                'ended_at' => self::I,
+                'end_reason' => self::I,
+                'lock_version' => self::I,
+            ],
             // Eingaben ohne Brief bis zur Bestätigung (#1046): Inhalt verschlüsselt (S), ohne Historie
             'parent_pending_submissions' => $standard + [
                 'transition_round_id' => self::I,

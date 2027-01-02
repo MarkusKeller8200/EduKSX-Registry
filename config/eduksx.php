@@ -147,6 +147,8 @@ return [
         ],
         'categories' => [
             'access.role_model.' => 'roles',
+            // Freigaben geschützter Angaben in den Listen einer Schulgemeinde (#1031)
+            'delivery_reviews.' => 'roles',
             // Zuordnung zu EduKSX-Ident (#433); das Ansehen der Liste (`viewed`) bleibt bei der Grundfrist
             'access.ident_handover.confirmed' => 'roles',
             'access.ident_handover.withdrawn' => 'roles',

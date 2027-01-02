@@ -7,6 +7,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\Delivery\DeliveryReviews;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -204,6 +205,7 @@ final class RoleRequests
     public static function expireRequestedBy(User $requester): void
     {
         self::expire(RoleRequest::query()->where('requested_by_id', $requester->id)->where('status', 'pending')->get()->all(), 'requester');
+        DeliveryReviews::expireRequestedBy($requester);
     }
 
     /** Beim Umschalten auf die Zuweisungen verfallen alle offenen Anträge (#322 M13). */

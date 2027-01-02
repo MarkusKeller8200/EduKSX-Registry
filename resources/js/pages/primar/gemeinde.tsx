@@ -3,6 +3,7 @@ import { Alert, AlertDialog, Field, Input, Textarea } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
+import type { DeliveryRound } from '@/components/primary-delivery-lists';
 import { MailPreview } from '@/components/mail-preview';
 import { CHECK_MISSING, RequestCheck } from '@/components/request-check';
 import { PrimaryBand } from '@/components/primary-band';
@@ -54,6 +55,7 @@ export default function PrimaryMunicipality({
     municipality,
     people,
     rounds,
+    lists,
     can_manage: canManage,
     checks,
     pending_days: pendingDays,
@@ -62,6 +64,7 @@ export default function PrimaryMunicipality({
     municipality: Municipality | null;
     people: Person[];
     rounds: Round[];
+    lists: DeliveryRound[] | null;
     can_manage: boolean;
     checks: AccountAccess['checks'];
     pending_days: number;
@@ -126,6 +129,7 @@ export default function PrimaryMunicipality({
                     municipality={municipality}
                     people={people}
                     rounds={rounds}
+                    lists={lists}
                     canManage={canManage}
                     pendingDays={pendingDays}
                     history={history}

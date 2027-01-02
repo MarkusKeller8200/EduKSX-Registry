@@ -309,7 +309,7 @@ final class RealDataGateTest extends TestCase
             'admin.*', 'demo.*', 'testmodus.*', 'eduksx.access.*', 'eduksx.events', 'storage.*', 'webhooks.deepsign', 'mail-preview',
             'logout', 'login.*', 'account.confirm.store', 'ident.*', 'password.setup.store', 'two-factor.confirm', 'step-up.verify', 'factor-link.store', 'emergency.check',
             'eltern.link', 'eltern.logout', 'eltern.address.confirm', 'eltern.code.*', 'eltern.invitation.verify', 'eltern.one-time-code.redeem', 'eltern.mail-preview',
-            'primar.abschliessen', 'primar.klassen.*', 'primar.lehrpersonen.*', 'primar.schulhaeuser.*', 'primar.schulleitungen.*', 'primar.gemeinde.*',
+            'primar.abschliessen', 'primar.klassen.*', 'primar.lehrpersonen.*', 'primar.schulhaeuser.*', 'primar.schulleitungen.*', 'primar.gemeinde.*', 'primar.listen.*',
             'uebertritt.logout', 'uebertritt.code.*', 'uebertritt.invitation', 'uebertritt.slots.*', 'uebertritt.class.choose', 'uebertritt.calendar-feed.update', 'uebertritt.schedule.subscribe', 'uebertritt.mail-preview',
             'verwaltung.runden.*', 'verwaltung.abschluss.transfer.confirm', 'verwaltung.lieferungen.*', 'verwaltung.schulhaus-regeln.*', 'verwaltung.leitungen.*', 'verwaltung.sek-klassen.*',
             'verwaltung.formulare.*', 'verwaltung.halt.kennung', 'verwaltung.einladungen.store', 'verwaltung.klassen.remind', 'verwaltung.klassen.deadline', 'verwaltung.lehrpersonen.email', 'verwaltung.rechte.freigabe.*',

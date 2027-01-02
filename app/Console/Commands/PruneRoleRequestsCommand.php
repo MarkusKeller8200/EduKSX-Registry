@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Access\Ident\IdentHandover;
+use App\Models\DeliveryReviewGrant;
 use App\Models\RoleRequest;
 use Illuminate\Console\Command;
 
@@ -24,6 +25,10 @@ class PruneRoleRequestsCommand extends Command
         $deleted = RoleRequest::query()->acrossOrganizations()
             ->where('status', '<>', 'pending')
             ->where('decided_at', '<', $limit)
+            ->delete();
+        DeliveryReviewGrant::query()->acrossOrganizations()
+            ->whereNotIn('status', ['pending', 'approved'])
+            ->whereRaw('coalesce(ended_at, decided_at) < ?', [$limit->copy()->utc()->toDateTimeString()])
             ->delete();
         IdentHandover::prune();   // Bestätigung der Zuordnung zu Ident gilt 7 Tage (#433)
 

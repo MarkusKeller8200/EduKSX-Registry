@@ -15,6 +15,7 @@ use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationWaiver;
+use App\Models\DeliveredStudent;
 use App\Models\EscolaTransfer;
 use App\Models\Learner;
 use App\Models\OnsiteSignature;
@@ -50,11 +51,14 @@ use App\Signature\SignatureWorkflow;
 use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Access\GuestAccesses;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\ExitOutcome;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Import\ImportFields;
 use App\Transition\MeasureType;
+use App\Transition\NameKey;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Pending\PendingInbox;
@@ -73,6 +77,7 @@ use App\Transition\Process\WishReason;
 use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
+use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
@@ -628,9 +633,11 @@ final class SubjectAccessReport
         $listed = fn (): array => $s->details->personal ?? [];
         $categories[] = $this->category('languages', 'Sprache', 'student_languages.read_protected', fn (): array => $this->nonEmpty([
             [...$this->fields(['Erstsprache' => $s->first_language_code]), ...$this->detailFields(array_intersect_key($listed(), array_flip(self::LANGUAGE_DETAILS)))],
+            ...$this->deliveredSecret($s, 'languages'),
         ]));
         $categories[] = $this->category('origins', 'Herkunft', 'student_origins.read_protected', fn (): array => $this->nonEmpty([
             [...$this->fields(['Nationalität' => $s->nationality_code]), ...$this->detailFields(array_intersect_key($listed(), array_flip(self::ORIGIN_DETAILS)))],
+            ...$this->deliveredSecret($s, 'origins'),
         ]));
 
         $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
@@ -638,29 +645,34 @@ final class SubjectAccessReport
         ]));
 
         $categories[] = $this->category('ahv', 'AHV-Nummer', 'transition_students.read_ahv_sensitive', function () use ($s): array {
-            if ($s->social_security_number === null) {
+            $delivered = $this->deliveredSecret($s, 'ahv');
+            if ($s->social_security_number === null && $delivered === []) {
                 return [];
             }
             $this->reads['ahv'] = true;
 
-            return [$this->fields(['AHV-Nummer' => $s->social_security_number])];
+            return [$this->fields(['AHV-Nummer' => $s->social_security_number]), ...$delivered];
         });
 
         $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste', 'transition_students.read_special_details', function () use ($s): array {
             $special = $s->details->special ?? [];
             $isr = $s->details?->isr;
-            if ($special === [] && $isr === null) {
+            $delivered = $this->deliveredSecret($s, 'special');
+            if ($special === [] && $isr === null && $delivered === []) {
                 return [];
             }
             $this->reads['special_details'] = true;
 
             return [[...$this->fields(['Integrierte Sonderschulung (ISR)' => match ($isr) {
                 'yes' => 'ja', 'no' => 'nein', default => $isr,
-            }]), ...$this->detailFields($special, true)]];
+            }]), ...$this->detailFields($special, true)], ...$delivered];
         });
 
         $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
             ->map(fn (TransitionGuardian $g): array => $this->guardianEntry($g))->values()->all());
+
+        $categories[] = $this->category('delivered', 'Gelieferter Stand der Primarschule', 'transition_students.read_personal', fn (): array => DeliveredStudent::query()
+            ->where('transition_student_id', $s->id)->get()->map(fn (DeliveredStudent $d): array => $this->deliveredEntry($d, $s))->values()->all());
 
         $categories[] = $this->category('form', 'Übertrittsformular (ohne Beilage «Fördermassnahmen»)', 'placement_decisions.read_sensitive', function () use ($s): array {
             $f = $s->form;
@@ -1198,6 +1210,10 @@ final class SubjectAccessReport
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);
 
+        $categories[] = $this->category('delivered', 'Eigene Angaben im gelieferten Stand der Primarschule', 'transition_students.read_personal', fn (): array => DeliveredStudent::query()
+            ->where('transition_student_id', $s->id)->get()->map(fn (DeliveredStudent $d): array => DeliveredState::visible($d, false))
+            ->map(fn (array $values): array => $this->deliveredPerson($guardian, $values))->values()->all());
+
         $categories[] = $this->category('parent_access', 'Elternzugang', 'transition_students.read_personal', function () use ($s, $guardian): array {
             $access = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->first();
 
@@ -1612,6 +1628,103 @@ final class SubjectAccessReport
             ]),
             ...($contacts ? ($g->details !== null && $g->details !== [] ? $this->fields(['Weitere Angaben' => self::RECORDED]) : []) : $this->detailFields($g->details ?? [], false, 'guardian'.$g->position.'_')),
         ];
+    }
+
+    /**
+     * Kopie für die Liste der Primarschule (#1031, Auflage 2706): eine Person sieht nur ihre eigenen Angaben, und nur wenn auf ihrem Platz
+     * noch dieselbe Person steht; bei Schutz der Kontaktangaben fehlen die des Kindes im Gesuch einer erziehungsberechtigten Person (2214).
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private function deliveredEntry(DeliveredStudent $delivered, TransitionStudent $s): array
+    {
+        $values = DeliveredState::visible($delivered, ! $this->isStudentRequest() && ContactProtection::applies($s));
+        $entry = $this->fields([
+            'Name' => $values['family_name'] ?? null, 'Vorname' => $values['given_name'] ?? null, 'Klasse' => $values['class'] ?? null, 'Schulhaus' => $values['school'] ?? null,
+            'Geschlecht' => match ($values['gender'] ?? null) {
+                'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', default => null
+            },
+        ]);
+        array_push($entry, ...$this->detailFields(array_filter($values, fn (string $key): bool => preg_match('/^(guardian|family_name$|given_name$|class$|school$|gender$)/', $key) !== 1, ARRAY_FILTER_USE_KEY)));
+        $own = $this->isStudentRequest() ? null : $s->guardians->first(fn (TransitionGuardian $g): bool => ! $this->isOtherGuardian($g->position));
+        $place = $own === null ? null : self::deliveredPlace($own, $values);
+        foreach ([1, 2] as $position) {
+            if (DeliveredState::guardianName($values, $position) === '') {
+                continue;
+            }
+            array_push($entry, ...($position === $place ? $this->deliveredGuardian($position, $values) : $this->fields([($own === null ? $this->guardianLabel($position) : 'Weitere gelieferte erziehungsberechtigte Person') => self::RECORDED])));
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Geschützte Angaben im gelieferten Stand, in der Kategorie mit demselben Recht (#1031, Auflage 2732).
+     *
+     * @return list<list<array{label: string, value: string}>>
+     */
+    private function deliveredSecret(TransitionStudent $s, string $group): array
+    {
+        $entries = [];
+        foreach (DeliveredStudent::query()->where('transition_student_id', $s->id)->whereNotNull('protected_payload')->get() as $delivered) {
+            $values = DeliveredState::secret($delivered, [$group], ! $this->isStudentRequest() && ContactProtection::applies($s));
+            foreach (['isr', 'no_pork', 'food_allergies'] as $key) {
+                $values[$key] = match ($values[$key] ?? null) {
+                    'yes' => 'ja', 'no' => 'nein', default => $values[$key] ?? null,
+                };
+            }
+            $values = ['nationality_text' => $values['nationality_code_text'] ?? null, 'first_language_text' => $values['first_language_code_text'] ?? null] + array_diff_key($values, ['nationality_code_text' => true, 'first_language_code_text' => true]);
+            $entries[] = array_map(fn (array $field): array => ['label' => 'Gelieferter Stand der Primarschule: '.$field['label'], 'value' => $field['value']], $this->detailFields($values, true));
+        }
+
+        return $this->nonEmpty($entries);
+    }
+
+    /**
+     * Platz dieser Person im gelieferten Stand, nach Name: Plätze und Namen kann die Sekundarschule inzwischen geändert haben.
+     *
+     * @param  array<string, string|null>  $values
+     */
+    private static function deliveredPlace(TransitionGuardian $g, array $values): ?int
+    {
+        $name = NameKey::normalize($g->last_name.$g->first_name);
+        foreach ([1, 2] as $position) {
+            if ($name !== '' && DeliveredState::guardianName($values, $position) === $name) {
+                return $position;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Eigene Angaben der Person; unter anderem Namen geliefert: ein Hinweis statt «Keine Angaben» (Auflage 2706).
+     *
+     * @param  array<string, string|null>  $values
+     * @return list<array{label: string, value: string}>
+     */
+    private function deliveredPerson(TransitionGuardian $g, array $values): array
+    {
+        $place = self::deliveredPlace($g, $values);
+        if ($place !== null) {
+            return $this->deliveredGuardian($place, $values);
+        }
+
+        return DeliveredState::guardianName($values, 1).DeliveredState::guardianName($values, 2) === '' ? []
+            : $this->fields(['Hinweis' => 'Unter diesem Namen ist keine Person geliefert. Die Lieferung nennt eine oder mehrere Personen mit anderem Namen.']);
+    }
+
+    /**
+     * @param  array<string, string|null>  $values
+     * @return list<array{label: string, value: string}>
+     */
+    private function deliveredGuardian(int $position, array $values): array
+    {
+        $prefix = "guardian{$position}_";
+        $own = array_filter($values, fn (string $key): bool => str_starts_with($key, $prefix), ARRAY_FILTER_USE_KEY);
+        $own[$prefix.'relationship'] = RelationshipType::tryFrom($own[$prefix.'relationship'] ?? '')?->label();
+
+        return $this->detailFields($own);
     }
 
     private static function yesNo(?bool $value): ?string

@@ -11,6 +11,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\ImportStatus;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
@@ -39,12 +40,20 @@ final class ImportApplier
             // Bestand jetzt neu lesen (nicht dem Stand der Vorschau trauen); neu Angelegtes kommt dazu
             $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
 
+            // Listen der Primarschulgemeinde (#1031): nur bei ihrem eigenen Import
+            $delivered = DeliveredState::recording($run->transition_round_id, $run->sending_municipality_id);
+
             $lines = [];
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $acceptedSuggestions, $matcher, &$counts, &$lines): void {
+            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $acceptedSuggestions, $matcher, $delivered, &$counts, &$lines): void {
                 $include = $row->willImport();
                 $lines[] = ImportReport::line($row, $include);
                 if (! $include) {
                     $counts['skipped']++;
+                    if ($delivered !== null && $row->duplicate_kind === 'existing' && ! $row->hasErrors() && ($known = TransitionStudent::query()->find($row->existing_student_id)) !== null) {
+                        // Klasse aus der Zeile, nie die geltende des Kindes: eine Umteilung der Sekundarschule bliebe sonst nicht verborgen
+                        $class = $matcher->match(array_map(fn (string|int|null $value): ?string => (string) $value === '' ? null : (string) $value, $row->values))['matches']['class']['id'] ?? null;
+                        $delivered->repeated($known, array_replace($row->values, self::place($class)));
+                    }
                     if ($row->duplicate_kind === 'existing' && ! $row->hasErrors() && ExistingStudentFiller::fill($row)) {
                         $counts['completed']++;
                         $lines[array_key_last($lines)][1] = 'completed';
@@ -140,6 +149,8 @@ final class ImportApplier
                     'phone' => $nullable('phone'),
                     'external_ref' => $nullable('external_ref'),
                 ]);
+                // Bezeichnung der zugeordneten Klasse, damit die Liste ihrem Umbenennen folgt; ohne Klasse bleibt der Text der Datei
+                $delivered?->created($student, array_replace($row->values, self::place($classId)));
                 $counts['students']++;
                 if ($classId === null) {
                     $counts['unassigned']++;
@@ -219,5 +230,11 @@ final class ImportApplier
             $run->rows()->delete();
             $run->forceFill(['status' => ImportStatus::Discarded, 'discarded_at' => now()])->save();
         });
+    }
+
+    /** @return array<string, string|null> Bezeichnung und Zuordnung für die Kopie; leer ohne Klasse */
+    private static function place(?string $classId): array
+    {
+        return $classId === null ? [] : DeliveredState::place(TransitionClass::query()->with('school')->findOrFail($classId));
     }
 }

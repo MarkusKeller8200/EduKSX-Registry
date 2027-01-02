@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
 use App\Models\AccessLink;
+use App\Models\DeliveredStudent;
 use App\Models\EscolaTransfer;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -561,7 +562,7 @@ class TransitionClassController extends Controller
      * Abschnitt «Kind tritt nicht in die Sekundarschule ein» (#67): Rückruf-Zahlen vom Server (nur Mengen). Ohne Recht nur
      * der Zeitpunkt, wenn das Kind schon markiert ist.
      *
-     * @return array{at: string|null, can_mark: bool, ask_others: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
+     * @return array{at: string|null, can_mark: bool, delivery_copy: bool, ask_others: bool, preview: array{signatures_running: int, signed_documents: int, escola_files: int, class_assignment: bool}|null, escola_open: int, deepsign_open: int}
      */
     private function notEnteringProps(User $user, TransitionStudent $student, NotEnteringService $service): array
     {
@@ -573,6 +574,8 @@ class TransitionClassController extends Controller
         return [
             'at' => $student->not_entering_at?->toIso8601String(),
             'can_mark' => $canMark && ! $marked && $student->career_transferred_at === null,
+            // die Liste der Primarschule bleibt bis zum Abschluss ihrer Lieferung (#1031)
+            'delivery_copy' => $canMark && DeliveredStudent::query()->where('transition_student_id', $student->id)->exists(),
             // ohne das Recht nur der Hinweis, wer es kann
             'ask_others' => ! $canMark && ! $marked && $student->career_transferred_at === null
                 && HouseScope::granted($user, $student, 'transition_rounds.write'),

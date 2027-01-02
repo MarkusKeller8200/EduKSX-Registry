@@ -7,6 +7,7 @@ use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignedOriginals;
 use App\Transition\Access\GuestAccesses;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
@@ -89,7 +90,11 @@ class TransitionGuardian extends Model
             SignedOriginals::settleAfterCommit($guardian->transition_student_id);
         });
         // vor der Kaskade auf den Elternzugang (#440)
-        static::deleting(fn (self $guardian) => GuestAccesses::forgetMany(ParentAccess::query()->where('transition_guardian_id', $guardian->id)->get()));
+        static::deleting(function (self $guardian): void {
+            // vor dem Zugang: «kein Elternzugang» geht mit ihm verloren (#1031, Auflage 2699)
+            DeliveredState::keepProtection($guardian->transition_student_id);
+            GuestAccesses::forgetMany(ParentAccess::query()->where('transition_guardian_id', $guardian->id)->get());
+        });
         static::deleted(fn (self $guardian) => DeliveryFields::trackGuardian($guardian, true));
         static::updated(function (self $guardian): void {
             if ($guardian->wasChanged('position')) {
@@ -97,6 +102,9 @@ class TransitionGuardian extends Model
             }
             if ($guardian->wasChanged('authority')) {
                 $guardian->logAuthority();
+            }
+            if ($guardian->wasChanged('no_delivery_at') && $guardian->no_delivery_at !== null) {
+                DeliveredState::keepProtection($guardian->transition_student_id);
             }
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);

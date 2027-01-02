@@ -97,6 +97,7 @@ export default function SchoolShow({
     school_classes: { schools, rounds },
     people,
     lists,
+    can_release,
 }: {
     municipality: Municipality;
     image_url: string | null;
@@ -113,6 +114,8 @@ export default function SchoolShow({
     people: Record<string, People> | null;
     /** Rechte an den Registern «Lernende» und «Personal» (#1029) */
     lists: ListRights;
+    /** Freigaben geschützter Angaben in den Listen der Gemeinde (#1031) */
+    can_release: boolean;
 }) {
     const { errors } = usePage<
         SharedProps & { errors: Record<string, string | undefined> }
@@ -536,7 +539,10 @@ export default function SchoolShow({
                 }
                 tools={
                     classic ? (
-                        <MunicipalityBandActions base={base} />
+                        <MunicipalityBandActions
+                            base={base}
+                            canRelease={can_release}
+                        />
                     ) : (
                         <>
                             <IconButton
@@ -557,6 +563,18 @@ export default function SchoolShow({
                                                 `${base}/importprofil`,
                                             ),
                                     },
+                                    ...(can_release
+                                        ? [
+                                              {
+                                                  id: 'freigaben',
+                                                  label: 'Freigaben für die Listen',
+                                                  onSelect: () =>
+                                                      router.visit(
+                                                          `${base}/freigaben`,
+                                                      ),
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         id: 'archivieren',
                                         label: archived

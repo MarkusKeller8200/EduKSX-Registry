@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use App\Transition\Access\GuestAccesses;
 use App\Transition\Bista;
 use App\Transition\ClassAssignment\ClassAssignmentService;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\ExitOutcome;
 use App\Transition\Parents\AddressRelease;
@@ -132,8 +133,12 @@ class TransitionStudent extends Model
             if ($student->wasChanged(['street_address', 'postal_code', 'locality', 'sending_municipality_id', 'contact_protected_at'])) {
                 AddressRelease::forget($student->id);
             }
+            if ($student->wasChanged('contact_protected_at') && $student->contact_protected_at !== null) {
+                DeliveredState::keepProtection($student->id);
+            }
             // neue Gemeinde: auch die Vermerke der Erziehungsberechtigten gelten nicht mehr (RS9)
             if ($student->wasChanged('sending_municipality_id')) {
+                DeliveredState::forgetStudent($student);
                 TransitionGuardian::query()->where('transition_student_id', $student->id)->toBase()->update(['delivery_fields' => null, 'delivery_withheld' => null]);
             }
         });

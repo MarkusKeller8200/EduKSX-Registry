@@ -20,8 +20,10 @@ use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Access\SubjectAccessRole;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Verwaltung\DeliveryReviewController;
 use App\Models\RoleRequest;
 use App\Models\User;
+use App\Support\Features;
 use App\Support\Organization;
 use App\Testing\TestMode;
 use App\Transition\Access\LeadAccounts;
@@ -96,6 +98,8 @@ class UserController extends Controller
         return Inertia::render('admin/rollenantraege', [
             'openRequests' => $open,
             'deletionRequests' => $deletions,
+            // Geschützte Angaben in den Listen einer Schulgemeinde (#1031)
+            'reviewRequests' => Features::deliveryListsProtected() ? DeliveryReviewController::open($actor) : [],
             'requestDays' => RoleRequests::validDays(),
         ]);
     }

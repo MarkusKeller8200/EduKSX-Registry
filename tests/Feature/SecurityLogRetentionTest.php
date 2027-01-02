@@ -81,6 +81,7 @@ final class SecurityLogRetentionTest extends TestCase
     public function test_frist_je_aktion(): void
     {
         $long = [
+            'delivery_reviews.requested', 'delivery_reviews.approved', 'delivery_reviews.rejected', 'delivery_reviews.expired', 'delivery_reviews.ended',
             'roles.requested', 'roles.approved', 'roles.changed', 'roles.rejected', 'roles.request_expired',
             'account.created', 'account.disabled', 'account.enabled',
             'account.deletion_requested', 'account.deletion_executed', 'account.deletion_rejected', 'account.kept', 'account.reopening_requested', 'account.reopening_rejected',
@@ -91,7 +92,7 @@ final class SecurityLogRetentionTest extends TestCase
             'login.succeeded', 'login.failed', 'account.email_changed', 'password.reset', 'mfa.reset',
             'primary_staff.created', 'primary_staff.updated', 'primary_staff.expired', 'primary_staff.password_reset',
             'subject_access.exported', 'transition_students.exported', 'transition_students.escola_file_exported', 'signed_decisions.exported',
-            'student_lists.read', 'student_lists.exported', 'municipality_staff.listed', 'municipality_staff.exported',
+            'student_lists.read', 'student_lists.exported', 'delivery_lists.students_read', 'delivery_lists.staff_read', 'municipality_staff.listed', 'municipality_staff.exported',
             'placement_decisions.read', 'social_security_numbers.read', 'special_needs.read', 'special_details.read',
             'class_assignments.read', 'career_events.read', 'career_measures.read',
             'student.not_entering', 'retention.run', 'settings.updated', 'system.sessions_ended',

@@ -35,6 +35,8 @@ final class RealDataLock
         'verwaltung.kinder.auskunft.*', 'verwaltung.schullaufbahn.auskunft.*',
         'primar.kinder.update', 'verwaltung.kinder.ssn', 'eltern.details.report',
         'verwaltung.parent_reports.accept', 'verwaltung.parent_reports.accept_all', 'verwaltung.parent_reports.reject', 'verwaltung.parent_reports.reject_second',
+        // ohne Brief gesendet (#1046): Verwerfen löscht die Eingabe
+        'verwaltung.parent_reports.discard_submission', 'uebertritt.parents.discard-submission',
         'verwaltung.schullaufbahn.update', 'verwaltung.schullaufbahn.*.update',
         'verwaltung.kinder.not-entering', 'verwaltung.kinder.guardian-authority', 'verwaltung.kinder.image-withdrawal', 'verwaltung.kinder.no-delivery',
         'verwaltung.kinder.contact-protection', 'verwaltung.kinder.signature.withdraw',

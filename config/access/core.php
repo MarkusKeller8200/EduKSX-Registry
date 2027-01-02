@@ -109,7 +109,7 @@ return [
         // Weitergabe und Auswertung
         'transition_students.export' => $sensitive('Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung), Importdateien für CMI und Escola (mit besonderen Angaben) herunterladen', 'privileged'),
         // Listen je Schulgemeinde (#1029, U187)
-        'student_lists.read_ahv_sensitive' => $sensitive('AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren', 'privileged'),
+        'student_lists.read_ahv_sensitive' => $sensitive('AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen', 'privileged'),
         'student_lists.read_special_details' => $sensitive('Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5)', 'privileged'),
         'student_lists.export' => $sensitive('Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren', 'privileged'),
         // eigenes Recht (#732): auch Schulleitung und Sekretariat, ohne den übrigen Export

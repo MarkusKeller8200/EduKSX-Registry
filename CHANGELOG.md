@@ -42,6 +42,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   eine Migration. Bestehende Termine geschützter Kinder sieht online niemand, bis die Klassenlehrperson die Person einträgt.
 - **Standortgespräch bei geschützten Kontaktangaben (#1080):** Die Klassenlehrperson gibt an, mit wem das Datum vereinbart ist. Sind Kontaktangaben geschützt, sieht nur
   diese Person das freigegebene Datum im Elternzugang und erhält die E-Mail. Ohne Schutz bleibt alles wie bisher. **Beim Update:** eine Migration.
+- **AHV-Nummer kontrollieren (#1081):** Mit dem Link sieht die Klassenlehrperson die AHV-Nummer je Kind auf Knopfdruck, bis die Klasse abgeschlossen ist. Stimmt sie nicht,
+  meldet sie das; das Sekretariat findet die Meldung beim Kind und unter «Prüfliste». Fehlende Nummern trägt sie wie bisher nach. Für die Kontrolle durch die Eltern gibt
+  es das Blatt «Personaldaten» auch mit der Nummer. Jeder Abruf wird protokolliert. Mit echten Daten bleiben Anzeige und Blatt bei der Klassenlehrperson noch gesperrt (#1044).
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
   gilt sofort, ebenso Termine und das Beenden der Freigabe. Hebt eine Buchung einen Verzicht auf, steht das im Elternzugang, in der Mail und in
@@ -60,6 +63,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 ### Geändert
 
 - **Klassenlisten aus Escola (#1058):** Besondere Angaben wie Gesundheit, Konfession und Bemerkungen kommen nur noch mit, wenn man sie ausdrücklich wählt.
+- **AHV-Nummer nur noch fürs Sekretariat (#1081):** Die Administration sieht sie nicht mehr, weder in der Liste der Lernenden noch in den Importdateien für CMI und Escola. Die
+  Importdatei mit Nummer lädt das Sekretariat unter «Unterschriebene Entscheide». Die Excel-Datei der Lernenden enthält sie nicht mehr. Mit echten Daten führt die Registry
+  die Nummer erst, wenn die Schule das unter «Vorgaben» bestätigt hat. **Beim Update:** eine Migration; das Manifest der Rollen ist neu freizugeben (siehe `DEPLOY.md`).
 - **Beilage «Fördermassnahmen» ohne Konto gesperrt (#1044):** Mit echten Daten fehlt die Beilage im Zugang der Klassenlehrperson ganz, auch als Stand oder PDF. Ein
   Hinweis nennt die Sekundarschule als Ansprechstelle. Der neue Weg mit Freigabe durch zwei Personen und Code am Telefon folgt. Test und Entwicklung bleiben, wie sie sind;
   in der Demo fehlt sie. Eine nicht ausgefüllte Beilage geht nie an den Unterschriftsdienst.

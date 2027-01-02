@@ -8,8 +8,8 @@
 | Besonders schützenswerte Rechte nie in reader oder editor (RO3). Fachrollen: school_head (Schulleitung Sek),
 | special_needs (SHP/Koordination Sonderpädagogik), secretariat (Sekretariat / Fachabteilung Lernende, #27).
 | Matrix: docs/ROLLEN-RECHTE.md (php artisan eduksx:rollen-rechte).
-| Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 hat admin weder K3 noch K4;
-| K4 nur school_head und special_needs. K3 (AHV-Nummer) vorerst nur secretariat (Entscheid K3, 2026-12-06, #27).
+| Rollen und Rechte sind ein Vorschlag bis zum Entscheid R8 (Konzept registry). Nach U15 und U191 hat admin weder K3 noch K4;
+| K4 nur school_head und special_needs. K3 (AHV-Nummer) nur secretariat (U191, #1081).
 |
 | Administration /admin (#39, KONZEPT-ADMIN AD3–AD5): eigenes Recht je Seite. Rechte, die nur in der Administration
 | gelten, haben scope_action «admin» (Schutzklasse privileged), auch wenn sie nur lesen (system.read,
@@ -115,9 +115,9 @@ return [
         // Personen der eigenen Primarschulgemeinde (#159 Teil A): neue Person (wartet auf Bestätigung der Sek),
         // bearbeiten ohne E-Mail, Passwort zurücksetzen; frischer zweiter Faktor an der Route (Auflagen 432, 433)
         'primary_staff.manage' => ['scope_action' => 'write', 'label' => 'Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen'],
-        // Lernende einer Schulgemeinde als Tabelle (#1029, U187, Entscheide 31.12.2026): AHV-Nummer und besondere Angaben für Sekretariat
-        // und Administration, nur in dieser Liste und je Abruf mit neuer Bestätigung; sonst bleiben K3 und K5 wie bisher
-        'student_lists.read_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren', 'sensitive' => true],
+        // Lernende einer Schulgemeinde als Tabelle (#1029, U187, Entscheide 31.12.2026): AHV-Nummer nur fürs Sekretariat (#1081), besondere
+        // Angaben auch für die Administration, nur in dieser Liste und je Abruf mit neuer Bestätigung; sonst bleiben K3 und K5 wie bisher
+        'student_lists.read_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen', 'sensitive' => true],
         'student_lists.read_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5)', 'sensitive' => true],
         'student_lists.export' => ['scope_action' => 'admin', 'label' => 'Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren', 'sensitive' => true],
         // Zugänge über EduKSX-Ident (#510 Paket 6c, UT5, UT6, UT14): Vorschlagen und die eigene Klasse gibt es nur mit einer Zuweisung aus
@@ -156,7 +156,7 @@ return [
             // Schulgemeinde (#158, Entscheid Markus 2026-12-09): Primarschulgemeinden pflegt auch die Schulverwaltung Sek
             'organizations.write'],
         // U15: admin (Administration der Schule) ohne K3 und K4; «Administration» für die Importdateien CMI/Escola ist
-        // die Rolle admin, nicht secretariat (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
+        // die Rolle admin; die Fassung mit AHV-Nummer nur secretariat (#1081) (#142, Auflage 854, bestätigt Markus 12.12.2026). Ohne subject_access.export
         // (eigene Rolle subject_access, Auflage 949)
         'admin' => [
             'editor', 'transition_rounds.open_close', 'transition_rounds.admin', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'placement_decisions.board_write',

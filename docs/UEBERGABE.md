@@ -51,7 +51,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Links der Klassenlehrpersonen höchstens 90 statt 150 Tage (#440, Core E44): bestätigt per Kachel am 02.01.2027 | Im Test |
 | Leere Spalten `code_hash`, `otp_*` und Tabelle `one_time_codes` entfernen, in der Version nach 0.11.0 | Offen |
 | Listen der Primarschulgemeinde mit geschützten Angaben und Excel-Dateien (#1031, U188, Auflagen 2698–2707, 2723–2733, zwei Migrationen). Schalter `REGISTRY_DELIVERY_LISTS` und `REGISTRY_DELIVERY_LISTS_PROTECTED` bleiben aus bis #22 und #45 (2707, 2733) | Im Test |
-| Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt | Offen |
+| Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt. Die Grundzuweisung braucht dafür Übertritt und Schulgemeinde als Geltungsbereich, die Seite des Core setzt nur einen; die Registry legt sie selbst an und beendet die Zusatzrolle beim Abschluss der Lieferung | Offen |
 | #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)

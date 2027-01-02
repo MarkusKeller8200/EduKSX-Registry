@@ -7,12 +7,13 @@ use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignedOriginals;
 use App\Transition\Access\GuestAccesses;
-use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Pending\PendingSubmissions;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\RelationshipType;
 use Database\Factories\TransitionGuardianFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -92,7 +93,7 @@ class TransitionGuardian extends Model
         // vor der Kaskade auf den Elternzugang (#440)
         static::deleting(function (self $guardian): void {
             // vor dem Zugang: «kein Elternzugang» geht mit ihm verloren (#1031, Auflage 2699)
-            DeliveredState::keepProtection($guardian->transition_student_id);
+            ContactProtection::imposed($guardian->transition_student_id);
             GuestAccesses::forgetMany(ParentAccess::query()->where('transition_guardian_id', $guardian->id)->get());
         });
         static::deleted(fn (self $guardian) => DeliveryFields::trackGuardian($guardian, true));
@@ -104,7 +105,7 @@ class TransitionGuardian extends Model
                 $guardian->logAuthority();
             }
             if ($guardian->wasChanged('no_delivery_at') && $guardian->no_delivery_at !== null) {
-                DeliveredState::keepProtection($guardian->transition_student_id);
+                ContactProtection::imposed($guardian->transition_student_id);
             }
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
@@ -112,6 +113,7 @@ class TransitionGuardian extends Model
             // unbestätigte Eingaben galten der bisherigen Person und Berechtigung (#1046)
             if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
                 PendingSubmissions::forgetGuardian($guardian->id);
+                AppointmentSight::forgetPerson($guardian->id);
             }
             // «keine Zustellung» wirkt wie der Schutz: Der Haken fällt bei allen Personen des Kindes weg
             if ($guardian->wasChanged('no_delivery_at')) {

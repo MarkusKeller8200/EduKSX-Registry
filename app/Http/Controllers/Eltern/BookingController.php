@@ -12,6 +12,7 @@ use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Parents\Slots\AppointmentIcs;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\ConversationAppointments;
@@ -38,13 +39,15 @@ class BookingController extends Controller
         $access = ParentSession::access($request);
         $student = $access->student;
         $student->load('conversationAppointment');
-        $appointment = $student->conversationAppointment;
+        // nur ein Termin, den diese Person sehen darf (#1074); sonst dieselbe Seite wie ohne freie Termine
+        $appointment = AppointmentSight::of($student, $access->guardian);
+        $hidden = AppointmentSight::hidden($student, $access->guardian);
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
-        $booking = ConversationSlots::bookingOf($student);
+        $booking = $appointment !== null ? ConversationSlots::bookingOf($student) : null;
         $changeable = $booking !== null && ConversationAppointments::beforeChangeLimit($booking->slot->starts_at);
         $writable = ConversationAppointments::writable($student);
         // wählen nur ohne Termin oder mit eigener, noch änderbarer Buchung
-        $canChoose = $writable && ($appointment === null || $changeable);
+        $canChoose = $writable && ! $hidden && ($appointment === null || $changeable);
 
         return Inertia::render('eltern/termin', [
             'portal' => ParentPortal::header($access),
@@ -61,13 +64,13 @@ class BookingController extends Controller
                 'online' => $booking !== null,
                 'changeable' => $writable && $changeable,
                 // ohne zu nennen, wer verzichtet oder gebucht hat (RO21 c)
-                'waiver_lifted' => $appointment !== null && $appointment->waiver_lifted,
+                'waiver_lifted' => $appointment !== null && $appointment->waiver_lifted && ! AppointmentSight::limited($appointment, $student),
             ],
             'slots' => $canChoose && ! LoginWithoutLetter::bookingLocked($access) ? ConversationSlots::freeFor($student) : [],
             'change_hours' => ConversationAppointments::changeHours(),
             'writable' => $writable,
             // Verzicht auf einen Termin (#294 L8): nur ja/nein
-            'waived' => ConversationWaivers::waived($student),
+            'waived' => ConversationWaivers::shownTo($access, $student),
             // ohne Brief gesendet, noch nicht bestätigt (#1046)
             'waiver_pending' => PendingSubmissions::pendingWaiver($access),
             'session' => ParentSession::remaining($request),
@@ -122,7 +125,7 @@ class BookingController extends Controller
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen Sie den Verzicht.']);
         $access = ParentSession::access($request);
         if (PendingSubmissions::needed($access)) {
-            ConversationWaivers::assertPossible($access->student);
+            ConversationWaivers::assertPossible($access->student, $access);
             PendingSubmissions::submit($access, ParentPendingSubmission::WAIVER);
 
             return redirect('/eltern/termin')->with('status', PendingSubmissions::RECEIVED);
@@ -143,7 +146,7 @@ class BookingController extends Controller
         if (PendingSubmissions::needed($access)) {
             // ein eigener, noch nicht bestätigter Verzicht ist sofort weg; nur ein geltender braucht die Bestätigung
             PendingSubmissions::of($access, ParentPendingSubmission::WAIVER)->delete();
-            if (ConversationWaivers::waived($student)) {
+            if (ConversationWaivers::shownTo($access, $student)) {
                 PendingSubmissions::submit($access, ParentPendingSubmission::WAIVER_WITHDRAWAL);
 
                 return redirect('/eltern/termin')->with('status', PendingSubmissions::RECEIVED);
@@ -159,8 +162,8 @@ class BookingController extends Controller
     public function destroy(Request $request, ConversationAppointments $appointments): RedirectResponse
     {
         $student = ParentSession::student($request);
-        $appointments->cancelBooking($student, ParentSession::access($request));
-        ConversationSlots::notifyParents($student->refresh(), SendParentMail::CANCELLED);
+        $cancelled = $appointments->cancelBooking($student, ParentSession::access($request));
+        ConversationSlots::notifyParents($student->refresh(), SendParentMail::CANCELLED, $cancelled);
 
         return redirect('/eltern/termin')->with('status', 'Der Termin ist abgesagt. Bitte wählen Sie einen neuen Termin.');
     }

@@ -818,7 +818,7 @@ final class SubjectAccessReport
         });
 
         $categories[] = $this->category('appointment', 'Zuteilungsgespräch (Termin)', 'placement_decisions.read_sensitive', function () use ($s): array {
-            $a = ConversationAppointment::query()->with('booking.slot')->where('transition_student_id', $s->id)->first();
+            $a = ConversationAppointment::query()->with(['booking.slot', 'bookedBy', 'agreedWith'])->where('transition_student_id', $s->id)->first();
 
             return $a === null ? [] : [$this->fields([
                 'Termin' => self::dateTime($a->scheduled_at),
@@ -829,6 +829,8 @@ final class SubjectAccessReport
                     true => 'von der Klassenlehrperson belegt',
                     false => 'von den Eltern online gebucht',
                 },
+                'Gebucht durch' => $this->personOf($a->bookedBy),
+                'Vereinbart mit' => $this->personOf($a->agreedWith),
                 'Früherer Verzicht durch die Buchung aufgehoben' => $a->waiver_lifted ? 'ja' : null,
             ])];
         });
@@ -1060,6 +1062,7 @@ final class SubjectAccessReport
         $categories[] = $this->category('waiver', 'Verzicht auf einen Gesprächstermin', 'placement_decisions.read_sensitive', fn (): array => ConversationWaiver::query()
             ->where('transition_student_id', $s->id)->get()
             ->map(fn (ConversationWaiver $w): array => $this->fields([
+                'Person' => $this->personOf($w->guardian),
                 'Verzichtet am' => self::date($w->waived_at),
             ]))->all());
 
@@ -2035,6 +2038,16 @@ final class SubjectAccessReport
         }
 
         return $fields;
+    }
+
+    /** Erziehungsberechtigte Person zu Termin und Verzicht (#1074, Auflage 2740): die andere und im Gesuch des Kindes alle nur als «erfasst». */
+    private function personOf(?TransitionGuardian $guardian): ?string
+    {
+        return match (true) {
+            $guardian === null => null,
+            $this->isStudentRequest() || $this->isOtherGuardian($guardian->position) => self::RECORDED,
+            default => $this->guardianLabel($guardian->position),
+        };
     }
 
     /** Andere erziehungsberechtigte Person als die gesuchstellende (Auflage 950); beim Gesuch des Kindes keine. */

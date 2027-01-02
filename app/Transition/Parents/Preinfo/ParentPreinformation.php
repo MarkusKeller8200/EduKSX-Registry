@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Pending\PendingSubmissions;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -66,10 +67,11 @@ final class ParentPreinformation
     }
 
     /**
-     * Darf die Person (noch) antworten? Nur offenes Kind, ZE1 ohne Erklärung der Eltern, Termin nicht vorbei.
+     * Darf die Person (noch) antworten? Nur offenes Kind, ZE1 ohne Erklärung der Eltern, Termin nicht vorbei (nur einer, den sie sieht, #1074).
      */
-    public static function editable(TransitionStudent $student): bool
+    public static function editable(ParentAccess $access): bool
     {
+        $student = $access->student;
         if (! ParentAccessService::studentOpen($student)) {
             return false;
         }
@@ -79,7 +81,7 @@ final class ParentPreinformation
         }
         $appointment = $student->conversationAppointment()->first();
 
-        return $appointment === null || $appointment->scheduled_at->isFuture();
+        return $appointment === null || ! AppointmentSight::sees($appointment, $access->guardian, $student) || $appointment->scheduled_at->isFuture();
     }
 
     /**
@@ -89,19 +91,19 @@ final class ParentPreinformation
      */
     public function submit(ParentAccess $access, string $response): void
     {
-        self::assertPossible($access->student, $response);
+        self::assertPossible($access, $response);
         PendingSubmissions::needed($access)
             ? PendingSubmissions::submit($access, ParentPendingSubmission::RESPONSE, ['response' => $response])
             : $this->save($access, $response);
     }
 
     /** @throws ValidationException */
-    private static function assertPossible(TransitionStudent $student, string $response): void
+    private static function assertPossible(ParentAccess $access, string $response): void
     {
         if (! in_array($response, self::RESPONSES, true)) {
             throw ValidationException::withMessages(['response' => 'Bitte wählen Sie eine Antwort.']);
         }
-        if (! self::editable($student)) {
+        if (! self::editable($access)) {
             throw ValidationException::withMessages(['response' => 'Eine Rückmeldung ist nicht mehr möglich. Massgebend ist der Zuteilungsentscheid.']);
         }
     }
@@ -114,7 +116,7 @@ final class ParentPreinformation
     public function save(ParentAccess $access, string $response): void
     {
         $student = $access->student;
-        self::assertPossible($student, $response);
+        self::assertPossible($access, $response);
         // Kind und Einschulung immer aus dem Zugang (kein zusammengesetzter Fremdschlüssel, Migration 030800)
         $write = fn () => DB::transaction(function () use ($access, $student, $response): void {
             RoundLock::assertAccessible($student->transition_round_id, 'response');

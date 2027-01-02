@@ -3,6 +3,7 @@
 namespace App\Transition\Parents\Slots;
 
 use App\Jobs\SendParentMail;
+use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
 use App\Models\ConversationSlotBooking;
 use App\Models\TransitionClass;
@@ -410,20 +411,22 @@ final class ConversationSlots
     /**
      * Bestätigung der Buchung bzw. Absage an die bestätigten Personen des Kindes (Mail `parent_booking`); Anzahl. Die
      * Buchung gilt als Terminbestätigung (#723): «Bestätigung an alle» sendet sie nicht noch einmal. Mit der Absage
-     * verfällt sie.
+     * verfällt sie. Nur wer den Termin sehen darf (#1074); `$cancelled`: der eben gelöschte Termin.
      */
-    public static function notifyParents(TransitionStudent $student, string $variant): int
+    public static function notifyParents(TransitionStudent $student, string $variant, ?ConversationAppointment $cancelled = null): int
     {
         $count = 0;
         $student->loadMissing('guardians');
+        $appointment = $cancelled ?? $student->conversationAppointment;
         foreach ($student->guardians as $guardian) {
             $access = ParentAccessService::find($guardian);
-            if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian)) {
+            if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian)
+                || ($appointment !== null && ! AppointmentSight::sees($appointment, $guardian, $student))) {
                 continue;
             }
             AppointmentConfirmations::mark($access, $variant === SendParentMail::BOOKED ? $student->conversationAppointment : null);
             $dispatch = ParentAccessService::dispatchRecord($student, (string) $guardian->email, SendParentMail::BOOKING);
-            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::BOOKING, '', $variant)->afterCommit();
+            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::BOOKING, '', $variant, $appointment?->booked_by_guardian_id === $guardian->id)->afterCommit();
             $count++;
         }
 

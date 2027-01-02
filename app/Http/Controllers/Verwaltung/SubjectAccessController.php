@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\MemoryZip;
 use App\Support\Organization;
 use App\Transition\Parents\ContactProtection;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Scan\PaperScans;
 use App\Transition\StudentView;
 use App\Transition\SubjectAccess\SubjectAccessHandovers;
@@ -91,6 +92,7 @@ class SubjectAccessController extends Controller
                 'not_entering' => $student->not_entering_at !== null,
                 // nur für die bearbeitende Person, nie in der Datei (#841, Auflage 2214)
                 'contact_protected' => ContactProtection::applies($student),
+                'appointment_restricted' => AppointmentSight::perPerson($student),
             ],
             'guardians' => $guardians,
             'omitted' => SubjectAccessReport::omittedFor($user, $student),

@@ -36,6 +36,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Sprache, besondere Angaben und Excel-Dateien gibt die Sekundarschule zu zweit für einzelne Konten und eine Lieferung frei; jeder Abruf davon verlangt eine neue
   Bestätigung mit dem zweiten Faktor. Jeder Abruf wird protokolliert. Beide Schalter sind ab Werk aus. **Beim Update:** zwei Migrationen. Das Recht der
   Schulverwaltung heisst neu auch «ansehen»: Das Manifest der Rollen ist neu freizugeben.
+- **Gesprächstermin bei geschützten Kontaktangaben (#1074):** Hat eine Person online gebucht, erfährt nur sie vom Termin, im Elternzugang wie in Mails, Brief und Kalender.
+  Bei Terminen der Klassenlehrperson gilt das für die Person, mit der er vereinbart ist; dafür gibt es in der Terminplanung das Feld «Termin vereinbart mit». Jede Person
+  sieht nur ihren eigenen Verzicht. Steht ein Verzicht neben einem Termin, zeigt die Terminplanung «Verzicht klären». Ohne Schutz bleibt alles wie bisher. **Beim Update:**
+  eine Migration. Bestehende Termine geschützter Kinder sieht online niemand, bis die Klassenlehrperson die Person einträgt.
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
   gilt sofort, ebenso Termine und das Beenden der Freigabe. Hebt eine Buchung einen Verzicht auf, steht das im Elternzugang, in der Mail und in

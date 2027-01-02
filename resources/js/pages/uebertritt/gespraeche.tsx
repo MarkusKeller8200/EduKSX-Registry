@@ -779,7 +779,11 @@ function States({ student }: { student: PlanningStudent }) {
                     Offen
                 </StateBadge>
             )}
-            {student.waiver_lifted ? (
+            {student.waiver_open.length > 0 ? (
+                <StateBadge tone="yellow" icon={<CircleSlash />}>
+                    Verzicht klären
+                </StateBadge>
+            ) : student.waiver_lifted ? (
                 <StateBadge tone="yellow" icon={<CircleSlash />}>
                     Verzicht aufgehoben
                 </StateBadge>

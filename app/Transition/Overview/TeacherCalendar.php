@@ -11,6 +11,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\ReadLog;
@@ -99,7 +100,7 @@ final class TeacherCalendar
     private static function conversations(TransitionClass $class): array
     {
         $students = $class->students()->entering()
-            ->with(['conversationAppointment.booking.slot', 'secondTalkPlan', 'placementDecisions', 'round', 'transitionClass', 'guardians'])
+            ->with(['conversationAppointment.booking.slot', 'secondTalkPlan', 'placementDecisions', 'round', 'transitionClass', 'guardians', 'parentAccesses'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         /** @var Collection<string, ParentAccess>|null $accesses */
         $accesses = ParentAccessService::enabled()
@@ -148,7 +149,7 @@ final class TeacherCalendar
         if ($appointment->bookedOnline()) {
             return 'booked';
         }
-        $mailable = $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($accesses->get($g->id), $g));
+        $mailable = $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($accesses->get($g->id), $g) && AppointmentSight::sees($appointment, $g, $student));
 
         return $mailable ? AppointmentConfirmations::state($student, $accesses) : 'letter';
     }

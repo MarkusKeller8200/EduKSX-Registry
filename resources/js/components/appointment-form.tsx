@@ -146,6 +146,9 @@ export function AppointmentForm({
                         lock_version: draft.lock_version,
                         appointment_id: draft.appointment_id,
                         place: draft.place,
+                        ...(student.persons.length > 1 && !student.agreed_fixed
+                            ? { agreed_with: draft.agreed_with || null }
+                            : {}),
                         ...(chosen
                             ? { slot: chosen.id }
                             : {
@@ -200,6 +203,14 @@ export function AppointmentForm({
             {student.waived ? (
                 <Alert variant="warning">
                     Die Eltern verzichten auf einen Termin.
+                </Alert>
+            ) : null}
+            {student.waiver_open.length > 0 ? (
+                <Alert variant="warning" title="Verzicht klären">
+                    {student.waiver_open.join(' und ')}{' '}
+                    {student.waiver_open.length > 1 ? 'haben' : 'hat'} auf einen
+                    Termin verzichtet. Bitte klären Sie das nur mit dieser
+                    Person.
                 </Alert>
             ) : null}
             {student.booked_online ? (
@@ -329,6 +340,16 @@ export function AppointmentForm({
                         ))}
                     </datalist>
                 </div>
+                {student.persons.length > 1 ? (
+                    <div className={inline ? undefined : 'col-span-full'}>
+                        <AgreedWith
+                            student={student}
+                            value={draft.agreed_with}
+                            error={shown.agreed_with}
+                            onChange={(agreed_with) => set({ agreed_with })}
+                        />
+                    </div>
+                ) : null}
             </fieldset>
             <div role="status" id={hintsId} className="empty:hidden">
                 {hints.length > 0 ? (
@@ -411,6 +432,44 @@ export function AppointmentForm({
                 }}
             />
         </form>
+    );
+}
+
+/** Mit wem der Termin vereinbart ist (#1074). Immer gezeigt: Ob Angaben geschützt sind, ist hier nicht erkennbar. */
+function AgreedWith({
+    student,
+    value,
+    error,
+    onChange,
+}: {
+    student: PlanningStudent;
+    value: string;
+    error?: string;
+    onChange: (value: string) => void;
+}) {
+    return (
+        <Field
+            label="Termin vereinbart mit"
+            hint={
+                student.agreed_fixed
+                    ? 'Diese Person hat online gebucht.'
+                    : 'Sind Kontaktangaben geschützt, sieht nur diese Person den Termin online und erhält die Bestätigung. Ohne Angabe sieht ihn dann niemand.'
+            }
+            error={error}
+        >
+            <NativeSelect
+                value={value}
+                disabled={student.agreed_fixed}
+                onChange={(e) => onChange(e.target.value)}
+            >
+                <option value="">Keine Angabe</option>
+                {student.persons.map((person) => (
+                    <option key={person.id} value={person.id}>
+                        {person.name}
+                    </option>
+                ))}
+            </NativeSelect>
+        </Field>
     );
 }
 

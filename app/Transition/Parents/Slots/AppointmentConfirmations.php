@@ -39,9 +39,10 @@ final class AppointmentConfirmations
             return 'none';
         }
         $key = self::key($appointment);
-        $known = $student->guardians->mapWithKeys(fn (TransitionGuardian $g): array => [$g->id => $accesses->get($g->id)])->filter();
+        $guardians = $student->guardians->filter(fn (TransitionGuardian $g): bool => AppointmentSight::sees($appointment, $g, $student));
+        $known = $guardians->mapWithKeys(fn (TransitionGuardian $g): array => [$g->id => $accesses->get($g->id)])->filter();
         // Wer jetzt eine Bestätigung erhalten kann, zählt; ist das niemand mehr, zählen die früher gesendeten
-        $mailable = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($known->get($g->id), $g))
+        $mailable = $guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($known->get($g->id), $g))
             ->map(fn (TransitionGuardian $g): ?ParentAccess => $known->get($g->id));
         $relevant = ($mailable->isEmpty() ? $known : $mailable)->filter();
         $sent = $relevant->filter(fn (ParentAccess $a): bool => $a->appointment_mail_at !== null);
@@ -67,7 +68,7 @@ final class AppointmentConfirmations
         if (! ParentAccessService::enabled()) {
             abort(404);
         }
-        $students = $class->students()->entering()->with(['guardians', 'conversationAppointment', 'round'])->get()
+        $students = $class->students()->entering()->with(['guardians', 'parentAccesses', 'conversationAppointment', 'round'])->get()
             // nur künftige Termine (keine Bestätigung für vergangene Gespräche)
             ->filter(fn (TransitionStudent $s): bool => $s->conversationAppointment !== null
                 && $s->conversationAppointment->scheduled_at->isFuture() && ParentAccessService::studentOpen($s));
@@ -83,7 +84,7 @@ final class AppointmentConfirmations
             $key = self::key($appointment);
             foreach ($student->guardians as $guardian) {
                 $access = $accesses->get($guardian->id);
-                if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || $access->appointment_mail_key === $key) {
+                if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || ! AppointmentSight::sees($appointment, $guardian, $student) || $access->appointment_mail_key === $key) {
                     continue;
                 }
                 try {
@@ -124,10 +125,10 @@ final class AppointmentConfirmations
         ])->save();
     }
 
-    /** Kalenderdatei zum Termin des Kindes; $withPlace false, wo auch die Mail den Ort nicht nennt (#723). */
+    /** Kalenderdatei zum Termin des Kindes, wenn ihn diese Person sehen darf; $withPlace false, wo auch die Mail den Ort nicht nennt (#723). */
     public static function ics(ParentAccess $access, bool $withPlace = true, bool $neutral = false): ?string
     {
-        $appointment = $access->student->conversationAppointment;
+        $appointment = AppointmentSight::of($access->student, $access->guardian);
 
         return $appointment === null ? null : AppointmentIcs::build($appointment->scheduled_at, self::minutes($access->student),
             $withPlace ? ParentPortal::place($access->student, $appointment->place) : null, self::uid($access), self::sequence($access), $neutral);

@@ -10,6 +10,7 @@ use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\ExitOutcome;
 use App\Transition\Parents\AddressRelease;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Provisional\ProvisionalPlacements;
 use Database\Factories\TransitionStudentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -134,7 +135,7 @@ class TransitionStudent extends Model
                 AddressRelease::forget($student->id);
             }
             if ($student->wasChanged('contact_protected_at') && $student->contact_protected_at !== null) {
-                DeliveredState::keepProtection($student->id);
+                ContactProtection::imposed($student->id);
             }
             // neue Gemeinde: auch die Vermerke der Erziehungsberechtigten gelten nicht mehr (RS9)
             if ($student->wasChanged('sending_municipality_id')) {

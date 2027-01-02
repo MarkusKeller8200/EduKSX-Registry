@@ -430,7 +430,7 @@ final class ParentAccessTest extends TestCase
         $this->assertStringStartsWith('%PDF', (string) $response->getContent());
         $this->assertStringContainsString(ParentLetterPdf::FILENAME, (string) $response->headers->get('Content-Disposition'));
         $this->assertNull(ParentAccess::query()->where('transition_guardian_id', $this->father->id)->first()?->code_expires_at);
-        $this->assertStringContainsString('Zimmer 12', (string) ParentLetterPdf::appointment($this->student->refresh()));
+        $this->assertStringContainsString('Zimmer 12', (string) ParentLetterPdf::appointment($this->student->refresh(), $this->father));
     }
 
     // ── E1c Widerruf, Vermerk, Rechte ────────────────────────────────────────────────────────────────────────────────

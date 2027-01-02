@@ -30,6 +30,13 @@ export type PlanningStudent = {
     conflicts: string[];
     /** Eltern verzichten auf einen Termin (#294) */
     waived: boolean;
+    /** Wessen Verzicht neben einem Termin steht oder überholt ist (#1074) */
+    waiver_open: string[];
+    /** Personen mit elterlicher Sorge; leer ohne Elternzugang */
+    persons: { id: string; name: string }[];
+    /** Mit wem der Termin vereinbart ist (#1074); `agreed_fixed`: online gebucht, nicht änderbar */
+    agreed_with: string | null;
+    agreed_fixed: boolean;
     /** Terminbestätigung mit ICS (#292); null ohne Elternzugang */
     confirmation: 'none' | 'open' | 'sent' | 'changed' | null;
     /** Personen mit bestätigter E-Mail-Adresse */
@@ -66,6 +73,8 @@ export type Draft = {
     time: string;
     duration: string;
     place: string;
+    /** Kennung der Person oder leer */
+    agreed_with: string;
 };
 
 /** Ort und Dauer für das nächste Gespräch */
@@ -98,6 +107,7 @@ export const storedDraft = (s: PlanningStudent, carry: Carry): Draft =>
               appointment_id: s.appointment_id,
               date: '',
               time: '',
+              agreed_with: '',
               ...carry,
           }
         : {
@@ -107,6 +117,7 @@ export const storedDraft = (s: PlanningStudent, carry: Carry): Draft =>
               time: s.time ?? '',
               duration: String(s.duration),
               place: s.place ?? '',
+              agreed_with: s.agreed_with ?? '',
           };
 
 export const isChanged = (

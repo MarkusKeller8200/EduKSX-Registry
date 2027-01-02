@@ -15,6 +15,7 @@ use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Parents\Wishes\ParentWishes;
@@ -44,7 +45,7 @@ class OverviewController extends Controller
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $access->transition_guardian_id)->exists();
         $rights = new DetailRights($access);
-        $appointment = $readOnly ? null : $student->conversationAppointment;
+        $appointment = $readOnly ? null : AppointmentSight::of($student, $access->guardian);
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
 
         return Inertia::render('eltern/uebersicht', [
@@ -72,14 +73,14 @@ class OverviewController extends Controller
                         ->filter(fn (ParentReportItem $i): bool => $i->target === ParentReports::SECOND_GUARDIAN || $rights->shows($i->target, $i->field))->count(),
                 ],
                 'booking' => $readOnly ? null : [
-                    'online' => ConversationSlots::bookingOf($student) !== null,
-                    'waived' => ConversationWaivers::waived($student),
-                    'free_slots' => $appointment === null && ! LoginWithoutLetter::bookingLocked($access) ? count(ConversationSlots::freeFor($student)) : 0,
+                    'online' => $appointment !== null && ConversationSlots::bookingOf($student) !== null,
+                    'waived' => ConversationWaivers::shownTo($access, $student),
+                    'free_slots' => $student->conversationAppointment === null && ! LoginWithoutLetter::bookingLocked($access) ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
                 // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
                 'response' => $readOnly ? null : [
                     'given' => ParentPreinformation::stateOf($access)['response'] !== null,
-                    'editable' => ParentPreinformation::editable($student),
+                    'editable' => ParentPreinformation::editable($access),
                 ],
                 // Einteilungsgesuch (#746): nur die eigenen Gesuche dieser Person; null ohne Systemschalter
                 'wishes' => $wishes ? [

@@ -5,15 +5,20 @@ namespace App\Transition\Handover;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\Bista;
 use App\Transition\ClassStatus;
+use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use App\Transition\SocialSecurityNumbers;
+use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use LogicException;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Dürfen weitere Angaben eines Kindes an die neue Schule (#1081, EduKSX-Architektur KONZEPT-IDENT UT13)? Einzige Stelle dafür; was «weitere
@@ -69,7 +74,7 @@ final class HandoverConsent
         return self::allows($student) && SchoolModel::specialNeedsRequiredFor($student);
     }
 
-    /** Lassen sich weitere Angaben noch erfassen? Nach einem Nein nicht mehr, auch nicht durch Import oder Lieferung. */
+    /** Lassen sich weitere Angaben erfassen? Nach einem Nein und nach dem Löschen nicht, auch nicht durch Import oder Lieferung. */
     public static function collects(TransitionStudent $student): bool
     {
         return $student->handover_erased_at === null && self::state($student) !== self::NO;
@@ -98,6 +103,50 @@ final class HandoverConsent
         return self::allows($student) ? $missing : array_values(array_diff($missing, ['isr']));
     }
 
+    /** Ja oder Nein aus der Anfrage; die erfassende Person bestätigt, dass das Blatt unterschrieben vorliegt. */
+    public static function validated(Request $request): bool
+    {
+        $data = $request->validate(['consent' => ['required', 'boolean'], 'signed' => ['accepted_if:consent,true,1']], [
+            'consent.*' => 'Bitte Ja oder Nein wählen.',
+            'signed.*' => 'Ein Ja gilt nur ab dem unterschriebenen Blatt. Bitte bestätigen, dass es vorliegt.',
+        ]);
+
+        return (bool) $data['consent'];
+    }
+
+    public static function message(bool $consent, bool $erased): string
+    {
+        return match (true) {
+            $consent => 'Ja gespeichert.',
+            $erased => 'Nein gespeichert. Die weiteren Angaben sind gelöscht. Blätter auf Papier mit weiteren Angaben bitte vernichten.',
+            default => 'Nein gespeichert. Die weiteren Angaben sind ab sofort gesperrt und werden gelöscht, sobald es möglich ist.',
+        };
+    }
+
+    /**
+     * Antworten für die Stelle, welche sie erfasst (Klassenlehrperson, Sekretariat), sonst für niemanden.
+     *
+     * @return array{state: string, persons: list<array{position: int, name: string, answer: string, answered_on: string|null, printable: bool}>}
+     */
+    public static function props(TransitionStudent $student): array
+    {
+        return [
+            'state' => self::state($student),
+            'persons' => array_values($student->guardians->sortBy('position')->filter(fn (TransitionGuardian $g): bool => $g->parental() || $g->handover_consent === false)
+                ->map(fn (TransitionGuardian $g): array => [
+                    'position' => $g->position,
+                    'name' => trim($g->first_name.' '.$g->last_name),
+                    'answer' => match (true) {
+                        $g->handover_consent === false => self::NO,
+                        $g->handover_consent === true && $g->handover_text === self::TEXT => self::YES,
+                        default => self::OPEN,
+                    },
+                    'answered_on' => $g->handover_answered_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
+                    'printable' => $g->parental() && $g->no_delivery_at === null,
+                ])->all()),
+        ];
+    }
+
     /** Die Eltern wissen, was weitergeht. */
     public static function informed(TransitionStudent $student, ?Actor $actor = null): void
     {
@@ -106,25 +155,60 @@ final class HandoverConsent
             if ($fresh->handover_informed_at !== null) {
                 return;
             }
-            self::writeStudent($fresh, 'handover_informed_at');
+            self::writeStudent($fresh, 'handover_informed_at', now());
             self::log('informed', $fresh, null, $actor);
         });
         $student->refresh();
     }
 
-    /** Antwort einer Person ab dem unterschriebenen Blatt. Nach einem Nein braucht ein Ja von allen Nein-Sagenden eine neue Antwort. */
-    public static function answer(TransitionGuardian $guardian, bool $consent, ?Actor $actor = null): void
+    /**
+     * Antwort einer Person ab dem unterschriebenen Blatt; das Blatt enthält auch die Information, was weitergeht. Nach einem Nein braucht ein
+     * Ja von allen Nein-Sagenden eine neue Antwort. Ein Nein löscht die weiteren Angaben, ausser sie sind noch gehalten (HandoverErasure).
+     *
+     * @param  Closure(TransitionStudent): void|null  $check  prüft das gesperrte Kind nochmals
+     * @return bool gelöscht
+     */
+    public static function answer(TransitionGuardian $guardian, bool $consent, ?Actor $actor = null, ?Closure $check = null): bool
     {
-        DB::transaction(function () use ($guardian, $consent, $actor): void {
+        DB::transaction(function () use ($guardian, $consent, $actor, $check): void {
+            if ($consent || $check !== null) {
+                RoundLock::assertAccessible($guardian->student->transition_round_id, 'consent');
+            }
             $student = self::lock($guardian->student);
+            $check?->__invoke($student);
             $fresh = TransitionGuardian::query()->whereKey($guardian->id)->lockForUpdate()->firstOrFail();
             if ($consent && ! $fresh->parental()) {
-                throw new LogicException('Nur Erziehungsberechtigte willigen ein.');
+                throw ValidationException::withMessages(['consent' => 'Nur eine erziehungsberechtigte Person kann einwilligen.']);
             }
             self::writeGuardian($fresh, $consent, now(), self::TEXT);
             self::log($consent ? 'consented' : 'refused', $student, $fresh->id, $actor);
+            if ($student->handover_informed_at === null) {
+                self::writeStudent($student, 'handover_informed_at', now());
+            }
+            // mit dem Ja lässt sich wieder erfassen; Gelöschtes kommt nicht zurück
+            if ($student->handover_erased_at !== null && self::state($student->unsetRelation('guardians')) === self::YES) {
+                self::writeStudent($student, 'handover_erased_at', null);
+            }
         });
         $guardian->refresh();
+
+        return ! $consent && HandoverErasure::afterRefusal($guardian->student);
+    }
+
+    /** Die weiteren Angaben des gesperrten Kindes sind gelöscht. */
+    public static function erased(TransitionStudent $student): void
+    {
+        self::writeStudent($student, 'handover_erased_at', now());
+        Bista::refresh($student->id);
+        self::log('erased', $student, null, null);
+    }
+
+    /** Die Klasse erfasst wieder: Ohne Nein lassen sich weitere Angaben neu erfassen. */
+    public static function reopened(TransitionStudent $student): void
+    {
+        if ($student->handover_erased_at !== null && self::state($student) !== self::NO) {
+            self::writeStudent($student, 'handover_erased_at', null);
+        }
     }
 
     /** Andere Person erfasst: Ein Ja galt nur für die bisherige, ein Nein bleibt bis zur neuen Antwort. Direkt in der Datenbank, das Modell kann veraltet sein. */
@@ -157,13 +241,13 @@ final class HandoverConsent
         DataChanges::write('transition_guardians', $guardian->id, 'updated', DataClasses::filterChanges('transition_guardians', $changes), $guardian->organization_id);
     }
 
-    private static function writeStudent(TransitionStudent $student, string $field): void
+    private static function writeStudent(TransitionStudent $student, string $field, ?Carbon $value): void
     {
-        $now = now();
-        TransitionStudent::query()->whereKey($student->id)->toBase()->update([$field => $now]);
+        TransitionStudent::query()->whereKey($student->id)->toBase()->update([$field => $value]);
         DataChanges::write('transition_students', $student->id, 'updated', DataClasses::filterChanges('transition_students', [
-            $field => ['old' => $student->getAttribute($field), 'new' => $now],
+            $field => ['old' => $student->getAttribute($field), 'new' => $value],
         ]), $student->organization_id);
+        $student->setAttribute($field, $value)->syncOriginalAttribute($field);
     }
 
     /** Nachweis, wer wann wozu: Kennungen und Fassung, nie ob oder wie viel erfasst ist. */

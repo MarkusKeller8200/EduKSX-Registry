@@ -11,7 +11,7 @@ use App\Transition\Handover\HandoverConsent;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use LogicException;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\RestrictsStudents;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
@@ -59,7 +59,7 @@ final class HandoverConsentTest extends TestCase
         $this->assertFalse(HandoverConsent::collects($this->fresh()));
         HandoverConsent::answer($this->second, true);
         $this->assertSame(HandoverConsent::YES, $this->state());
-        $this->assertSame(['handover_consent.consented', 'handover_consent.refused', 'handover_consent.consented'],
+        $this->assertSame(['handover_consent.consented', 'handover_consent.refused', 'handover_consent.erased', 'handover_consent.consented'],
             DB::table('security_events')->where('action', 'like', 'handover_consent.%')->orderBy('created_at')->orderBy('id')->pluck('action')->all());
     }
 
@@ -74,7 +74,7 @@ final class HandoverConsentTest extends TestCase
         $this->assertSame(HandoverConsent::OPEN, $this->state());
 
         $this->second->forceFill(['authority' => GuardianAuthority::Information])->save();
-        $this->expectException(LogicException::class);
+        $this->expectException(ValidationException::class);
         HandoverConsent::answer($this->second, true);
     }
 
@@ -101,6 +101,7 @@ final class HandoverConsentTest extends TestCase
         HandoverConsent::answer($this->first, true);
         $this->assertFalse(HandoverConsent::allows($this->fresh()));
         $this->complete();
+        TransitionStudent::query()->whereKey($this->student->id)->toBase()->update(['handover_informed_at' => null]);
         $this->assertFalse(HandoverConsent::allows($this->fresh()), 'Eltern nicht informiert');
         HandoverConsent::informed($this->fresh());
         $this->assertTrue(HandoverConsent::allows($this->fresh()));

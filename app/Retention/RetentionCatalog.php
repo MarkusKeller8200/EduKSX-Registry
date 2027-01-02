@@ -9,6 +9,7 @@ use App\Retention\Categories\ContractPeopleCategory;
 use App\Retention\Categories\EmailCategory;
 use App\Retention\Categories\FormTemplateDraftCategory;
 use App\Retention\Categories\FormTemplateVersionCategory;
+use App\Retention\Categories\HandoverCategory;
 use App\Retention\Categories\ImportRunCategory;
 use App\Retention\Categories\PersonalCategory;
 use App\Retention\Categories\PrimaryAccountCategory;
@@ -49,6 +50,13 @@ final class RetentionCatalog
                 'retention' => 'Stichtag + 3 Monate',
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 26.12.2026, #255, #611, Auflage 1628',
+            ],
+            'handover' => [
+                'label' => 'Weitere Angaben ohne Einwilligung der Eltern: Bemerkungen, Aktennotiz, Beilage «Fördermassnahmen» samt Scans und PDF, besondere Angaben, Werdegang',
+                'tables' => ['transition_students', 'transition_forms', 'placement_decisions', 'transition_measures', 'transition_student_details', 'document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals', 'signature_requests', 'signed_documents'],
+                'retention' => 'bei einem Nein sofort, ohne Ja am Tag nach dem Abschluss der Klasse; während eines Rekurses gesperrt und danach gelöscht',
+                'status' => 'beschlossen',
+                'source' => 'Entscheid 02.01.2027, #1081, EduKSX-Architektur UT13',
             ],
             'special_needs' => [
                 'label' => 'Beilage «Fördermassnahmen» (K4) mit Massnahmen, Codes, Unterschriften vor Ort, Scans, PDF, Grund des Wiederöffnens',
@@ -215,6 +223,7 @@ final class RetentionCatalog
     public static function roundCategories(): array
     {
         return [
+            new HandoverCategory,
             new SpecialNeedsCategory,
             new PersonalCategory,
             new RoundWorkCategory,

@@ -1,3 +1,4 @@
+import type { Handover } from '@/components/handover-consent';
 import type { ImageConsent } from '@/components/image-consent-result';
 import type { OnsiteProps } from '@/components/onsite-signature';
 import type { ParentMailProps } from '@/components/parent-decision-mail';
@@ -200,6 +201,8 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     } | null;
     /** Bildverwendung (#878): geltendes Ergebnis; null = Elternzugang aus */
     image_consent: ImageConsent | null;
+    /** Einwilligung zu weiteren Angaben (#1081); collects: noch erfassbar */
+    handover: Handover & { collects: boolean; editable: boolean };
     /** Eltern dürfen auf das Gespräch verzichten (#879) */
     talk_waiver_allowed: boolean;
     /** Vorinformation der Eltern (#228 E5): nur der Stand, ohne wer; null = Elternzugang aus */

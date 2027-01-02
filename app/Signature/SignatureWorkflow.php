@@ -902,12 +902,14 @@ final class SignatureWorkflow
      * Wartezeit), documents = gelöschte signierte PDFs, transferred = davon schon nach Escola übertragen, remote =
      * Dokumente, deren Löschung beim Dienst angestossen ist.
      *
+     * @param  string|null  $kind  nur diese Art, ohne Eintrag im Protokoll
      * @return array{withdrawn: int, not_withdrawn: int, documents: int, transferred: int, remote: int}
      */
-    public function recall(TransitionStudent $student): array
+    public function recall(TransitionStudent $student, ?string $kind = null): array
     {
         $counts = ['withdrawn' => 0, 'not_withdrawn' => 0, 'documents' => 0, 'transferred' => 0, 'remote' => 0];
-        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)->lockForUpdate()->get();
+        $requests = SignatureRequest::query()->where('transition_student_id', $student->id)
+            ->when($kind !== null, fn (Builder $q) => $q->where('document_kind', $kind))->lockForUpdate()->get();
         foreach ($requests as $request) {
             if (in_array($request->status, SignatureRequest::WITHDRAWABLE, true)) {
                 $counts['withdrawn']++;
@@ -937,7 +939,9 @@ final class SignatureWorkflow
                 DeleteRemoteDocument::dispatch($request->id, $request->organization_id)->afterCommit();
             }
         }
-        SecurityLog::record('signatures.recalled', Organization::id(), ['student_id' => $student->id, 'count' => $requests->count()]);
+        if ($kind === null) {   // für eine Art verriete die Zahl, dass es das Dokument gab
+            SecurityLog::record('signatures.recalled', Organization::id(), ['student_id' => $student->id, 'count' => $requests->count()]);
+        }
 
         return $counts;
     }

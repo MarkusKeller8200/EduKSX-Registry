@@ -89,6 +89,8 @@ final class StudentView
                 'reviewed_at' => $student->personal_data_reviewed_at?->toIso8601String(),
                 // Bildverwendung (#878): geltendes Ergebnis, ohne wer was geantwortet hat
                 'image_consent' => ImageConsent::summary($student),
+                // Einwilligung zu weiteren Angaben (#1081): wer was geantwortet hat, sieht nur, wer es erfasst
+                'handover' => HouseScope::has($user, $student, 'transition_rounds.write') ? HandoverConsent::props($student) : null,
                 'guardians' => $student->guardians()->get()->map(fn (TransitionGuardian $g): array => [
                     'position' => $g->position,
                     'authority' => $g->authority->value,

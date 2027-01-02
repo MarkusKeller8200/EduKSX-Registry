@@ -30,7 +30,7 @@ abstract class StudentCategory implements RetentionCategory
     abstract protected function candidates(Builder $query): Builder;
 
     /**
-     * Weiterer Sperrgrund für ein Kind neben der eingeschränkten Bearbeitung (in der Transaktion erneut geprüft): 'appeal', 'remote', 'dependency' oder null.
+     * Weiterer Sperrgrund für ein Kind neben der eingeschränkten Bearbeitung (in der Transaktion erneut geprüft): 'appeal', 'remote', 'dependency' oder null; 'gone': nicht betroffen.
      */
     abstract protected function hold(TransitionStudent $student, CarbonImmutable $asOf): ?string;
 
@@ -57,7 +57,9 @@ abstract class StudentCategory implements RetentionCategory
                     if ($reason === null) {
                         $this->note($student, $asOf, $count);
                     }
-                    $count->tally($reason);
+                    if ($reason !== 'gone') {
+                        $count->tally($reason);
+                    }
                 }
 
                 continue;

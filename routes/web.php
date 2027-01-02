@@ -72,6 +72,7 @@ use App\Http\Controllers\Uebertritt\AccessController;
 use App\Http\Controllers\Uebertritt\AppointmentController;
 use App\Http\Controllers\Uebertritt\CalendarFeedController;
 use App\Http\Controllers\Uebertritt\ClassController;
+use App\Http\Controllers\Uebertritt\HandoverConsentController as TransitionHandoverConsentController;
 use App\Http\Controllers\Uebertritt\OnsiteSignatureController;
 use App\Http\Controllers\Uebertritt\OverviewController as UebertrittOverviewController;
 use App\Http\Controllers\Uebertritt\ParentAccessController as TransitionParentAccessController;
@@ -118,6 +119,7 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\FormTemplateController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
+use App\Http\Controllers\Verwaltung\HandoverConsentController;
 use App\Http\Controllers\Verwaltung\IdentOrganizationController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\LeadInvitationController;
@@ -804,6 +806,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.address-release');
         Route::put('/kinder/{student}/eltern/{position}/bildverwendung', [GuardianDeliveryController::class, 'withdrawImages'])->whereUuid('student')->whereIn('position', ['1', '2'])
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.image-withdrawal');
+        // Einwilligung zu weiteren Angaben beim Übertritt (#1081, UT13)
+        Route::put('/kinder/{student}/eltern/{position}/einwilligung', [HandoverConsentController::class, 'update'])->whereUuid('student')->whereIn('position', ['1', '2'])
+            ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.handover-consent');
+        Route::get('/kinder/{student}/einwilligung.pdf', [HandoverConsentController::class, 'sheet'])->whereUuid('student')
+            ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal', 'throttle:60,1'])->name('kinder.handover-sheet');
         // Vermerk «Kontaktangaben geschützt» je Kind (#841)
         Route::put('/kinder/{student}/kontaktschutz', [ContactProtectionController::class, 'update'])->whereUuid('student')
             ->middleware(['can:transition_rounds.write', 'can:transition_students.read_personal'])->name('kinder.contact-protection');
@@ -1505,6 +1512,10 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->middleware('throttle:60,1')->name('uebertritt.student.pdf');
         Route::get('/kinder/{student}/entscheid-{decision}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware('throttle:60,1')->name('uebertritt.student.placement-decision-pdf');
         Route::get('/kinder/{student}/personaldaten.pdf', [StudentController::class, 'personalDataPdf'])->middleware('throttle:60,1')->name('uebertritt.student.personal-data-pdf');
+        // Einwilligung zu weiteren Angaben (#1081, UT13): Blätter drucken, Antwort erfassen
+        Route::put('/kinder/{student}/eltern/{position}/einwilligung', [TransitionHandoverConsentController::class, 'update'])->whereIn('position', ['1', '2'])->middleware('throttle:30,1')->name('uebertritt.student.handover-consent');
+        Route::get('/kinder/{student}/einwilligung.pdf', [TransitionHandoverConsentController::class, 'sheet'])->middleware('throttle:60,1')->name('uebertritt.student.handover-sheet');
+        Route::get('/kinder/{student}/weitere-angaben.pdf', [TransitionHandoverConsentController::class, 'content'])->middleware('throttle:60,1')->name('uebertritt.student.handover-content');
         // Versand zur digitalen Unterschrift nach dem Abschluss (#16, Entscheid E2)
         Route::post('/kinder/{student}/unterschrift', [TransitionSignatureController::class, 'store'])->middleware([EnsureFeatureEnabled::class.':'.Features::DEEPSIGN, 'throttle:10,1'])->name('uebertritt.student.signature');
         // Unterschrift vor Ort (#201, Z4, U44): nach dem Abschluss, Bild oder eingetippter Name je Person und Dokument

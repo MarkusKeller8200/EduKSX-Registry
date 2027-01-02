@@ -263,7 +263,7 @@ final class PageAccess
                 'Kind (Gespräch, Zuteilungsentscheid 1, Abschluss)' => [
                     'read' => ['uebertritt.student'],
                     'create' => ['uebertritt.student.wishes.store', 'uebertritt.student.parent-mail.store'],
-                    'update' => ['uebertritt.student.update', 'uebertritt.student.submit', 'uebertritt.student.ssn', 'uebertritt.student.ssn.show', 'uebertritt.student.ssn.report', 'uebertritt.student.parent-mail.send', 'uebertritt.student.second-talk', 'uebertritt.student.second-talk-request', 'uebertritt.student.talk-date-mail', 'uebertritt.student.signature', 'uebertritt.student.onsite'],
+                    'update' => ['uebertritt.student.update', 'uebertritt.student.submit', 'uebertritt.student.ssn', 'uebertritt.student.ssn.show', 'uebertritt.student.ssn.report', 'uebertritt.student.handover-consent', 'uebertritt.student.parent-mail.send', 'uebertritt.student.second-talk', 'uebertritt.student.second-talk-request', 'uebertritt.student.talk-date-mail', 'uebertritt.student.signature', 'uebertritt.student.onsite'],
                     'delete' => ['uebertritt.student.wishes.destroy', 'uebertritt.student.parent-mail.destroy'],
                     'sub' => true,
                 ],

@@ -1,4 +1,5 @@
 import { DOCUMENT_PATH } from '@/lib/document-path';
+import type { Handover } from '@/components/handover-consent';
 import type { ImageConsent } from '@/components/image-consent-result';
 import type { Option, Wish } from '@/components/placement-wishes';
 import type { SignatureSignee } from '@/components/signature-status';
@@ -46,11 +47,15 @@ export type StudentView = {
         reviewed_at: string | null;
         guardians: Guardian[];
         image_consent: ImageConsent;
+        /** Antworten zu weiteren Angaben (#1081); null: nur wer sie erfasst, sieht sie */
+        handover: Handover | null;
     };
     /** Sprache und Herkunft: je ein eigenes Recht (#322), ohne Recht fehlt der Schlüssel */
     first_language_code?: string | null;
     nationality_code?: string | null;
     social_security_number?: string;
+    /** keine Einwilligung der Eltern (#1081); dann fehlt special_needs */
+    handover_hint?: string;
     special_needs?: {
         measures: {
             type: string;

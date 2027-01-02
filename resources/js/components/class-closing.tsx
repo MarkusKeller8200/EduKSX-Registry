@@ -122,6 +122,36 @@ export function ClassClosing({
                             </Check>
                         ) : null}
                         <Check
+                            state={
+                                klass.consent_open.length === 0
+                                    ? 'done'
+                                    : 'open'
+                            }
+                            title="Antworten der Eltern zu weiteren Angaben"
+                        >
+                            {klass.consent_open.length === 0 ? (
+                                'Für alle Kinder liegt eine Antwort vor.'
+                            ) : (
+                                <>
+                                    Ohne Ja oder Nein werden Bemerkungen,
+                                    Aktennotiz und Fördermassnahmen in der Nacht
+                                    nach dem Abschluss gelöscht, sofern etwas
+                                    erfasst ist. Es fehlen:
+                                    <ul className="flex flex-wrap gap-x-4">
+                                        {klass.consent_open.map((s) => (
+                                            <li key={s.id}>
+                                                <TextLink
+                                                    href={`/uebertritt/kinder/${s.id}#schritt=abschluss`}
+                                                >
+                                                    {s.name}
+                                                </TextLink>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </>
+                            )}
+                        </Check>
+                        <Check
                             state={klass.unsigned === 0 ? 'done' : 'open'}
                             title="Unterschriften liegen vor"
                         >

@@ -35,6 +35,7 @@ use App\Transition\Form\ReviewState;
 use App\Transition\Form\Templates\FormTemplateWithdrawn;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\GuardianAuthority;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ImageConsent;
@@ -99,7 +100,9 @@ class StudentController extends Controller
         // AHV-Nummer nur mit einem Link (Auflage 1540); die Beilage dazu nur ohne echte Daten (#1044, Auflage 2720)
         $protected = TransitionSession::access($request)->protectedData();
         $specialNeeds = TransitionSession::access($request)->specialNeeds();
-        $specialNeedsPage = $model->specialNeedsPage && $specialNeeds;
+        // nach einem Nein sieht auch die Klassenlehrperson keine weiteren Angaben mehr (#1081)
+        $further = HandoverConsent::collects($student);
+        $specialNeedsPage = $model->specialNeedsPage && $specialNeeds && $further;
         $missing = $this->forms->missing($student);
         ReadLog::placementDecisions('detail', [$student->id], $student->transition_round_id);
 
@@ -109,7 +112,7 @@ class StudentController extends Controller
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
                 'submitted' => $form?->submitted_at !== null,
-                'special_needs_completed' => $specialNeeds && $form?->special_needs_completed_at !== null,
+                'special_needs_completed' => $specialNeedsPage && $form?->special_needs_completed_at !== null,
                 // Fristsperre (H1): nach Ablauf nur noch lesen und PDF
                 'due_on' => $deadline->toDateString(),
                 'locked' => Deadline::passed($deadline),
@@ -174,7 +177,7 @@ class StudentController extends Controller
             'data_checked_on' => $form?->data_checked_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
             // «Schule und Unterricht» prüft die Klassenlehrperson (#874); Lehrplan und Abteilung nie (Auflage 2231)
             'municipality' => $student->municipality->name,
-            'schooling' => array_map(fn (string $key): string => (string) (($student->details->schooling ?? [])[$key] ?? ''),
+            'schooling' => array_map(fn (string $key): string => $further ? (string) (($student->details->schooling ?? [])[$key] ?? '') : '',
                 array_combine(TransitionFormService::SCHOOLING, TransitionFormService::SCHOOLING)) + ['reviewed' => $student->schooling_reviewed_at !== null],
             'relationships' => RelationshipType::options(),
             'authorities' => GuardianAuthority::options(),
@@ -193,7 +196,7 @@ class StudentController extends Controller
             'talk_mail' => TalkDateMails::props($student),
             // «Kein Gespräch gewünscht» zur Wahl (#879)
             'talk_waiver_allowed' => TalkWaiver::allowed($student),
-            'ze1' => $this->decisionProps($first) + [
+            'ze1' => $this->decisionProps($first, $further) + [
                 'conversation_mode' => $first->conversation_mode ?? '',
                 // Abteilungswunsch der Eltern bei «nicht einverstanden» (#214, Auflage 674): nur hier, eigenes Kind
                 'parent_division' => $first->parent_division ?? '',
@@ -203,11 +206,11 @@ class StudentController extends Controller
                 'is_registered_sport_school' => (bool) $form?->is_registered_sport_school,
             ] : []) + (SchoolModel::v8For($student) ? [
                 // jede Art Beilage; sagt nichts darüber, welche es ist (Auflage 2190)
-                'has_attachments' => (bool) $form?->has_attachments,
+                'has_attachments' => $further && $form?->has_attachments,
             ] : []),
             // provisorische Zuteilung der Klasse (#288): Angebot «Übernehmen» im Schritt ZE1
             'ze1_proposal' => self::proposal($student, $first),
-            'ze2' => $this->decisionProps($second) + [
+            'ze2' => $this->decisionProps($second, $further) + [
                 // vorausgefüllt aus der Planung, nur wenn noch leer: Eingaben der KLP werden nie überschrieben (#114)
                 'secondary_teacher_name' => self::filled($second?->secondary_teacher_name, $plan?->secondary_teacher_name),
                 'school_head_name' => self::filled($second?->school_head_name, $headName),
@@ -241,7 +244,9 @@ class StudentController extends Controller
             'second_talk_request' => $this->secondTalkRequestProps($student, $deadline),
             // Zuteilungswünsche der Eltern im Gespräch (#204, Z9): nur selbst erfasste, Auswahl nur eigene Klasse (641); direkte Gesuche nur als Hinweis (2032)
             'wishes' => WishController::props($student),
-            'remarks' => $model->schoolForm ? [
+            // Einwilligung zu weiteren Angaben (#1081, UT13); nach dem Abschluss der Klasse erfasst sie das Sekretariat
+            'handover' => HandoverConsent::props($student) + ['collects' => $further, 'editable' => $origin && $student->round->isAccessible()],
+            'remarks' => $model->schoolForm && $further ? [
                 'remarks' => $form->remarks ?? '',
                 'remarks_signed_place' => $form->remarks_signed_place ?? '',
                 'remarks_signed_on' => $form?->remarks_signed_on?->toDateString() ?? '',
@@ -814,7 +819,7 @@ class StudentController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function decisionProps(?PlacementDecision $decision): array
+    private function decisionProps(?PlacementDecision $decision, bool $further): array
     {
         return [
             'division' => $decision->division ?? '',
@@ -823,10 +828,10 @@ class StudentController extends Controller
             'decided_on' => $decision?->decided_on?->toDateString() ?? '',
             'conversation_held_on' => $decision?->conversation_held_on?->toDateString() ?? '',
             'conversation_place' => $decision->conversation_place ?? '',
-            'conversation_remark' => $decision->conversation_remark ?? '',
+            'conversation_remark' => $further ? ($decision->conversation_remark ?? '') : '',
             'guardians_present' => Attendance::present($decision) ?? [],
             // nur am ZE2 gespeichert (#325); die KLP sieht sie nur über ihren gültigen Link der eigenen Klasse
-            'file_note' => $decision?->stage === 2 ? ($decision->file_note ?? '') : '',
+            'file_note' => $further && $decision?->stage === 2 ? ($decision->file_note ?? '') : '',
             'parent_consent' => $decision->parent_consent ?? '',
             'parents_declared_place' => $decision->parents_declared_place ?? '',
             'parents_declared_on' => $decision?->parents_declared_on?->toDateString() ?? '',

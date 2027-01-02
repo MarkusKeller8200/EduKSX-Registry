@@ -1222,6 +1222,10 @@ final class SubjectAccessReport
                 'Aufnahmen des Kindes erlaubt' => $guardian->image_answered_at === null ? null : self::yesNo($guardian->image_recording),
                 'Aufnahmen in der Klasse weitergeben erlaubt' => $guardian->image_answered_at === null ? null : self::yesNo($guardian->image_sharing),
                 'Bildverwendung beantwortet am' => self::date($guardian->image_answered_at),
+                // nur die eigene Antwort (#1081)
+                'Weitere Angaben an die neue Schule erlaubt' => $guardian->handover_answered_at === null ? null : self::yesNo($guardian->handover_consent),
+                'Weitere Angaben beantwortet am' => self::date($guardian->handover_answered_at),
+                'Fassung des Einwilligungstexts' => $guardian->handover_text,
             ]),
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);

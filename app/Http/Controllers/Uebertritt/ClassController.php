@@ -15,6 +15,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormSteps;
 use App\Transition\Form\Output;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Overview\TeacherCockpit;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
@@ -62,6 +63,9 @@ class ClassController extends Controller
                 'submitted' => $submitted,
                 // mit Ident oder ausgeschaltetem Feld kein Punkt zur AHV-Nummer (#1081)
                 'number_tracked' => $protected && SocialSecurityNumbers::enabled(),
+                // Kinder ohne Antwort zu weiteren Angaben (#1081): Der tägliche Lauf löscht diese nach dem Abschluss
+                'consent_open' => $submitted ? [] : $students->filter(fn (TransitionStudent $s): bool => $s->not_entering_at === null && HandoverConsent::state($s) === HandoverConsent::OPEN)
+                    ->map(fn (TransitionStudent $s): array => ['id' => $s->id, 'name' => self::name($s)])->values()->all(),
                 // Kinder ohne vollständige Unterschrift, gleich auf welchem Weg (nur die Anzahl)
                 'unsigned' => $cockpit->signatures()['missing'],
             ],

@@ -9,11 +9,13 @@ use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Access\ParentCode;
 use App\Transition\RestoreHold;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\ParentOneTimeCodes;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -22,7 +24,7 @@ use Tests\TestCase;
  */
 final class ParentAccessOfficeTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use ParentOneTimeCodes, RefreshDatabase, TransitionFixtures;
 
     private TransitionGuardian $mother;
 
@@ -59,7 +61,7 @@ final class ParentAccessOfficeTest extends TestCase
         $this->confirmAddress();
         $this->signIn('secretariat');
         $response = $this->getJson($this->url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $this->assertEqualsCanonicalizing(['confirmed_on', 'confirmation_requested_on', 'link_sent_on', 'link_valid_until', 'code_issued_on', 'code_issued_by_office', 'without_letter',
+        $this->assertEqualsCanonicalizing(['confirmed_on', 'confirmation_requested_on', 'link_sent_on', 'link_valid_until', 'code_issued_on', 'code_valid_until', 'code_issued_by_office', 'without_letter',
             'last_used_on', 'failed_attempts', 'lock_after', 'locked_on', 'revoked_on', 'blocked'], array_keys((array) $response->json()));
         $response->assertJsonPath('confirmed_on', now('Europe/Zurich')->toDateString())->assertJsonPath('failed_attempts', 0)->assertJsonPath('lock_after', 10);
         $this->assertStringNotContainsString('eltern.example', (string) $response->getContent());
@@ -73,15 +75,19 @@ final class ParentAccessOfficeTest extends TestCase
         $this->signIn('secretariat');
         $this->post($this->url.'/link')->assertSessionHasNoErrors();
         // Anmeldeversuche gehören nicht in den Verlauf
-        app(ParentAccessService::class)->verify('unbekannt', 'ABCDEF');
-        DB::table('parent_accesses')->where('id', $this->access->id)->update(['failed_attempts' => 9]);
-        app(ParentAccessService::class)->verify((string) $this->access->refresh()->link_token_hash, 'ABCDEF');
+        app(ParentAccessService::class)->verify('unbekannt', self::paperCode());
+        app(ParentAccessService::class)->issueCode($this->mother->refresh(), false, byOffice: true);
+        DB::table('guest_accesses')->where('id', $this->access->refresh()->guest_access_id)->update(['failed_attempts' => 9]);
+        $mail = Mail::sent(ParentAccessMail::class)->last();
+        $this->assertInstanceOf(ParentAccessMail::class, $mail);
+        app(ParentAccessService::class)->verify(substr($mail->link, (int) strpos($mail->link, '#t=') + 3), (string) ParentCode::normalize(self::paperCode()));
         $this->assertNotNull($this->access->refresh()->locked_at);
 
         $response = $this->getJson($this->url.'/verlauf')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('more', false);
         $entries = (array) $response->json('entries');
         $this->assertSame([
             ['Nach zu vielen Fehlversuchen gesperrt', 'automatisch'],
+            ['Brief mit Code gedruckt', 'Schule'],
             ['Link gesendet', 'Schule'],
             ['E-Mail-Adresse bestätigt', 'Elternzugang'],
             ['Bestätigung der E-Mail-Adresse angefordert', 'System'],
@@ -129,22 +135,22 @@ final class ParentAccessOfficeTest extends TestCase
         // ohne bestätigte Adresse kein Brief durch die Verwaltung
         $this->postJson($this->url.'/brief')->assertStatus(422);
         $this->get($this->url.'/brief/vorschau.pdf')->assertNotFound();
-        $this->assertNull($this->access->refresh()->code_hash);
+        $this->assertNull(self::letterHash($this->mother));
 
         $this->confirmAddress();
         $this->get($this->url.'/brief/vorschau.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertNull($this->access->refresh()->code_hash);
+        $this->assertNull(self::letterHash($this->mother));
         $response = $this->postJson($this->url.'/brief')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        $first = $this->access->refresh()->code_hash;
+        $first = self::letterHash($this->mother);
         $this->assertNotNull($first);
         $this->postJson($this->url.'/brief')->assertStatus(422);
-        $this->assertSame($first, $this->access->refresh()->code_hash);
+        $this->assertSame($first, self::letterHash($this->mother));
         $this->postJson($this->url.'/brief', ['new_code' => true])->assertOk();
-        $this->assertNotSame($first, $this->access->refresh()->code_hash);
+        $this->assertNotSame($first, self::letterHash($this->mother));
         $log = DB::table('security_events')->where('action', 'like', 'parent_access.%')->pluck('details')->implode(' ');
         $this->assertStringNotContainsString('eltern.example', $log);
-        $this->assertStringNotContainsString((string) $this->access->code_hash, $log);
+        $this->assertStringNotContainsString((string) self::letterHash($this->mother), $log);
 
         $this->flushSession();
         $this->signInTeacher();
@@ -161,7 +167,7 @@ final class ParentAccessOfficeTest extends TestCase
         $this->signIn('secretariat');
         $check = function (string $case): void {
             Mail::fake();
-            $hash = $this->access->refresh()->code_hash;
+            $hash = self::letterHash($this->mother);
             $this->assertNotNull($hash);
             foreach (['bestaetigung', 'link', 'brief'] as $action) {
                 $this->postJson("{$this->url}/{$action}", ['new_code' => true])->assertStatus(422);
@@ -170,7 +176,7 @@ final class ParentAccessOfficeTest extends TestCase
                 $this->assertNotNull($this->getJson($this->url)->json("blocked.{$key}"), "{$case}: {$key}");
             }
             Mail::assertNothingSent();
-            $this->assertSame($hash, $this->access->refresh()->code_hash, $case);
+            $this->assertSame($hash, self::letterHash($this->mother), $case);
         };
         foreach (['locked_at', 'revoked_at', 'no_access_at'] as $field) {
             $this->access->refresh()->forceFill([$field => now()])->save();

@@ -479,7 +479,7 @@ final class ParentPersonInvitationTest extends TestCase
     {
         ['token' => $token, 'code' => $code] = $this->invited();
         ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()
-            ->forceFill(['login_mode' => LoginWithoutLetter::MAIL, 'login_mode_confirmed_at' => now(), 'code_hash' => null, 'link_token_hash' => null])->save();
+            ->forceFill(['login_mode' => LoginWithoutLetter::MAIL, 'login_mode_confirmed_at' => now(), 'code_expires_at' => null, 'link_token_hash' => null])->save();
         $this->open($token, $code)->assertSessionHasErrors(['code' => PersonInvitationController::FAILED]);
         $this->assertFalse(PersonInvitations::possible(ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()));
         foreach (['eltern.details.invitation', 'eltern.details.invitation.code', 'eltern.details.invitation.destroy'] as $route) {

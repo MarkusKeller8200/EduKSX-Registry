@@ -49,6 +49,7 @@ use App\Signature\Attendance;
 use App\Signature\SignatureWorkflow;
 use App\Signature\SignedOriginals;
 use App\Support\Organization;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\ExitOutcome;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Import\ImportFields;
@@ -1630,10 +1631,13 @@ final class SubjectAccessReport
             'Datum des Standortgesprächs per E-Mail mitgeteilt am' => self::date($a->talk_mail_at),
             'Mitgeteiltes Datum des Standortgesprächs' => self::date($a->talk_mail_for),
             'Code ausgestellt am' => self::date($a->code_issued_at),
+            'Link gilt bis' => self::date($a->link_expires_at),
+            'Brief mit Code gilt bis' => self::date($a->code_expires_at),
             'Code zuletzt durch die Verwaltung ausgestellt am' => self::date($a->code_issued_by_office_at),
             'Anmeldung ohne Brief seit' => self::date($a->login_mode_confirmed_at),
             'Von der Verwaltung auf Brief zurückgestellt am' => self::date($a->login_mode_reset_at),
             'Zuletzt benutzt am' => self::dateTime($a->last_used_at),
+            'Anmeldungen mit dem geltenden Zugang (höchstens 30 Tage, ohne frühere Zugänge)' => implode(', ', array_map(self::dateTime(...), GuestAccesses::logins($a))) ?: null,
             'Gesperrt am' => self::date($a->locked_at),
             'Widerrufen am' => self::date($a->revoked_at),
             'Personalien bestätigt am' => self::date($a->personal_data_confirmed_at),

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
 use App\Http\Controllers\Eltern\OverviewController;
-use App\Jobs\SendParentLoginCode;
 use App\Jobs\SendParentMail;
 use App\Mail\ParentAccessMail;
 use App\Mail\ParentAppointmentMail;
@@ -15,15 +14,16 @@ use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\Parents\Access\EmailConfirmations;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\Parents\Access\ParentAccessToken;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Process\TalkDateMails;
+use EduKSX\Core\Access\GuestAccess;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -108,7 +108,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
         // der Weg mit dem Code vom Brief führt nicht hinein
         $this->flushSession();
         $this->post('/eltern', ['token' => $token]);
-        $this->post('/eltern/code', ['code' => 'ABCDE-FGHJK-M'])->assertSessionHasErrors('code');
+        $this->post('/eltern/code', ['code' => self::paperCode()])->assertSessionHasErrors('code');
     }
 
     public function test_antwort_und_auftrag_fuer_jeden_link_gleich(): void
@@ -116,17 +116,17 @@ final class ParentLoginWithoutLetterTest extends TestCase
         $token = $this->prepareWithoutLetter();
         ['token' => $letter] = $this->prepareAccess($this->father);
         $sent = Mail::sent(ParentOneTimeCodeMail::class)->count();
-        $answers = [];
-        foreach (['ohne Brief' => $token, 'mit Brief' => $letter, 'unbekannt' => 'registry_par_'.str_repeat('A', 43)] as $name => $link) {
+        $answers = $queued = [];
+        foreach (['ohne Brief' => $token, 'mit Brief' => $letter, 'unbekannt' => 'eduksx_ga_'.str_repeat('A', 43)] as $name => $link) {
             Queue::fake();
             $response = $this->askForCode($link);
-            Queue::assertPushed(SendParentLoginCode::class, 1);
-            Queue::assertCount(1);
+            $queued[$name] = Queue::pushed(SendParentMail::class)->count();
             $answers[$name] = [$response->getStatusCode(), $response->headers->get('Location'), session('status'), array_keys((array) session(ParentSession::CHALLENGE))];
             $page = $this->get('/eltern/einmalcode')->viewData('page')['props'];
             $answers[$name][] = [$page['maskedEmail'], $page['minutes'], $page['withoutLetter']];
         }
         $this->assertCount(1, array_unique(array_map(serialize(...), $answers)));
+        $this->assertSame(['ohne Brief' => 1, 'mit Brief' => 0, 'unbekannt' => 0], $queued);
         $this->assertSame($sent, Mail::sent(ParentOneTimeCodeMail::class)->count());
     }
 
@@ -134,7 +134,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
     {
         ['token' => $letter] = $this->prepareAccess($this->father);
         $this->askForCode($letter)->assertRedirect('/eltern/einmalcode');
-        $this->askForCode('registry_par_'.str_repeat('A', 43))->assertRedirect('/eltern/einmalcode');
+        $this->askForCode('eduksx_ga_'.str_repeat('A', 43))->assertRedirect('/eltern/einmalcode');
         Mail::assertNotSent(ParentOneTimeCodeMail::class);
 
         $token = $this->prepareWithoutLetter();
@@ -151,12 +151,12 @@ final class ParentLoginWithoutLetterTest extends TestCase
         $this->post('/eltern/code/anfordern')->assertRedirect('/eltern/einmalcode')->assertSessionHasNoErrors();
         Mail::assertSent(ParentOneTimeCodeMail::class, 1);
         // anderes Gerät in derselben Minute: gleiche Antwort, kein zweiter Code, der erste gilt weiter
-        $challenge = session(ParentSession::CHALLENGE);
+        $own = [ParentSession::TOKEN => session(ParentSession::TOKEN), ParentSession::CHALLENGE => session(ParentSession::CHALLENGE)];
         $this->flushSession();
         $this->post('/eltern', ['token' => $token]);
         $this->post('/eltern/code/anfordern')->assertRedirect('/eltern/einmalcode')->assertSessionHas('status', ParentLoginController::REQUESTED)->assertSessionHasNoErrors();
         Mail::assertSent(ParentOneTimeCodeMail::class, 1);
-        $this->withSession([ParentSession::PENDING => hash('sha256', $token), ParentSession::CHALLENGE => $challenge]);
+        $this->withSession($own);
         $this->post('/eltern/einmalcode', ['code' => $code])->assertRedirect('/eltern/uebersicht');
     }
 
@@ -248,7 +248,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
         $this->post("/uebertritt/eltern/{$this->foreignGuardian->id}/anmeldung", ['mode' => 'mail', 'statement' => true])->assertNotFound();
         $this->post($url, ['mode' => 'mail', 'statement' => true])->assertSessionHasNoErrors();
         $access = $this->access();
-        $this->assertSame([LoginWithoutLetter::MAIL, null, null], [$access->login_mode, $access->code_hash, $access->link_token_hash]);
+        $this->assertSame([LoginWithoutLetter::MAIL, null, null], [$access->login_mode, $access->code_expires_at, $access->link_token_hash]);
         $this->assertNotNull($access->login_mode_confirmed_at);
         $this->assertGreaterThan($version, $access->session_version);
         $event = (string) DB::table('security_events')->where('action', 'parent_access.login_without_letter')->value('details');
@@ -370,9 +370,9 @@ final class ParentLoginWithoutLetterTest extends TestCase
 
     private function skipReason(string $type, string $variant = ''): ?string
     {
-        $token = ParentAccessToken::generate(ParentAccessToken::LINK);
-        $this->access()->forceFill(['link_token_hash' => $token['hash'], 'link_expires_at' => now()->addDay()])->save();
-        $job = new SendParentMail('x', 'x', 'x', $type, $token['token'], $variant);
+        $token = GuestAccess::TOKEN_PREFIX.str_repeat('C', 43);
+        $this->access()->forceFill(['link_token_hash' => GuestAccesses::hash($token), 'link_expires_at' => now()->addDay()])->save();
+        $job = new SendParentMail('x', 'x', 'x', $type, $token, $variant);
 
         return (new \ReflectionMethod($job, 'skipReason'))->invoke($job, $this->access());
     }
@@ -465,7 +465,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
 
     public function test_tagesgrenze_entwertet_den_laufenden_code_nicht(): void
     {
-        config(['registry.parents.one_time_codes_per_day' => 1]);
+        config(['eduksx.guest_access.codes_per_day' => 1]);
         $this->askForCode($this->prepareWithoutLetter());
         $code = $this->lastOneTimeCode();
         foreach ([1, 2] as $ignored) {
@@ -523,7 +523,7 @@ final class ParentLoginWithoutLetterTest extends TestCase
     public function test_datenbank_verlangt_bestaetigung_und_verbietet_code(): void
     {
         $this->prepareWithoutLetter();
-        foreach ([['login_mode_confirmed_at' => null], ['code_hash' => str_repeat('a', 64)], ['login_mode' => 'x']] as $values) {
+        foreach ([['login_mode_confirmed_at' => null], ['code_hash' => str_repeat('a', 64), 'code_issued_at' => now()], ['login_mode' => 'x']] as $values) {
             try {
                 DB::transaction(fn () => DB::table('parent_accesses')->where('id', $this->access()->id)->update($values));
                 $this->fail('CHECK fehlt: '.array_key_first($values));

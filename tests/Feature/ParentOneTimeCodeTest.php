@@ -8,9 +8,8 @@ use App\Mail\ParentOneTimeCodeMail;
 use App\Models\EmailDispatch;
 use App\Models\ParentAccess;
 use App\Transition\Parents\Access\ParentAccessService;
-use App\Transition\Parents\Access\ParentCode;
-use App\Transition\Parents\Access\ParentOneTimeCode;
 use App\Transition\Parents\Access\ParentSession;
+use EduKSX\Core\Access\GuestAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -81,8 +80,7 @@ final class ParentOneTimeCodeTest extends TestCase
         $this->assertNull(session(ParentSession::CHALLENGE));
         $this->get('/eltern/uebersicht')->assertOk();
         $access = $this->access();
-        $this->assertNull($access->otp_hash);
-        $this->assertNull($access->otp_challenge_hash);
+        $this->assertNull($this->openOneTimeCode($access->guest_access_id));
         $this->assertNotNull($access->last_used_at);
         $this->assertTrue(DB::table('security_events')->where('action', 'login.succeeded')->pluck('details')->contains(fn ($d): bool => str_contains((string) $d, 'second_factor')));
     }
@@ -111,15 +109,17 @@ final class ParentOneTimeCodeTest extends TestCase
     {
         $this->stepOne();
         $code = $this->lastOneTimeCode();
+        $token = session(ParentSession::TOKEN);
         // andere Sitzung mit Link, aber ohne Bestätigung aus Schritt 1
         $this->flushSession();
         $this->post('/eltern', ['token' => $this->token]);
         $this->post('/eltern/einmalcode', ['code' => $code])->assertSessionHasErrors(['code' => self::FAILED]);
         // fremde Bestätigung
-        $this->withSession([ParentSession::PENDING => hash('sha256', $this->token), ParentSession::CHALLENGE => ['challenge' => ParentOneTimeCode::CHALLENGE_PREFIX.str_repeat('A', 43), 'at' => now()->getTimestamp(), 'masked' => '']]);
+        $this->withSession([ParentSession::TOKEN => $token, ParentSession::CHALLENGE => ['challenge' => GuestAccess::CHALLENGE_PREFIX.str_repeat('A', 43), 'at' => now()->getTimestamp(), 'masked' => '']]);
         $this->post('/eltern/einmalcode', ['code' => $code])->assertSessionHasErrors(['code' => self::FAILED]);
         $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
-        $this->assertSame(2, $this->access()->failed_attempts);
+        // ohne passende Bestätigung gelingt kein Versuch, darum zählt er auch nicht: Wer nur den Link hat, sperrt niemanden aus
+        $this->assertSame(0, $this->access()->failed_attempts);
     }
 
     public function test_beide_schritte_zaehlen_auf_dieselbe_sperre_schritt_1_setzt_nicht_zurueck(): void
@@ -135,7 +135,7 @@ final class ParentOneTimeCodeTest extends TestCase
             $this->post('/eltern/einmalcode', ['code' => $right === 'AAAAAAAA' ? 'BBBBBBBB' : 'AAAAAAAA'])->assertSessionHasErrors(['code' => self::FAILED]);
         }
         $this->assertSame(4, $this->access()->failed_attempts);
-        $this->assertNull($this->access()->otp_challenge_hash);
+        $this->assertNull($this->openOneTimeCode($this->access()->guest_access_id));
         $this->post('/eltern/einmalcode', ['code' => $right])->assertSessionHasErrors(['code' => self::FAILED]);
         // Tippfehler (falsche Länge) zählt nicht
         $this->post('/eltern/einmalcode', ['code' => 'ABC'])->assertSessionHasErrors('code');
@@ -144,11 +144,12 @@ final class ParentOneTimeCodeTest extends TestCase
         // bis zur Sperre; danach hilft auch der richtige Ablauf nicht (IP-Grenze 10 je Minute: Zeit vorstellen)
         $this->travel(61)->seconds();
         for ($i = 5; $i < 10; $i++) {
-            $this->post('/eltern/einmalcode', ['code' => 'AAAAAAAA']);
+            $this->clearOneTimeCodeLimits();
+            $this->stepOne($this->otherPaperCode());
         }
         $access = $this->access();
         $this->assertNotNull($access->locked_at);
-        $this->assertNull($access->otp_hash);
+        $this->assertNotNull(DB::table('guest_accesses')->where('id', $access->guest_access_id)->value('locked_at'));
         $this->travel(61)->seconds();
         $this->stepOne()->assertSessionHasErrors(['code' => ParentLoginController::FAILED]);
         $this->assertTrue(DB::table('security_events')->where('action', 'login.failed')->pluck('details')->contains(fn ($d): bool => str_contains(str_replace(' ', '', (string) $d), '"step":2')));
@@ -160,24 +161,23 @@ final class ParentOneTimeCodeTest extends TestCase
         $sent = Mail::sent(ParentOneTimeCodeMail::class)->count();
         $this->stepOne()->assertSessionHasErrors(['code' => ParentLoginController::FAILED]);
         $this->assertSame($sent, Mail::sent(ParentOneTimeCodeMail::class)->count());
-        $this->assertSame(1, $this->access()->failed_attempts);
+        $this->assertNull($this->openOneTimeCode($this->access()->guest_access_id));
     }
 
     public function test_fremde_versuche_ohne_bestaetigung_entwerten_den_code_nicht(): void
     {
         $this->stepOne();
         $code = $this->lastOneTimeCode();
-        $own = session(ParentSession::CHALLENGE);
+        $own = [ParentSession::TOKEN => session(ParentSession::TOKEN), ParentSession::CHALLENGE => session(ParentSession::CHALLENGE)];
         // jemand mit dem Link, aber ohne Sitzung aus Schritt 1
         $this->flushSession();
         $this->post('/eltern', ['token' => $this->token]);
         for ($i = 0; $i < 3; $i++) {
             $this->post('/eltern/einmalcode', ['code' => 'AAAAAAAA'])->assertSessionHasErrors('code');
         }
-        $this->assertNotNull($this->access()->otp_hash);
-        $this->assertSame(0, $this->access()->otp_attempts);
+        $this->assertSame(0, (int) $this->openOneTimeCode($this->access()->guest_access_id)?->attempts);
         // die Eltern in ihrer Sitzung kommen weiter an
-        $this->withSession([ParentSession::PENDING => hash('sha256', $this->token), ParentSession::CHALLENGE => $own]);
+        $this->withSession($own);
         $this->post('/eltern/einmalcode', ['code' => $code])->assertRedirect('/eltern/uebersicht');
     }
 
@@ -186,7 +186,7 @@ final class ParentOneTimeCodeTest extends TestCase
         $this->mother->forceFill(['no_delivery_at' => now()])->save();
         $this->stepOne()->assertSessionHasErrors(['code' => ParentLoginController::FAILED]);
         Mail::assertNotSent(ParentOneTimeCodeMail::class);
-        $this->assertNull($this->access()->otp_challenge_hash);
+        $this->assertNull($this->openOneTimeCode($this->access()->guest_access_id));
     }
 
     public function test_einmalcode_nie_im_auftrag(): void
@@ -194,11 +194,10 @@ final class ParentOneTimeCodeTest extends TestCase
         Queue::fake();
         $this->stepOne()->assertRedirect('/eltern/einmalcode');
         Queue::assertPushed(SendParentMail::class, function (SendParentMail $job): bool {
-            $access = $this->access();
+            $code = $this->openOneTimeCode($this->access()->guest_access_id);
             $this->assertSame(SendParentMail::ONE_TIME_CODE, $job->type);
-            // nur der Hash der Bestätigung, kein Code, kein Hash des Codes
-            $this->assertSame($access->otp_challenge_hash, $job->token);
-            $this->assertNull($access->otp_hash);
+            // nur die Referenz auf den Eintrag im Core; der Code entsteht erst beim Senden
+            $this->assertSame($code?->id, $job->token);
 
             return true;
         });
@@ -209,12 +208,11 @@ final class ParentOneTimeCodeTest extends TestCase
         Queue::fake();
         $this->stepOne();
         $access = $this->access();
-        $old = (string) $access->otp_challenge_hash;
+        $old = (string) $this->openOneTimeCode($access->guest_access_id)?->id;
         $dispatch = EmailDispatch::query()->where('message_type', SendParentMail::ONE_TIME_CODE)->latest('created_at')->firstOrFail();
         $this->travel(11)->minutes();
         (new SendParentMail($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::ONE_TIME_CODE, $old))->handle();
         $this->assertSame('skipped_stale', $dispatch->refresh()->error_code);
-        $this->assertNull($this->access()->otp_hash);
         Mail::assertNotSent(ParentOneTimeCodeMail::class);
     }
 
@@ -242,6 +240,7 @@ final class ParentOneTimeCodeTest extends TestCase
             .DB::table('data_changes')->get()->toJson(JSON_UNESCAPED_UNICODE)
             .DB::table('email_dispatches')->get()->toJson(JSON_UNESCAPED_UNICODE)
             .DB::table('parent_accesses')->get()->toJson(JSON_UNESCAPED_UNICODE)
+            .DB::table('guest_access_codes')->get()->toJson(JSON_UNESCAPED_UNICODE)
             .json_encode(session()->all());
         $this->assertStringNotContainsString($plain, $all);
         $this->assertTrue(DB::table('security_events')->where('action', 'parent_access.one_time_code_issued')->exists());
@@ -279,19 +278,18 @@ final class ParentOneTimeCodeTest extends TestCase
         $this->stepOne();
         $code = $this->lastOneTimeCode();
         app(ParentAccessService::class)->issueCode($this->mother, true);
-        $this->assertNull($this->access()->otp_challenge_hash);
+        $this->assertNull($this->openOneTimeCode($this->access()->guest_access_id));
         $this->post('/eltern/einmalcode', ['code' => $code])->assertSessionHasErrors(['code' => self::FAILED]);
 
         $this->flushSession();
         $this->clearOneTimeCodeLimits();
         $this->stepOne((string) $this->newPaperCode());
+        $guest = $this->access()->guest_access_id;
+        $code = $this->lastOneTimeCode();
         app(ParentAccessService::class)->revoke($this->access());
-        $this->assertNull($this->access()->otp_challenge_hash);
-
-        // Aufräumen nach Ablauf
-        ParentAccess::query()->whereKey($this->access()->id)->update(['otp_challenge_hash' => str_repeat('a', 64), 'otp_expires_at' => now()->subMinute()]);
-        $this->artisan('registry:elternzugaenge-aufraeumen')->assertSuccessful();
-        $this->assertNull($this->access()->otp_challenge_hash);
+        $this->assertNull($this->access()->guest_access_id);
+        $this->assertNotNull(DB::table('guest_accesses')->where('id', $guest)->value('revoked_at'));
+        $this->post('/eltern/einmalcode', ['code' => $code])->assertSessionHasErrors(['code' => self::FAILED]);
     }
 
     private function newPaperCode(): string
@@ -304,7 +302,7 @@ final class ParentOneTimeCodeTest extends TestCase
     private function otherPaperCode(): string
     {
         do {
-            $other = ParentCode::generate();
+            $other = self::paperCode();
         } while ($other === $this->code);
 
         return $other;

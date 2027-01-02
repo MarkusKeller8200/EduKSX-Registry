@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\Calendar\TeacherSubscriptions;
 use Database\Factories\AccessLinkFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -15,13 +16,14 @@ use Illuminate\Support\Carbon;
 
 /**
  * Persönlicher Zugang einer Klassenlehrperson zu ihrer Klasse (U2, Konzept §3; Versand in Teil B). Gespeichert wird
- * nur der SHA-256-Hash des Tokens.
+ * nur der SHA-256-Hash des Tokens; Codes, Sperre und Sitzung führt eduksx/core ({@see GuestAccesses}, #440).
  *
  * @property string $id
  * @property string $organization_id
  * @property string $transition_class_id
  * @property string $transition_teacher_id
  * @property string $token_hash
+ * @property string|null $guest_access_id Zugang in eduksx/core; null = nur Sicht aus dem Testmodus
  * @property Carbon $expires_at
  * @property Carbon|null $sent_at
  * @property Carbon|null $revoked_at
@@ -38,7 +40,7 @@ class AccessLink extends Model
     use BelongsToOrganization, HasFactory, HasUuids, OptimisticLocking, RecordsDataChanges;
 
     /** @var list<string> */
-    protected $fillable = ['transition_class_id', 'transition_teacher_id', 'token_hash', 'expires_at'];
+    protected $fillable = ['transition_class_id', 'transition_teacher_id', 'token_hash', 'expires_at', 'guest_access_id'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['failed_code_attempts' => 0, 'lock_version' => 0];
@@ -52,8 +54,10 @@ class AccessLink extends Model
         static::updated(function (AccessLink $link): void {
             if ($link->wasChanged('revoked_at') && $link->revoked_at !== null) {
                 TeacherSubscriptions::end($link);
+                GuestAccesses::revoke($link->guest_access_id);
             }
         });
+        static::deleting(fn (AccessLink $link) => GuestAccesses::forget($link->guest_access_id));
     }
 
     /** @return array<string, string> */

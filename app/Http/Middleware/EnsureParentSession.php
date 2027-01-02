@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\ParentAccess;
 use App\Testing\TestMode;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\ClassAssignment\ClassAnnouncement;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -35,7 +36,7 @@ final class EnsureParentSession
         /** @var ParentAccess|null $access */
         $access = $data !== null ? ParentAccess::query()->with(['guardian', 'student.round'])->find($data['access_id']) : null;
         $expired = $data !== null && ParentSession::expired($data);
-        if ($data === null || $access === null || $expired || $access->session_version !== $data['version'] || ! (ParentAccessService::usable($access) || TestMode::parentView($request, $access))) {
+        if ($data === null || $access === null || $expired || $access->session_version !== $data['version'] || ! ((ParentAccessService::usable($access) && GuestAccesses::session($data['guest'], $access) !== null) || TestMode::parentView($request, $access))) {
             if ($data !== null) {
                 ParentSession::end($request);
                 if ($expired && $access !== null) {

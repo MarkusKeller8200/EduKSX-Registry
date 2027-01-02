@@ -6,6 +6,7 @@ use App\Access\AccountAdministration;
 use App\Access\AccountRights;
 use App\Access\HouseScope;
 use App\Demo\DemoMode;
+use App\Models\AccessLink;
 use App\Models\ParentAccess;
 use App\Models\SecondarySchoolHouse;
 use App\Models\SecondarySchoolHouseHead;
@@ -277,6 +278,12 @@ final class TestMode
         $tester = is_string($id) ? User::query()->find($id) : $user;
 
         return $tester instanceof User && self::isTester($tester) ? $tester : null;
+    }
+
+    /** Darf diese Sitzung der Klassenlehrperson ohne Link und Code bestehen? Nur die Sicht, die eine Tester:in geöffnet hat (Auflage 113). */
+    public static function teacherView(Request $request, AccessLink $link): bool
+    {
+        return $request->hasSession() && $request->session()->get(self::SESSION_TRANSITION) === $link->id && self::tester($request) !== null;
     }
 
     /** Zugang der laufenden Elternsitzung, wenn der Testmodus sie geöffnet hat; sonst null (Auflage 2175). */

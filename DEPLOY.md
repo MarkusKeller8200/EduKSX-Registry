@@ -815,8 +815,13 @@ Status: Im Test.
 ihres Schulhauses und solche ohne Schulhaus. Die Zuordnung darum gleich nach dem Update erledigen; bis dahin steht auf jeder Seite ein Hinweis.
 `REGISTRY_OFFICE_EMAIL` bzw. «E-Mail der Verwaltung» in den Einstellungen setzen: Dorthin gehen Anfragen zu Zweitgesprächen ohne zuständige Schulleitung.
 
-**Sperre nach 10 Fehlversuchen (#440):** Zugänge von Klassenlehrpersonen, die beim Update schon 10 bis 14 Fehlversuche haben, sperren beim nächsten
-falschen Code. Entsperren wie bisher unter «Klassen und Zugänge».
+**Neue Links und Briefe (#440):** Die Migration `2027_01_02_210000` beendet alle bisherigen Links der Klassenlehrpersonen, ihre Kalenderabos sowie Links und Briefe der
+Eltern. **Vor dem Update** prüfen, ob schon echte Zugänge verschickt sind; wenn ja, die Lehrpersonen vorher informieren. **Danach** unter «Klassen und Zugänge» die Links neu
+senden; Eltern erhalten neue Briefe und Links. Widerruf, Sperren und «kein Elternzugang» bleiben. Links und Briefe gelten neu höchstens 90 Tage. Der Prüfwert-Schlüssel
+ist wie bisher `REGISTRY_HASH_KEY`, sonst `APP_KEY`; einen eigenen für den Core gibt es nicht. Zurück auf ein älteres Image geht es nur mit der Sicherung.
+
+**Warteschlange (#440):** Vor dem Update die Warteschlange leer laufen lassen. Noch eingereihte Aufträge `SendParentLoginCode` gibt es danach nicht mehr; sie
+scheitern, und die Person fordert den Code neu an.
 
 ## Notfallkonten (#432)
 

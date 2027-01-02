@@ -107,7 +107,7 @@ final class UseDemoSandbox
         $guard = Auth::guard('web');
         $keys = [
             DemoSandbox::SESSION_KEY, TestMode::SESSION_TESTER, TestMode::SESSION_TRANSITION,
-            TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE,
+            TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::TOKEN, ParentSession::CHALLENGE,
             TwoFactor::SESSION_CONFIRMED, TwoFactor::SESSION_STEP_UP, 'url.intended', 'password_hash_web',
         ];
         $keys[] = $guard->getName();

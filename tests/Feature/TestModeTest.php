@@ -552,7 +552,7 @@ final class TestModeTest extends TestCase
         $access = ParentAccessService::find($this->mother);
         $this->assertInstanceOf(ParentAccess::class, $access);
         $this->assertNull($access->link_token_hash);
-        $this->assertNull($access->code_hash);
+        $this->assertNull($access->code_expires_at);
         $this->assertNull($access->email_confirmed_at);
         Inertia::flushShared();   // gemeinsame Angaben der früheren Anfragen dieses Tests
         $this->get('/eltern/uebersicht')->assertOk()->assertInertia(fn ($page) => $page

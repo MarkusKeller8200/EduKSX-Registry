@@ -69,7 +69,7 @@ class ParentAccessController extends Controller
                 'code_letters' => $invitations->sum('code_letters'),
                 // Briefe, deren Code «Neue Codes» ersetzt
                 'codes_printed' => $students->sum(fn (TransitionStudent $student): int => $student->guardians
-                    ->filter(fn (TransitionGuardian $g): bool => $accesses->get($g->id)?->code_hash !== null
+                    ->filter(fn (TransitionGuardian $g): bool => $accesses->get($g->id)?->hasCode() === true
                         && ParentInvitations::classLetter($accesses->get($g->id), $g, true) === 'code')->count()),
             ],
             // Wortlaut, den die Klassenlehrperson für die Anmeldung ohne Brief bestätigt (#745); null = nicht eingeschaltet

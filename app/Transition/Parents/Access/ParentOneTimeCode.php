@@ -2,31 +2,21 @@
 
 namespace App\Transition\Parents\Access;
 
-use App\Support\HashKey;
+use EduKSX\Core\Access\GuestAccess;
 
 /**
- * Einmalcode je Anmeldung im Elternzugang (#322, EduKSX-Architektur RO21 b, Core-Rollenkonzept E103): Nach Link und
- * Papiercode geht ein kurzer Code an die bestätigte Adresse; erst mit ihm beginnt die Sitzung. 8 Zeichen Crockford
- * (wie `GuestAccess::CODE_LENGTH`, 40 Bit), gültig höchstens 10 Minuten und einmal (RO21 a). Gespeichert wird nur ein
- * HMAC; den Klartext erzeugt erst der Mailauftrag beim Senden, er liegt nie in der Warteschlange (Auflage 4).
- *
- * Dazu eine Bestätigung (`challenge`, 256 Bit Zufall): Klartext nur in der Serversitzung, in der Datenbank nur SHA-256.
- * Wer den Code aus dem Postfach liest, kann ihn ohne die Sitzung aus Schritt 1 nicht einlösen (E103 a).
+ * Form der Einmalcodes an Eltern: 8 Zeichen Crockford, in der Mail als «ABCD EFGH». Die Codes der Anmeldung erzeugt und prüft eduksx/core
+ * (#440, E70, E103); {@see generate()} dient nur der Einladung der zweiten Person (#841), die kein Zugang ist.
  */
 final class ParentOneTimeCode
 {
     public const LENGTH = 8;
 
-    public const CHALLENGE_PREFIX = 'registry_poc_';
-
-    /** Felder, die einen ausgestellten Einmalcode ungültig machen (Widerruf, Sperre, neuer Link, neuer Code …). */
-    public const CLEARED = ['otp_hash' => null, 'otp_challenge_hash' => null, 'otp_expires_at' => null, 'otp_attempts' => 0];
-
     public static function generate(): string
     {
         $code = '';
         for ($i = 0; $i < self::LENGTH; $i++) {
-            $code .= ParentCode::ALPHABET[random_int(0, 31)];
+            $code .= GuestAccess::CODE_ALPHABET[random_int(0, 31)];
         }
 
         return $code;
@@ -44,30 +34,11 @@ final class ParentOneTimeCode
         $code = strtoupper((string) preg_replace('/[\s\-–]+/u', '', $input));
         $code = strtr($code, ['I' => '1', 'L' => '1', 'O' => '0']);
 
-        return strlen($code) === self::LENGTH && strspn($code, ParentCode::ALPHABET) === self::LENGTH ? $code : null;
-    }
-
-    /** HMAC über Zugang und Code (App-Schlüssel); getrennt vom Papiercode durch den Zweck im Text. */
-    public static function hash(string $accessId, #[\SensitiveParameter] string $normalized): string
-    {
-        return hash_hmac('sha256', 'parent-otp|'.$accessId.'|'.$normalized, HashKey::get());
-    }
-
-    /** @return array{challenge: string, hash: string} */
-    public static function challenge(): array
-    {
-        $challenge = self::CHALLENGE_PREFIX.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-
-        return ['challenge' => $challenge, 'hash' => self::challengeHash($challenge)];
-    }
-
-    public static function challengeHash(#[\SensitiveParameter] string $challenge): string
-    {
-        return hash('sha256', $challenge);
+        return strlen($code) === self::LENGTH && strspn($code, GuestAccess::CODE_ALPHABET) === self::LENGTH ? $code : null;
     }
 
     public static function minutes(): int
     {
-        return min(10, max(1, (int) config('registry.parents.one_time_code_minutes', 10)));
+        return intdiv(min(GuestAccess::ON_DEMAND_TTL, (int) config('eduksx.guest_access.code_ttl', GuestAccess::ON_DEMAND_TTL)), 60);
     }
 }

@@ -18,6 +18,7 @@ use App\Models\TransitionClassTeacher;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Support\DisclosureSections;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\NameKey;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -253,6 +254,7 @@ final class ContactDisclosure
             'Versendet am' => DisclosureSections::time($link->sent_at),
             'Gilt bis' => DisclosureSections::time($link->expires_at),
             'Zuletzt benutzt am' => DisclosureSections::time($link->last_used_at),
+            'Anmeldungen der letzten 30 Tage' => implode(', ', array_map(DisclosureSections::time(...), GuestAccesses::logins($link))) ?: null,
             'Widerrufen am' => DisclosureSections::time($link->revoked_at),
             'Gesperrt am' => DisclosureSections::time($link->locked_at),
             'Falsche Codes' => $link->failed_code_attempts > 0 ? (string) $link->failed_code_attempts : null,

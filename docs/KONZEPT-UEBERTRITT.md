@@ -98,7 +98,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U73 | Weitere Termine und Ferien (#329) | Neue Termine: Excel-Vorlage an Primar, Datenlieferung bis, Linkversand an KLP, Unterschriften bis, Abgabe Beilagen bis, Versand Zuteilungsbriefe. Einstellung «Ferien der Schule» (Zeilen «Name TT.MM.JJJJ–TT.MM.JJJJ»), Warnung bei Ferien oder Wochenende (nie blockierend; seit #666 mit Bestätigung), Terminliste chronologisch zum Drucken | Vorschlag; umgesetzt #329 |
 | U74 | Elterninformation Unterschrift (#330) | Abschnitt «Unterschrift» auf /info/eltern und PDF «Unterschrift beim Übertritt» (gleicher Text, ohne Personendaten, Kontakt aus den Einstellungen). Frist nur als Verweis auf Einladung (eine Seite für alle Einschulungen). Hinweis: zusätzlich immer auf Papier (Entscheid Markus 16.12.2026), ausser die Schule bestätigt die digitale Unterschrift (AD80, #731). Auflage 1242 | Vorschlag; umgesetzt #330 |
 | U75 | Unterschrift: Papier als Regelweg (#347, Inventar Dezember 2026, Entscheid 1) | Die Unterschrift auf Papier mit Dokumentcode und Scan gilt immer. Das Unterschriftsfeld vor Ort (U44) und Deepsign (U18) sind Optionen, einzeln einstellbar (`REGISTRY_SIGNATURE_ONSITE`, `REGISTRY_SIGNATURE_DEEPSIGN`), Vorgabe aus. Kein Schritt setzt eine digitale Unterschrift voraus. Die Rechtswirkung der Unterschrift vor Ort (Auflage 610) bleibt ZU PRÜFEN, wiegt aber weniger schwer, weil Papier immer gilt (Einschätzung, vom `privacy-reviewer` zu bestätigen). Ruhen: Klasseneinteilung (#344), Schullaufbahn (#345), direkte Übertragung an Escola (#346) | BESCHLOSSEN 2026-12-17 (Entscheid Markus); umgesetzt #347 |
-| U76 | Elternzugang: Einmalcode je Anmeldung (#322, EduKSX-Architektur RO21 a/b, Core-Rollenkonzept E103) | Der Papiercode vom Brief genügt nie allein. Nach Link und Papiercode (Schritt 1) geht je Anmeldung ein Einmalcode (8 Zeichen, 10 Minuten, einmal) an die bestätigte Adresse derselben Person; erst mit ihm und der Bestätigung aus der Serversitzung beginnt die Sitzung (Schritt 2). Beide Schritte zählen auf dieselbe Sperre. Kein neuer Kontakt: die bestätigte Adresse dient zusätzlich der Zustellung des Einmalcodes (Zweckerweiterung im Register, Auflagen 1278–1283). Eltern ohne E-Mail und Personen mit Vermerk «keine Zustellung» erhalten keinen Online-Zugang; die Übergabe vor Ort (E103 f) folgt erst mit einem Einstieg für sie. Eigene Umsetzung in der Registry; Umstieg auf Core `GuestAccess` mit dem Rest von #322 | BESCHLOSSEN 2026-12-21 (Kachel Markus «Eigener zweiter Schritt jetzt»); umgesetzt mit #322; Ausnahme ohne Brief: U113 |
+| U76 | Elternzugang: Einmalcode je Anmeldung (#322, EduKSX-Architektur RO21 a/b, Core-Rollenkonzept E103) | Der Papiercode vom Brief genügt nie allein. Nach Link und Papiercode (Schritt 1) geht je Anmeldung ein Einmalcode (8 Zeichen, 10 Minuten, einmal) an die bestätigte Adresse derselben Person; erst mit ihm und der Bestätigung aus der Serversitzung beginnt die Sitzung (Schritt 2). Beide Schritte zählen auf dieselbe Sperre. Kein neuer Kontakt: die bestätigte Adresse dient zusätzlich der Zustellung des Einmalcodes (Zweckerweiterung im Register, Auflagen 1278–1283). Eltern ohne E-Mail und Personen mit Vermerk «keine Zustellung» erhalten keinen Online-Zugang; die Übergabe vor Ort (E103 f) folgt erst mit einem Einstieg für sie. Seit #440 über `GuestAccess` im Core; der Code vom Brief hat 13 statt 11 Zeichen und gilt höchstens 90 Tage | BESCHLOSSEN 2026-12-21 (Kachel Markus «Eigener zweiter Schritt jetzt»); umgesetzt mit #322; Ausnahme ohne Brief: U113 |
 | U77 | Briefe der Einschulung (#579) | Vorinformation an die Schulverwaltungen Primar und an die Klassenlehrpersonen sowie der Terminplan entstehen aus Vorlagen mit den Terminen der Einschulung (je kurz, mit Wochentag, ausgeschrieben), den Ferien der Schule und den Angaben der Schule, unter «Übertritt › Korrespondenzvorlagen» (`transition_rounds.write`) als Word oder PDF. Registry versendet sie nicht; fehlende Angaben und offene Punkte ergeben den Vermerk «ENTWURF». Auflagen 1581–1585 | BESCHLOSSEN 2026-12-26 (Auftrag Projektverantwortliche:r); umgesetzt #579 |
 | U78 | Statistik je Schuljahr nach der Löschung (#615) | Vor der ersten Löschung werden nur diese Zahlen festgehalten: Kinder; Mädchen, Knaben; Kinder je Schulgemeinde, Schulhaus und Klasse (ohne Namen der Lehrperson); Privatschule, Gymnasium angemeldet, Gymiprüfung bestanden; Kinder mit sonderpädagogischen Massnahmen (Total, ergänzt U15); Zuteilungen je Abteilung und je Niveau. Anzeige mit Kleinzahlregel (U33), kein Export. Auflage 1629 | BESCHLOSSEN 2026-12-26 (Projektverantwortliche:r); Im Test |
 | U79 | Zugänge der Primarschulen nach dem Übertritt (ergänzt U39) | Ende 3 Monate nach dem Stichtag, 30 Tage vorher angekündigt. Persönliche Konten werden gelöscht. Der Zugang der Schulgemeinde (Konto mit der Funktions-E-Mail) wird ohne Angaben zur Person ausgesetzt; die nächste Einladung ersetzt ihn durch ein neues Konto mit derselben Adresse (#616), ohne Einladung wird er nach 12 Monaten gelöscht. Auflagen 1630, 2164 | BESCHLOSSEN 2026-12-26 (Projektverantwortliche:r); neues Konto statt Wiederöffnen (#616): umgesetzt, Im Test; Zuordnung über die Funktions-E-Mail und 30 Tage: Vorschlag, umgesetzt; Im Test |
@@ -180,12 +180,14 @@ Prozess-Entscheide «U22–U25». Weil U22–U25 bereits für Deepsign/Escola ve
 ## 3. Zugang der Klassenlehrperson
 
 - Einladung je Klasse und KLP: 256 Bit Zufall, nur SHA-256-Hash gespeichert, an Klasse und dienstliche E-Mail gebunden,
-  Ablauf (laut Terminplan, höchstens 150 Tage; Entscheid vom 28.12.2026), Widerruf, «neu senden» macht den alten Link ungültig.
+  Ablauf (laut Terminplan, höchstens 90 Tage, Grenze des Core E44, #440), Widerruf, «neu senden» macht den alten Link ungültig.
 - Token im **URL-Fragment** (`/uebertritt#t=…`): nicht in Server-, Proxy-Logs oder Referrer. Vor der Code-Eingabe
   keine Personendaten auf der Seite.
-- Code erst per Knopf «Code senden» (Linkprüfer verbrauchen nichts), nur an die gebundene Adresse; 6 Ziffern, HMAC,
+- Code erst per Knopf «Code senden» (Linkprüfer verbrauchen nichts), nur an die gebundene Adresse; 8 Zeichen, HMAC,
   10 Min., 5 Versuche, 10 Codes/Tag, Sperre nach 10 Fehlversuchen (ein richtiger Code setzt den Zähler zurück, #440), Entsperren nur durch die Verwaltung.
 - Sitzung 30 Min. Leerlauf, 4 Std. absolut; Zugriff nur auf die eigene Klasse (BOLA-Test).
+- Link, Codes, Fehlversuche, Sperre und Sitzung führt eduksx/core (`GuestAccess`, #440); `GuestAccesses` verbindet sie mit `access_links` und
+  `parent_accesses`. Der zusätzliche Code für die Rückseite läuft über `GuestStep`.
 - Mails: Einladung ohne Kindernamen und ohne Anzahl; Code nur im Text, nicht im Betreff, ohne Link.
 
 ## 4. Datenmodell (Überblick)
@@ -1255,13 +1257,13 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   `transition_guardians`; ein künftiger Neuaufbau der Tabelle unter SQLite muss ihn erhalten), `030200`
   `parent_accesses` (je Person, FK auf die Person «cascade»; `email_hash`/`email_confirmed_at`,
   `confirm_token_hash`/`confirm_expires_at`/`confirm_sent_at`, `link_token_hash`/`link_expires_at`/`link_sent_at`,
-  `code_hash`/`code_issued_at`, `failed_attempts`, `locked_at`, `revoked_at`, `last_used_at`, `session_version`,
+  `code_hash` (seit #440 leer, der Code steht als Hash im Core)/`code_issued_at`, `failed_attempts`, `locked_at`, `revoked_at`, `last_used_at`, `session_version`,
   `no_access_at`, für E2/E3 bereits `personal_data_confirmed_at`, `invited_at`, `invited_for`; `lock_version`), `030600`
   (Mailarten `parent_email_confirm`, `parent_access_link`, `parent_invitation`, `parent_booking`). **Abweichung vom
   Plan § 3:** kein verschlüsselter Code (Entscheid F5), dafür `no_access_at`, `confirm_sent_at` und `code_issued_at`.
   `030300`–`030500` (E2, E4, E5) siehe unten.
 - **Code:** `app/Transition/Parents/Access/` – `ParentAccessToken` (Präfixe `registry_par_` Link, `registry_pec_`
-  Bestätigung), `ParentCode` (Crockford, 10 Zeichen + Prüfzeichen mod 31, `ABCDE-FGHJK-M`, HMAC), `EmailConfirmations`
+  Bestätigung), `ParentCode` (Form `ABCDE-FGHJK-MNP`, 12 Zeichen und Prüfzeichen aus dem Core, #440), `EmailConfirmations`
   (Double-Opt-in, 72 h, Bestätigung per Knopf), `ParentAccessService` (Link senden, Code ausstellen, anmelden,
   widerrufen, entsperren, Vermerk, löschen, Stand), `ParentSession` (15 Min./1 h, `session_version`). Middleware
   `EnsureParentSession` setzt den Zugang als Request-Attribut: E2–E5 lesen Kind und Zugang nur über
@@ -1284,18 +1286,12 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   ansehen, Verlauf, Bestätigung, Link und Brief neu auslösen (KONZEPT-ADMIN AD92).
 - **Löschen:** Cascade mit Person, Kind und Einschulung; `NotEnteringService` und der Abschluss der Einschulung löschen
   ausdrücklich (Auflage 744).
-- **Einmalcode je Anmeldung (#322, U76, RO21 b):** `POST /eltern/code` prüft Link, bestätigte Adresse (vor dem Code)
-  und Papiercode; Erfolg beginnt keine Sitzung und setzt die Fehlversuche nicht zurück, sondern stellt mit
-  `ParentAccessService::issueOneTimeCode()` eine Bestätigung aus (Klartext nur in der Serversitzung
-  `parents.one_time_challenge`, in `parent_accesses.otp_challenge_hash` nur SHA-256, Ablauf `otp_expires_at`). Den
-  Code (`ParentOneTimeCode`, 8 Zeichen Crockford, HMAC in `otp_hash`) erzeugt erst der Auftrag `SendParentMail`
-  (`parent_one_time_code`) beim Senden, solange die Bestätigung aktuell ist; Mail `ParentOneTimeCodeMail` (Vorlage
-  `eltern-einmalcode`, Betreff ohne Code, ohne Link und Kind). `POST /eltern/einmalcode` verbraucht ihn atomar
-  (`redeemOneTimeCode`), prüft danach Zugang und Adresse und beginnt die Sitzung (neue Sitzungs-ID). Falscher,
-  abgelaufener, verbrauchter Code oder fehlende Bestätigung: dieselbe Meldung, Fehlversuch auf `failed_attempts`; je
-  Code 3 Versuche (`otp_attempts`). Je Zugang 1 Einmalcode je Minute, 10 je Tag. Widerruf, Sperre, neuer Link, neuer
-  Papiercode, Vermerk, andere Adresse und `registry:elternzugaenge-aufraeumen` leeren die Felder. Migration
-  `2026_12_21_010100` beendet laufende Sitzungen.
+- **Einmalcode je Anmeldung (#322, U76, RO21 b; seit #440 im Core):** `POST /eltern/code` prüft zuerst, was nur die Registry weiss (Adresse,
+  Vermerke, Berechtigung, Einschulung), dann im Core Link und Code vom Brief (`GuestAccess::verifyAccessCode`). Erfolg beginnt keine Sitzung, sondern
+  stellt eine Bestätigung aus (Klartext nur in der Serversitzung). Den Code erzeugt erst der Auftrag `SendParentMail` (`GuestAccess::draw`).
+  `POST /eltern/einmalcode` löst ihn ein (`GuestAccess::redeem`) und beginnt die Sitzung mit neuer ID. Jeder Fehler ergibt dieselbe Meldung; je Code
+  3 Versuche, je Zugang 1 Code je Minute und 10 je Tag, Sperre nach 10 Fehlversuchen. Ohne passende Bestätigung zählt ein Versuch nicht. Ein neuer Link
+  lässt den Brief gelten (`replaceLink`); endet der Zugang im Core bald, beginnt mit dem neuen Brief ein neuer, und der Link geht ebenfalls neu hinaus.
 - **Gestaltung (#838–#840, U120):** `ParentPortal` liefert Kopf und Klassenlehrperson, `lib/parent-portal.ts` den nächsten Schritt und den
   Zustand des Termins, `components/parent-portal.tsx` die Bausteine, `css/elternportal.css` den Platz für die Leisten am unteren Rand.
 - **Angaben (#841, U121):** `Parents\Details\DetailFields` ist die Liste der Felder (Bereich, Art, Speicherort, Länge, Recht im Posteingang),
@@ -1304,7 +1300,7 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   Zeitpunkt), `parent_accesses.contact_shared_at`, `transition_students.contact_protected_at`.
 - **Ohne Brief (#745, #1046, U113):** `LoginWithoutLetter` hält Bedingungen, Wortlaut, Frist (`MAX_DAYS`) und die Einstufung jeder Route (`ROUTES`);
   `EnsureParentSession` lässt nur eingestufte Routen zu, neue sind darum von selbst gesperrt. `POST /eltern/code/anfordern` stellt immer denselben
-  Auftrag `SendParentLoginCode` ein (Hash des Links, Hash der Bestätigung); erst er prüft `usable()`, drosselt und sendet. Einlösen wie bisher
+  Auftrag `SendParentMail` ein (Einmalcode; seit #440, vorher `SendParentLoginCode`); erst er prüft `usable()`, drosselt und sendet. Einlösen wie bisher
   mit `redeemOneTimeCode()`. Spalten `login_mode`, `login_mode_confirmed_at`, `login_mode_reset_at` (Migration `2026_12_28_100800`, CHECK: ohne
   Brief nie mit Code vom Brief). Neue Adresse, Widerruf und «kein Elternzugang» stellen auf Brief zurück.
 - **Unbestätigte Eingaben (#1046):** `Parents\Pending\PendingSubmissions` legt sie in `parent_pending_submissions` ab (verschlüsselt, Migration

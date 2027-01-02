@@ -64,9 +64,7 @@ final class TeacherSubscriptions
 
     private static function active(AccessLink $link): bool
     {
-        return InvitationService::usable($link)
-            && $link->locked_at === null
-            && $link->transitionClass->teachers()->whereKey($link->transition_teacher_id)->exists();
+        return InvitationService::open($link);
     }
 
     private static function hash(#[\SensitiveParameter] string $token): string

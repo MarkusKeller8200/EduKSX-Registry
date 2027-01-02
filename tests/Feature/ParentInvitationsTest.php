@@ -69,9 +69,9 @@ final class ParentInvitationsTest extends TestCase
         $text = $mail->render();
         $this->assertStringContainsString('Guten Tag Erika', $text);
         $this->assertStringContainsString($at->format('d.m.Y').', 16:30 Uhr', $text);
-        $this->assertStringContainsString('/eltern#t=registry_par_', $text);
+        $this->assertStringContainsString('/eltern#t=eduksx_ga_', $text);
         // zufälliges Token entfernen, sonst trifft «6a» bzw. der Code gelegentlich darin
-        $plain = (string) preg_replace('/registry_par_[A-Za-z0-9_-]+/', 'registry_par_TOKEN', $text);
+        $plain = (string) preg_replace('/eduksx_ga_[A-Za-z0-9_-]+/', 'eduksx_ga_TOKEN', $text);
         // Die Signatur (Gemeinde, sonst Sek) nennt Schule und Anschrift: Entscheid 14.12.2026, Auflage 1201
         // ersetzt hier 1171. Kind, Klasse, Ort des Gesprächs und Code bleiben verboten.
         foreach (['Zoë', 'Bärtschi', '6a', 'Schulzimmer', 'Testhaus', $code, 'Emil', 'Elternteil'] as $value) {

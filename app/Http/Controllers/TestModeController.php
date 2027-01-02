@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Support\HomeRoute;
 use App\Support\Organization;
 use App\Testing\TestMode;
-use App\Transition\Access\AccessToken;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TransitionSession;
 use App\Transition\Parents\Access\ParentAccessService;
@@ -138,11 +138,11 @@ final class TestModeController extends Controller
             if ($teacher === null) {
                 return back()->with('status', 'Testmodus: Diese Klasse hat keine Klassenlehrperson.');
             }
-            // Testzugang: Token wird nirgends gezeigt, gespeichert oder versendet; läuft nach 4 Stunden ab (Auflage 113)
+            // Testzugang: kein Zugang in eduksx/core, darum lässt er sich nie mit Link und Code öffnen. Token wird nirgends gezeigt, gespeichert oder versendet; läuft nach 4 Stunden ab (Auflage 113)
             $link = AccessLink::query()->create([
                 'transition_class_id' => $class->id,
                 'transition_teacher_id' => $teacher->id,
-                'token_hash' => AccessToken::generate()['hash'],
+                'token_hash' => GuestAccesses::hash(random_bytes(32)),
                 'expires_at' => now()->addHours(4),
             ]);
             if (! InvitationService::usable($link)) {
@@ -150,7 +150,7 @@ final class TestModeController extends Controller
             }
         }
         $this->endParents($request);
-        TransitionSession::start($request, $link);
+        TransitionSession::start($request, $link, null);
         // Rückseite erst nach Bestätigung mit dem TOTP der Tester:in (Auflage 113): Code gilt als nicht frisch
         $data = TransitionSession::data($request);
         if ($data !== null) {
@@ -210,9 +210,9 @@ final class TestModeController extends Controller
             });
         }
         $access->refresh();   // Vorgaben der Datenbank, z. B. session_version
-        $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
+        $request->session()->forget([...TransitionSession::keys(), TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
         Inertia::clearHistory();
-        ParentSession::start($request, $access);
+        ParentSession::start($request, $access, null);
         $request->session()->regenerateToken();
         $request->session()->put(TestMode::SESSION_PARENT, $access->id);
         SecurityLog::record('testmode.parent_access', Organization::id(), ['tester_id' => $tester->id, 'parent_access_id' => $access->id, 'guardian_id' => $guardian->id, 'created' => $created], null, new Actor('user', $tester->id));
@@ -223,7 +223,7 @@ final class TestModeController extends Controller
     /** Elternsitzung beenden, bevor eine andere Sicht beginnt (Auflage 2175). */
     private function endParents(Request $request): void
     {
-        if ($request->session()->hasAny([ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE])) {
+        if ($request->session()->hasAny([ParentSession::KEY, ParentSession::TOKEN, ParentSession::CHALLENGE])) {
             ParentSession::end($request);
         }
     }
@@ -272,7 +272,7 @@ final class TestModeController extends Controller
         }
         $this->endParents($request);
         $confirmed = $request->session()->get(TwoFactor::SESSION_CONFIRMED);
-        $request->session()->forget([TransitionSession::KEY, TransitionSession::PENDING, TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
+        $request->session()->forget([...TransitionSession::keys(), TestMode::SESSION_TRANSITION, TwoFactor::SESSION_STEP_UP, 'url.intended']);
         Auth::guard('web')->login($user);
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();

@@ -3,15 +3,12 @@
 namespace App\Transition\Parents\Access;
 
 /**
- * Tokens des Elternzugangs (#224, Muster App\Transition\Access\AccessToken): 256 Bit Zufall, gespeichert wird nur der
- * SHA-256-Hash. Präfix `registry_par_` für den Zugangslink, `registry_pec_` für die Bestätigung der Adresse. Das Token
- * steht nur im URL-Fragment (`/eltern#t=…`, `/eltern/adresse#t=…`) und erreicht so keine Server- oder Proxy-Logs; die
+ * Token zur Bestätigung der Adresse (#224): 256 Bit Zufall, gespeichert wird nur der SHA-256-Hash. Den Zugangslink stellt eduksx/core aus
+ * (#440). Das Token steht nur im URL-Fragment (`/eltern/adresse#t=…`) und erreicht so keine Server- oder Proxy-Logs; die
  * Seite übergibt es per POST und entfernt es aus der Adresse (Auflage 734).
  */
 final class ParentAccessToken
 {
-    public const LINK = 'registry_par_';
-
     public const CONFIRM = 'registry_pec_';
 
     /** @return array{token: string, hash: string} */

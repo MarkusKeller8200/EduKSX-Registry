@@ -47,7 +47,10 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Eltern ohne Brief mit voller Sicht, Eingaben erst nach Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693, zwei Migrationen), samt Sperre der Online-Buchung bei geschützten Kontaktangaben und Hinweis auf den aufgehobenen Verzicht (EduKSX-Architektur #538). Schalter bleibt aus bis 2184. Neue Eingabe im Elternzugang: `PendingSubmissions::needed()` prüfen | Im Test |
 | Nein zu Bildern nach der Übertragung an Escola melden (#1073) | Offen |
 | Terminmails bei geschützten Kontaktangaben des Kindes: an wen, und ohne den Schutz zu verraten (#1074) | Offen |
-| #440, #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
+| Link, Codes, Sperre und Sitzung ohne Konto über `GuestAccess` im Core (#440, Auflagen 2743–2746, vier Migrationen). Beim Update enden alle bisherigen Links und Briefe. Regeln der Registry vor jedem Schritt: `InvitationService::open()`, `ParentAccessService::usable()` | Im Test |
+| Links der Klassenlehrpersonen höchstens 90 statt 150 Tage (#440, Core E44): bestätigt per Kachel am 02.01.2027 | Im Test |
+| Leere Spalten `code_hash`, `otp_*` und Tabelle `one_time_codes` entfernen, in der Version nach 0.11.0 | Offen |
+| #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)
 

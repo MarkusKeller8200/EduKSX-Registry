@@ -100,7 +100,7 @@ export default function ParentCode({
                         <Field
                             label={t('Code vom Brief')}
                             hint={t(
-                                '11 Zeichen, zum Beispiel ABCDE-FGHJK-M. Gross- oder Kleinschreibung spielt keine Rolle.',
+                                '13 Zeichen, zum Beispiel ABCDE-FGHJK-MNP. Gross- oder Kleinschreibung spielt keine Rolle.',
                             )}
                             error={
                                 error

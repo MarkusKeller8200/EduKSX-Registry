@@ -2,7 +2,6 @@
 
 namespace App\Transition\Parents\Access;
 
-use App\Jobs\SendParentLoginCode;
 use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Support\Organization;
@@ -17,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Anmeldung im Elternzugang ohne Brief (#745, U113, vorläufige Lösung der Registry bis zum Baustein des Core): Statt des Codes vom
+ * Anmeldung im Elternzugang ohne Brief (#745, U113; Code auf Anforderung über eduksx/core, E70): Statt des Codes vom
  * Brief fordert die Person auf der Seite einen Einmalcode an ihre bestätigte Adresse an.
  *
  * - Nur mit dem Systemschalter (Vorgabe aus) und je Person einzeln durch die Klassenlehrperson, die bestätigt, was die Person ihr
@@ -25,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  * - Die Person sieht dasselbe wie mit Brief (RO21 c, #1046). Weil nur das Postfach ausweist, gelten Gesuche, Rückzüge und Erklärungen
  *   erst nach der Bestätigung durch die Schule ({@see PendingSubmissions}); Adresse, Telefon und E-Mail lassen sich hier nicht melden.
  * - Nie bei gleicher Adresse einer anderen Person, «kein Elternzugang», «keine Zustellung» oder Schutzvermerk; höchstens {@see MAX_DAYS} Tage.
- * - Der Knopf antwortet immer gleich; erst der Auftrag prüft den Zugang, drosselt und sendet.
+ * - Der Knopf antwortet immer gleich, ob es den Zugang gibt oder nicht ({@see ParentAccessService::requestOneTimeCode()}).
  */
 final class LoginWithoutLetter
 {
@@ -55,9 +54,6 @@ final class LoginWithoutLetter
 
     /** Kontaktangaben der Person: sichtbar, aber ohne Brief nicht meldbar, sonst liesse sich das Postfach darüber austauschen */
     public const FIXED = ['email', 'work_email', 'phone', 'mobile_phone', 'work_phone', 'street_address', 'postal_code', 'locality', 'care_of', 'address_type'];
-
-    /** So lange (Sekunden) bleibt eine angeforderte Bestätigung in der Sitzung: etwas mehr als die Drossel von 1 Minute */
-    public const KEEP_SECONDS = 75;
 
     public static function allowed(): bool
     {
@@ -155,7 +151,7 @@ final class LoginWithoutLetter
         }
         $this->change($access, ['login_mode' => self::MAIL, 'login_mode_confirmed_at' => now(), 'login_mode_reset_at' => null,
             // eine Freigabe mit Brief gilt nicht weiter (Auflage 2216)
-            'contact_shared_at' => null],
+            'contact_shared_at' => null], $actor,
             function () use ($access, $guardian): void {
                 self::assertPossible($access, $guardian->refresh());
                 // erneuert nach Ablauf: Früheres lebt nicht wieder auf
@@ -177,21 +173,10 @@ final class LoginWithoutLetter
         if (! self::applies($access)) {
             return;
         }
-        $this->change($access, self::reset($access) + ($byOffice ? ['login_mode_reset_at' => now()] : []));
+        $this->change($access, self::reset($access) + ($byOffice ? ['login_mode_reset_at' => now()] : []), $actor);
         SecurityLog::record('parent_access.login_with_letter', Organization::id(), [
             'parent_access_id' => $access->id, 'student_id' => $access->transition_student_id,
         ], null, $actor);
-    }
-
-    /**
-     * «Code per E-Mail anfordern»: immer derselbe Auftrag, egal ob es den Link gibt. Gibt die Bestätigung für die Sitzung zurück.
-     */
-    public static function request(string $linkHash): string
-    {
-        ['challenge' => $challenge, 'hash' => $hash] = ParentOneTimeCode::challenge();
-        SendParentLoginCode::dispatch(Organization::id(), $linkHash, $hash);
-
-        return $challenge;
     }
 
     /** Hat eine andere erziehungsberechtigte Person des Kindes dieselbe Adresse, bestätigt oder nicht? */
@@ -230,20 +215,15 @@ final class LoginWithoutLetter
      * @param  array<string, mixed>  $mode
      * @param  (Closure(): void)|null  $check  prüft den gesperrten, neu gelesenen Zugang nochmals
      */
-    private function change(ParentAccess $access, array $mode, ?Closure $check = null): void
+    private function change(ParentAccess $access, array $mode, ?Actor $actor, ?Closure $check = null): void
     {
-        DB::transaction(function () use ($access, $mode, $check): void {
+        DB::transaction(function () use ($access, $mode, $actor, $check): void {
             RoundLock::assertAccessible($access->student->transition_round_id, 'parent_access');
             self::lock($access);
             if ($check !== null) {
                 $check();
             }
-            $access->forceFill($mode + [
-                'code_hash' => null,
-                'code_issued_at' => null, 'code_issued_by_office_at' => null,
-                'link_token_hash' => null,
-                'link_expires_at' => null,
-            ] + ParentOneTimeCode::CLEARED)->save();
+            $access->forceFill($mode + ParentAccessService::closed($access, $actor))->save();
             ParentAccessService::endSessions($access);
         });
     }

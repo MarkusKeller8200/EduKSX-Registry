@@ -27,6 +27,7 @@ use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Process\TalkDateMails;
+use EduKSX\Core\Access\GuestAccess;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,10 +50,9 @@ use Throwable;
  * solange der Termin dem bestätigten entspricht (sonst «stale»).
  * Buchung (#227 E4, `parent_booking`): ohne Token und Link, nur an eine bestätigte Adresse; `variant` «booked» (Termin
  * frisch aus der Planung, fehlt er inzwischen, wird nichts gesendet) bzw. «cancelled».
- * Einmalcode (#322, RO21 b, `parent_one_time_code`): `token` trägt nur den Hash der Bestätigung aus Schritt 1, nie
- * einen Code. Der Auftrag erzeugt den Code erst beim Senden und schreibt dessen HMAC, solange die Bestätigung noch die
- * aktuelle und nicht abgelaufen ist (sonst «stale»); ein Wiederholungslauf erzeugt einen neuen Code (Auflage 4). Nur an
- * eine bestätigte Adresse, nicht bei gesperrtem Zugang.
+ * Einmalcode (#322, RO21 b, `parent_one_time_code`): `token` ist nur die Referenz des Codes im Core, nie ein Code. Er entsteht erst beim
+ * Senden ({@see GuestAccess::draw()}), solange er der aktuelle und nicht abgelaufen ist (sonst «stale»); ein Wiederholungslauf erzeugt einen
+ * neuen (Auflage 4). Nur mit nutzbarem Zugang und bestätigter Adresse.
  * Klassenzuteilung (#739, `parent_class`): wie der Zugangslink, nur solange sie im Elternzugang sichtbar und für dieses Kind nicht
  * zurückgehalten ist (sonst «stale»).
  * Datum des Standortgesprächs (#744, `parent_talk_date`): ohne Token und Link, nur an eine bestätigte Adresse und nicht bei gesperrtem
@@ -108,7 +108,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
     public function handle(): void
     {
         $dispatch = EmailDispatch::query()->inOrganization($this->organizationId)->find($this->dispatchId);
-        if ($dispatch === null) {
+        // Einmalcode nach dem Versand wiederholt: Ein neuer Code entwertete den zugestellten
+        if ($dispatch === null || ($this->type === self::ONE_TIME_CODE && $dispatch->status === 'sent')) {
             return;
         }
         /** @var ParentAccess|null $access */
@@ -123,12 +124,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         $email = trim((string) $access->guardian->email);
         $code = '';
         if ($this->type === self::ONE_TIME_CODE) {
-            $code = ParentOneTimeCode::generate();
-            $stored = ParentAccess::query()->whereKey($access->id)
-                ->where('otp_challenge_hash', $this->token)
-                ->where('otp_expires_at', '>', now())
-                ->toBase()->update(['otp_hash' => ParentOneTimeCode::hash($access->id, $code), 'updated_at' => now()]) === 1;
-            if (! $stored) {
+            $code = GuestAccess::draw($this->token);
+            if ($code === null) {
                 $this->skip($dispatch, 'stale');
 
                 return;
@@ -162,13 +159,14 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         // Signatur der Schulverwaltung Primar der Gemeinde des Kindes (#315)
         $mail->signedBy(ContactProtection::applies($access->student) ? null : $access->student->sending_municipality_id);
         $sent = Mail::to($email)->send($mail);
-        $dispatch->forceFill([
+        // Die Mail ist draussen: Ein Fehler beim Festhalten darf sie nicht nochmals senden
+        rescue(fn () => $dispatch->forceFill([
             'status' => 'sent',
             'mailer' => MailRouting::currentMailer($mail),
             'sent_at' => now(),
             'smtp_message_id' => $sent !== null ? Str::limit($sent->getMessageId(), 250, '') : null,
             'error_code' => null,
-        ])->save();
+        ])->save());
     }
 
     public function failed(?Throwable $exception): void
@@ -228,15 +226,12 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::ONE_TIME_CODE) {
-            if ($access->locked_at !== null || $access->otp_challenge_hash === null || ! hash_equals($access->otp_challenge_hash, $this->token)
-                || $access->otp_expires_at === null || $access->otp_expires_at->isPast()) {
-                return 'stale';
-            }
-            if (LoginWithoutLetter::applies($access) && ! ParentAccessService::usable($access)) {
-                return 'revoked';
+            if (! ParentAccessService::confirmed($access, $access->guardian)) {
+                return 'address';
             }
 
-            return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
+            // ob der Code noch der aktuelle ist, entscheidet der Core beim Erzeugen
+            return $access->locked_at !== null ? 'stale' : (ParentAccessService::usable($access) ? null : 'revoked');
         }
         $hash = ParentAccessToken::hash($this->token);
         if ($this->type === self::EMAIL_CONFIRM) {

@@ -22,6 +22,7 @@ use App\Transition\Parents\Letter\ParentLetterPdf;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\RestoreHold;
 use App\Transition\RoundStatus;
+use EduKSX\Core\Access\GuestAccess;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,7 +115,7 @@ final class ParentAccessTest extends TestCase
     private static function otherCode(string $code): string
     {
         do {
-            $other = ParentCode::generate();
+            $other = self::paperCode();
         } while ($other === $code);
 
         return $other;
@@ -131,8 +132,8 @@ final class ParentAccessTest extends TestCase
         foreach (['/eltern', '/eltern/code', '/eltern/adresse', '/eltern/abgemeldet', '/eltern/uebersicht', '/eltern/irgendwas'] as $url) {
             $this->get($url)->assertNotFound();
         }
-        $this->post('/eltern', ['token' => 'registry_par_x'])->assertNotFound();
-        $this->post('/eltern/code', ['code' => 'ABCDE-FGHJK-M'])->assertNotFound();
+        $this->post('/eltern', ['token' => 'eduksx_ga_x'])->assertNotFound();
+        $this->post('/eltern/code', ['code' => 'ABCDE-FGHJK-MNP'])->assertNotFound();
         $this->post('/eltern/adresse', ['token' => 'registry_pec_x'])->assertNotFound();
         $this->post('/eltern/abmelden')->assertNotFound();
 
@@ -243,8 +244,8 @@ final class ParentAccessTest extends TestCase
     public function test_ablauf_link_und_code_oeffnen_den_zugang(): void
     {
         ['token' => $token, 'code' => $code] = $this->prepare();
-        $this->assertStringStartsWith('registry_par_', $token);
-        $this->assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]$/', $code);
+        $this->assertStringStartsWith(GuestAccess::TOKEN_PREFIX, $token);
+        $this->assertMatchesRegularExpression('/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{3}$/', $code);
 
         // Code-Seite ohne Personendaten, gleich vor und nach dem Link
         $this->get('/eltern')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
@@ -272,7 +273,7 @@ final class ParentAccessTest extends TestCase
     public function test_nur_link_oder_nur_code_gleiche_meldung(): void
     {
         ['token' => $token, 'code' => $code] = $this->prepare();
-        $unknown = 'registry_par_'.str_repeat('B', 43);
+        $unknown = GuestAccess::TOKEN_PREFIX.str_repeat('B', 43);
 
         // Link richtig, Code falsch
         $this->login($token, self::otherCode($code))->assertSessionHasErrors(['code' => self::FAILED]);
@@ -324,8 +325,10 @@ final class ParentAccessTest extends TestCase
         $this->assertSame(0, $access->failed_attempts);
         // Handelnde Person im Protokoll ist die angemeldete Person der Verwaltung (R4)
         $this->assertSame(['actor_type' => 'user', 'actor_id' => $secretary->id], (array) DB::table('security_events')->where('action', 'parent_access.unlocked')->select('actor_type', 'actor_id')->sole());
-        // Sperre am Modell vorbei: Eintrag in der Historie mit der neuen Sitzungsversion (DB4)
-        $this->assertTrue(DB::table('data_changes')->where('subject_type', 'parent_accesses')->where('subject_id', $access->id)->where('changes', 'like', '%locked_at%')->where('changes', 'like', '%session_version%')->exists());
+        // Sperre und neue Sitzungsversion stehen in der Historie (DB4)
+        foreach (['%locked_at%', '%session_version%'] as $change) {
+            $this->assertTrue(DB::table('data_changes')->where('subject_type', 'parent_accesses')->where('subject_id', $access->id)->where('changes', 'like', $change)->exists());
+        }
 
         $this->flushSession();
         $this->login($token, $code)->assertRedirect('/eltern/uebersicht');
@@ -360,7 +363,7 @@ final class ParentAccessTest extends TestCase
         // Link abgelaufen: eine frühere Anmeldung allein macht den Zugang nicht aktiv
         $this->assertSame('unusable', $status(['link_expires_at' => now()->subMinute()]));
         $this->assertSame('locked', $status(['link_expires_at' => now()->addDay(), 'locked_at' => now()]));
-        $this->assertSame('revoked', $status(['locked_at' => null, 'revoked_at' => now(), 'link_token_hash' => null, 'code_hash' => null]));
+        $this->assertSame('revoked', $status(['locked_at' => null, 'revoked_at' => now(), 'link_token_hash' => null, 'code_expires_at' => null]));
         $this->assertSame('no_access', $status(['no_access_at' => now()]));
     }
 
@@ -426,7 +429,7 @@ final class ParentAccessTest extends TestCase
         $this->assertNull($letter->code);
         $this->assertStringStartsWith('%PDF', (string) $response->getContent());
         $this->assertStringContainsString(ParentLetterPdf::FILENAME, (string) $response->headers->get('Content-Disposition'));
-        $this->assertNull(ParentAccess::query()->where('transition_guardian_id', $this->father->id)->first()?->code_hash);
+        $this->assertNull(ParentAccess::query()->where('transition_guardian_id', $this->father->id)->first()?->code_expires_at);
         $this->assertStringContainsString('Zimmer 12', (string) ParentLetterPdf::appointment($this->student->refresh()));
     }
 
@@ -663,7 +666,7 @@ final class ParentAccessTest extends TestCase
             }
             $this->assertTrue($mail->hasTo('erika.elternteil@eltern.example'));
         }
-        $access->assertSeeInText('/eltern#t=registry_par_');
+        $access->assertSeeInText('/eltern#t='.GuestAccess::TOKEN_PREFIX);
         $access->assertSeeInText('Code vom Brief');
         $confirm->assertSeeInText('/eltern/adresse#t=registry_pec_');
     }
@@ -784,7 +787,7 @@ final class ParentAccessTest extends TestCase
     {
         ['token' => $token, 'code' => $code] = $this->prepare();
         // unbekannter Link mit Ersatzabfrage (Auflage 754): keine Änderung an bestehenden Zugängen
-        $this->assertNull(app(ParentAccessService::class)->verify(hash('sha256', 'unbekannt'), (string) ParentCode::normalize($code)));
+        $this->assertNull(app(ParentAccessService::class)->verify(GuestAccess::TOKEN_PREFIX.'unbekannt', (string) ParentCode::normalize($code)));
         $this->assertNull(app(ParentAccessService::class)->verify(null, (string) ParentCode::normalize($code)));
         $access = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole();
         $this->assertSame(0, $access->failed_attempts);
@@ -804,7 +807,7 @@ final class ParentAccessTest extends TestCase
         $access->refresh();
         $this->assertNull($access->link_token_hash);
         $this->assertNull($access->link_expires_at);
-        $this->assertNotNull($access->code_hash);
+        $this->assertTrue($access->hasCode());
         $this->assertNotNull($access->email_confirmed_at);
         $this->login($token, $code)->assertSessionHasErrors(['code' => self::FAILED]);
     }
@@ -812,7 +815,8 @@ final class ParentAccessTest extends TestCase
     public function test_brief_scheitert_alter_code_bleibt_gueltig(): void
     {
         ['token' => $token, 'code' => $old] = $this->prepare();
-        $hash = ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()->code_hash;
+        $hash = self::letterHash($this->mother);
+        $this->assertNotNull($hash);
         $this->signInTeacher();
         $this->app->instance(ParentLetterPdf::class, new class extends ParentLetterPdf
         {
@@ -828,7 +832,7 @@ final class ParentAccessTest extends TestCase
         });
         $this->postJson('/uebertritt/eltern/'.$this->mother->id.'/brief', ['new_code' => true])->assertStatus(500);
         $this->postJson('/uebertritt/eltern/briefe', ['new_code' => true])->assertStatus(500);
-        $this->assertSame($hash, ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->sole()->code_hash);
+        $this->assertSame($hash, self::letterHash($this->mother));
         $this->assertFalse(DB::table('security_events')->where('action', 'parent_access.code_replaced')->exists());
 
         $this->flushSession();
@@ -839,10 +843,10 @@ final class ParentAccessTest extends TestCase
     {
         ConversationAppointment::factory()->create(['transition_student_id' => $this->student->id, 'scheduled_at' => now()->addWeek(), 'place' => 'Zimmer 12']);
         $pdf = new ParentLetterPdf;
-        $with = $pdf->bytes($this->student->refresh(), $this->mother, null, 'ABCDE-FGHJK-M');
+        $with = $pdf->bytes($this->student->refresh(), $this->mother, null, 'ABCDE-FGHJK-MNP');
         $this->assertSame(1, preg_match_all('#/Type /Page\b(?!s)#', $with));
         $classBytes = $pdf->classBytes([
-            ['student' => $this->student, 'guardian' => $this->mother, 'access' => null, 'code' => 'ABCDE-FGHJK-M'],
+            ['student' => $this->student, 'guardian' => $this->mother, 'access' => null, 'code' => 'ABCDE-FGHJK-MNP'],
             ['student' => $this->student, 'guardian' => $this->father, 'access' => null, 'code' => null],
         ]);
         $this->assertSame(2, preg_match_all('#/Type /Page\b(?!s)#', $classBytes));

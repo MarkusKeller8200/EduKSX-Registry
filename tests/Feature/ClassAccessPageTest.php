@@ -126,6 +126,10 @@ final class ClassAccessPageTest extends TestCase
         $this->get('/verwaltung/klassen/'.$second->id)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('teachers.0.new_link_classes', ['6a'])->where('teachers.0.link', null));
         $this->assertSame(1, app(InvitationService::class)->changeEmail($this->teacher->refresh(), 'neu.6a@example.org'));
+
+        // «Zugänge gültig bis» vorbei: Es geht keiner hinaus, also verspricht die Seite keinen
+        $this->round->forceFill(['links_valid_until_on' => now()->subDay()->toDateString()])->save();
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('teachers.0.new_link_classes', []));
     }
 
     public function test_linkstaende(): void

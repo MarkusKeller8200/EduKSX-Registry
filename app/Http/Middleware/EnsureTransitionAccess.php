@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Models\AccessLink;
 use App\Models\User;
+use App\Testing\TestMode;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\TeacherAccess;
 use App\Transition\Access\TeacherAccounts;
@@ -31,7 +33,9 @@ final class EnsureTransitionAccess
         $link = $data !== null ? AccessLink::query()->find($data['link_id']) : null;
         $now = now()->getTimestamp();
         $expired = TransitionSession::expired($request);
-        if ($data === null || $link === null || $expired || $link->locked_at !== null || ! InvitationService::usable($link)) {
+        // Sitzung des Core (#440) oder die Sicht, die eine Tester:in geöffnet hat
+        $open = $data !== null && $link !== null && (GuestAccesses::session($data['guest'], $link) !== null || TestMode::teacherView($request, $link));
+        if ($data === null || $link === null || ! $open || $expired || ! InvitationService::open($link)) {
             if ($data !== null) {
                 TransitionSession::end($request);
                 if ($expired && $link !== null) {

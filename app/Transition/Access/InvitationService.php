@@ -39,11 +39,12 @@ final class InvitationService
         if (! $class->teachers()->whereKey($teacher->id)->exists()) {
             throw new InvalidArgumentException('Die Lehrperson gehört nicht zu dieser Klasse.');
         }
-        ['token' => $token, 'hash' => $hash] = AccessToken::generate();
-        $expires = $this->expiry($round->isReopened() && $round->lastAccessOn()->toDateString() < $round->links_valid_until_on->toDateString()
-            ? Carbon::parse($round->lastAccessOn()->toDateString()) : $round->links_valid_until_on);
+        $expires = $this->roundExpiry($round);
+        if ($expires->isPast()) {
+            throw new InvalidArgumentException('«Zugänge gültig bis» ist vorbei. Bitte zuerst das Datum im Terminplan der Einschulung anpassen.');
+        }
 
-        $link = DB::transaction(function () use ($class, $teacher, $token, $hash, $expires, $round): AccessLink {
+        $link = DB::transaction(function () use ($class, $teacher, $expires, $round): AccessLink {
             // erneut unter Sperre: Kein Link entsteht neben einem gleichzeitigen Abschluss und lebt beim Wiederöffnen auf
             if (TransitionRound::query()->whereKey($round->id)->lockForUpdate()->first()?->isAccessible() !== true) {
                 throw new InvalidArgumentException('Die Einschulung ist nicht mehr offen.');
@@ -56,10 +57,13 @@ final class InvitationService
             // alter Link wird ungültig
             AccessLink::query()->where('transition_class_id', $class->id)->where('transition_teacher_id', $teacher->id)
                 ->whereNull('revoked_at')->get()->each(fn (AccessLink $old) => $old->forceFill(['revoked_at' => now()])->save());
+            // Codes gehen auf Anforderung an dieselbe Adresse wie der Link (E70), erst in der laufenden Anmeldung
+            ['id' => $guest, 'token' => $token] = GuestAccesses::issueTeacher($class, $expires);
             $link = AccessLink::query()->create([
                 'transition_class_id' => $class->id,
                 'transition_teacher_id' => $teacher->id,
-                'token_hash' => $hash,
+                'token_hash' => GuestAccesses::hash($token),
+                'guest_access_id' => $guest,
                 'expires_at' => $expires,
             ]);
             $link->forceFill(['sent_at' => now()])->save();
@@ -215,7 +219,7 @@ final class InvitationService
 
             $revoked = $this->revokeWhere(AccessLink::query()->where('transition_teacher_id', $teacher->id));
 
-            return [$revoked, $teacher->round->isAccessible() ? $this->reissue($teacher, $classIds) : 0];
+            return [$revoked, $teacher->round->isAccessible() && $this->roundExpiry($teacher->round)->isFuture() ? $this->reissue($teacher, $classIds) : 0];
         });
         // Akteur hält SecurityLog über DataChanges::actor() fest (angemeldetes Konto, Auflage 140)
         SecurityLog::record('teacher.email_changed', Organization::id(), ['teacher_id' => $teacher->id, 'revoked_links' => $revoked]);
@@ -281,28 +285,44 @@ final class InvitationService
 
     public function unlock(AccessLink $link): void
     {
-        $link->forceFill(['locked_at' => null, 'failed_code_attempts' => 0])->save();
+        DB::transaction(function () use ($link): void {
+            AccessLink::query()->whereKey($link->id)->lockForUpdate()->value('id');
+            $link->refresh();
+            GuestAccesses::unlock($link->guest_access_id);
+            $link->forceFill(['locked_at' => null, 'failed_code_attempts' => 0])->save();
+        });
         SecurityLog::record('invitation.unlocked', Organization::id(), ['access_link_id' => $link->id]);
     }
 
-    /** Ablauf: Gültigkeit der Einschulung (Ende des Tages), höchstens 150 Tage ab heute. */
+    /** Ende neuer Links dieser Einschulung; in der Vergangenheit = es gehen keine hinaus. */
+    public function roundExpiry(TransitionRound $round): Carbon
+    {
+        return $this->expiry($round->isReopened() && $round->lastAccessOn()->toDateString() < $round->links_valid_until_on->toDateString()
+            ? Carbon::parse($round->lastAccessOn()->toDateString()) : $round->links_valid_until_on);
+    }
+
+    /** Ablauf: Gültigkeit der Einschulung (Ende des Tages), höchstens 90 Tage ab heute (Core, E44). */
     public function expiry(Carbon $validUntil): Carbon
     {
-        $max = now()->addDays((int) config('registry.access.link_max_days', 150));
+        $max = now()->addDays((int) config('registry.access.link_max_days', GuestAccesses::MAX_DAYS));
         $end = $validUntil->copy()->endOfDay();
 
         return $end->lessThan($max) ? $end : $max;
     }
 
-    /** Aktiver Link zum Token (nicht widerrufen, nicht abgelaufen, Einschulung offen), sonst null. Generisch: kein Grund. */
-    public static function findActive(string $token): ?AccessLink
+    /** Aktiver Link zum Token ({@see open()}), sonst null. Generisch: kein Grund. */
+    public static function findActive(#[\SensitiveParameter] string $token): ?AccessLink
     {
-        if (! AccessToken::looksValid($token)) {
-            return null;
-        }
-        $link = AccessLink::query()->where('token_hash', AccessToken::hash($token))->first();
+        $link = AccessLink::query()->where('token_hash', GuestAccesses::hash($token))->whereNotNull('guest_access_id')->first();
 
-        return $link !== null && self::usable($link) ? $link : null;
+        return $link !== null && self::open($link) ? $link : null;
+    }
+
+    /** Darf sich die Lehrperson mit diesem Link jetzt anmelden bzw. angemeldet bleiben? Auch nicht gesperrt und der Klasse noch zugeteilt. */
+    public static function open(AccessLink $link): bool
+    {
+        return $link->locked_at === null && self::usable($link)
+            && $link->transitionClass->teachers()->whereKey($link->transition_teacher_id)->exists();
     }
 
     public static function usable(AccessLink $link): bool

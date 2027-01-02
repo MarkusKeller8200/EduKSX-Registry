@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\ClassStatus;
 use App\Transition\NameKey;
 use App\Transition\RoundStatus;
@@ -72,6 +73,7 @@ class TransitionClass extends Model
             $class->recordOpenRound('round.class_added');
             TransitionScopes::sync($class->transition_round_id);
         });
+        static::deleting(fn (TransitionClass $class) => GuestAccesses::forgetMany(AccessLink::query()->where('transition_class_id', $class->id)->get()));
         static::deleted(function (TransitionClass $class): void {
             $class->recordOpenRound('round.class_removed');
             TransitionScopes::sync($class->transition_round_id, removed: true);

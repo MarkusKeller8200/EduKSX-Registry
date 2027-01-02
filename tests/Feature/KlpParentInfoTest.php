@@ -89,7 +89,7 @@ final class KlpParentInfoTest extends TestCase
         $text = $mail->render();
         $this->assertStringContainsString('Wir freuen uns auf das Gespräch.', $text);
         // fester Rahmen bleibt
-        $this->assertStringContainsString('/eltern#t=registry_par_', $text);
+        $this->assertStringContainsString('/eltern#t=eduksx_ga_', $text);
         $this->assertStringContainsString('Bitte leiten Sie diese E-Mail nicht weiter.', $text);
         $this->assertStringNotContainsString('provisorische Zuteilung', $text);
     }
@@ -155,7 +155,7 @@ final class KlpParentInfoTest extends TestCase
         $this->assertTrue($mail->hasTo('erika.elternteil@eltern.example'));
         $text = $mail->render();
         $this->assertStringContainsString('16:30 Uhr, Schulzimmer 12', $text);
-        foreach (['Zoë', 'Bärtschi', '6a', 'Emil', 'registry_par_'] as $value) {
+        foreach (['Zoë', 'Bärtschi', '6a', 'Emil', 'eduksx_ga_'] as $value) {
             $this->assertStringNotContainsString($value, $text, $value);
         }
         // ICS: fester Titel, Ort, Beginn in UTC; nichts weiter

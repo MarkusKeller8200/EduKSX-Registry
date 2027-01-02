@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\Pending\PendingSubmissions;
@@ -26,11 +27,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $confirm_token_hash
  * @property Carbon|null $confirm_expires_at
  * @property Carbon|null $confirm_sent_at
- * @property string|null $link_token_hash
+ * @property string|null $guest_access_id Zugang in eduksx/core (#440): Link, Codes, Fehlversuche, Sitzung
+ * @property string|null $link_token_hash derselbe Hash wie im Core, findet den Eintrag zum Link
  * @property Carbon|null $link_expires_at
  * @property Carbon|null $link_sent_at
- * @property string|null $code_hash
  * @property Carbon|null $code_issued_at
+ * @property Carbon|null $code_expires_at bis wann der Code vom Brief gilt
  * @property Carbon|null $code_issued_by_office_at wann die Verwaltung den geltenden Code gedruckt hat (#916)
  * @property int $failed_attempts
  * @property Carbon|null $locked_at
@@ -49,10 +51,6 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $appointment_mail_at Terminbestätigung mit ICS ausgelöst (#292)
  * @property Carbon|null $appointment_mail_for Termin, für den die Bestätigung ausgelöst wurde
  * @property string|null $appointment_mail_key HMAC über Zeit und Ort des bestätigten Termins
- * @property string|null $otp_hash HMAC des Einmalcodes (#322, RO21 b)
- * @property string|null $otp_challenge_hash SHA-256 der Bestätigung aus Schritt 1 (Klartext nur in der Serversitzung)
- * @property Carbon|null $otp_expires_at
- * @property int $otp_attempts
  * @property string $login_mode «letter» (Code vom Brief) oder «mail» (Einmalcode auf Anforderung, #745)
  * @property Carbon|null $login_mode_confirmed_at wann die Klassenlehrperson die Angaben der Person bestätigt hat
  * @property Carbon|null $login_mode_reset_at wann die Verwaltung zuletzt auf Brief zurückgestellt hat
@@ -73,7 +71,7 @@ class ParentAccess extends Model
     protected $hidden = ['email_hash', 'confirm_token_hash', 'link_token_hash', 'code_hash', 'otp_hash', 'otp_challenge_hash'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'otp_attempts' => 0, 'login_mode' => 'letter', 'lock_version' => 0];
+    protected $attributes = ['failed_attempts' => 0, 'session_version' => 0, 'login_mode' => 'letter', 'lock_version' => 0];
 
     protected static function booted(): void
     {
@@ -87,6 +85,17 @@ class ParentAccess extends Model
                 PendingSubmissions::forget($access);
             }
         });
+        static::deleting(function (self $access): void {
+            // zuerst die Zeile der Registry, wie überall: sonst droht in PostgreSQL eine Verklemmung
+            self::query()->whereKey($access->id)->lockForUpdate()->value('id');
+            GuestAccesses::forget($access->guest_access_id);
+        });
+    }
+
+    /** Gilt ein Code vom Brief? Er endet spätestens mit dem Zugang im Core. */
+    public function hasCode(): bool
+    {
+        return $this->code_issued_at !== null && $this->code_expires_at !== null && $this->code_expires_at->isFuture();
     }
 
     /** @return array<string, string> */
@@ -100,6 +109,7 @@ class ParentAccess extends Model
             'link_sent_at' => 'datetime',
             'code_issued_at' => 'datetime',
             'code_issued_by_office_at' => 'datetime',
+            'code_expires_at' => 'datetime',
             'failed_attempts' => 'integer',
             'locked_at' => 'datetime',
             'revoked_at' => 'datetime',
@@ -116,8 +126,6 @@ class ParentAccess extends Model
             'talk_mail_for' => 'date',
             'appointment_mail_at' => 'datetime',
             'appointment_mail_for' => 'datetime',
-            'otp_expires_at' => 'datetime',
-            'otp_attempts' => 'integer',
             'login_mode_confirmed_at' => 'datetime',
             'login_mode_reset_at' => 'datetime',
             'lock_version' => 'integer',

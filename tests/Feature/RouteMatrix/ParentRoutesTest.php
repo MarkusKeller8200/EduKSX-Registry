@@ -13,6 +13,7 @@ use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\RouteMatrix;
+use Tests\Concerns\GuestSessions;
 use Tests\Concerns\ParentAccessFixtures;
 use Tests\Concerns\TransitionFixtures;
 
@@ -22,7 +23,7 @@ use Tests\Concerns\TransitionFixtures;
  */
 final class ParentRoutesTest extends RouteMatrixCase
 {
-    use ParentAccessFixtures, TransitionFixtures;
+    use GuestSessions, ParentAccessFixtures, TransitionFixtures;
 
     private const OWN_CHILD = 'das Kind kommt aus der Sitzung; die Adresse trägt keine Kennung';
 
@@ -123,6 +124,6 @@ final class ParentRoutesTest extends RouteMatrixCase
     {
         $access = ParentAccess::query()->where('transition_guardian_id', $guardian->id)->sole();
         $now = now()->getTimestamp();
-        $this->withSession([ParentSession::KEY => ['access_id' => $access->id, 'version' => $access->session_version, 'started_at' => $now, 'seen_at' => $now]]);
+        $this->withSession([ParentSession::KEY => ['access_id' => $access->id, 'guest' => $this->guestSession($access), 'version' => $access->session_version, 'started_at' => $now, 'seen_at' => $now]]);
     }
 }

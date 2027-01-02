@@ -24,6 +24,7 @@ use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\RouteMatrix;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Tests\Concerns\GuestSessions;
 use Tests\Concerns\TransitionFixtures;
 
 /**
@@ -32,7 +33,7 @@ use Tests\Concerns\TransitionFixtures;
  */
 final class TeacherRoutesTest extends RouteMatrixCase
 {
-    use TransitionFixtures;
+    use GuestSessions, TransitionFixtures;
 
     private const ONE_ROLE = 'im Bereich gibt es nur die Klassenlehrperson, keine tiefere Rolle';
 
@@ -146,6 +147,6 @@ final class TeacherRoutesTest extends RouteMatrixCase
     {
         $now = now()->getTimestamp();
         $link = AccessLink::query()->where('transition_class_id', $class->id)->sole();
-        $this->withSession([TransitionSession::KEY => ['link_id' => $link->id, 'started_at' => $now, 'seen_at' => $now, 'code_at' => $now]]);
+        $this->withSession([TransitionSession::KEY => ['link_id' => $link->id, 'guest' => $this->guestSession($link), 'started_at' => $now, 'seen_at' => $now, 'code_at' => $now]]);
     }
 }

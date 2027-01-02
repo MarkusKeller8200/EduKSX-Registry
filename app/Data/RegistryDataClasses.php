@@ -671,6 +671,7 @@ final class RegistryDataClasses
             'access_links' => $standard + [
                 'transition_class_id' => self::I,
                 'transition_teacher_id' => self::I,
+                'guest_access_id' => self::I,
                 'token_hash' => self::X,
                 'expires_at' => self::I,
                 'sent_at' => self::I,
@@ -999,6 +1000,8 @@ final class RegistryDataClasses
             'parent_accesses' => $standard + [
                 'transition_student_id' => self::I,
                 'transition_guardian_id' => self::I,
+                'guest_access_id' => self::I,
+                'code_expires_at' => self::I,
                 'email_hash' => self::X,
                 'email_confirmed_at' => self::P,
                 'confirm_token_hash' => self::X,

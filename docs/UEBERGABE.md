@@ -2,7 +2,7 @@
 
 Stand: **2026-12-30 (Version 0.10.0)** – Release 0.10.0 vom 30.12.2026, nächste Version 0.11.0 (Meilenstein Nr. 17),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.21.0, `@eduksx/ui` 0.18.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.22.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -13,9 +13,13 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Punkt | Status |
 | --- | --- |
 | Restliche Befunde aus #1048: Prüfweg bei Adresse, Einladung und Passwort der Primar-Administration, Rang aus dem Core, Rückweg von Ident, Seite «Schulpräsidium», Systemprüfungen, Stelle bei Ausfall von Ident; AD124, Auflagen 2695–2697, Migration `2027_01_02_120000` | Im Test |
-| Nachfrist vor dem Löschen: eigene Regel je Löschfrist behalten oder jene des Core übernehmen (Kachel, 02.01.2027). Bis dahin die Migrationen `eduksx-processing-restriction-migrations` nicht übernehmen, ausser der Tabelle `processing_restriction_watch` | Offen |
+| Nachfrist vor dem Löschen: eigene Regel je Löschfrist behalten, Lücke im Core erfasst (EduKSX-Core #705); Entscheid vom 02.01.2027 (Kachel) | Erledigt |
+| Migrationen `eduksx-processing-restriction-migrations` erst mit der Einschränkung der Bearbeitung übernehmen (#783); bis dahin nur die Tabelle `processing_restriction_watch` | Offen |
 | Seite «Übergabe» an EduKSX-Ident: sendet Namen und Rollen der Mitarbeitenden an Ident, eigener Datenschutzentscheid nötig (#1077, `triage`) | Offen |
-| Beim Update auf Core 0.22.0: vier neue Routen unter `/anmelden/extern/konto/angaben` in `tests/Feature/RouteMatrix` eintragen | Offen |
+| Core 0.22.0 (#1048): vier neue Routen in `tests/Feature/RouteMatrix`, offene Anträge auf Zuweisungen verfallen nach 30 Tagen, Auflagen 2760–2762. Die neuen Bausteine des Core bleiben aus | Im Test |
+| «Mit Microsoft anmelden» aus Core 0.22.0 samt Migration aus `eduksx-mail-connection-migrations` (#1071) | Offen |
+| Geänderte Namen und Adressen aus Ident übernehmen (Core #686): braucht `RefreshesProfile`, eine Migration und einen Datenschutzentscheid (#1083, `triage`) | Offen |
+| Verfall von Anträgen mitteilen, Frist für entschiedene Rollenanträge prüfen (#1084, `triage`) | Offen |
 | `registry-authority-watch` in `routes/console.php` entfernen, sobald die Tabellen der eingeschränkten Bearbeitung übernommen sind (#783) | Offen |
 
 ## Nachtrag 2027-01-02: Vorgaben vor echten Daten (0.11.0)
@@ -37,7 +41,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Punkt | Status |
 | --- | --- |
 | Core 0.21.0 (Vorarbeit zu #440), neun Migrationen; vor dem Update DEPLOY.md «Update auf `eduksx/core` 0.21.0» | Im Test |
-| PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; dann entfernen | Offen |
+| PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; gelöst mit Core 0.22.0. Erst nach dem Release 0.11.0 mit einer eigenen Migration entfernen, sonst scheitert der Rückweg auf ein Image mit Core 0.21.0 | Offen |
 | Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |
 | Besondere Angaben aus Escola nur mit ausdrücklicher Wahl (#1058), Auflagen 2281, 2653 | Im Test |
 | Eigenes Recht der Primar-Verwaltung für besondere Angaben (CP6, 2653) | Offen |

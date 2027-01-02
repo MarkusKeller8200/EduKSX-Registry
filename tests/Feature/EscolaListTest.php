@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Data\Purposes;
 use App\Escola\EscolaException;
 use App\Escola\EscolaSession;
 use App\Escola\Lists\ConnectorsEscolaListClient;
@@ -102,7 +103,7 @@ final class EscolaListTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $data */
-    private function load(array $data = ['classes' => [601]]): TestResponse
+    private function load(array $data = ['classes' => [601], 'with' => EscolaListColumns::OPTIONAL]): TestResponse
     {
         return $this->post($this->url('/escola/laden'), $data);
     }
@@ -187,21 +188,39 @@ final class EscolaListTest extends TestCase
         $this->assertSame(['S_Name', 'B_Name'], EscolaListFilter::apply($table, ['S_Name', 'B_Name'])->columns);
     }
 
-    public function test_feldgruppen_abwaehlen(): void
+    /** Ohne ausdrückliche Wahl kommen weder AHV-Nummer noch besondere Angaben mit (KONZEPT-PLATTFORM CP6, #1058). */
+    public function test_geschuetzte_feldgruppen_nur_mit_ausdruecklicher_wahl(): void
     {
         $this->authenticate();
-        $this->load(['classes' => [601], 'without' => ['social_security_number', 'special_details']])->assertSessionHasNoErrors();
+        $this->load(['classes' => [601]])->assertSessionHasNoErrors();
         $columns = ImportRun::query()->sole()->source_columns;
         foreach (['S_AHV-Nummer', 'ISR', 'Allergien', 'Konfession', 'Bemerkungen'] as $column) {
             $this->assertNotContains($column, $columns);
         }
         $this->assertContains('S_Name', $columns);
+        $this->assertStringNotContainsString('Erfundene Allergie', (string) json_encode(ImportRow::query()->get()->map(fn (ImportRow $row): array => $row->values)));
+    }
+
+    /** Jede Tabelle mit Angaben aus Escola nennt Zweck und Löschfrist (CP6, DB B9). */
+    public function test_tabellen_mit_uebernommenen_daten_nennen_zweck_und_frist(): void
+    {
+        $tables = ['student' => 'transition_students', 'gender' => 'transition_student_details', 'isr' => 'transition_student_details',
+            'personal' => 'transition_student_details', 'schooling' => 'transition_student_details', 'special' => 'transition_student_details',
+            'guardian' => 'transition_guardians', 'guardian_details' => 'transition_guardians', 'school' => 'sending_schools',
+            'class' => 'transition_classes', 'teacher' => 'transition_teachers'];
+        // eine neue Ablage braucht hier einen Eintrag und damit Zweck und Frist
+        $this->assertEqualsCanonicalizing(array_keys($tables), array_values(array_unique(array_column(ImportFields::all(), 'store'))));
+        foreach (array_unique(['import_runs', 'import_rows', 'escola_transfers', ...array_values($tables)]) as $table) {
+            $purpose = Purposes::all()[$table] ?? null;
+            $this->assertNotNull($purpose, $table);
+            $this->assertNotSame('', trim($purpose['purpose']).trim($purpose['retention']), $table);
+        }
     }
 
     public function test_excel_im_format_der_vorlage(): void
     {
         $token = $this->authenticate();
-        $response = $this->postJson($this->url('/escola/excel'), ['classes' => [601]])->assertOk();
+        $response = $this->postJson($this->url('/escola/excel'), ['classes' => [601], 'with' => EscolaListColumns::OPTIONAL])->assertOk();
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('klassenliste-escola.xlsx', (string) $response->headers->get('Content-Disposition'));
         $path = (string) tempnam(sys_get_temp_dir(), 'test-');
@@ -249,9 +268,9 @@ final class EscolaListTest extends TestCase
     public function test_weggelassenes_melden_beim_laden_und_bei_excel(): void
     {
         $this->authenticate();
-        $data = ['classes' => [602, 603], 'without' => ['social_security_number']];
+        $data = ['classes' => [602, 603], 'with' => ['special_details']];
         $expected = 'Nicht geladen: 1 Kind ohne Stufe, 1 Text mit einer AHV-Nummer.';
-        $excel = $this->postJson($this->url('/escola/excel'), ['classes' => [603]])->assertOk();
+        $excel = $this->postJson($this->url('/escola/excel'), ['classes' => [603], 'with' => EscolaListColumns::OPTIONAL])->assertOk();
         $this->assertStringStartsWith('Nicht geladen: 1 Kind ohne Stufe.', rawurldecode((string) $excel->headers->get('X-Message')));
         $this->load($data)->assertSessionHasNoErrors()->assertSessionHas('status', fn (string $text): bool => str_starts_with($text, $expected));
         $run = ImportRun::query()->sole();
@@ -281,7 +300,7 @@ final class EscolaListTest extends TestCase
         $this->authenticate();
         $this->load(['classes' => [999]])->assertSessionHasErrors('classes.0');
         $this->load(['classes' => []])->assertSessionHasErrors('classes');
-        $this->load(['classes' => [601], 'without' => ['family_name']])->assertSessionHasErrors('without.0');
+        $this->load(['classes' => [601], 'with' => ['family_name']])->assertSessionHasErrors('with.0');
         $this->assertSame(0, ImportRun::query()->count());
     }
 

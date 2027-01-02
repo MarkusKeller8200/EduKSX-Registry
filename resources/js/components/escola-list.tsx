@@ -139,7 +139,7 @@ export function EscolaListScope() {
                 {[
                     ...LOADED,
                     'AHV-Nummer (abwählbar)',
-                    'ISR, Gesundheit, Ernährung, Konfession, Bemerkungen (abwählbar)',
+                    'ISR, Gesundheit, Ernährung, Konfession, Bemerkungen (nur wenn du sie wählst)',
                 ].map((text) => (
                     <li key={text} className="flex gap-2">
                         <Check
@@ -469,9 +469,10 @@ function Classes({
     onFailure: (message: string | null) => void;
 }) {
     const classes = escola.classes ?? [];
-    const form = useForm<{ classes: number[]; without: string[] }>({
+    const form = useForm<{ classes: number[]; with: string[] }>({
         classes: classes.filter((c) => !c.mixed).map((c) => c.id),
-        without: [],
+        // besonders schützenswerte Angaben nur mit ausdrücklicher Wahl (#1058)
+        with: ['social_security_number'],
     });
     const [downloading, setDownloading] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
@@ -482,7 +483,7 @@ function Classes({
         errors.classes ??
         Object.entries(errors).find(([key]) => key.startsWith('classes.'))?.[1];
 
-    const toggle = <K extends 'classes' | 'without'>(
+    const toggle = <K extends 'classes' | 'with'>(
         key: K,
         value: (typeof form.data)[K][number],
         on: boolean,
@@ -661,9 +662,9 @@ function Classes({
                             key={group.id}
                             label={group.label}
                             hint={group.hint}
-                            checked={!form.data.without.includes(group.id)}
+                            checked={form.data.with.includes(group.id)}
                             onChange={(e) =>
-                                toggle('without', group.id, !e.target.checked)
+                                toggle('with', group.id, e.target.checked)
                             }
                         />
                     ))}

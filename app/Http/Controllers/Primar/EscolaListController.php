@@ -182,7 +182,7 @@ final class EscolaListController extends Controller
     }
 
     /**
-     * Gewählte Klassen und abgewählte Feldgruppen; Klassen nur aus der Liste, die Escola dieser Anmeldung gezeigt hat.
+     * Gewählte Klassen und Feldgruppen, die nicht gewählt sind (nur mit ausdrücklicher Wahl geladen, #1058); Klassen nur aus der Liste, die Escola dieser Anmeldung gezeigt hat.
      *
      * @return array{0: list<int>, 1: list<string>}
      */
@@ -193,11 +193,11 @@ final class EscolaListController extends Controller
         $data = $request->validate([
             'classes' => ['required', 'array', 'min:1', 'max:100'],
             'classes.*' => ['integer', 'distinct', Rule::in($known)],
-            'without' => ['nullable', 'array'],
-            'without.*' => ['string', 'distinct', Rule::in(EscolaListColumns::OPTIONAL)],
+            'with' => ['nullable', 'array'],
+            'with.*' => ['string', 'distinct', Rule::in(EscolaListColumns::OPTIONAL)],
         ], ['classes.required' => 'Bitte mindestens eine Klasse wählen.', 'classes.*.in' => 'Diese Klasse steht nicht zur Wahl. Bitte neu anmelden.']);
 
-        return [array_map(intval(...), array_values($data['classes'])), array_values($data['without'] ?? [])];
+        return [array_map(intval(...), array_values($data['classes'])), array_values(array_diff(EscolaListColumns::OPTIONAL, $data['with'] ?? []))];
     }
 
     /**

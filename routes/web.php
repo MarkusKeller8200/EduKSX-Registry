@@ -700,7 +700,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::prefix('{municipality}/einschulungen/{round}/listen')->whereUuid(['municipality', 'round'])->controller(MunicipalityListController::class)->name('listen.')->group(function (): void {
                 Route::middleware('can:transition_students.read_personal')->group(function (): void {
                     Route::post('/lernende', 'students')->middleware('throttle:60,1')->name('students');
-                    Route::post('/lernende/geschuetzt', 'protected')->middleware(['can:student_lists.read_ahv_sensitive', 'can:student_lists.read_special_details', 'throttle:20,1,student-lists-protected'])->name('students.protected')->block(30, 10);
+                    Route::post('/lernende/geschuetzt', 'protected')->middleware(['can:student_lists.read_special_details', 'throttle:20,1,student-lists-protected'])->name('students.protected')->block(30, 10);
                     Route::post('/lernende/excel', 'exportStudents')->middleware(['can:student_lists.export', 'throttle:10,1,student-lists-export'])->name('students.export')->block(30, 10);
                 });
                 Route::middleware('can:invitations.write')->group(function (): void {
@@ -979,10 +979,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/', 'download')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('.download');
             });
         // Importdateien für CMI und Escola nach Abschluss der Klasseneinteilung (#142, Auflagen 780–785, 850–853): wie
-        // oben, dazu Lesen von K2; AHV (K3) und K5 sind enthalten (Entscheid Markus 11.12.2026, Auflage 780)
+        // oben, dazu Lesen von K2; K5 ist enthalten (Auflage 780), die AHV-Nummer nicht (#1081)
         Route::get('/einschulungen/{round}/export/{format}-import.csv', EscolaImportFileController::class)
-            ->middleware(['can:transition_students.export', 'can:transition_students.export_ahv_sensitive', 'can:transition_students.export_special_details', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
+            ->middleware(['can:transition_students.export', 'can:transition_students.export_special_details', 'can:placement_decisions.read_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
             ->whereUuid('round')->whereIn('format', ['escola', 'cmi'])->name('runden.escola-datei');
+        // dieselben Dateien mit der AHV-Nummer, nur Sekretariat (#1081, Auflage 2751)
+        Route::get('/einschulungen/{round}/export/{format}-import-ahv.csv', [EscolaImportFileController::class, 'withNumber'])
+            ->middleware(['can:transition_students.export_ahv_sensitive', 'can:transition_students.read_special_details', 'can:placement_decisions.read_form_sensitive', 'can:transition_students.read_personal', 'two-factor.fresh', 'throttle:10,1'])
+            ->whereUuid('round')->whereIn('format', ['escola', 'cmi'])->name('runden.import-datei-ahv');
         /*
         | Assistent Übertritt (#110, #112, #113, Plan P1): Ablauf je Einschulung (nur Zahlen), Prüfliste Klassen und
         | Lehrpersonen mit Quittung je Gemeinde und Sammelversand, Prüfstand der Formulare («geprüft» / «Rückfrage»).

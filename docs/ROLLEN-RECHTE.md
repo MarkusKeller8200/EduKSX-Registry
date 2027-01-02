@@ -49,7 +49,7 @@
 | `student_languages.read_protected` | Verständigung lesen: Erstsprache und Umgangssprache | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_languages.write_protected` | Erstsprache und Umgangssprache importieren | `registry:student_languages.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `student_lists.export` | Lernende und Personal einer Schulgemeinde als Excel-Datei exportieren | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  | ✓ |  |  |  | – |
-| `student_lists.read_ahv_sensitive` | AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  | ✓ |  |  |  | – |
+| `student_lists.read_ahv_sensitive` | AHV-Nummer in der Liste der Lernenden einer Schulgemeinde lesen und exportieren | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |
 | `student_lists.read_special_details` | Besondere Angaben in der Liste der Lernenden einer Schulgemeinde lesen und exportieren (K5) | `registry:student_lists.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  | ✓ |  |  |  | – |
 | `student_origins.export_protected` | Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `student_origins.read` | Herkunft der Lernenden: Grundrecht, zeigt allein keine Angaben | `registry:student_origins.admin` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
@@ -69,7 +69,7 @@
 | `transition_rounds.write` | Einschulungen anlegen und bearbeiten, Frist einer Klasse verlängern, Formular wieder öffnen | `registry:transition_rounds.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `transition_statistics.read` | Übersicht des Übertritts: Dashboard und Statistik (Aggregate, ohne Abteilungen und Zuteilungsentscheide) | `registry:transition_statistics.admin` | privileged |  |  | ✓ | ✓ |  | ✓ |  |  |  | ✓ |
 | `transition_students.export` | Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit AHV und besonderen Angaben) herunterladen; nur Administration (Rolle admin, Auflage 854) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
-| `transition_students.export_ahv_sensitive` | AHV-Nummer in den Importdateien für CMI und Escola weitergeben | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
+| `transition_students.export_ahv_sensitive` | Importdateien für CMI und Escola mit der AHV-Nummer herunterladen | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |
 | `transition_students.export_special_details` | Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5) | `registry:transition_students.admin` | privileged, besonders schützenswert |  |  | ✓ |  |  |  |  |  |  | – |
 | `transition_students.mark_not_entering` | Kind als nicht eintretend markieren (löscht K2–K5 endgültig) | `registry:transition_students.write` | privileged |  |  | ✓ | ✓ |  |  |  |  |  | ✓ |
 | `transition_students.read_ahv_sensitive` | AHV-Nummer lesen (K3) | `registry:transition_students.read` | normal, besonders schützenswert |  |  |  |  |  | ✓ |  |  |  | – |

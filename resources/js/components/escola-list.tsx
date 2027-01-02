@@ -35,6 +35,8 @@ export type EscolaListState = EscolaState & {
     test: boolean;
     /** Anfang aller Adressen, z. B. `${url}/anmelden` */
     url: string;
+    /** Die Schule führt die AHV-Nummer (#1081) */
+    social_security_number: boolean;
     classes:
         | {
               id: number;
@@ -132,13 +134,17 @@ const NOT_LOADED = [
 ];
 
 /** Seitenkarte: was aus Escola kommt und was nicht. */
-export function EscolaListScope() {
+export function EscolaListScope({
+    socialSecurityNumber,
+}: {
+    socialSecurityNumber: boolean;
+}) {
     return (
         <WizardCard number={2} title="Was geladen wird">
             <ul className="flex flex-col gap-2 text-sm">
                 {[
                     ...LOADED,
-                    'AHV-Nummer (abwählbar)',
+                    ...(socialSecurityNumber ? ['AHV-Nummer (abwählbar)'] : []),
                     'ISR, Gesundheit, Ernährung, Konfession, Bemerkungen (nur wenn du sie wählst)',
                 ].map((text) => (
                     <li key={text} className="flex gap-2">
@@ -472,7 +478,7 @@ function Classes({
     const form = useForm<{ classes: number[]; with: string[] }>({
         classes: classes.filter((c) => !c.mixed).map((c) => c.id),
         // besonders schützenswerte Angaben nur mit ausdrücklicher Wahl (#1058)
-        with: ['social_security_number'],
+        with: escola.social_security_number ? ['social_security_number'] : [],
     });
     const [downloading, setDownloading] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
@@ -657,7 +663,11 @@ function Classes({
                     <legend className="mb-2 text-sm font-medium">
                         Diese Angaben mitladen
                     </legend>
-                    {GROUPS.map((group) => (
+                    {GROUPS.filter(
+                        ({ id }) =>
+                            id !== 'social_security_number' ||
+                            escola.social_security_number,
+                    ).map((group) => (
                         <Checkbox
                             key={group.id}
                             label={group.label}

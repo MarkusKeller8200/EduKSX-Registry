@@ -33,6 +33,7 @@ use App\Transition\NameKey;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
@@ -125,9 +126,9 @@ class StudentsController extends Controller
                 'class' => $student->className(),
                 'school' => $student->schoolName(),
                 // «nicht eintretend» setzt die Sek: Die Gemeinde sieht nur, dass nichts nachzutragen ist (RS9, Auflage 1435)
-                'missing' => $student->isNotEntering() ? [] : Bista::missing($student->bista_missing_mask),
+                'missing' => $student->isNotEntering() ? [] : SocialSecurityNumbers::missing($student),
                 // davon erfasst, aber ungültig (#904): nur der Name des Felds, nie der Wert, und nur solange es sich korrigieren lässt (2262)
-                'invalid' => $student->isNotEntering() || ! ManualEntry::editable($delivery) ? [] : Bista::invalid($student),
+                'invalid' => $student->isNotEntering() || ! ManualEntry::editable($delivery) ? [] : SocialSecurityNumbers::invalid($student),
             ])->values()->all(),
             'classes' => $classes->map(fn (TransitionClass $class): array => [
                 'id' => $class->id, 'name' => $class->name, 'school' => $class->school->name,
@@ -206,7 +207,7 @@ class StudentsController extends Controller
         ]);
         $given = fn (TransitionStudent $child): array => array_filter(
             // «nicht eintretend»: nichts nachzutragen wie in der Liste, Gelöschtes kommt nicht zurück (2401)
-            $child->isNotEntering() ? [] : array_intersect_key($data, array_flip(Bista::missing($child->bista_missing_mask))),
+            $child->isNotEntering() ? [] : array_intersect_key($data, array_flip(SocialSecurityNumbers::missing($child))),
             fn (mixed $value): bool => is_string($value) && trim($value) !== '',
         );
         $values = $given($student);

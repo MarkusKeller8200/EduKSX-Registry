@@ -198,7 +198,11 @@ export default function ImportCreate({
             {escola && source === 'escola' && !round.closed ? (
                 <div className={columns}>
                     <EscolaList escola={escola} intro={intro} />
-                    <EscolaListScope />
+                    <EscolaListScope
+                        socialSecurityNumber={
+                            escola?.social_security_number === true
+                        }
+                    />
                 </div>
             ) : (
                 <form onSubmit={submit} noValidate className={columns}>

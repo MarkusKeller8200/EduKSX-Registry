@@ -26,14 +26,17 @@ final class DataTransfers
     /** Dateien zum Einlesen: Nur sie machen eine Bestätigung ungültig. */
     private const IMPORT_FILES = [self::CMI, self::ESCOLA];
 
-    /** @param self::LIST|self::CMI|self::ESCOLA $kind */
-    public static function recordDownload(TransitionRound $round, string $kind, int $count): void
+    /**
+     * @param  self::LIST|self::CMI|self::ESCOLA  $kind
+     * @param  bool|null  $number  Importdatei mit der AHV-Nummer (#1081); null bei der Lernendenliste
+     */
+    public static function recordDownload(TransitionRound $round, string $kind, int $count, ?bool $number = null): void
     {
-        self::put($round, $kind, $count);
+        self::put($round, $kind, $count, $number);
     }
 
     /**
-     * @return array{downloads: array<string, array{at: string, count: int}|null>, state: 'no_download'|'open'|'outdated'|'confirmed', confirmed_at: string|null}
+     * @return array{downloads: array<string, array{at: string, count: int, number: bool|null}|null>, state: 'no_download'|'open'|'outdated'|'confirmed', confirmed_at: string|null}
      */
     public static function status(TransitionRound $round): array
     {
@@ -41,7 +44,7 @@ final class DataTransfers
         $downloads = [];
         foreach ([self::LIST, ...self::IMPORT_FILES] as $kind) {
             $row = $rows->get($kind);
-            $downloads[$kind] = $row === null ? null : ['at' => $row->recorded_at->toIso8601String(), 'count' => (int) $row->student_count];
+            $downloads[$kind] = $row === null ? null : ['at' => $row->recorded_at->toIso8601String(), 'count' => (int) $row->student_count, 'number' => $row->with_social_security_number];
         }
         $confirmed = $rows->get(self::CONFIRMED);
         $newer = $confirmed !== null && $rows->only(self::IMPORT_FILES)
@@ -78,11 +81,11 @@ final class DataTransfers
         }
     }
 
-    private static function put(TransitionRound $round, string $kind, ?int $count): void
+    private static function put(TransitionRound $round, string $kind, ?int $count, ?bool $number = null): void
     {
         TransitionDataTransfer::query()->updateOrCreate(
             ['transition_round_id' => $round->id, 'kind' => $kind],
-            ['recorded_at' => now(), 'student_count' => $count],
+            ['recorded_at' => now(), 'student_count' => $count, 'with_social_security_number' => $number],
         );
     }
 }

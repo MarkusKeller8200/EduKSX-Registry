@@ -9,6 +9,7 @@ use App\Models\SendingMunicipality;
 use App\Models\TransitionRound;
 use App\Transition\ImportStatus;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumbers;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -75,6 +76,10 @@ final class ImportStarter
      */
     private static function store(TransitionRound $round, SendingMunicipality $municipality, ParsedFile $parsed, string $format, string $sha256, ?string $userId, array $deniedGroups, array $dropped = [], string $source = 'file'): ImportRun
     {
+        // ohne Bestätigung der Schule führt die Registry das Feld nicht (Auflage 2748), auch nicht aus der Lieferung der Gemeinde
+        if (! SocialSecurityNumbers::enabled()) {
+            $deniedGroups = array_values(array_unique([...$deniedGroups, 'social_security_number']));
+        }
         // Datei ohne Kopfzeile: Die erste Zeile gälte als Spaltennamen und bliebe am Lauf stehen (Auflage 1429)
         $columns = array_map(fn (string $header, int $i): string => self::hasAhv($header) ? 'Spalte '.($i + 1) : $header, $parsed->headers, array_keys($parsed->headers));
         // unzulässige Spalten sofort verwerfen, bevor ein Zwischenstand entsteht

@@ -363,9 +363,14 @@ export function SocialSecurityNumberEditor({
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const form = useForm({ social_security_number: current ?? '' });
-    const save = () =>
+    const save = (remove = false) =>
         new Promise<void>((resolve) => {
-            form.transform((data) => ({ ...data, version: info.version }));
+            form.transform((data) => ({
+                social_security_number: remove
+                    ? ''
+                    : data.social_security_number,
+                version: info.version,
+            }));
             form.put(`/verwaltung/kinder/${studentId}/ahv-nummer`, {
                 preserveScroll: true,
                 preserveState: true,
@@ -397,6 +402,32 @@ export function SocialSecurityNumberEditor({
                             </li>
                         ))}
                     </ul>
+                </Alert>
+            ) : null}
+            {info.deletable ? (
+                <Alert
+                    variant="info"
+                    title="AHV-Nummer ist noch nicht freigeschaltet"
+                >
+                    <p>
+                        Zu diesem Kind ist eine Nummer gespeichert. Die Registry
+                        zeigt und verwendet sie nicht, bis die Schule die
+                        Voraussetzungen bestätigt hat.
+                    </p>
+                    {form.errors.social_security_number ? (
+                        <p role="alert" className="text-destructive">
+                            {form.errors.social_security_number}
+                        </p>
+                    ) : null}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="mt-2"
+                        loading={form.processing}
+                        onClick={() => setDeleting(true)}
+                    >
+                        AHV-Nummer löschen
+                    </Button>
                 </Alert>
             ) : null}
             {info.editable && !open ? (
@@ -474,10 +505,14 @@ export function SocialSecurityNumberEditor({
                 open={deleting}
                 onOpenChange={setDeleting}
                 title="AHV-Nummer löschen?"
-                description="Die Nummer wird bei diesem Kind entfernt und gilt danach als fehlend."
+                description={
+                    info.deletable
+                        ? 'Die Nummer wird bei diesem Kind entfernt.'
+                        : 'Die Nummer wird bei diesem Kind entfernt und gilt danach als fehlend.'
+                }
                 tone="destructive"
                 confirmLabel="Löschen"
-                onConfirm={save}
+                onConfirm={() => save(true)}
             />
         </>
     );

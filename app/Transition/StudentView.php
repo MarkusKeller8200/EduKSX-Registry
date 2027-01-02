@@ -111,7 +111,7 @@ final class StudentView
             }
         }
 
-        if ($student->social_security_number !== null && HouseScope::granted($user, $student, 'transition_students.read_ahv_sensitive')) {
+        if ($student->social_security_number !== null && SocialSecurityNumbers::enabled() && HouseScope::granted($user, $student, 'transition_students.read_ahv_sensitive')) {
             $view['social_security_number'] = $student->social_security_number;
             ReadLog::socialSecurityNumbers($context, [$student->id], $student->transition_round_id);
         }

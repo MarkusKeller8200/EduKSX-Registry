@@ -21,6 +21,7 @@ use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Security\SecurityLog;
@@ -682,6 +683,9 @@ final class ParentReports
         if ($item->target === self::STUDENT) {
             $student = TransitionStudent::query()->whereKey($item->transition_student_id)->lockForUpdate()->firstOrFail();
             if ($item->field === DetailFields::SOCIAL_SECURITY_NUMBER) {
+                if (! SocialSecurityNumbers::enabled()) {
+                    throw ValidationException::withMessages(['report' => 'Die AHV-Nummer ist ausgeschaltet, bis die Schule die Verwendung bestätigt hat.']);
+                }
                 // Eltern tragen nur eine fehlende Nummer nach
                 if ($student->social_security_number !== null) {
                     throw ValidationException::withMessages(['report' => 'Die AHV-Nummer ist inzwischen erfasst. Bitte die Meldung ablehnen.']);

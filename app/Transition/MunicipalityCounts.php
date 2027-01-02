@@ -31,7 +31,7 @@ final class MunicipalityCounts
             ->when($kind === 'entering', fn ($q) => $q->entering())
             ->when($kind === 'not_entering', fn ($q) => $q->notEntering())
             ->when($kind === 'unassigned', fn ($q) => $q->entering()->withoutClass())
-            ->when($kind === 'bista_incomplete', fn ($q) => $q->entering()->where('bista_missing_mask', '!=', 0))
+            ->when($kind === 'bista_incomplete', fn ($q) => SocialSecurityNumbers::incomplete($q->entering()))
             ->groupBy('sending_municipality_id')
             ->selectRaw('sending_municipality_id as municipality_id, count(*) as aggregate')
             ->pluck('aggregate', 'municipality_id');

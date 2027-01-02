@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
@@ -37,6 +38,8 @@ class SocialSecurityNumberController extends Controller
         ]);
         $value = trim((string) $data['social_security_number']);
         $version = (int) $data['version'];
+        // ohne Bestätigung der Schule nur löschen (Auflage 2748)
+        abort_if($value !== '' && ! SocialSecurityNumbers::enabled(), 404);
         $problem = $value === '' ? null : SocialSecurityNumber::problem($value);
         if ($problem !== null) {
             throw ValidationException::withMessages(['social_security_number' => (string) TransitionFormService::socialSecurityNumberMessage($problem)]);
@@ -72,7 +75,7 @@ class SocialSecurityNumberController extends Controller
      * Für die Seite des Kindes: Schreibrecht, Fehler der Nummer und andere Kinder derselben Einschulung mit derselben Nummer. Die
      * Hinweise stehen nur da, wenn StudentView::forUser() die Nummer zeigt und den Zugriff festgehalten hat.
      *
-     * @return array{editable: bool, version: int, problem: string|null, duplicates: list<array{id: string, name: string}>}
+     * @return array{editable: bool, deletable: bool, version: int, problem: string|null, duplicates: list<array{id: string, name: string}>}
      */
     public static function props(User $user, TransitionStudent $student, bool $visible): array
     {
@@ -80,7 +83,10 @@ class SocialSecurityNumberController extends Controller
         $readable = $visible && $value !== '';
 
         return [
-            'editable' => $student->not_entering_at === null && ! $student->round->isClosed()
+            'editable' => SocialSecurityNumbers::enabled() && $student->not_entering_at === null && ! $student->round->isClosed()
+                && AccountRights::has($user, 'transition_students.write_ahv_sensitive'),
+            // Feld ausgeschaltet (Auflage 2748): eine früher erfasste Nummer lässt sich nur noch löschen
+            'deletable' => ! SocialSecurityNumbers::enabled() && $value !== '' && $student->not_entering_at === null && ! $student->round->isClosed()
                 && AccountRights::has($user, 'transition_students.write_ahv_sensitive'),
             'version' => $student->lock_version,
             'problem' => $readable ? TransitionFormService::socialSecurityNumberProblem($student) : null,

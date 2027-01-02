@@ -400,6 +400,7 @@ final class RegistryDataClasses
                 'kind' => self::I,
                 'recorded_at' => self::I,
                 'student_count' => self::I,
+                'with_social_security_number' => self::I,
             ],
             'sending_municipalities' => $standard + [
                 // Organisation in EduKSX-Ident (#1045, Auflage 2656)

@@ -27,7 +27,7 @@ use Tests\TestCase;
 
 /**
  * Importdateien für CMI und Escola (#142, Auflagen 780–785): erst nach Abschluss der Klasseneinteilung, nur admin mit frischem zweitem
- * Faktor, zwei feste Spaltenfolgen (Escola-Export 64, Vorlage Sek 102), alle Angaben inkl. AHV und K5 (Entscheid
+ * Faktor, mit der AHV-Nummer nur das Sekretariat (#1081), zwei feste Spaltenfolgen (Escola-Export 64, Vorlage Sek 102), alle Angaben inkl. K5 (Entscheid
  * Markus 11.12.2026), nie K4, Bemerkungen oder nicht eintretende Kinder; protokolliert. Nur erfundene Daten.
  */
 final class EscolaImportFileTest extends TestCase
@@ -99,6 +99,11 @@ final class EscolaImportFileTest extends TestCase
         return '/verwaltung/einschulungen/'.$this->round->id.'/export/'.$format.'-import.csv';
     }
 
+    private function numberUrl(string $format): string
+    {
+        return '/verwaltung/einschulungen/'.$this->round->id.'/export/'.$format.'-import-ahv.csv';
+    }
+
     /**
      * @param  TestResponse<Response>  $response
      * @return list<array<string, string>> Zeilen als Spalte → Wert
@@ -144,12 +149,17 @@ final class EscolaImportFileTest extends TestCase
         $this->assertCount(64, EscolaImportFile::ESCOLA_COLUMNS);
         $this->assertCount(102, EscolaImportFile::CMI_COLUMNS);
         // am Ende die Registry-ID, keine Plattform-ID (#142, Auflagen 852, 853)
-        $this->assertCount(65, EscolaImportFile::columns('escola'));
-        $this->assertCount(103, EscolaImportFile::columns('cmi'));
+        $this->assertCount(65, EscolaImportFile::columns('escola', true));
+        $this->assertCount(103, EscolaImportFile::columns('cmi', true));
+        // ohne das Recht fehlt genau die Spalte der AHV-Nummer (#1081)
+        $this->assertSame(['AHV-Nummer'], array_values(array_diff(EscolaImportFile::columns('escola', true), EscolaImportFile::columns('escola'))));
+        $this->assertCount(64, EscolaImportFile::columns('escola'));
+        $this->assertSame(['S_Sozialversicherungsnummer'], array_values(array_diff(EscolaImportFile::columns('cmi', true), EscolaImportFile::columns('cmi'))));
+        $this->assertCount(102, EscolaImportFile::columns('cmi'));
         $this->assertSame(['Registry-ID'], array_slice(EscolaImportFile::columns('escola'), -1));
         $this->assertSame(['Registry-ID'], array_slice(EscolaImportFile::columns('cmi'), -1));
-        $this->assertSame(EscolaImportFile::ESCOLA_COLUMNS, array_slice(EscolaImportFile::columns('escola'), 0, 64));
-        $this->assertSame(EscolaImportFile::CMI_COLUMNS, array_slice(EscolaImportFile::columns('cmi'), 0, 102));
+        $this->assertSame(EscolaImportFile::ESCOLA_COLUMNS, array_slice(EscolaImportFile::columns('escola', true), 0, 64));
+        $this->assertSame(EscolaImportFile::CMI_COLUMNS, array_slice(EscolaImportFile::columns('cmi', true), 0, 102));
         // Format B hat keine Abteilung (Auflage 783)
         $this->assertNotContains('Abteilung', EscolaImportFile::ESCOLA_COLUMNS);
     }
@@ -172,8 +182,7 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame(0, DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->count());
     }
 
-    /** Auflagen 1347 und 1351: der Export allein genügt nicht, die Dateien enthalten AHV-Nummer, Sprache und Herkunft. */
-    #[TestWith(['transition_students.export_ahv_sensitive'])]
+    /** Auflagen 1347 und 1351: der Export allein genügt nicht, die Dateien enthalten Sprache und Herkunft. */
     #[TestWith(['student_languages.export_protected'])]
     #[TestWith(['student_origins.export_protected'])]
     public function test_ohne_eigenes_recht_keine_datei(string $missing): void
@@ -240,7 +249,8 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame('12.03.2015', $z['Geburtstag']);
         $this->assertSame('Schweiz', $z['Nationalität']);
         $this->assertSame('de', $z['Erstsprache']);
-        $this->assertSame((string) $this->student->social_security_number, $z['AHV-Nummer']);
+        $this->assertArrayNotHasKey('AHV-Nummer', $z);
+        $this->assertStringNotContainsString((string) $this->student->social_security_number, $content);
         $this->assertSame('1d', $z['Klasse']);
         $this->assertSame($this->class->school->name, $z['Schulort Vorjahr']);
         $this->assertSame('erfunden-konfession', $z['Konfession']);
@@ -297,7 +307,7 @@ final class EscolaImportFileTest extends TestCase
         $this->assertSame('Liebe Zoë', $z['S_Briefanrede']);
         $this->assertSame('Zoe', $z['S_Rufname']);
         $this->assertSame('01.08.2020', $z['S_Zuzugsdatum']);
-        $this->assertSame((string) $this->student->social_security_number, $z['S_Sozialversicherungsnummer']);
+        $this->assertArrayNotHasKey('S_Sozialversicherungsnummer', $z);
         $this->assertSame('Mutter', $z['A_Bezieungsart']);
         $this->assertSame('Ja', $z['A_Sorgeberechtigt']);
         $this->assertSame('05.04.1985', $z['A_Geb.datum']);
@@ -320,15 +330,16 @@ final class EscolaImportFileTest extends TestCase
     {
         $this->signIn('admin');
         $this->get($this->url('escola'))->assertOk();
-        foreach (['placement_decisions.read', 'class_assignments.read', 'social_security_numbers.read', 'special_details.read'] as $action) {
+        foreach (['placement_decisions.read', 'class_assignments.read', 'special_details.read'] as $action) {
             $events = DB::table('security_events')->where('action', $action)->get();
             $this->assertCount(1, $events, $action);
             $details = (array) json_decode((string) $events[0]->details, true);
             $this->assertSame(['context' => 'export', 'round_id' => $this->round->id, 'count' => 2], $details);
         }
+        $this->assertSame(0, DB::table('security_events')->where('action', 'social_security_numbers.read')->count());
         $exported = DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->get();
         $this->assertCount(1, $exported);
-        $this->assertSame(['round_id' => $this->round->id, 'format' => 'escola', 'count' => 2], json_decode((string) $exported[0]->details, true));
+        $this->assertSame(['round_id' => $this->round->id, 'format' => 'escola', 'with_social_security_number' => false, 'count' => 2], json_decode((string) $exported[0]->details, true));
     }
 
     public function test_download_cmi_wird_mit_format_cmi_protokolliert(): void
@@ -337,6 +348,70 @@ final class EscolaImportFileTest extends TestCase
         $this->get($this->url('cmi'))->assertOk();
         $exported = DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->get();
         $this->assertCount(1, $exported);
-        $this->assertSame(['round_id' => $this->round->id, 'format' => 'cmi', 'count' => 2], json_decode((string) $exported[0]->details, true));
+        $this->assertSame(['round_id' => $this->round->id, 'format' => 'cmi', 'with_social_security_number' => false, 'count' => 2], json_decode((string) $exported[0]->details, true));
+    }
+
+    /** #1081, Auflage 2751: dieselbe Datei mit der AHV-Nummer erhält nur das Sekretariat; im Protokoll stehen die Kinder mit Nummer. */
+    public function test_datei_mit_ahv_nummer_nur_fuer_das_sekretariat(): void
+    {
+        foreach (['reader', 'editor', 'school_head', 'special_needs', 'admin'] as $role) {
+            $this->signIn($role);
+            $this->get($this->numberUrl('escola'))->assertForbidden();
+            $this->get($this->numberUrl('cmi'))->assertForbidden();
+        }
+        $number = (string) $this->student->social_security_number;
+        $other = TransitionStudent::query()->where('family_name', 'Testerin')->firstOrFail();
+        $other->forceFill(['social_security_number' => null])->save();
+        $this->signIn('secretariat');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/unterschriebene-entscheide')->assertInertia(fn (AssertableInertia $page) => $page->where('import_files', ['available' => true]));
+        foreach (['escola' => 'AHV-Nummer', 'cmi' => 'S_Sozialversicherungsnummer'] as $format => $column) {
+            $rows = $this->parse($this->get($this->numberUrl($format))->assertOk()->assertDownload($format.'-import-ahv-sj-27-28.csv'));
+            $this->assertSame(['', $number], array_column($rows, $column));
+        }
+        $events = DB::table('security_events')->where('action', 'social_security_numbers.read')->pluck('details');
+        $this->assertCount(2, $events);
+        $this->assertEquals(['context' => 'export', 'round_id' => $this->round->id, 'count' => 1, 'student_id' => $this->student->id], json_decode((string) $events[0], true));
+        $this->assertSame([true, true], DB::table('security_events')->where('action', 'transition_students.escola_file_exported')->pluck('details')
+            ->map(fn (mixed $d): bool => json_decode((string) $d, true)['with_social_security_number'])->all());
+        $this->travel(11)->minutes();
+        $this->get($this->numberUrl('cmi'))->assertRedirect('/bestaetigen');
+
+        // die Administration sieht, welche Fassung zuletzt geladen wurde
+        $this->signIn('admin');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/unterschriebene-entscheide')->assertInertia(fn (AssertableInertia $page) => $page->where('import_files', null));
+        $this->get($this->url('cmi'))->assertOk();
+        $this->get('/verwaltung/abschluss?einschulung='.$this->round->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('transfer.downloads.escola.number', true)->where('transfer.downloads.cmi.number', false));
+    }
+
+    public function test_keine_datei_mit_ahv_nummer_waehrend_der_sperre_und_vor_dem_abschluss(): void
+    {
+        $this->signIn('secretariat');
+        $this->round->forceFill(['placement_completed_at' => null])->save();
+        $this->get($this->numberUrl('escola'))->assertStatus(409);
+        $this->round->forceFill(['placement_completed_at' => now(), 'status' => 'open'])->save();
+        RestoreHold::hold();
+        $this->get($this->numberUrl('escola'))->assertStatus(409);
+        $this->assertSame(0, DB::table('security_events')->where('action', 'social_security_numbers.read')->count());
+    }
+
+    /** Neues Rollenmodell: Die Nummer verlangt den Eintrag je Kind. */
+    public function test_neues_rollenmodell_ahv_nummer_nur_mit_protokoll(): void
+    {
+        $this->switchOn();
+        $this->login($this->account('administration.pupils_head'));
+        $this->get($this->numberUrl('escola'))->assertForbidden();
+        $this->login($this->account('administration.pupils'));
+        DB::table('security_events')->delete();
+        $this->get($this->numberUrl('escola'))->assertOk();
+        $this->assertContains('transition_students.export_ahv_sensitive', array_column($this->entries(), 'ability'));
+        AccessAudit::using(function (): void {
+            throw new \RuntimeException('nicht schreibbar');
+        });
+        try {
+            $this->get($this->numberUrl('escola'))->assertForbidden();
+        } finally {
+            AccessAudit::using(null);
+        }
     }
 }

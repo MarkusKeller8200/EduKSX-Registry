@@ -123,6 +123,7 @@ final class PageAccess
                 ],
                 'Abschluss und Datenübernahme' => ['read' => ['verwaltung.abschluss'], 'update' => ['verwaltung.abschluss.transfer.*']],
                 'Importdateien für CMI und Escola' => ['read' => ['verwaltung.runden.escola-datei'], 'sub' => true],
+                'Importdateien mit AHV-Nummer' => ['read' => ['verwaltung.runden.import-datei-ahv'], 'sub' => true],
                 'Einteilung als CSV-Datei' => ['read' => ['verwaltung.runden.export'], 'sub' => true],
                 'Unterschriebene Entscheide' => ['read' => ['verwaltung.signed_decisions', 'verwaltung.runden.signed_decisions'], 'house' => true],
                 'Zugänge im Übertritt' => ['read' => ['verwaltung.uebertritt-zugaenge.index'], 'update' => ['verwaltung.uebertritt-zugaenge.hand-over', 'verwaltung.uebertritt-zugaenge.hand-over-lead', 'verwaltung.uebertritt-zugaenge.end', 'verwaltung.uebertritt-zugaenge.release']],

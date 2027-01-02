@@ -18,6 +18,7 @@ use App\Transition\Form\TransitionFormService;
 use App\Transition\Overview\TeacherCockpit;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
+use App\Transition\SocialSecurityNumbers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -89,7 +90,7 @@ class ClassController extends Controller
                     ];
                 }
 
-                $ssnMissing = $protected && ! $submitted && trim((string) $student->social_security_number) === '';
+                $ssnMissing = $protected && ! $submitted && SocialSecurityNumbers::enabled() && ! SocialSecurityNumbers::recorded($student);
 
                 return [
                     ...$base,

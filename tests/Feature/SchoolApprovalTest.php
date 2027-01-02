@@ -48,12 +48,12 @@ class SchoolApprovalTest extends TestCase
     {
         $admin = $this->signIn('admin');
         $this->get(self::URL)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('admin/einstellungen/bestaetigungen')
-            ->has('approvals', 8)->where('approvals.5.state', 'open')->where('approvals.5.approval', null));
+            ->has('approvals', 9)->where('approvals.6.state', 'open')->where('approvals.6.approval', null));
 
         $this->put(self::URL.'/board_letter', $this->data('board_letter'))->assertSessionHasNoErrors()->assertRedirect(self::URL);
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.5.state', 'confirmed')
-            ->where('approvals.5.approval.approved_by', 'Schulpflege')->where('approvals.5.approval.reference', 'Geschäft 2027-14')
-            ->where('approvals.5.approval.recorded_by', $admin->name));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.6.state', 'confirmed')
+            ->where('approvals.6.approval.approved_by', 'Schulpflege')->where('approvals.6.approval.reference', 'Geschäft 2027-14')
+            ->where('approvals.6.approval.recorded_by', $admin->name));
         $this->assertTrue(SchoolApprovals::templateApproved(DocumentTemplateCatalog::BOARD_DECISION));
 
         // erneuern: die frühere bleibt als Nachweis, es gilt nur eine
@@ -123,8 +123,8 @@ class SchoolApprovalTest extends TestCase
         $this->signIn('admin');
         $this->put(self::URL.'/primary_heads', $this->data('primary_heads', ['approved_by' => SchoolApprovals::SCHOOL_HEAD]))->assertSessionHasNoErrors();
         $this->delete(self::URL.'/primary_heads')->assertSessionHasNoErrors();
-        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.7.state', 'open')->has('approvals.7.earlier', 1)
-            ->where('approvals.7.earlier.0.reference', 'Geschäft 2027-14'));
+        $this->get(self::URL)->assertInertia(fn (AssertableInertia $page) => $page->where('approvals.8.state', 'open')->has('approvals.8.earlier', 1)
+            ->where('approvals.8.earlier.0.reference', 'Geschäft 2027-14'));
     }
 
     public function test_aendern_nur_mit_frischem_zweitem_faktor(): void

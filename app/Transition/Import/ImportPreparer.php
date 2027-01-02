@@ -8,6 +8,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Bista;
 use App\Transition\ImportStatus;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -504,7 +505,7 @@ final class ImportPreparer
             $plain[$field] = is_scalar($value) ? (string) $value : null;
         }
 
-        return Bista::missing(Bista::mask($plain));
+        return Bista::missing(Bista::mask($plain) & SocialSecurityNumbers::counted());
     }
 
     /**

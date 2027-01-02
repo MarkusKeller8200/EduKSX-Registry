@@ -52,6 +52,7 @@ use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -164,9 +165,9 @@ class StudentController extends Controller
             ],
             'origin_visible' => $origin,
             // AHV-Nummer (DB-Standard RS11, Auflage 1423): nur ob sie fehlt, nie der Wert
-            'social_security_number' => ! $protected ? null : [
-                'recorded' => self::hasSocialSecurityNumber($student),
-                'editable' => ! self::hasSocialSecurityNumber($student) && self::socialSecurityNumberOpen($student),
+            'social_security_number' => ! $protected || ! SocialSecurityNumbers::enabled() ? null : [
+                'recorded' => SocialSecurityNumbers::recorded($student),
+                'editable' => ! SocialSecurityNumbers::recorded($student) && self::socialSecurityNumberOpen($student),
             ],
             // Schritt «Daten prüfen» (#193): Vermerk «Mit den Eltern geprüft», nur Zeitpunkt (Auflage 602)
             'data_checked' => $form?->data_checked_at !== null,
@@ -351,7 +352,7 @@ class StudentController extends Controller
     public function recordSocialSecurityNumber(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
-        abort_unless(TransitionSession::access($request)->protectedData(), 404);
+        abort_unless(TransitionSession::access($request)->protectedData() && SocialSecurityNumbers::enabled(), 404);
         $value = $request->input('social_security_number');
         if (! is_string($value) || mb_strlen($value) > 40 || SocialSecurityNumber::problem(trim($value)) !== null) {
             throw ValidationException::withMessages(['social_security_number' => 'Die AHV-Nummer ist ungültig. Bitte die Eingabe kontrollieren.']);

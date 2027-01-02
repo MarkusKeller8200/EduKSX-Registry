@@ -10,6 +10,7 @@ use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Form\FormReviewService;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumbers;
 
 /**
  * Erneuter Import (Schlusstest): füllt bei einem schon erfassten Kind die leeren Angaben aus der Liste, zum Beispiel
@@ -30,6 +31,9 @@ final class ExistingStudentFiller
         $student = TransitionStudent::query()->whereKey($row->existing_student_id)->lockForUpdate()->first();
         /** @var array<string, string> $v */
         $v = array_filter(array_map(fn (string|int|null $value): string => trim((string) $value), $row->values), fn (string $value): bool => $value !== '');
+        if (! SocialSecurityNumbers::enabled()) {
+            unset($v['social_security_number']);
+        }
         // «nicht eintretend»: Angaben wurden gelöscht und kommen mit einer Liste nicht zurück (Auflagen 93, 456)
         if ($student === null || $student->not_entering_at !== null || ! self::same($student, $v)) {
             return false;

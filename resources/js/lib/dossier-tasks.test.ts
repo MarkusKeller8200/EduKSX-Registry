@@ -32,6 +32,7 @@ const source = (changes: Partial<Source> = {}): Source => ({
     },
     social_security_number: {
         editable: true,
+        deletable: false,
         version: 1,
         problem: null,
         duplicates: [],

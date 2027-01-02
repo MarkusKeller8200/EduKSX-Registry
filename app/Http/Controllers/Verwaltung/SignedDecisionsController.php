@@ -13,10 +13,12 @@ use App\Models\User;
 use App\Signature\DigitalSignature;
 use App\Support\Organization;
 use App\Transition\CurrentRound;
+use App\Transition\Export\EscolaImportFile;
 use App\Transition\Export\SignedDecisions;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\ReadLog;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +73,10 @@ class SignedDecisionsController extends Controller
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'grouping' => $grouping,
             'groupings' => $groupings,
+            // Importdateien mit der AHV-Nummer (#1081): Das Sekretariat hat die Seite «Abschluss und Datenübernahme» nicht
+            'import_files' => ! $round->isHeld() && SocialSecurityNumbers::enabled() && AccountRights::granted(self::user($request), 'transition_students.export_ahv_sensitive', 'transition_students.read_special_details', 'placement_decisions.read_form_sensitive')
+                ? ['available' => EscolaImportFile::available($round)]
+                : null,
             'can_close' => AccountRights::granted(self::user($request), 'transition_students.export', 'placement_decisions.read_sensitive'),
             'classes' => array_values(array_map(fn (array $class): array => [
                 'id' => $class['id'],

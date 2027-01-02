@@ -133,7 +133,7 @@ export function FileCompare({
         const all =
             'Alle Angaben der Gemeindelisten, auch zu den Erziehungsberechtigten';
         const sensitive =
-            'AHV-Nummer, Konfession, ISR, Gesundheit und Ernährung, dazu Sprache und Herkunft';
+            'Konfession, ISR, Gesundheit und Ernährung, dazu Sprache und Herkunft. Die AHV-Nummer enthält nur die Datei des Sekretariats.';
         const rows: [string, string, string, string][] = [
             [
                 'Felder',
@@ -291,8 +291,9 @@ export function FileCompare({
                     />
                     <SensitiveNote title="Sensible Daten enthalten">
                         <p>
-                            AHV-Nummer, Konfession, ISR, Gesundheit und
-                            Ernährung, dazu Sprache und Herkunft.
+                            Konfession, ISR, Gesundheit und Ernährung, dazu
+                            Sprache und Herkunft. Die AHV-Nummer enthält nur die
+                            Datei des Sekretariats.
                         </p>
                     </SensitiveNote>
                     <div className="flex flex-col gap-2">

@@ -134,7 +134,7 @@ class OrganizationController extends Controller
             'lists' => [
                 'students' => $actor instanceof User && AccountRights::has($actor, 'transition_students.read_personal'),
                 'staff' => $actor instanceof User && AccountRights::has($actor, 'invitations.write'),
-                'protected' => $actor instanceof User && array_all(MunicipalityListController::PROTECTED, fn (string $ability): bool => AccountRights::has($actor, $ability)),
+                'protected' => $actor instanceof User && AccountRights::has($actor, MunicipalityListController::PROTECTED),
                 'export' => $actor instanceof User && AccountRights::has($actor, 'student_lists.export'),
             ],
         ]);

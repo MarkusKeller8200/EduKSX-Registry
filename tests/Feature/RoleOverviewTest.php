@@ -93,10 +93,10 @@ final class RoleOverviewTest extends TestCase
         }
     }
 
-    public function test_administration_erhaelt_ahv_nummer_in_den_importdateien(): void
+    public function test_ahv_nummer_bleibt_der_administration_verborgen(): void
     {
         $admin = collect(RoleOverview::roles())->firstWhere('id', 'admin');
-        $this->assertStringContainsString('AHV-Nummer: nicht auf der Seite eines Kindes, aber in der Liste der Schulgemeinde und in den Importdateien', implode(' ', $admin['hidden']));
+        $this->assertContains('AHV-Nummer', $admin['hidden']);
     }
 
     public function test_zugriff_je_seite(): void

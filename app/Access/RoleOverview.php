@@ -60,7 +60,7 @@ final class RoleOverview
 
     /** Besondere Angaben: Bezeichnung, Recht zum Lesen, dazu ein Recht, mit dem die Rolle sie teilweise sieht oder ungesehen weitergibt, und der Text dafür */
     private const SPECIAL = [
-        ['AHV-Nummer', 'transition_students.read_ahv_sensitive', 'transition_students.export_ahv_sensitive', 'AHV-Nummer: nicht auf der Seite eines Kindes, aber in der Liste der Schulgemeinde und in den Importdateien für CMI und Escola enthalten'],
+        ['AHV-Nummer', 'transition_students.read_ahv_sensitive', 'transition_students.export_ahv_sensitive', 'AHV-Nummer: nicht auf der Seite eines Kindes, aber in den Importdateien für CMI und Escola enthalten'],
         ['Sonderpädagogische Massnahmen', 'transition_students.read_special_needs', 'escola_transfers.write', 'Sonderpädagogische Massnahmen: nicht auf den Seiten, die Übertragung ins Escola-Dossier gibt die Beilage «Fördermassnahmen» aber weiter'],
         ['Besondere Angaben der Gemeindeliste (z. B. Konfession, Gesundheit)', 'transition_students.read_special_details', 'transition_students.export_special_details', 'Besondere Angaben der Gemeindeliste (z. B. Konfession, Gesundheit): nicht auf der Seite eines Kindes, aber in der Liste der Schulgemeinde und in den Importdateien für CMI und Escola enthalten'],
         ['Abteilung, Elternerklärung, Bemerkungen, Schulpflege und Rekurs', 'placement_decisions.read_sensitive', 'placement_decisions.read_form_sensitive', 'Bemerkungen, Schulpflege und Rekurs; Abteilung und Elternerklärung sieht sie'],

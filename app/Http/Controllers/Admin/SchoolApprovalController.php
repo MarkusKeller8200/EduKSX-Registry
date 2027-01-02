@@ -20,10 +20,13 @@ use Inertia\Response;
  */
 class SchoolApprovalController extends Controller
 {
+    /** gibt Angaben zu Kindern frei (Auflagen 2668, 2748) */
+    private const RELEASES = [...RealDataGate::REQUIRED, SchoolApprovals::SOCIAL_SECURITY_NUMBER];
+
     public function index(): Response
     {
         return Inertia::render('admin/einstellungen/bestaetigungen', [
-            'approvals' => array_map(fn (array $row): array => $row + ['allowed' => ! in_array($row['subject'], RealDataGate::REQUIRED, true) || Gate::allows('users.manage')], SchoolApprovals::overview()),
+            'approvals' => array_map(fn (array $row): array => $row + ['allowed' => ! in_array($row['subject'], self::RELEASES, true) || Gate::allows('users.manage')], SchoolApprovals::overview()),
             'max_reference' => SchoolApprovals::MAX_REFERENCE,
             'today' => now('Europe/Zurich')->toDateString(),
         ]);
@@ -62,7 +65,7 @@ class SchoolApprovalController extends Controller
     /** Echte Daten gibt nur die ganze Administration frei, nicht die Technik allein (Auflage 2668). */
     private static function authorizeRelease(string $subject): void
     {
-        if (in_array($subject, RealDataGate::REQUIRED, true)) {
+        if (in_array($subject, self::RELEASES, true)) {
             Gate::authorize('users.manage');
         }
     }

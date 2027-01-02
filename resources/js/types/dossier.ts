@@ -69,6 +69,8 @@ export type StudentView = {
 
 export type SocialSecurityNumberProps = {
     editable: boolean;
+    /** Die Schule führt die AHV-Nummer noch nicht: eine früher erfasste lässt sich nur löschen (#1081) */
+    deletable: boolean;
     /** Stand des Kindes beim Laden, gegen Überschreiben */
     version: number;
     /** Fehler der gespeicherten Nummer, nur mit Leserecht */

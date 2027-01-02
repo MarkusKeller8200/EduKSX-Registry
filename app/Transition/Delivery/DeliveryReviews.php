@@ -14,6 +14,7 @@ use App\Models\RoleRequest;
 use App\Models\User;
 use App\Support\Features;
 use App\Testing\TestMode;
+use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Eloquent\StaleModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -68,7 +69,7 @@ final class DeliveryReviews
             return [];
         }
 
-        return array_values(array_intersect(array_keys(self::GROUPS), $grant->groups));
+        return array_values(array_intersect(array_keys(self::GROUPS), SocialSecurityNumbers::enabled() ? $grant->groups : array_diff($grant->groups, ['ahv'])));
     }
 
     /** Weshalb dieses Konto keine Freigabe erhalten oder behalten kann; null = möglich. */

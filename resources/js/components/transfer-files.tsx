@@ -107,7 +107,7 @@ export function lastExport(transfer: Transfer, kind: FileKind): string {
 
     return last === null
         ? 'noch nie'
-        : `${formatDateTime(last.at)} (${kinder(last.count)})`;
+        : `${formatDateTime(last.at)} (${kinder(last.count)}${last.number === null ? '' : last.number ? ', mit AHV-Nummer' : ', ohne AHV-Nummer'})`;
 }
 
 /**
@@ -341,7 +341,10 @@ export function TransferFiles({
                             <div id={`${id}-sensibel`}>
                                 <SectionNote>
                                     Die Importdateien für CMI und Escola
-                                    enthalten sensible Personendaten.
+                                    enthalten sensible Personendaten. Die
+                                    AHV-Nummer ist nicht dabei: Mit ihr lädt das
+                                    Sekretariat die Dateien unter
+                                    «Unterschriebene Entscheide».
                                 </SectionNote>
                             </div>
                         ) : null}
@@ -598,6 +601,11 @@ export function TransferFiles({
                     <SensitiveNote id={`${id}-sensibel`}>
                         <p className="font-semibold">
                             Die Importdateien enthalten sensible Personendaten.
+                        </p>
+                        <p>
+                            Die AHV-Nummer ist nicht dabei. Mit ihr lädt das
+                            Sekretariat die Dateien unter «Unterschriebene
+                            Entscheide».
                         </p>
                     </SensitiveNote>
                 ) : null}

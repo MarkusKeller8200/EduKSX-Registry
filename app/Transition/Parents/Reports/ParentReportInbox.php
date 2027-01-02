@@ -15,6 +15,7 @@ use App\Transition\Parents\ChildAddress;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\ReadLog;
+use App\Transition\SocialSecurityNumbers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -224,7 +225,7 @@ final class ParentReportInbox
             if ($rights === null) {
                 continue;
             }
-            if (! AccountRights::has($user, $rights[1]) || ! AccountRights::grantedFor($user, $rights[0], [$item->transition_student_id])) {
+            if (($item->field === DetailFields::SOCIAL_SECURITY_NUMBER && ! SocialSecurityNumbers::enabled()) || ! AccountRights::has($user, $rights[1]) || ! AccountRights::grantedFor($user, $rights[0], [$item->transition_student_id])) {
                 $locked[$item->id] = true;
             } elseif ($item->field === DetailFields::SOCIAL_SECURITY_NUMBER) {
                 $numbers[] = $item->transition_student_id;

@@ -76,7 +76,8 @@ final class TeacherRoutesTest extends RouteMatrixCase
             'PUT /uebertritt/gespraeche/fenster/serie/{series}' => ['data' => fn (): array => ['date' => now()->addDays(12)->toDateString(), 'time' => '15:00'] + $this->versions()],
             'DELETE /uebertritt/gespraeche/fenster/serie/{series}' => ['data' => fn (): array => $this->versions()],
             'PUT /uebertritt/gespraeche/{student}', 'DELETE /uebertritt/gespraeche/{student}', 'GET /uebertritt/gespraeche/{student}/personen',
-            'GET /uebertritt/kinder/{student}', 'PUT /uebertritt/kinder/{student}', 'POST /uebertritt/kinder/{student}/abschliessen', 'PUT /uebertritt/kinder/{student}/ahv-nummer',
+            'GET /uebertritt/kinder/{student}', 'PUT /uebertritt/kinder/{student}', 'POST /uebertritt/kinder/{student}/abschliessen', 'PUT /uebertritt/kinder/{student}/ahv-nummer', 'PUT /uebertritt/kinder/{student}/eltern/{position}/einwilligung',
+            'GET /uebertritt/kinder/{student}/einwilligung.pdf', 'GET /uebertritt/kinder/{student}/weitere-angaben.pdf',
             'POST /uebertritt/kinder/{student}/ahv-nummer/anzeigen', 'POST /uebertritt/kinder/{student}/ahv-nummer/abweichung',
             'POST /uebertritt/kinder/{student}/eltern-mail/{document}' => $decision, 'DELETE /uebertritt/kinder/{student}/eltern-mail/{document}' => $decision,
             'POST /uebertritt/kinder/{student}/eltern-mail/{document}/senden' => $decision,
@@ -134,7 +135,7 @@ final class TeacherRoutesTest extends RouteMatrixCase
         $wish = PlacementWish::factory()->create(['transition_student_id' => $this->student->id]);
         $this->slot = new ConversationSlot;
         $this->slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays(10)->setTime(14, 0), 'duration_minutes' => 20, 'series_id' => (string) Str::uuid7()])->save();
-        $this->values = ['student' => $this->student->id, 'guardian' => $guardian->id, 'pending' => $pending->id, 'wish' => $wish->id, 'slot' => $this->slot->id, 'series' => (string) $this->slot->series_id];
+        $this->values = ['student' => $this->student->id, 'guardian' => $guardian->id, 'position' => '1', 'pending' => $pending->id, 'wish' => $wish->id, 'slot' => $this->slot->id, 'series' => (string) $this->slot->series_id];
     }
 
     /** @return array<string, mixed> angezeigte Fenster der Serie mit ihrem Stand */

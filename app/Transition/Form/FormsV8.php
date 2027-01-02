@@ -23,6 +23,8 @@ use App\Transition\Form\Templates\FormCatalog;
 use App\Transition\Form\Templates\FormTemplateIncomplete;
 use App\Transition\Form\Templates\FormTemplates;
 use App\Transition\Form\Templates\FormTemplateWithdrawn;
+use App\Transition\Handover\HandoverConsent;
+use App\Transition\Handover\HandoverFields;
 use App\Transition\Legal\LegalBases;
 use App\Transition\Legal\LegalBlock;
 use App\Transition\Level;
@@ -74,9 +76,6 @@ final class FormsV8
 
     /** Kopf der Entscheide und Fördermassnahmen: wo das Kind zur Schule geht; `school_class_teachers` steht im früheren Formular */
     private const SCHOOLING_HEAD = ['municipality', 'school', 'class', 'teacher_family_name', 'teacher_given_name', 'teacher_phone', 'school_class_teachers'];
-
-    /** Bemerkungen nur mit read_sensitive (Auflage 2197) */
-    private const REMARKS = ['remarks', 'conversation_remark'];
 
     /**
      * Angaben zu Schule, Klasse, Gemeinde und Klassenlehrperson auf den Personaldaten: Sie verraten, wo das Kind lebt (#847, Auflage 2192).
@@ -543,9 +542,6 @@ final class FormsV8
     {
         $values = AddedFields::limit($student, $document, $values, $view);
         if ($document !== DocumentCodes::PERSONAL_DATA) {
-            if (! $view->remarks) {
-                $values = Arr::except($values, self::REMARKS);
-            }
             $values = self::protect($student, $values);
 
             return $view->personal ? $values : array_filter($values, fn (string $key): bool => ! str_starts_with($key, 'gender_') && ! str_starts_with($key, 'guardian_'), ARRAY_FILTER_USE_KEY);
@@ -559,6 +555,10 @@ final class FormsV8
                 }
             }
             $values = Arr::only($values, [...$allowed, 'nationality', 'first_language']);
+        }
+        // Blatt der Sekundarschule (office): weitere Angaben nur mit Einwilligung (#1081)
+        if ($view->office && ! HandoverConsent::allows($student)) {
+            $values = Arr::except($values, [...HandoverFields::withConsent('transition_student_details.personal'), ...HandoverFields::withConsent('transition_student_details.schooling')]);
         }
         if (! $view->nationality) {
             $values = Arr::except($values, ['nationality', 'origin_country', 'place_of_origin']);
@@ -649,7 +649,12 @@ final class FormsV8
         return array_filter(Arr::except($values, $hidden), fn (string $key): bool => ! str_starts_with($key, $other), ARRAY_FILTER_USE_KEY);
     }
 
-    /** @return array<string, string|bool|null> */
+    /**
+     * Ohne Bemerkungen und ohne Hinweis auf Beilagen (Kachel vom 02.01.2027, #1081, UT13): Das Blatt geht immer an die neue Schule. Sie stehen
+     * auf dem Blatt «Weitere Angaben».
+     *
+     * @return array<string, string|bool|null>
+     */
     private function decisionValues(TransitionStudent $student, int $stage): array
     {
         $student->loadMissing(['municipality', 'transitionClass.school', 'transitionClass.teachers', 'placementDecisions', 'guardians', 'details', 'form', 'round']);
@@ -662,7 +667,6 @@ final class FormsV8
             'gender_female' => $gender === 'female',
             'gender_male' => $gender === 'male',
             'conversation_on' => null,
-            'conversation_remark' => null,
         ];
         foreach ([1, 2] as $position) {
             $guardian = $student->guardians->first(fn (TransitionGuardian $g): bool => $g->position === $position && $g->parental());
@@ -677,8 +681,6 @@ final class FormsV8
                 'gymnasium' => (bool) $student->form?->is_registered_gymnasium,
                 'private_school' => (bool) $student->form?->is_registered_private_school,
                 'sport_school' => $student->form?->is_registered_sport_school ? 'X Sportschule' : null,
-                'has_attachments' => (bool) $student->form?->has_attachments,
-                'remarks' => $student->form?->remarks,
             ];
         } else {
             $values += ['school_head_name' => $decision?->school_head_name, 'secondary_teacher_name' => $decision?->secondary_teacher_name];
@@ -692,7 +694,7 @@ final class FormsV8
             FormPdf::divisions('division', $decision, ''),
             FormPdf::levels($decision),
             FormPdf::consent('', $decision),
-            ['conversation_on' => FormPdf::conversationOn($decision), 'conversation_remark' => $decision->conversation_remark],
+            ['conversation_on' => FormPdf::conversationOn($decision)],
             // Ort und Datum fehlen, solange nichts erfasst ist: Das Feld ist dann von Hand auszufüllen
             array_filter([
                 'decided_place_date' => FormPdf::placeDate($decision->decided_place, $decision->decided_on),

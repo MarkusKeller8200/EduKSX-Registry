@@ -8,6 +8,7 @@ use App\Models\PaperScan;
 use App\Models\PlacementDecision;
 use App\Models\SignedOriginal;
 use App\Models\TransitionForm;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Signature\PaperConfirmation;
 use App\Transition\Form\DocumentCode;
@@ -101,6 +102,7 @@ final class PaperScanTest extends TestCase
     public function test_stapel_wird_aufgeteilt_und_unklares_kommt_in_die_pruefliste(): void
     {
         $student = $this->prepared();
+        $this->giveHandoverConsent($student);
         $pdf = app(FormPdf::class);
         $pdf->specialNeedsBytes($student);
         $pdf->placementDecisionBytes($student, 1);
@@ -146,6 +148,7 @@ final class PaperScanTest extends TestCase
     public function test_papier_liegt_vor_und_scan_verschluesselt_ablegen(): void
     {
         $student = $this->prepared();
+        $this->giveHandoverConsent($student);
         app(FormPdf::class)->specialNeedsBytes($student);
         $back = $this->code('rueckseite');
 
@@ -356,6 +359,7 @@ final class PaperScanTest extends TestCase
     public function test_scan_ansehen_nur_mit_recht_je_dokument(): void
     {
         $student = $this->prepared();
+        $this->giveHandoverConsent($student);
         $pdf = app(FormPdf::class);
         $pdf->specialNeedsBytes($student);
         $pdf->formBytes($student);
@@ -378,8 +382,12 @@ final class PaperScanTest extends TestCase
         $this->get('/verwaltung/kinder/'.$student->id.'/scan/formular.pdf')->assertNotFound();
         $this->get('/verwaltung/kinder/'.$student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('scans', []));
 
-        // Schulleitung: Rückseite mit K4-Recht
+        // Schulleitung: Rückseite mit K4-Recht und nur mit Einwilligung der Eltern (#1081)
         $this->signIn('school_head');
+        $answered = TransitionGuardian::query()->where('transition_student_id', $student->id)->whereNotNull('handover_consent');
+        $answered->toBase()->update(['handover_consent' => false]);
+        $this->get('/verwaltung/kinder/'.$student->id.'/scan/rueckseite.pdf')->assertNotFound();
+        $answered->toBase()->update(['handover_consent' => true]);
         $this->get('/verwaltung/kinder/'.$student->id.'/scan/rueckseite.pdf')->assertOk();
     }
 

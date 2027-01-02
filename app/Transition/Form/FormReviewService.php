@@ -96,7 +96,7 @@ final class FormReviewService
      */
     public static function outdated(string $studentId): void
     {
-        // Entwürfe nicht sperren: Die Klassenlehrperson sperrt beim Speichern zuerst das Formular, dann das Kind
+        // Entwürfe nicht sperren: Die Klassenlehrperson sperrt beim Speichern zuerst das Kind, dann das Formular
         $form = TransitionForm::query()->where('transition_student_id', $studentId)->whereNotNull('submitted_at')->lockForUpdate()->first();
         if ($form === null || $form->reviewed_at === null) {
             return;

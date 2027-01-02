@@ -96,7 +96,7 @@ final class PageAccess
                 'Kind (Detailseite)' => [
                     'read' => ['verwaltung.kinder.show'],
                     'create' => ['verwaltung.kinder.wishes.store'],
-                    'update' => ['verwaltung.kinder.ssn', 'verwaltung.kinder.ssn.settle', 'verwaltung.kinder.guardian-authority', 'verwaltung.kinder.image-withdrawal', 'verwaltung.kinder.no-delivery', 'verwaltung.kinder.contact-protection', 'verwaltung.kinder.address-release', 'verwaltung.wuensche.update', 'verwaltung.wuensche.outcome', 'verwaltung.kinder.pruefung', 'verwaltung.kinder.exit-outcome', 'verwaltung.kinder.reopen', 'verwaltung.kinder.confirm', 'verwaltung.kinder.signature.*', 'verwaltung.kinder.board', 'verwaltung.kinder.hearing', 'verwaltung.kinder.appeal', 'verwaltung.kinder.second_talk'],
+                    'update' => ['verwaltung.kinder.ssn', 'verwaltung.kinder.ssn.settle', 'verwaltung.kinder.guardian-authority', 'verwaltung.kinder.image-withdrawal', 'verwaltung.kinder.no-delivery', 'verwaltung.kinder.contact-protection', 'verwaltung.kinder.address-release', 'verwaltung.kinder.handover-consent', 'verwaltung.wuensche.update', 'verwaltung.wuensche.outcome', 'verwaltung.kinder.pruefung', 'verwaltung.kinder.exit-outcome', 'verwaltung.kinder.reopen', 'verwaltung.kinder.confirm', 'verwaltung.kinder.signature.*', 'verwaltung.kinder.board', 'verwaltung.kinder.hearing', 'verwaltung.kinder.appeal', 'verwaltung.kinder.second_talk'],
                     'delete' => ['verwaltung.kinder.not-entering', 'verwaltung.wuensche.destroy', 'verwaltung.kinder.signed-original.destroy'],   // «nicht eintretend» löscht Angaben endgültig
                     'house' => true, 'sub' => true,
                 ],
@@ -263,7 +263,7 @@ final class PageAccess
                 'Kind (Gespräch, Zuteilungsentscheid 1, Abschluss)' => [
                     'read' => ['uebertritt.student'],
                     'create' => ['uebertritt.student.wishes.store', 'uebertritt.student.parent-mail.store'],
-                    'update' => ['uebertritt.student.update', 'uebertritt.student.submit', 'uebertritt.student.ssn', 'uebertritt.student.ssn.show', 'uebertritt.student.ssn.report', 'uebertritt.student.parent-mail.send', 'uebertritt.student.second-talk', 'uebertritt.student.second-talk-request', 'uebertritt.student.talk-date-mail', 'uebertritt.student.signature', 'uebertritt.student.onsite'],
+                    'update' => ['uebertritt.student.update', 'uebertritt.student.submit', 'uebertritt.student.ssn', 'uebertritt.student.ssn.show', 'uebertritt.student.ssn.report', 'uebertritt.student.handover-consent', 'uebertritt.student.parent-mail.send', 'uebertritt.student.second-talk', 'uebertritt.student.second-talk-request', 'uebertritt.student.talk-date-mail', 'uebertritt.student.signature', 'uebertritt.student.onsite'],
                     'delete' => ['uebertritt.student.wishes.destroy', 'uebertritt.student.parent-mail.destroy'],
                     'sub' => true,
                 ],

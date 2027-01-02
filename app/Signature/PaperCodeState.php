@@ -8,7 +8,7 @@ use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormsV8;
 use App\Transition\Form\Templates\FormTemplates;
-use App\Transition\SchoolModel;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\SocialSecurityNumbers;
 
 /**
@@ -50,7 +50,7 @@ final class PaperCodeState
         }
 
         return match ($row->document) {
-            DocumentCodes::SPECIAL_NEEDS => SchoolModel::specialNeedsRequiredFor($student) && $form->special_needs_completed_at !== null,
+            DocumentCodes::SPECIAL_NEEDS => HandoverConsent::specialNeeds($student) && $form->special_needs_completed_at !== null,
             DocumentCodes::FORM => true,
             DocumentCodes::FIRST_DECISION, DocumentCodes::SECOND_DECISION => PlacementDecision::query()
                 ->where('transition_student_id', $student->id)

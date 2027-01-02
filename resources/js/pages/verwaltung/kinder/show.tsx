@@ -5,6 +5,7 @@ import {
     personalDocuments,
 } from '@/components/form-documents';
 import { REFERRAL_RESPONSIBLE } from '@/lib/board-case';
+import { HandoverConsent } from '@/components/handover-consent';
 import { ImageConsentResult } from '@/components/image-consent-result';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useStil } from '@eduksx/ui/experimental';
@@ -13,6 +14,7 @@ import {
     FileSearch,
     FileText,
     HeartHandshake,
+    MessageCircleQuestion,
     Layers,
     ListChecks,
     MapPin,
@@ -917,7 +919,17 @@ function StudentPage(props: DossierProps) {
             />
         ) : null;
     const specialSection =
-        student.special_needs !== undefined ? (
+        student.handover_hint !== undefined ? (
+            <DossierSection
+                icon={HeartHandshake}
+                tone="amber"
+                number={sectionNumber(3)}
+                title="Weitere Angaben"
+                columns={1}
+            >
+                <p>{student.handover_hint}</p>
+            </DossierSection>
+        ) : student.special_needs !== undefined ? (
             <DossierSection
                 icon={HeartHandshake}
                 tone="amber"
@@ -1470,6 +1482,20 @@ function StudentPage(props: DossierProps) {
                 guardians={student.personal.guardians}
                 editable={canContacts}
             />
+            {student.personal.handover && !notEntering ? (
+                <DossierSection
+                    icon={MessageCircleQuestion}
+                    tone="violet"
+                    title="Weitere Angaben der bisherigen Schule"
+                    description="Bemerkungen, Fördermassnahmen und besondere Angaben erhält die Schule nur mit dem Ja der Eltern. Ein Nein geht vor und gilt jederzeit, auch als Widerruf."
+                >
+                    <HandoverConsent
+                        base={documentBase}
+                        handover={student.personal.handover}
+                        editable
+                    />
+                </DossierSection>
+            ) : null}
         </div>
     ) : null;
     const placementTab = (

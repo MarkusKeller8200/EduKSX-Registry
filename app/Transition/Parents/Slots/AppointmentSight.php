@@ -68,13 +68,13 @@ final class AppointmentSight
     }
 
     /**
-     * Vor dem Schreiben eines der drei Vermerke, in derselben Transaktion: zuerst das Formular, dann das Kind, wie beim Speichern der
+     * Vor dem Schreiben eines der drei Vermerke, in derselben Transaktion: zuerst das Kind, dann das Formular, wie beim Speichern der
      * Klassenlehrperson. So sieht ein gleichzeitig entstehender Termin den Schutz, und die beiden blockieren einander nicht.
      */
     public static function lockForProtection(string $studentId): void
     {
-        TransitionForm::query()->where('transition_student_id', $studentId)->lockForUpdate()->value('id');
         self::lockStudent($studentId);
+        TransitionForm::query()->where('transition_student_id', $studentId)->lockForUpdate()->value('id');
     }
 
     /** Der Schutz gilt jetzt: Bestehender Termin und Verzicht bleiben auch danach nur für die eine Person. Ohne neuen Stand für die Klassenlehrperson. */

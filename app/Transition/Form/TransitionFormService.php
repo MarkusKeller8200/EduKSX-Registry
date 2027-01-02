@@ -20,6 +20,7 @@ use App\Support\Organization;
 use App\Transition\ClassStatus;
 use App\Transition\GuardianAuthority;
 use App\Transition\GuardianTwins;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\ParentConsent;
 use App\Transition\Process\BoardDecisionService;
 use App\Transition\Process\TalkDateMails;
@@ -154,6 +155,32 @@ final class TransitionFormService
         $details->forceFill(['schooling' => $schooling === [] ? null : $schooling])->save();
     }
 
+    public const FURTHER_CLOSED = 'Die Eltern haben Nein gesagt. Weitere Angaben lassen sich nicht mehr erfassen.';
+
+    /**
+     * Nach einem Nein der Eltern (#1081) nimmt auch eine früher geöffnete Seite keine weiteren Angaben mehr an; der Rest wird gespeichert.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function withoutFurther(TransitionStudent $student, array $data): array
+    {
+        if (HandoverConsent::collects($student->unsetRelation('guardians'))) {
+            return $data;
+        }
+        unset($data['remarks'], $data['special_needs_required'], $data['special_needs_discard']);
+        foreach (['ze1', 'ze2'] as $stage) {
+            if (is_array($data[$stage] ?? null)) {
+                unset($data[$stage]['has_attachments'], $data[$stage]['conversation_remark'], $data[$stage]['file_note']);
+            }
+        }
+        if (is_array($data['schooling'] ?? null)) {
+            $data['schooling'] = array_intersect_key($data['schooling'], ['reviewed' => true]);
+        }
+
+        return $data;
+    }
+
     /**
      * Entwurf speichern (validierte Angaben des Controllers).
      *
@@ -167,6 +194,7 @@ final class TransitionFormService
         return DB::transaction(function () use ($student, $data, $version): int {
             RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
+            $data = self::withoutFurther($student, $data);
             /** @var array<string, mixed> $personal */
             $personal = (array) ($data['personal'] ?? []);
             $student->fill(array_intersect_key($personal, array_flip([
@@ -472,6 +500,7 @@ final class TransitionFormService
             OnsiteSignatures::forget($student);
             // Scans gehören zum bestätigten Papier, das nach dem Wiederöffnen nicht mehr sicher zum Stand passt (#231)
             PaperScans::forget($student);
+            HandoverConsent::reopened($student);
             $class = $student->transitionClass;
             if ($class !== null && $class->status === ClassStatus::Submitted) {
                 $class->forceFill(['status' => ClassStatus::InProgress])->save();
@@ -493,6 +522,9 @@ final class TransitionFormService
         return DB::transaction(function () use ($student, $data, $complete, $version): int {
             RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
+            if (! HandoverConsent::collects($student->unsetRelation('guardians'))) {
+                throw ValidationException::withMessages(['measures' => self::FURTHER_CLOSED]);
+            }
             TransitionMeasure::query()->where('transition_student_id', $student->id)->get()->each->delete();
             /** @var list<array<string, mixed>> $measures */
             $measures = (array) ($data['measures'] ?? []);
@@ -556,6 +588,8 @@ final class TransitionFormService
      */
     private function claim(TransitionStudent $student, int $version): TransitionForm
     {
+        // zuerst das Kind, wie beim Wiederöffnen und beim Löschen der weiteren Angaben (#1081): gleiche Reihenfolge, keine gegenseitige Sperre
+        TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->value('id');
         $form = TransitionForm::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
         if ($form === null) {
             if ($version !== 0) {

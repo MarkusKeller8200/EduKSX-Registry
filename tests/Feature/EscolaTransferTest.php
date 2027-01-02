@@ -14,6 +14,7 @@ use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Log\Events\MessageLogged;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\RoleModelFixtures;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -34,7 +36,7 @@ use Tests\TestCase;
  */
 final class EscolaTransferTest extends TestCase
 {
-    use RefreshDatabase, TransitionFixtures;
+    use RefreshDatabase, RoleModelFixtures, TransitionFixtures;
 
     /** erfundener Inhalt der Rückseite (K4): darf in keiner Antwort an admin erscheinen */
     private const K4_MARKER = 'ERFUNDENER-K4-INHALT-NACHTEILSAUSGLEICH';
@@ -88,6 +90,7 @@ final class EscolaTransferTest extends TestCase
             $document->setPdf($pdf, SignedDocument::keyRefFor($kind));
             $document->save();
         }
+        $this->giveHandoverConsent($student);
     }
 
     private function linked(int $escolaId = 650): void
@@ -417,6 +420,29 @@ final class EscolaTransferTest extends TestCase
         $this->escolaLogin();
         $this->post('/verwaltung/escola/transfers/'.$special->id.'/rueckgaengig', ['confirm' => true])->assertNotFound();
         $this->assertSame('succeeded', $special->refresh()->status);
+    }
+
+    /** #1081: Nach einem Nein der Eltern lässt sich die übertragene Beilage in Escola entfernen; das Protokoll nennt das Kind nicht mehr. */
+    public function test_beilage_nach_einem_nein_aus_escola_entfernen(): void
+    {
+        $this->storedDocuments();
+        $this->signIn('admin');
+        $this->linked();
+        $this->escolaLogin();
+        $this->post($this->page().'/probelauf')->assertOk();
+        $this->post($this->page().'/uebertragen', ['confirm' => true])->assertSessionHasNoErrors();
+        $special = EscolaTransfer::query()->where('document_kind', 'special_needs')->where('dry_run', false)->firstOrFail();
+        $this->switchOn();
+        $this->login($this->account('administration.special_needs', 'administration.pupils_head'));
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->has('removals', 0));
+
+        HandoverConsent::answer($this->student->guardians()->firstOrFail(), false);
+        $this->get('/verwaltung/escola')->assertInertia(fn (AssertableInertia $page) => $page->has('removals', 1)->where('removals.0.id', $special->id));
+        $entries = collect($this->get('/verwaltung/escola/protokoll')->assertOk()->viewData('page')['props']['entries']);
+        $this->assertNull($entries->firstWhere('id', $special->id)['student']);
+        $this->escolaLogin();
+        $this->post('/verwaltung/escola/transfers/'.$special->id.'/rueckgaengig', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertSame('undone', $special->refresh()->status);
     }
 
     public function test_probelauf_zeigt_ziel_und_schreibt_nichts(): void

@@ -6,6 +6,7 @@ use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\TransitionStudent;
 use App\Transition\Bista;
+use App\Transition\Handover\HandoverFields;
 use App\Transition\ImportStatus;
 use App\Transition\RelationshipType;
 use App\Transition\SocialSecurityNumbers;
@@ -189,7 +190,9 @@ final class ImportPreparer
                 ? [...$fields, 'teacher_family_name', 'teacher_given_name', 'teacher_email']
                 : [...$fields, $field];
         }
-        $closed = ImportGroups::fields(array_values(array_unique([...($run->denied_groups ?? []), 'special_details'])));
+        // weitere Angaben nur, wenn ein Fehler die Zeile aufhält: Die Eltern haben noch nicht zugestimmt (#1081)
+        $errors = array_map(fn (string $code): string => explode('.', $code)[0], $row->error_codes ?? []);
+        $closed = [...ImportGroups::fields(array_values(array_unique([...($run->denied_groups ?? []), 'special_details']))), ...array_diff(HandoverFields::delivered(), $errors)];
 
         return array_values(array_diff(array_intersect(ImportFields::keys(), $fields), $closed));
     }

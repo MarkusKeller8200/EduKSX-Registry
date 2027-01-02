@@ -7,11 +7,12 @@ use App\Models\TransitionForm;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use EduKSX\Core\Testing\RouteMatrix;
+use Tests\Concerns\GivesHandoverConsent;
 
 /** Testmatrix: Seite eines Kindes mit Dokumenten, Entscheiden und Auskunft (/verwaltung/kinder). */
 final class StudentRoutesTest extends RouteMatrixCase
 {
-    use OfficeScene;
+    use GivesHandoverConsent, OfficeScene;
 
     public function matrix(): RouteMatrix
     {
@@ -22,7 +23,7 @@ final class StudentRoutesTest extends RouteMatrixCase
         // Personalien, Prüfung, Unterschrift auf Papier
         $this->guard($matrix, [
             'DELETE /verwaltung/kinder/{student}/eltern/{position}/adressfreigabe', 'PUT /verwaltung/kinder/{student}/eltern/{position}/berechtigung',
-            'PUT /verwaltung/kinder/{student}/eltern/{position}/bildverwendung', 'PUT /verwaltung/kinder/{student}/eltern/{position}/zustellung', 'PUT /verwaltung/kinder/{student}/kontaktschutz',
+            'PUT /verwaltung/kinder/{student}/eltern/{position}/bildverwendung', 'PUT /verwaltung/kinder/{student}/eltern/{position}/einwilligung', 'GET /verwaltung/kinder/{student}/einwilligung.pdf', 'PUT /verwaltung/kinder/{student}/eltern/{position}/zustellung', 'PUT /verwaltung/kinder/{student}/kontaktschutz',
             'POST /verwaltung/kinder/{student}/pruefung', 'PUT /verwaltung/kinder/{student}/resultat', 'POST /verwaltung/kinder/{student}/wieder-oeffnen',
             'POST /verwaltung/kinder/{student}/unterschrift/{kind}/erneut-senden' => ['params' => ['kind' => 'formular']],
             'POST /verwaltung/kinder/{student}/unterschrift/{kind}/zurueckziehen' => ['params' => ['kind' => 'formular']],
@@ -75,5 +76,6 @@ final class StudentRoutesTest extends RouteMatrixCase
         $legacy = TransitionStudent::factory()->create(['transition_class_id' => TransitionClass::factory()->create(['transition_round_id' => $round->id])->id, 'family_name' => 'Erfundenkind', 'given_name' => 'Gian']);
         TransitionForm::factory()->create(['transition_student_id' => $legacy->id])->forceFill(['submitted_at' => now()])->save();
         $this->values['legacyStudent'] = $legacy->id;
+        $this->giveHandoverConsent(TransitionStudent::query()->findOrFail($this->values['student']));
     }
 }

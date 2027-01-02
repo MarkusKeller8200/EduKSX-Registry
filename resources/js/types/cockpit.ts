@@ -47,6 +47,8 @@ export type CockpitPage = {
         submitted: boolean;
         /** Führt die Schule die AHV-Nummer und sieht dieser Zugang ihren Stand? */
         number_tracked: boolean;
+        /** Kinder ohne Antwort der Eltern zu weiteren Angaben (#1081) */
+        consent_open: { id: string; name: string }[];
         unsigned: number;
     };
     figures: {

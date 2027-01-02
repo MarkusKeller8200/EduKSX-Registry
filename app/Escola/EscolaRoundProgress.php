@@ -6,6 +6,7 @@ use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -74,7 +75,7 @@ final readonly class EscolaRoundProgress
             // Einschulung direkt am Kind, auch ohne Klasse (#159 Teil B)
             ->where('transition_round_id', $round->id)
             // neueste Anfrage je Art zuerst (state() nimmt je Art die erste)
-            ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
+            ->with(['transitionClass', 'form', 'guardians', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
             ->get();
@@ -91,7 +92,8 @@ final readonly class EscolaRoundProgress
         foreach ($student->signatureRequests as $request) {
             /** @var SignatureRequest $request */
             $document = $request->signedDocument;
-            if ($request->status === 'stored' && $document !== null && ! isset($documents[$request->document_kind])) {
+            if ($request->status === 'stored' && $document !== null && ! isset($documents[$request->document_kind])
+                && ($request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS || HandoverConsent::allows($student))) {
                 $documents[$request->document_kind] = $document;
             }
         }

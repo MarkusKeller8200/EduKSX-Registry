@@ -18,7 +18,7 @@ use TCPDF;
  * @phpstan-import-type Logo from DocumentLogo
  * @phpstan-import-type Paper from Letterhead
  *
- * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>, logo?: Logo|null, paper?: Paper}
+ * @phpstan-type Meta array{title: string, sender: string, footer: string, draft: bool, parties: list<Party>, answer?: bool, logo?: Logo|null, paper?: Paper}
  */
 final class DocumentPdf
 {
@@ -117,7 +117,9 @@ final class DocumentPdf
                 DocumentMarkup::SIGNATURES => $this->signatures($pdf, $meta, $pages),
                 DocumentMarkup::TITLE => $this->text($pdf, $block['runs'], $meta, $pages, 15, 6, 4, true),
                 DocumentMarkup::HEADING => $this->text($pdf, $block['runs'], $meta, $pages, 11, 3, 1.5, true, false,
-                    ($blocks[$index + 1]['type'] ?? '') === DocumentMarkup::SIGNATURES ? self::SIGNATURE_HEIGHT + 2 : 14),
+                    ($blocks[$index + 1]['type'] ?? '') === DocumentMarkup::SIGNATURES ? self::SIGNATURE_HEIGHT + 2
+                        // zwei Antworten zum Ankreuzen bleiben bei der Unterschrift (#1081)
+                        : (($meta['answer'] ?? false) && ($blocks[$index + 3]['type'] ?? '') === DocumentMarkup::SIGNATURES ? self::SIGNATURE_HEIGHT + 20 : 14)),
                 DocumentMarkup::ITEM => $this->text($pdf, $block['runs'], $meta, $pages, 9.5, 0,
                     ($blocks[$index + 1]['type'] ?? '') === DocumentMarkup::ITEM ? 0.8 : 2.5, false, true),
                 default => $this->text($pdf, $block['runs'], $meta, $pages, 9.5, 0, 2.5),

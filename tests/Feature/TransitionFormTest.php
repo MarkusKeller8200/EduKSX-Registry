@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Signature\PaperConfirmation;
 use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -346,7 +347,10 @@ final class TransitionFormTest extends TestCase
 
         $this->signIn('special_needs');
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('student.special_needs', null));
+            ->assertInertia(fn (AssertableInertia $page) => $page->missing('student.special_needs')->where('student.handover_hint', HandoverConsent::HINT));
+        $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertNotFound();
+        $this->giveHandoverConsent($this->student);
+        $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('student.special_needs', null)->missing('student.handover_hint'));
         $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertNotFound();
 
         $this->signIn('editor');

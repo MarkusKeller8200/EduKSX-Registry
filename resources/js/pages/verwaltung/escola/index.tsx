@@ -178,11 +178,12 @@ export default function EscolaIndex({
                     title="Escola-Entfernung offen"
                     description={
                         <p>
-                            Diese Kinder treten nicht in die Sekundarschule ein.
-                            Ihre Dokumente liegen noch im Escola-Dossier und
-                            müssen dort entfernt werden. Nach dem Entfernen wird
-                            die Escola-Anmeldung beendet; für die nächste Datei
-                            bitte erneut anmelden.
+                            Diese Kinder treten nicht in die Sekundarschule ein,
+                            oder die Eltern haben den weiteren Angaben nicht
+                            zugestimmt. Diese Dokumente liegen noch im
+                            Escola-Dossier und müssen dort entfernt werden. Nach
+                            dem Entfernen wird die Escola-Anmeldung beendet; für
+                            die nächste Datei bitte erneut anmelden.
                         </p>
                     }
                     panel={false}

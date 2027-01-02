@@ -512,6 +512,8 @@ final class SignatureTest extends TestCase
             ->where('signature_downloads.special_needs', false));
 
         $this->signIn('special_needs');
+        $this->get($base.'/signiert-rueckseite.pdf')->assertNotFound();
+        $this->giveHandoverConsent($this->student);
         $this->get($base.'/signiert-rueckseite.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertTrue($this->pdfReadLogged('special_needs.read'));
         $this->get($base.'/signiert-formular.pdf')->assertForbidden();
@@ -532,6 +534,7 @@ final class SignatureTest extends TestCase
         $this->submitted();
         $this->post('/uebertritt/kinder/'.$this->student->id.'/unterschrift')->assertSessionHasNoErrors();
 
+        $this->giveHandoverConsent($this->student);
         $this->signIn('special_needs');
         $this->get('/verwaltung/kinder/'.$this->student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('student.special_needs', null));
         $this->get('/verwaltung/kinder/'.$this->student->id.'/rueckseite.pdf')->assertNotFound();
@@ -665,6 +668,7 @@ final class SignatureTest extends TestCase
         $this->assertNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
 
         // gleiche Logik wie «Papier zuordnen» (Code), für Personen mit signature_requests.write
+        $this->giveHandoverConsent($this->student);
         $user = $this->signIn('editor');
         app(PaperConfirmation::class)->confirm(TransitionStudent::query()->findOrFail($this->student->id), $user, 'code');
         $this->assertNotNull(TransitionForm::query()->firstOrFail()->paper_signature_confirmed_at);
@@ -1092,6 +1096,7 @@ final class SignatureTest extends TestCase
         $this->sendBoth();
         $special = $this->request('special_needs');
         $this->fake->sign((string) $special->provider_document_id);
+        $this->giveHandoverConsent($this->student);
         try {
             app(PaperConfirmation::class)->confirm(TransitionStudent::query()->findOrFail($this->student->id), $this->signIn('editor'), 'code');
             $this->fail('Papier bestätigt');

@@ -9,6 +9,7 @@ use App\Signature\SignedOriginals;
 use App\Transition\Access\GuestAccesses;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\ImageConsent;
@@ -48,6 +49,9 @@ use Illuminate\Support\Facades\DB;
  * @property bool|null $image_recording Antwort im Elternzugang: Aufnahmen erlaubt (#878); null = nicht beantwortet
  * @property bool|null $image_sharing Antwort im Elternzugang: Aufnahmen in der Klasse weitergeben (#878)
  * @property Carbon|null $image_answered_at
+ * @property bool|null $handover_consent Einwilligung beim Übertritt (#1081), siehe HandoverConsent
+ * @property Carbon|null $handover_answered_at
+ * @property string|null $handover_text Fassung des Einwilligungstexts
  * @property list<string>|null $delivery_fields von der Primarverwaltung selbst erfasste Felder (RS9, Auflage 1421), nur Namen
  * @property list<string>|null $delivery_withheld von anderer Seite geleerte Felder (#905, Auflage 2401), nur Namen
  * @property int $lock_version
@@ -92,6 +96,7 @@ class TransitionGuardian extends Model
         });
         // vor der Kaskade auf den Elternzugang (#440)
         static::deleting(function (self $guardian): void {
+            HandoverConsent::personDeleted($guardian);
             // vor dem Zugang: «kein Elternzugang» geht mit ihm verloren (#1031, Auflage 2699)
             ContactProtection::imposed($guardian->transition_student_id);
             GuestAccesses::forgetMany(ParentAccess::query()->where('transition_guardian_id', $guardian->id)->get());
@@ -128,6 +133,7 @@ class TransitionGuardian extends Model
                 // mit dem Namen auch die Beziehung geändert: eine andere Person, auch wenn die Namen ähnlich sind
                 && ($guardian->wasChanged('relationship_type') || OnsiteSignatures::otherPerson((string) $before['first_name'], (string) $before['last_name'], (string) $guardian->first_name, $guardian->last_name))) {
                 OnsiteSignatures::forgetGuardian($guardian->transition_student_id, $guardian->position);
+                HandoverConsent::personChanged($guardian);
             }
             if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
                 Attendance::forget($guardian->transition_student_id);
@@ -161,6 +167,8 @@ class TransitionGuardian extends Model
             'image_recording' => 'boolean',
             'image_sharing' => 'boolean',
             'image_answered_at' => 'datetime',
+            'handover_consent' => 'boolean',
+            'handover_answered_at' => 'datetime',
         ];
     }
 

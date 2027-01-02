@@ -104,6 +104,7 @@ final class EscolaBatchTest extends TestCase
             }
             $document->save();
         }
+        $this->giveHandoverConsent($student);
     }
 
     private function link(TransitionStudent $student, int $escolaId): void

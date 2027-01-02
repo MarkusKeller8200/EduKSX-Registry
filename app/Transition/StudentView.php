@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Signature\SignatureWorkflow;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Parents\ImageConsent;
 use EduKSX\Core\Security\SecurityLog;
 
@@ -88,6 +89,8 @@ final class StudentView
                 'reviewed_at' => $student->personal_data_reviewed_at?->toIso8601String(),
                 // Bildverwendung (#878): geltendes Ergebnis, ohne wer was geantwortet hat
                 'image_consent' => ImageConsent::summary($student),
+                // Einwilligung zu weiteren Angaben (#1081): wer was geantwortet hat, sieht nur, wer es erfasst
+                'handover' => HouseScope::has($user, $student, 'transition_rounds.write') ? HandoverConsent::props($student) : null,
                 'guardians' => $student->guardians()->get()->map(fn (TransitionGuardian $g): array => [
                     'position' => $g->position,
                     'authority' => $g->authority->value,
@@ -116,9 +119,14 @@ final class StudentView
             ReadLog::socialSecurityNumbers($context, [$student->id], $student->transition_round_id);
         }
 
+        // weitere Angaben nur mit Einwilligung (#1081, UT13): gleicher Hinweis bei allen Kindern ohne Ja
+        if (HouseScope::has($user, $student, 'transition_students.read_special_needs') && ! HandoverConsent::allows($student)) {
+            $view['handover_hint'] = HandoverConsent::HINT;
+        }
+
         // ohne Rückseite K4 in der Einschulung (#124, M6, Entscheid B, Auflage 338) bzw. ohne «erforderlich» (Z7, #202):
         // Schlüssel fehlt ganz
-        if (SchoolModel::specialNeedsRequiredFor($student) && HouseScope::granted($user, $student, 'transition_students.read_special_needs')) {
+        if (HandoverConsent::specialNeeds($student) && HouseScope::granted($user, $student, 'transition_students.read_special_needs')) {
             $form = $student->form;
             // sichtbar nach digitaler Unterschrift (abgelegt) oder bestätigtem Papier (#16, Auflage 37)
             if ($form !== null && $form->submitted_at !== null && $form->special_needs_completed_at !== null && SignatureWorkflow::specialNeedsSigned($student)) {

@@ -328,6 +328,11 @@ export default function ParentPrivacy({
                             )}
                         </li>
                     </ul>
+                    <p>
+                        {t(
+                            'Weitere Angaben der bisherigen Schule erhält die Sekundarschule nur mit Ihrem Ja, zum Beispiel Bemerkungen, Fördermassnahmen und Angaben zur Gesundheit. Sie können Ihr Ja jederzeit zurücknehmen.',
+                        )}
+                    </p>
                 </>
             ),
         },

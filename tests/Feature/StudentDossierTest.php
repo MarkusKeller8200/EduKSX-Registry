@@ -211,6 +211,7 @@ final class StudentDossierTest extends TestCase
         foreach ([SignatureRequest::KIND_FORM, SignatureRequest::KIND_SECOND_DECISION, SignatureRequest::KIND_SPECIAL_NEEDS] as $kind) {
             $this->signed($kind);
         }
+        $this->giveHandoverConsent($this->student);
         $paths = ['signiert-formular' => false, 'signiert-b' => false, 'signiert-rueckseite' => true];
         $this->signIn('school_head');
         foreach (array_keys($paths) as $path) {

@@ -6,6 +6,7 @@ use App\Models\EscolaTransfer;
 use App\Models\SignatureRequest;
 use App\Models\SignedDocument;
 use App\Models\TransitionStudent;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Support\Collection;
 
 /**
@@ -55,7 +56,8 @@ final class EscolaState
         foreach ($student->signatureRequests as $request) {
             /** @var SignatureRequest $request */
             $document = $request->signedDocument;
-            if ($document !== null && ! isset($documents[$request->document_kind])) {
+            if ($document !== null && ! isset($documents[$request->document_kind])
+                && ($request->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS || HandoverConsent::allows($student))) {
                 $documents[$request->document_kind] = $document;
             }
         }

@@ -13,6 +13,7 @@ use App\Signature\PaperCodeState;
 use App\Signature\PaperConfirmation;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
+use App\Transition\Handover\HandoverConsent;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -196,7 +197,7 @@ class PaperCodeController extends Controller
         $user = $request->user();
 
         return $row->document !== DocumentCodes::SPECIAL_NEEDS
-            || ($user instanceof User && HouseScope::has($user, $row->student, 'transition_students.read_special_needs'));
+            || ($user instanceof User && HouseScope::has($user, $row->student, 'transition_students.read_special_needs') && HandoverConsent::allows($row->student));
     }
 
     private function signatureRunning(DocumentCode $row): bool

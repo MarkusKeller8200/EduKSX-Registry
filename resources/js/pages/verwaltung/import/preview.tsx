@@ -726,8 +726,8 @@ export default function ImportPreview({
             {hiddenWarnings ? (
                 <Alert variant="info">
                     Bei den besonderen Angaben gibt es Hinweise. Ansehen und
-                    prüfen kann sie nur das Sekretariat, nach dem Import auf der
-                    Seite des Kindes.
+                    prüfen kann sie nur das Sekretariat, auf der Seite des
+                    Kindes, sobald die Eltern zugestimmt haben.
                 </Alert>
             ) : null}
             {ignoredColumns.length > 0 ? (

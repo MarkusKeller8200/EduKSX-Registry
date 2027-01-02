@@ -535,6 +535,10 @@ final class RegistryDataClasses
                 'career_transferred_at' => self::I,
                 // «Kontaktangaben geschützt» (#841): ohne Grund, Historie ohne Wert
                 'contact_protected_at' => self::S,
+                // Einwilligung beim Übertritt (#1081): Nein und Löschung ohne wer und was
+                'handover_informed_at' => self::P,
+                'handover_refused_at' => self::S,
+                'handover_erased_at' => self::S,
                 // «nicht eintretend» (#67, U31): ohne Grund; Historie nur «changed» (Auflagen 93, 194)
                 'not_entering_at' => self::P,
                 // Resultat nach dem Abschluss (#324, Auflage 1231): Historie ohne Wert
@@ -578,6 +582,10 @@ final class RegistryDataClasses
                 'image_recording' => self::S,
                 'image_sharing' => self::S,
                 'image_answered_at' => self::S,
+                // Einwilligung beim Übertritt (#1081): Historie ohne Wert
+                'handover_consent' => self::S,
+                'handover_answered_at' => self::S,
+                'handover_text' => self::I,
             ],
             'transition_forms' => $standard + [
                 'transition_student_id' => self::I,

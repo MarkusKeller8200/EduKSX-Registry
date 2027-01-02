@@ -28,6 +28,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\ReadLog;
 use App\Transition\StudentView;
 use Database\Factories\TransitionStudentFactory;
@@ -40,6 +41,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Concerns\GivesHandoverConsent;
 use Tests\TestCase;
 
 /**
@@ -48,7 +50,7 @@ use Tests\TestCase;
  */
 final class TransitionDataModelTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesHandoverConsent, RefreshDatabase;
 
     private const OTHER_ORGANIZATION = '01937a00-0000-7000-8000-0000000000b2';
 
@@ -355,13 +357,15 @@ final class TransitionDataModelTest extends TestCase
         foreach (['reader', 'editor', 'admin', 'secretariat'] as $role) {
             $this->assertArrayNotHasKey('special_needs', $views[$role], $role);
         }
-        $this->assertNull($views['special_needs']['special_needs']);
+        $this->assertArrayNotHasKey('special_needs', $views['special_needs']);
+        $this->assertSame(HandoverConsent::HINT, $views['special_needs']['handover_hint']);
 
         // bestätigt, aber nicht abgeschlossen: noch nicht sichtbar
         $form->forceFill(['special_needs_completed_at' => now(), 'paper_signature_confirmed_at' => now()])->save();
-        $this->assertNull(StudentView::forUser(User::factory()->role('special_needs')->create(), $student->refresh())['special_needs']);
+        $this->assertArrayNotHasKey('special_needs', StudentView::forUser(User::factory()->role('special_needs')->create(), $student->refresh()));
 
         $form->forceFill(['submitted_at' => now()])->save();
+        $this->giveHandoverConsent($student);
         $view = StudentView::forUser(User::factory()->role('special_needs')->create(), $student->refresh());
         $this->assertSame('Logopädie', $view['special_needs']['measures'][0]['type']);
         $this->assertTrue($view['special_needs']['disadvantage_compensation']);

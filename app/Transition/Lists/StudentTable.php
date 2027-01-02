@@ -11,6 +11,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Support\CodeNames;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\ReadLog;
 use App\Transition\SocialSecurityNumbers;
@@ -159,13 +160,13 @@ final class StudentTable
         $columns = $number ? self::PROTECTED : array_diff_key(self::PROTECTED, ['social_security_number' => true]);
 
         return ['columns' => self::describe($columns), 'rows' => array_values($students->map(function (TransitionStudent $s) use ($number): array {
-            $k5 = $s->details->special ?? [];
-            $schooling = $s->details->schooling ?? [];
+            $k5 = HandoverConsent::limit($s, 'transition_student_details.special', $s->details->special ?? []);
+            $schooling = HandoverConsent::limit($s, 'transition_student_details.schooling', $s->details->schooling ?? []);
 
             return [
                 'id' => $s->id,
                 ...($number ? ['social_security_number' => $s->social_security_number] : []),
-                'isr' => self::yesNo($s->details?->isr),
+                'isr' => HandoverConsent::allows($s) ? self::yesNo($s->details?->isr) : null,
                 'isr_text' => $k5['isr_text'] ?? null,
                 'curriculum' => $schooling['curriculum'] ?? null,
                 'curriculum_status' => $schooling['curriculum_status'] ?? null,
@@ -189,15 +190,15 @@ final class StudentTable
     {
         return HouseScope::sight($user, 'transition_students.read_personal')->students(TransitionStudent::query()
             ->where('transition_students.transition_round_id', $round->id)->where('transition_students.sending_municipality_id', $municipality->id))
-            ->with(['transitionClass.school', 'details', 'guardians'])->get()
+            ->with(['transitionClass.school', 'details', 'guardians', 'form'])->get()
             ->sortBy(fn (TransitionStudent $s): string => Str::lower(Str::ascii($s->family_name.' '.$s->given_name)).$s->id)->values();
     }
 
     /** @return Row */
     private static function values(User $user, TransitionStudent $student, string $teacher): array
     {
-        $personal = $student->details->personal ?? [];
-        $schooling = $student->details->schooling ?? [];
+        $personal = HandoverConsent::limit($student, 'transition_student_details.personal', $student->details->personal ?? []);
+        $schooling = HandoverConsent::limit($student, 'transition_student_details.schooling', $student->details->schooling ?? []);
         $values = [
             'family_name' => $student->family_name,
             'given_name' => $student->given_name,
@@ -220,7 +221,7 @@ final class StudentTable
             // Antworten im Elternzugang gehen der Angabe der Gemeinde vor (#878)
             'image_use' => ImageConsent::text($student) ?? $personal['image_use'] ?? null,
             'external_ref' => $student->external_ref,
-            'missing' => count(SocialSecurityNumbers::missing($student)),
+            'missing' => count(HandoverConsent::visibleMissing($student, SocialSecurityNumbers::missing($student))),
         ];
         foreach (['country', 'mobile_phone', 'email', 'emergency1_person', 'emergency1_phone', 'emergency2_person', 'emergency2_phone', 'place_of_origin', 'origin_country', 'colloquial_language', 'call_name', 'all_given_names', 'moved_in_on'] as $key) {
             $values[$key] = $personal[$key] ?? null;

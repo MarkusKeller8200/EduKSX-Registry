@@ -70,7 +70,8 @@ final class Bista
             'nationality_code' => $student->nationality_code,
             'first_language_code' => $student->first_language_code,
             'gender' => $details?->gender !== null ? 'gesetzt' : null,
-            'isr' => $details?->isr !== null ? 'gesetzt' : null,
+            // ohne Ja der Eltern gelöscht (#1081): Die Angabe fehlt dann nicht, die neue Schule erhebt sie selbst
+            'isr' => $details?->isr !== null || $student->handover_erased_at !== null ? 'gesetzt' : null,
         ]);
     }
 

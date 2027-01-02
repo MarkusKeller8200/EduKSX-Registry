@@ -10,6 +10,7 @@ use App\Support\Features;
 use App\Support\RegistrySettings;
 use App\Support\SchoolYear;
 use App\Transition\GuardianAuthority;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Process\EffectivePlacement;
 use App\Transition\RelationshipType;
@@ -263,13 +264,14 @@ final class EscolaImportFile
     private static function values(TransitionStudent $student, string $division, string $today, string $entry): array
     {
         $details = $student->details;
-        $personal = $details->personal ?? [];
-        $schooling = $details->schooling ?? [];
-        $special = $details->special ?? [];
+        $personal = HandoverConsent::limit($student, 'transition_student_details.personal', $details->personal ?? []);
+        $schooling = HandoverConsent::limit($student, 'transition_student_details.schooling', $details->schooling ?? []);
+        $special = HandoverConsent::limit($student, 'transition_student_details.special', $details->special ?? []);
         $p = fn (string $key): string => (string) ($personal[$key] ?? '');
         $s = fn (string $key): string => (string) ($schooling[$key] ?? '');
         $k5 = fn (string $key): string => (string) ($special[$key] ?? '');
         $gender = $details?->gender;
+        $isr = HandoverConsent::allows($student) ? $details?->isr : null;
         $escolaId = $student->escola_link_confirmed_at !== null && $student->escola_student_id !== null ? (string) $student->escola_student_id : '';
 
         $values = [
@@ -327,8 +329,8 @@ final class EscolaImportFile
             'created_on' => $today,
             'entry_on' => $entry,
             // besondere Angaben (K5)
-            'isr' => self::yesNo($details?->isr),
-            'isr_text' => $k5('isr_text') !== '' ? $k5('isr_text') : self::yesNo($details?->isr),
+            'isr' => self::yesNo($isr),
+            'isr_text' => $k5('isr_text') !== '' ? $k5('isr_text') : self::yesNo($isr),
             'religion' => $k5('religion'),
             'complaints' => $k5('complaints'),
             'allergies' => $k5('allergies'),

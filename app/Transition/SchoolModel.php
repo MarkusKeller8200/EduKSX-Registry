@@ -5,6 +5,7 @@ namespace App\Transition;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
+use App\Transition\Handover\HandoverConsent;
 use EduKSX\Core\Settings\Settings;
 
 /**
@@ -103,7 +104,7 @@ final readonly class SchoolModel
      */
     public static function specialNeedsRequiredFor(TransitionStudent $student): bool
     {
-        return self::specialNeedsPageFor($student) && $student->form?->special_needs_required === true;
+        return self::specialNeedsPageFor($student) && $student->form?->special_needs_required === true && HandoverConsent::state($student) !== HandoverConsent::NO;
     }
 
     public static function fromStrings(string $divisions, string $subjects, string $levels, bool $schoolForm = true, bool $specialNeedsPage = true): self

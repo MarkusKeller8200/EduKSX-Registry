@@ -16,7 +16,7 @@ final class PrivacyNotice
      * erste Zahl bei neuem Zweck, neuen Angaben oder Empfängern, sonst die zweite. PublicPagesTest erinnert daran.
      * Eigene Löschfristen einer Instanz (Konfiguration) ändern die Fassung nicht.
      */
-    public const VERSION = '3.0';
+    public const VERSION = '3.1';
 
     /** Letzte Änderung des Inhalts */
     public const UPDATED = '2027-01-02';

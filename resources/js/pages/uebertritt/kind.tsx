@@ -19,6 +19,7 @@ import {
     ArrowRight,
     CalendarDays,
     Camera,
+    MessageCircleQuestion,
     CircleAlert,
     CircleCheck,
     ClipboardCheck,
@@ -64,6 +65,7 @@ import {
     SecondTalkView,
 } from '@/components/form-read-view';
 import { GuideHelp } from '@/components/guide-help';
+import { HandoverConsent } from '@/components/handover-consent';
 import { ImageConsentResult } from '@/components/image-consent-result';
 import { OnsiteSignatures } from '@/components/onsite-signature';
 import { ParentDecisionMail } from '@/components/parent-decision-mail';
@@ -107,6 +109,21 @@ const EMPTY_REMARKS: TransitionFormData['remarks'] = {
     remarks_signed_place: '',
     remarks_signed_on: '',
 };
+
+/** Formular ohne die weiteren Angaben, die nach einem Nein der Eltern gelöscht sind (#1081) */
+function withoutFurther(
+    data: TransitionFormData,
+    stored: TransitionFormProps,
+): TransitionFormData {
+    return {
+        ...data,
+        schooling: stored.schooling,
+        special_needs_required: false,
+        ze1: { ...data.ze1, conversation_remark: '', has_attachments: false },
+        ze2: { ...data.ze2, conversation_remark: '', file_note: '' },
+        remarks: EMPTY_REMARKS,
+    };
+}
 
 /** Termin des Zuteilungsgesprächs (#198) in den Schritten «Gespräch» und «Zuteilungsentscheid 1». */
 function AppointmentHint({
@@ -371,6 +388,8 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
         remarks: props.remarks ?? EMPTY_REMARKS,
     });
     const schoolForm = props.school_form;
+    // nach einem Nein der Eltern keine weiteren Angaben mehr (#1081)
+    const further = props.handover.collects;
     const formsV8 = props.forms_v8;
     /** gemeinsames Dokument «Formular» für beide Zuteilungsentscheide (Blätter vor V8) */
     const combinedForm = schoolForm && !formsV8;
@@ -1952,7 +1971,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                             />
                                         </fieldset>
                                     ) : null}
-                                    {formsV8 ? (
+                                    {formsV8 && further ? (
                                         <fieldset className="flex flex-col gap-2">
                                             <legend className="mb-1 text-sm font-medium">
                                                 Beilagen
@@ -1976,10 +1995,9 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                             <p className="text-sm text-muted-foreground">
                                                 Zum Beispiel Berichte,
                                                 Anmeldungen oder ergänzende
-                                                Formulare. Das Kästchen steht
-                                                auf dem Zuteilungsentscheid 1,
-                                                ohne die Art der Beilage zu
-                                                nennen.
+                                                Formulare. Die neue Schule sieht
+                                                das Kästchen nur mit dem Ja der
+                                                Eltern.
                                             </p>
                                         </fieldset>
                                     ) : null}
@@ -2201,26 +2219,32 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                             'date',
                                         )}
                                     </div>
-                                    <Field
-                                        label="Bemerkung zum Gespräch"
-                                        hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben oder Details zu Abklärungen."
-                                        error={
-                                            errors['ze1.conversation_remark']
-                                        }
-                                    >
-                                        <Textarea
-                                            maxLength={500}
-                                            disabled={readOnly}
-                                            value={ze1.d.conversation_remark}
-                                            onChange={(e) =>
-                                                set(
-                                                    'ze1',
-                                                    'conversation_remark',
-                                                    e.target.value,
-                                                )
+                                    {further ? (
+                                        <Field
+                                            label="Bemerkung zum Gespräch"
+                                            hint="Höchstens 500 Zeichen. Keine Gesundheitsangaben oder Details zu Abklärungen."
+                                            error={
+                                                errors[
+                                                    'ze1.conversation_remark'
+                                                ]
                                             }
-                                        />
-                                    </Field>
+                                        >
+                                            <Textarea
+                                                maxLength={500}
+                                                disabled={readOnly}
+                                                value={
+                                                    ze1.d.conversation_remark
+                                                }
+                                                onChange={(e) =>
+                                                    set(
+                                                        'ze1',
+                                                        'conversation_remark',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </Field>
+                                    ) : null}
                                 </>
                             )}
                         </FormPart>
@@ -2389,25 +2413,27 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                         />
                                     </Field>
                                 </div>
-                                <Field
-                                    label="Aktennotiz zum Zweitgespräch"
-                                    hint="Höchstens 1000 Zeichen. Nur den Sachverhalt festhalten: Teilnehmende, Standpunkte, Ergebnis. Keine Gesundheitsangaben, keine Diagnosen, keine Angaben zu Familienkonflikten. Die Notiz liegt der Sekundarschule bei einem Entscheid der Schulpflege vor; die Eltern sehen sie nicht."
-                                    error={errors['ze2.file_note']}
-                                >
-                                    <Textarea
-                                        maxLength={1000}
-                                        rows={6}
-                                        disabled={readOnly}
-                                        value={ze2.d.file_note ?? ''}
-                                        onChange={(e) =>
-                                            set(
-                                                'ze2',
-                                                'file_note',
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </Field>
+                                {further ? (
+                                    <Field
+                                        label="Aktennotiz zum Zweitgespräch"
+                                        hint="Höchstens 1000 Zeichen. Nur den Sachverhalt festhalten: Teilnehmende, Standpunkte, Ergebnis. Keine Gesundheitsangaben, keine Diagnosen, keine Angaben zu Familienkonflikten. Die Notiz steht auf dem Blatt «Weitere Angaben» für die Eltern; die Sekundarschule erhält sie nur mit ihrem Ja."
+                                        error={errors['ze2.file_note']}
+                                    >
+                                        <Textarea
+                                            maxLength={1000}
+                                            rows={6}
+                                            disabled={readOnly}
+                                            value={ze2.d.file_note ?? ''}
+                                            onChange={(e) =>
+                                                set(
+                                                    'ze2',
+                                                    'file_note',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                ) : null}
                             </>
                         )}
                     </FormPart>
@@ -2517,7 +2543,86 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                 ) : null}
                 {step === 'abschluss' ? (
                     <>
-                        {schoolForm ? (
+                        <FormPart
+                            title="Weitere Angaben an die neue Schule"
+                            icon={MessageCircleQuestion}
+                            tone="violet"
+                            open={props.handover.state === 'open'}
+                            summary={
+                                <PartState
+                                    icon={
+                                        props.handover.state === 'open'
+                                            ? CircleAlert
+                                            : CircleCheck
+                                    }
+                                    done={props.handover.state !== 'open'}
+                                >
+                                    {
+                                        {
+                                            yes: 'Ja',
+                                            no: 'Nein',
+                                            open: 'Antwort der Eltern offen',
+                                        }[props.handover.state]
+                                    }
+                                </PartState>
+                            }
+                        >
+                            {further ? (
+                                <>
+                                    <p className="text-sm">
+                                        Bemerkungen, Aktennotiz, Werdegang und
+                                        Fördermassnahmen erhält die neue Schule
+                                        nur mit dem Ja der Eltern. Zeigen Sie
+                                        ihnen die erfassten Angaben und lassen
+                                        Sie das Blatt «Einwilligung» ankreuzen
+                                        und unterschreiben. Ohne Antwort werden
+                                        die Angaben nach dem Abschluss der
+                                        Klasse gelöscht.
+                                    </p>
+                                    {props.handover.editable ? (
+                                        <FormDocuments
+                                            documents={[
+                                                {
+                                                    label: 'Weitere Angaben, für die Eltern',
+                                                    href: `${documentBase}/weitere-angaben.pdf`,
+                                                },
+                                            ]}
+                                        />
+                                    ) : null}
+                                </>
+                            ) : (
+                                <p className="text-sm">
+                                    Die weiteren Angaben gehen nicht an die neue
+                                    Schule und lassen sich nicht mehr erfassen.
+                                    Blätter auf Papier bitte vernichten.
+                                </p>
+                            )}
+                            <HandoverConsent
+                                base={documentBase}
+                                handover={props.handover}
+                                editable={props.handover.editable}
+                                onSaved={({ props: page }) => {
+                                    const stored = page as TransitionFormProps;
+                                    // das Löschen erhöht den Stand des Formulars; offene Eingaben bleiben offen
+                                    const lock = {
+                                        lock_version:
+                                            stored.saved_version ??
+                                            form.data.lock_version,
+                                    };
+                                    // nach einem Nein kein gelöschter Text im Formular, sonst käme er mit dem nächsten Speichern zurück
+                                    const erased = (data: TransitionFormData) =>
+                                        stored.handover.collects
+                                            ? { ...data, ...lock }
+                                            : withoutFurther(
+                                                  { ...data, ...lock },
+                                                  stored,
+                                              );
+                                    form.setDefaults(erased(form.data));
+                                    form.setData(erased);
+                                }}
+                            />
+                        </FormPart>
+                        {schoolForm && further ? (
                             <FormPart
                                 title="Bemerkungen, Ort und Datum"
                                 icon={StickyNote}

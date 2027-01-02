@@ -244,18 +244,18 @@ final class FormsV8Test extends TestCase
         $this->assertTrue(DB::table('security_events')->where('action', 'personal_data.read')->exists());
     }
 
-    /** Auflage 2190: «Weitere Beilagen vorhanden» setzt die Klassenlehrperson; das ZE1 folgt nie dem Zusatzformular. */
+    /** Auflage 2190, #1081: «Weitere Beilagen vorhanden» und Bemerkungen stehen nie auf dem ZE1, es geht ohne Einwilligung an die neue Schule. */
     public function test_weitere_beilagen_unabhaengig_von_foerdermassnahmen(): void
     {
         $student = $this->prepared(submitted: false);
         $pdf = app(FormPdf::class);
         $before = $pdf->documentValues($student, DocumentCodes::FIRST_DECISION);
-        $this->assertFalse($before['has_attachments']);
+        $this->assertSame([], array_intersect(['has_attachments', 'remarks', 'conversation_remark'], array_keys($before)));
         $this->requireSpecialNeeds($student);
         $this->assertTrue($student->refresh()->form?->special_needs_required);
         $this->assertSame($before, $pdf->documentValues($student, DocumentCodes::FIRST_DECISION));
         $student->form->forceFill(['has_attachments' => true])->save();
-        $this->assertTrue($pdf->documentValues($student->refresh(), DocumentCodes::FIRST_DECISION)['has_attachments']);
+        $this->assertSame($before, $pdf->documentValues($student->refresh(), DocumentCodes::FIRST_DECISION));
 
         $this->signInTeacher();
         $this->get('/uebertritt/kinder/'.$student->id)->assertInertia(fn (AssertableInertia $page) => $page->where('ze1.has_attachments', true));
@@ -265,7 +265,7 @@ final class FormsV8Test extends TestCase
         $this->get("/uebertritt/kinder/{$student->id}/personaldaten.pdf")->assertNotFound();
     }
 
-    /** Auflage 2197: ZE1 und ZE2 ohne read_sensitive nur ohne Bemerkungen. */
+    /** ZE1 und ZE2 für alle ohne Bemerkungen (#1081, UT13). */
     public function test_verwaltung_sieht_auf_den_blaettern_nur_was_ihr_recht_erlaubt(): void
     {
         $student = $this->prepared();
@@ -277,12 +277,12 @@ final class FormsV8Test extends TestCase
         $this->assertFalse(self::shows($office, 'MERKWERTGESPRAECH'));
         $this->get($url.'/entscheid-b.pdf')->assertOk();
         $this->get($url.'/personaldaten.pdf')->assertOk();
-        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('decision_pdfs', true)->where('school_form', false)->where('has_attachments', false));
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('decision_pdfs', true)->where('school_form', false)->where('has_attachments', null));
 
         $this->signIn('school_head');
         $head = (string) $this->get($url.'/entscheid-a.pdf')->assertOk()->getContent();
-        $this->assertTrue(self::shows($head, 'MERKWERTBEMERKUNG'));
-        $this->assertTrue(self::shows($head, 'MERKWERTGESPRAECH'));
+        $this->assertFalse(self::shows($head, 'MERKWERTBEMERKUNG'));
+        $this->assertFalse(self::shows($head, 'MERKWERTGESPRAECH'));
         // derselbe Stand, derselbe Code, unabhängig vom Recht
         $this->assertSame(1, DocumentCodeModel::query()->where('document', 'ze1')->count());
 
@@ -316,7 +316,7 @@ final class FormsV8Test extends TestCase
     public function test_platzhalter_fuer_deepsign(): void
     {
         $student = $this->prepared();
-        $student->form?->forceFill(['remarks' => 'Text #deepsign#boese@example.org# Ende'])->save();
+        $student->placementDecisions()->where('stage', 1)->firstOrFail()->forceFill(['decided_place' => 'Text #deepsign#boese@example.org# Ende', 'decided_on' => now()])->save();
         $student->refresh();
         $placeholders = fn (string $bytes): int => substr_count(self::streams($bytes), OverlayPdf::PLACEHOLDER);
         $forms = app(FormsV8::class);

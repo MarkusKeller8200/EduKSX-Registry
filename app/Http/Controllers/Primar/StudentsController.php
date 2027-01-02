@@ -25,6 +25,7 @@ use App\Transition\Form\FormReviewService;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\GuardianAuthority;
 use App\Transition\GuardianTwins;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Import\CodeLists;
 use App\Transition\Import\ImportFields;
 use App\Transition\Manual\ManualEntry;
@@ -257,8 +258,9 @@ class StudentsController extends Controller
             }
             $details = array_intersect_key($values, array_flip(['gender', 'isr']));
             if ($details !== []) {
-                $detail = TransitionStudentDetail::query()->firstOrNew(['transition_student_id' => $student->id]);
-                $detail->fill($details)->save();
+                // nach einem Nein der Eltern bleibt die Sonderschulung (ISR) weg (#1081)
+                $kept = HandoverConsent::collects($student) ? $details : array_diff_key($details, ['isr' => true]);
+                TransitionStudentDetail::query()->firstOrNew(['transition_student_id' => $student->id])->fill($kept)->save();
             }
             $plain = array_diff_key($studentValues, array_flip(['gender', 'isr']));
             $own = $plain;

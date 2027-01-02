@@ -411,6 +411,7 @@ return [
         'categories' => [
             'personal' => ['active' => true],
             'child' => ['active' => true],
+            'handover' => ['active' => true],
             'special_needs' => ['active' => true],
             'round_work' => ['active' => true],
             'wishes' => ['active' => true],

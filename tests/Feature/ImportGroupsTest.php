@@ -133,22 +133,22 @@ final class ImportGroupsTest extends TestCase
         $this->assertSame(['languages', 'origins', 'special_details'], $this->applied()['written_groups']);
     }
 
-    /** 1432: Die Vorschau verrät der Administration je Kind nichts über besondere Angaben. */
+    /** 1432, #1081: Die Vorschau verrät je Kind nichts über besondere Angaben, auch nicht dem Sekretariat. */
     public function test_vorschau_ohne_hinweise_zu_besonderen_angaben(): void
     {
         $content = "Name;Vorname;Geburtsdatum;Name Vater;ISR;Medikamente\nBeispiel;Noah;01.07.2015;Elternteil;Setting im Haus;".str_repeat('x', 600)."\n"
             ."Muster;Lea;02.07.2015;Elternteil;Nein;\n";
-        foreach (['admin' => true, 'secretariat' => false] as $role => $hidden) {
+        foreach (['admin', 'secretariat'] as $role) {
             $this->signIn($role);
             $this->post('/verwaltung/einschulungen/'.$this->round->id.'/import', ['file' => UploadedFile::fake()->createWithContent('liste.csv', $content), 'new_municipality_name' => 'Primarschule Beispielhausen '.$role])
                 ->assertSessionHasNoErrors();
             $run = ImportRun::query()->where('status', ImportStatus::Mapping)->firstOrFail();
             $this->map($run);
             $this->get('/verwaltung/importe/'.$run->id.'/vorschau')->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('hiddenWarnings', $hidden)
-                ->where('summary.warnings', $hidden ? 0 : 1)
+                ->where('hiddenWarnings', true)
+                ->where('summary.warnings', 0)
                 ->has('validRows', 2)
-                ->has('validRows.0.warnings', $hidden ? 0 : 2));
+                ->has('validRows.0.warnings', 0));
             $this->assertCount(2, $run->rows()->orderBy('line_number')->firstOrFail()->warning_codes ?? []);
             $this->post('/verwaltung/importe/'.$run->id.'/verwerfen')->assertRedirect();
         }

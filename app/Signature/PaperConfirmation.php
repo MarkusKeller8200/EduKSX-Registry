@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Form\FormsV8;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Process\TalkWaiver;
 use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
@@ -57,7 +58,7 @@ final class PaperConfirmation
     {
         // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) nichts zu bestätigen; 404 ohne Hinweis (Auflage 332)
         // ebenso, wenn das Zusatzformular für dieses Kind nicht erforderlich ist (Z7, #202)
-        if (! SchoolModel::specialNeedsRequiredFor($student)) {
+        if (! HandoverConsent::specialNeeds($student)) {
             throw new NotFoundHttpException;
         }
         RoundLock::assertWritable($student->round, 'form');

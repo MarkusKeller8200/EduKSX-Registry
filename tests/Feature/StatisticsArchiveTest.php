@@ -24,12 +24,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\GivesHandoverConsent;
 use Tests\TestCase;
 
 /** Statistik je Schuljahr, die nach der Löschung der Kinder bleibt (#615, Auflage 1629). Nur erfundene Daten. */
 final class StatisticsArchiveTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesHandoverConsent, RefreshDatabase;
 
     private function at(string $time): void
     {
@@ -63,6 +64,11 @@ final class StatisticsArchiveTest extends TestCase
         }
         // Massnahme ohne den Vermerk «erforderlich» zählt auch
         TransitionMeasure::factory()->create(['transition_student_id' => $students[6]->id]);
+
+        // ohne Einwilligung bei allen gibt es keine Zahl zu den Massnahmen (#1081)
+        foreach ([...$students, $loose] as $student) {
+            $this->giveHandoverConsent($student);
+        }
 
         return $round;
     }

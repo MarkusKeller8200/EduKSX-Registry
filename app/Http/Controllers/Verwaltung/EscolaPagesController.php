@@ -9,9 +9,11 @@ use App\Escola\EscolaSetup;
 use App\Escola\EscolaTransfers;
 use App\Http\Controllers\Controller;
 use App\Models\EscolaTransfer;
+use App\Models\SignatureRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
+use App\Transition\Handover\HandoverConsent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -75,7 +77,7 @@ class EscolaPagesController extends Controller
                 'fehlgeschlagen' => 'failed',
                 default => 'undone',
             }))
-            ->with('student.transitionClass')
+            ->with(['student.transitionClass', 'student.form', 'student.guardians'])
             ->orderByDesc('performed_at')->orderByDesc('created_at')->orderBy('id')
             ->paginate(self::PER_PAGE);
         $people = User::query()->whereIn('id', collect($page->items())->flatMap(fn (EscolaTransfer $t): array => [$t->performed_by_id, $t->undone_by_id])->filter()->unique()->values()->all())->pluck('name', 'id');
@@ -85,7 +87,9 @@ class EscolaPagesController extends Controller
             'retention_days' => (int) config('registry.escola.transfer_retention_days', 365),
             'entries' => array_map(function (EscolaTransfer $t) use ($people): array {
                 $student = $t->student;
-                $named = $student !== null && $student->not_entering_at === null;
+                // Name und Beilage zusammen verrieten, dass es weitere Angaben gab (#1081)
+                $named = $student !== null && $student->not_entering_at === null
+                    && ($t->document_kind !== SignatureRequest::KIND_SPECIAL_NEEDS || HandoverConsent::allows($student));
 
                 return [
                     'id' => $t->id,

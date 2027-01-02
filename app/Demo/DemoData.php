@@ -29,6 +29,7 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\ClassStatus;
 use App\Transition\Form\ReviewCause;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\ParentConsent;
 use App\Transition\Planning\PlanningChecklist;
 use App\Transition\Process\WishKind;
@@ -430,6 +431,10 @@ final class DemoData
             return;
         }
         $form->forceFill(['submitted_at' => $this->dateTime(-$this->random->getInt(1, 20)), 'data_checked_at' => $this->dateTime(-21)])->save();
+        // Einwilligung zu weiteren Angaben (#1081); ohne sie löschte sie der tägliche Lauf auch in der Demo
+        $student->forceFill(['handover_informed_at' => $this->dateTime(-21)])->save();
+        $student->guardians()->where('position', 1)->firstOrFail()
+            ->forceFill(['handover_consent' => true, 'handover_answered_at' => $this->dateTime(-20), 'handover_text' => HandoverConsent::TEXT])->save();
 
         $agreedFirst = $stage === 'ze1';
         $this->decision($student, 1, $division, $agreedFirst ? ParentConsent::Agreed : ParentConsent::Disagreed, $talk, true);

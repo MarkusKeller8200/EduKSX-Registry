@@ -7,6 +7,8 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Support\CodeNames;
 use App\Transition\GuardianAuthority;
+use App\Transition\Handover\HandoverConsent;
+use App\Transition\Handover\HandoverFields;
 use App\Transition\Import\CodeLists;
 use App\Transition\RelationshipType;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -272,6 +274,9 @@ final class DetailFields
 
     private static function personal(TransitionStudent $student, string $key, ?string $value): void
     {
+        if ($value !== null && HandoverFields::needsConsent('transition_student_details.personal', $key) && ! HandoverConsent::collects($student)) {
+            return;   // nach einem Nein zu den weiteren Angaben (#1081)
+        }
         $details = self::details($student);
         $personal = $details->personal ?? [];
         unset($personal[$key]);

@@ -8,6 +8,8 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Form\FormReviewService;
+use App\Transition\Handover\HandoverConsent;
+use App\Transition\Handover\HandoverFields;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
 use App\Transition\SocialSecurityNumberNotes;
@@ -91,8 +93,10 @@ final class ExistingStudentFiller
         $detail = TransitionStudentDetail::query()->where('transition_student_id', $student->id)->lockForUpdate()->first()
             ?? new TransitionStudentDetail(['transition_student_id' => $student->id]);
         $new = [];
+        // nach einem Nein oder dem Löschen kommen weitere Angaben nicht zurück (#1081)
+        $open = HandoverConsent::collects($student);
         foreach (['gender', 'isr'] as $key) {
-            if (isset($v[$key]) && ! self::filled($detail->getAttribute($key))) {
+            if (isset($v[$key]) && ($open || ! HandoverFields::needsConsent('transition_student_details', $key)) && ! self::filled($detail->getAttribute($key))) {
                 $new[$key] = $v[$key];
             }
         }
@@ -102,6 +106,7 @@ final class ExistingStudentFiller
             'schooling' => self::pick('schooling', $v),
         ];
         foreach ($blocks as $store => $values) {
+            $values = $open ? $values : array_filter($values, fn (string $key): bool => ! HandoverFields::needsConsent('transition_student_details.'.$store, $key), ARRAY_FILTER_USE_KEY);
             $current = array_filter((array) ($detail->getAttribute($store) ?? []), self::filled(...));
             if (array_diff_key($values, $current) !== []) {
                 $new[$store] = $current + $values;

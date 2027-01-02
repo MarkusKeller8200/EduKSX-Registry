@@ -61,6 +61,8 @@ final class NotEnteringService
         'social_security_number', 'social_security_number_note', 'social_security_number_noted_at',
         'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality', 'phone', 'personal_data_reviewed_at',
         'personal_data_confirmed_at', 'schooling_reviewed_at',
+        // Antwort der Eltern zu den weiteren Angaben (#1081): Zweck entfallen
+        'handover_informed_at', 'handover_refused_at', 'handover_erased_at',
     ];
 
     /**

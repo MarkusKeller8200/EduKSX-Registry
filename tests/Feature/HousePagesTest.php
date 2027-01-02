@@ -80,7 +80,8 @@ final class HousePagesTest extends TestCase
         'GET verwaltung/einschulungen/{round}/klasseneinteilung/briefe/vorschau.pdf',
         // Konten, Anträge und Einstellungen
         'GET admin/bestaetigen', 'POST admin/bestaetigen', 'GET admin/rollenantraege', 'POST admin/rollenantraege/loeschung/{user}/ablehnen',
-        'POST admin/rollenantraege/loeschung/{user}/bestaetigen', 'POST admin/rollenantraege/{roleRequest}/ablehnen', 'POST admin/rollenantraege/{roleRequest}/bestaetigen',
+        'POST admin/rollenantraege/loeschung/{user}/bestaetigen', 'POST admin/rollenantraege/freigabe/{grant}/ablehnen', 'POST admin/rollenantraege/freigabe/{grant}/bestaetigen',
+        'POST admin/rollenantraege/{roleRequest}/ablehnen', 'POST admin/rollenantraege/{roleRequest}/bestaetigen',
         'GET admin/titelbilder', 'GET verwaltung/rechte-freigabe', 'POST verwaltung/rechte-freigabe', 'POST verwaltung/rechte-freigabe/{id}/{step}',
         // Weiterleitungen
         'GET admin/einstellungen/zweiter-faktor', 'GET admin/mail', 'GET admin/organisationen/{path?}', 'GET admin/primarschulgemeinden/{path?}', 'GET verwaltung',

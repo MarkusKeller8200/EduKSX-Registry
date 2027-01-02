@@ -123,9 +123,15 @@ jobs:
       - name: composer ci:check
         run: composer ci:check
 
-  # Gleiche Tests gegen PostgreSQL: Migrationen, CHECK-Regeln, Fremdschlüssel und Typen auch dort.
-  postgres:
+  # Gleiche Tests gegen PostgreSQL: Migrationen, CHECK-Regeln, Fremdschlüssel und Typen auch dort. In vier Teilen nebeneinander, jeder mit
+  # eigener Datenbank (#1088); die Pflichtprüfung «postgres» unten fasst sie zusammen.
+  postgres-teil:
+    name: postgres-teil (${{ matrix.teil }}/4)
     needs: aenderungen
+    strategy:
+      fail-fast: false # alle Fehler auf einmal sehen
+      matrix:
+        teil: [1, 2, 3, 4]
     # nicht im Entwurf; «!= 'false'»: kann «aenderungen» nichts bestimmen, läuft die Prüfung
     if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' && needs.aenderungen.outputs.voll != 'false' }}
     runs-on: ubuntu-latest
@@ -183,7 +189,29 @@ jobs:
         # DB_*-Werte aus env überschreiben SQLite :memory:
         env:
           APP_ENV: testing
-        run: vendor/bin/phpunit
+          TEIL: ${{ matrix.teil }}
+        # Dateien reihum verteilt: Jede steht in genau einem Teil
+        run: |
+          find tests/Feature tests/Unit -name '*Test.php' | LC_ALL=C sort > /tmp/alle
+          awk -v t="$TEIL" 'NR % 4 == t % 4' /tmp/alle > /tmp/teil
+          echo "$(wc -l < /tmp/teil) von $(wc -l < /tmp/alle) Testdateien"
+          test -s /tmp/teil
+          mapfile -t dateien < /tmp/teil
+          vendor/bin/phpunit "${dateien[@]}"
+
+  # Pflichtprüfung des Rulesets: grün nur, wenn alle vier Teile grün sind
+  postgres:
+    needs: [aenderungen, postgres-teil]
+    if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' && needs.aenderungen.outputs.voll != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Alle Teile bestanden?
+        env:
+          ERGEBNIS: ${{ needs.postgres-teil.result }}
+        run: |
+          echo "postgres-teil: $ERGEBNIS"
+          test "$ERGEBNIS" = success
 
   # Barrierefreiheit (#252, KONZEPT-DESIGN §7, DS7): axe-core prüft die Hauptseiten einer laufenden Registry im
   # Demo-Modus (erfundene Zufallsdaten), hell und dunkel, im Stil der Vorgabe «Campus» (#791). «serious»/«critical» lassen den Job scheitern, «moderate»/

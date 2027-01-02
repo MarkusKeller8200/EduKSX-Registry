@@ -181,6 +181,7 @@ export default function ClassShow({
     students,
     with_placement: withPlacement,
     special_needs_page: specialNeedsPage,
+    supplement_page: supplementPage,
 }: {
     class: AccessClass & {
         municipality: string;
@@ -197,6 +198,8 @@ export default function ClassShow({
     with_placement: boolean;
     /** Rückseite «Sonderpädagogische Massnahmen» (#124, M6, Entscheid B); ohne: keine Spalte «Rückseite auf Papier» */
     special_needs_page: boolean;
+    /** Seite «Beilage ohne Konto» (#1044) */
+    supplement_page: boolean;
 }) {
     const { auth } = usePage<SharedProps>().props;
     const classic = useStil() === 'klassisch';
@@ -516,6 +519,16 @@ export default function ClassShow({
                     />
                 }
             />
+            {supplementPage ? (
+                <p>
+                    <Link
+                        href={`/verwaltung/klassen/${klass.id}/beilage`}
+                        className="underline underline-offset-4"
+                    >
+                        Beilage «Fördermassnahmen» ohne Konto
+                    </Link>
+                </p>
+            ) : null}
             {classic ? (
                 classicBody
             ) : (

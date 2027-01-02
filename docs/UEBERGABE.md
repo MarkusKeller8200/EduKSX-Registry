@@ -59,7 +59,8 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | #1081, Unterschrift auf dem Blatt «Personaldaten» mit AHV-Nummer, auf Papier (U192, Auflagen 2764–2767, `DataConfirmation`) | Im Test |
 | Dasselbe Blatt über Deepsign (#1090, `triage`): braucht Vertrag, Datenort Schweiz, Folgenabschätzung, zweiten Faktor und Löschung bei Deepsign | Offen |
 | Auskunftssperre beim Kind erfassen (#1089, `triage`); bis dahin gilt die eingeschränkte Bearbeitung als Sperre der AHV-Nummer | Offen |
-| #1044, Schritt 2: Freigabe durch zwei Personen, Code am Telefon, getrennte Angaben je Lehrperson, Druck; danach Unterschrift vor Ort und digital (UT9 n bis q) | Offen |
+| #1044, Schritt 2: Beilage ohne Konto mit Freigabe zu zweit, Code der Schulverwaltung und einer Fassung je Lehrperson (U194, Auflagen 2708–2719, 2790, 2791, Migration `2027_01_02_290000`). Schalter `REGISTRY_GUEST_SPECIAL_NEEDS`, ab Werk aus. Einzige Stelle für Zugriff `GuestSpecialNeeds`, für Inhalt `SpecialNeedsVersions`; die Spalten in `transition_forms` und `transition_measures` sind dort abgeleitet, nie direkt schreiben | Im Test |
+| #1044, danach: Druck (2715, 2716), Datenschutzseite (2722), Einlesen durch das Sekretariat (2717), Unterschrift vor Ort und digital (UT9 n bis q) | Offen |
 | Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |
 | Besondere Angaben aus Escola nur mit ausdrücklicher Wahl (#1058), Auflagen 2281, 2653 | Im Test |
 | Eigenes Recht der Primar-Verwaltung für besondere Angaben (CP6, 2653) | Offen |

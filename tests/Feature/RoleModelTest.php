@@ -92,6 +92,10 @@ final class RoleModelTest extends TestCase
             $this->assertSame($role === 'admin', $before[$role]['system.develop'], $role);
             $this->assertFalse($map['system.develop'], $role);
             unset($before[$role]['system.develop'], $map['system.develop']);
+            // Beilage ohne Konto (#1044): zwei Rechte, die es nur im neuen Modell gibt
+            $this->assertSame([in_array($role, ['admin', 'school_head'], true), $role === 'secretariat'], [$map['guest_access.sensitive_entry'], $map['guest_access.issue_code']], $role);
+            $this->assertFalse($before[$role]['guest_access.sensitive_entry'] || $before[$role]['guest_access.issue_code'], $role);
+            unset($before[$role]['guest_access.sensitive_entry'], $before[$role]['guest_access.issue_code'], $map['guest_access.sensitive_entry'], $map['guest_access.issue_code']);
             $this->assertSame($before[$role], $map, $role);
         }
         $this->assertSame([], $this->entries(), 'Anzeige und Prüfungen zu anderen Konten stehen nie im Protokoll');

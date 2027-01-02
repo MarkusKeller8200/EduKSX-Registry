@@ -304,7 +304,8 @@ return [
         'purposes' => [
             'transition.parent' => ['code_attempts' => 3, 'session_idle' => 900, 'session_max' => 3600],
         ],
-        'sensitive_entry' => false,
+        // Beilage «Fördermassnahmen» im Zugang ohne Konto (#1044, UT9): ab Werk aus; wirkt nur mit dem Rollenmodell des Core
+        'sensitive_entry' => (bool) env('REGISTRY_GUEST_SPECIAL_NEEDS', false),
     ],
 
     /*

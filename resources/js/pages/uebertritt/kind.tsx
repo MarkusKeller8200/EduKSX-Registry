@@ -12,6 +12,7 @@ import {
     Tabs,
     Textarea,
     cn,
+    buttonClasses,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import {
@@ -1201,7 +1202,31 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 />
                             ) : null}
                         </FormPart>
-                        {props.protected_elsewhere ? (
+                        {props.special_needs_link ? (
+                            <FormPart
+                                title="Beilage «Fördermassnahmen»"
+                                icon={Info}
+                                tone="amber"
+                            >
+                                <p className="text-sm">
+                                    Nur für ein Kind mit Massnahmen,
+                                    Nachteilsausgleich oder besonderem
+                                    Augenmerk. Zum Öffnen brauchen Sie einen
+                                    Code der Sekundarschule. Schreiben Sie
+                                    nichts davon in die Bemerkungen oder in eine
+                                    E-Mail.
+                                </p>
+                                <Link
+                                    href={`/uebertritt/kinder/${student.id}/rueckseite`}
+                                    className={buttonClasses({
+                                        variant: 'outline',
+                                        className: 'self-start',
+                                    })}
+                                >
+                                    Beilage öffnen
+                                </Link>
+                            </FormPart>
+                        ) : props.protected_elsewhere ? (
                             <FormPart
                                 title="Weitere Angaben"
                                 icon={Info}

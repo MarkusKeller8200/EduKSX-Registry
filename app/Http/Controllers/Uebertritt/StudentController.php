@@ -55,6 +55,7 @@ use App\Transition\RoundLock;
 use App\Transition\SchoolModel;
 use App\Transition\SocialSecurityNumberNotes;
 use App\Transition\SocialSecurityNumbers;
+use App\Transition\SpecialNeeds\GuestSpecialNeeds;
 use Closure;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -146,6 +147,8 @@ class StudentController extends Controller
             'special_needs_page' => $specialNeedsPage,
             // überall derselbe Hinweis, unabhängig vom Kind: über EduKSX-Ident zu AHV-Nummer und Massnahmen (Auflage 1540), mit einem Link
             // nur zu den Massnahmen (Auflage 2709)
+            // Beilage ohne Konto (#1044): derselbe Verweis bei jedem Kind, Stand und Angaben erst nach dem Code (Auflage 2709)
+            'special_needs_link' => $model->specialNeedsPage && GuestSpecialNeeds::enabled() && TransitionSession::access($request)->link() !== null,
             'protected_elsewhere' => match (true) {
                 ! $protected => 'all',
                 $model->specialNeedsPage && ! $specialNeeds => 'special_needs',

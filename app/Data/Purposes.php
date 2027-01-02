@@ -225,6 +225,12 @@ final class Purposes
                 'retention' => 'spätestens 31.10. des ersten Sek-Jahres (Löschjob registry:loeschfristen (#22, täglich), U14); keine Übernahme in die Schullaufbahn; sofort bei «nicht eintretend» (#67, U31); weitere Angaben ohne Ja der Eltern früher: bei einem Nein sofort, sonst am Tag nach dem Abschluss der Klasse (#1081, UT13)',
                 'proposal' => true,
             ],
+            'transition_special_needs' => [
+                'purpose' => 'Beilage «Fördermassnahmen» je abgebende Lehrperson, damit jede nur Angaben der eigenen Klasse sieht und die Herkunft belegt ist (#1044, KONZEPT-IDENT UT9)',
+                'legal_basis' => 'VSG §§ 33 ff., VSM (ZU PRÜFEN)',
+                'retention' => 'wie transition_measures und immer zusammen damit (Löschjob registry:loeschfristen (#22, täglich), U14)',
+                'proposal' => true,
+            ],
             'import_runs' => [
                 'purpose' => 'Nachvollziehbarkeit der Importe (ohne Dateiinhalt), Importprotokoll je Zeile ohne Namen und Werte',
                 'legal_basis' => self::LEGAL_BASIS,

@@ -20,6 +20,7 @@ use App\Transition\Overview\TeacherCockpit;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\ReadLog;
 use App\Transition\SocialSecurityNumbers;
+use App\Transition\SpecialNeeds\GuestSpecialNeeds;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -176,7 +177,8 @@ class ClassController extends Controller
         $request->validate(['confirmed' => ['accepted']], ['confirmed.accepted' => 'Bitte bestätigen Sie zuerst, dass Sie die Hinweise geprüft haben.']);
         $id = TransitionSession::access($request)->classId();
         // unter Sperre, damit niemand dazwischen ein Kind zuweist (#634)
-        DB::transaction(function () use ($id): void {
+        $actor = TransitionSession::access($request)->actor();
+        DB::transaction(function () use ($id, $actor): void {
             $class = TransitionClass::query()->whereKey($id)->lockForUpdate()->firstOrFail();
             $open = $class->students()->entering()->with(['form', 'placementDecisions'])->get()
                 ->filter(fn (TransitionStudent $s): bool => in_array(TransitionFormService::status($s), ['open', 'draft'], true));
@@ -184,6 +186,7 @@ class ClassController extends Controller
                 throw ValidationException::withMessages(['class' => 'Noch nicht abgeschlossen: '.$open->map(fn (TransitionStudent $s): string => $s->given_name.' '.$s->family_name)->implode(', ').'.']);
             }
             $class->forceFill(['status' => ClassStatus::Submitted])->save();
+            GuestSpecialNeeds::endClass($id, $actor);
         });
 
         return redirect('/uebertritt/uebersicht')->with('status', 'Die Erfassung der Klasse ist abgeschlossen. Vielen Dank.');

@@ -8,6 +8,7 @@ use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClass;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Transition\SpecialNeeds\GuestSpecialNeeds;
 use EduKSX\Core\Data\Actor;
 use LogicException;
 
@@ -93,10 +94,10 @@ final readonly class TeacherAccess
     /**
      * Beilage «Fördermassnahmen» (K4) öffnen und bearbeiten? Nie über EduKSX-Ident (Auflage 1540) und mit einem Link nur in Umgebungen
      * ohne echte Daten: Der Code per E-Mail genügt dafür nicht mehr (#1044, UT9 d, Auflage 2720). Sonst fehlt sie ganz, auch als Stand,
-     * Zähler, PDF und Unterschrift.
+     * Zähler, PDF und Unterschrift. Mit dem Schalter dafür ({@see GuestSpecialNeeds}) gibt es sie nur auf der eigenen Seite des Kindes.
      */
     public function specialNeeds(): bool
     {
-        return $this->source instanceof AccessLink && RoleModel::withoutRealData();
+        return $this->source instanceof AccessLink && RoleModel::withoutRealData() && ! GuestSpecialNeeds::enabled();
     }
 }

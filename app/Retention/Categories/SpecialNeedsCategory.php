@@ -48,6 +48,7 @@ final class SpecialNeedsCategory extends StudentCategory
                 }
             }))
                 ->orWhereIn('id', DB::table('transition_measures')->select('transition_student_id'))
+                ->orWhereIn('id', DB::table('transition_special_needs')->select('transition_student_id'))
                 ->orWhereIn('id', DB::table('signature_requests')->select('transition_student_id')->where('document_kind', SignatureRequest::KIND_SPECIAL_NEEDS));
             foreach (['document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals'] as $table) {
                 $q->orWhereIn('id', DB::table($table)->select('transition_student_id')->where('document', DocumentCodes::SPECIAL_NEEDS));
@@ -98,7 +99,7 @@ final class SpecialNeedsCategory extends StudentCategory
                 $f->orWhereNotNull($column);
             }
         })->exists();
-        if ($form || DB::table('transition_measures')->where('transition_student_id', $id)->exists()) {
+        if ($form || DB::table('transition_measures')->where('transition_student_id', $id)->exists() || DB::table('transition_special_needs')->where('transition_student_id', $id)->exists()) {
             return true;
         }
         foreach (['document_codes', 'onsite_signatures', 'paper_scans', 'signed_originals'] as $table) {

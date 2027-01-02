@@ -731,7 +731,7 @@ final class FormsV8
             }
             // nähere Beschreibung und weitere Einträge derselben Art: im Formular gibt es je Art eine Zeile
             foreach ($rows as $index => $row) {
-                $text = implode(', ', array_filter([$row->detail, ...($index > 0 ? [$row->started_in, $row->provider_name] : [])]));
+                $text = $index > 0 ? FormPdf::furtherMeasure($row) : (string) $row->detail;
                 if ($text !== '') {
                     $notes[] = $type->label().': '.$text;
                 }

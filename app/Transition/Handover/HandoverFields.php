@@ -69,6 +69,7 @@ final class HandoverFields
             'Fördermassnahmen, bis die Schule die Liste der notwendigen genehmigt' => ['measure_type', 'recommendation'],
             'Freitext, Vorgeschichte und Angaben zu Dritten' => ['detail', 'started_in', 'provider_name'],
         ],
+        'transition_special_needs' => ['Fassungen der Beilage «Fördermassnahmen» je Lehrperson' => ['content', 'completed_at']],
         'placement_decisions' => ['Bemerkungen' => ['conversation_remark', 'file_note']],
     ];
 

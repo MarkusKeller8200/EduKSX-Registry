@@ -82,6 +82,7 @@ use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use App\Transition\SocialSecurityNumberNotes;
+use App\Transition\SpecialNeeds\SpecialNeedsVersions;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use EduKSX\Core\Security\SecurityLog;
@@ -746,6 +747,17 @@ final class SubjectAccessReport
                     'Durchgeführt von' => $m->provider_name,
                     'Empfehlung' => $m->recommendation !== null ? Recommendation::tryFrom($m->recommendation)?->label() : null,
                 ]);
+            }
+            // Herkunft je Fassung (#1044, Auflage 2713); Angaben von vor der Umstellung haben keine bekannte
+            foreach (SpecialNeedsVersions::of($s) as $version) {
+                $entries[] = $this->fields([
+                    'Fassung erfasst von' => SpecialNeedsVersions::author($version),
+                    'Erstmals erfasst am' => self::date($version->created_at),
+                    'Angaben dieser Fassung' => $this->free(implode('; ', array_map(fn (array $line): string => $line['label'].': '.$line['text'], SpecialNeedsVersions::lines($version))) ?: 'keine'),
+                ]);
+            }
+            if (($conflicts = SpecialNeedsVersions::conflicts($s)) !== []) {
+                $entries[] = $this->fields(['Widersprüche zwischen den Fassungen' => implode('; ', $conflicts)]);
             }
 
             return $entries;

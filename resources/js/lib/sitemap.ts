@@ -140,6 +140,13 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
             via: 'Klassen und Zugänge › Klasse',
         },
         {
+            // nur mit eingeschalteter Beilage ohne Konto (#1044)
+            path: '/verwaltung/klassen/{class}/beilage',
+            label: 'Beilage «Fördermassnahmen» ohne Konto (einschalten, Code nennen)',
+            reach: 'link',
+            via: 'Klasse › Beilage «Fördermassnahmen» ohne Konto',
+        },
+        {
             path: '/verwaltung/kinder/{student}',
             label: 'Kind (Unterschriften, PDFs, Scans)',
             reach: 'link',
@@ -856,6 +863,13 @@ export function extraSections(can: Can, ident = false): SitemapSection[] {
                 label: 'Beilage «Fördermassnahmen» (besondere Bedürfnisse)',
                 reach: 'link',
                 via: 'Kind › Beilage «Fördermassnahmen»',
+            },
+            {
+                // nur im Zugang ohne Konto (#1044)
+                path: '/uebertritt/kinder/{student}/rueckseite/code',
+                label: 'Code der Sekundarschule für die Beilage eingeben',
+                reach: 'flow',
+                via: 'vor der Beilage «Fördermassnahmen» und nach 15 Minuten',
             },
             {
                 // nur mit einem Konto aus EduKSX-Ident (#510)

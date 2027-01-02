@@ -18,9 +18,14 @@ type Problem = { message?: string; errors?: Record<string, string[]> };
 const FAILED =
     'Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es nochmals.';
 
+/** Code für die Klassenlehrperson statt zweiter Faktor eines Kontos */
+const forTeacher = (kind: StepUpRequest['step_up']) =>
+    kind === 'mail' || kind === 'office';
+
 /** Zugang der Klassenlehrperson beendet: Seite mit den geschützten Angaben sofort verlassen (Auflage 1601). */
 function leaveIfEnded(kind: StepUpRequest['step_up'], status: number): boolean {
-    if (kind !== 'mail' || status !== 401) {
+    // 410: nach zu vielen falschen Codes gesperrt
+    if (!forTeacher(kind) || (status !== 401 && status !== 410)) {
         return false;
     }
     window.location.replace('/uebertritt');
@@ -78,7 +83,7 @@ export default function StepUpDialog() {
                 }
             }}
             title={
-                request?.step_up === 'mail'
+                request && forTeacher(request.step_up)
                     ? 'Neuen Code eingeben'
                     : 'Mit zweitem Faktor bestätigen'
             }
@@ -109,7 +114,7 @@ function CodeStep({
     const [error, setError] = useState<string | null>(null);
     const [sent, setSent] = useState<string | null>(null);
     const [busy, setBusy] = useState<'code' | 'send' | null>(null);
-    const mail = request.step_up === 'mail';
+    const teacher = forTeacher(request.step_up);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -159,7 +164,7 @@ function CodeStep({
             className="flex flex-col gap-4"
             noValidate
         >
-            {mail && request.send_url ? (
+            {request.send_url ? (
                 <div>
                     <Button
                         variant="outline"
@@ -176,23 +181,27 @@ function CodeStep({
             </div>
             <Field
                 label={
-                    mail
-                        ? 'Code aus der E-Mail'
-                        : 'Code aus der Authenticator-App'
+                    {
+                        mail: 'Code aus der E-Mail',
+                        office: 'Code der Sekundarschule',
+                    }[request.step_up as string] ??
+                    'Code aus der Authenticator-App'
                 }
                 hint={
-                    mail
-                        ? undefined
+                    teacher
+                        ? request.step_up === 'office'
+                            ? 'Die Sekundarschule nennt ihn am Telefon oder persönlich, nie per E-Mail.'
+                            : undefined
                         : 'Jeder Code gilt nur einmal. Eben benutzt? Bitte auf den nächsten warten.'
                 }
                 error={error ?? undefined}
                 required
             >
                 <Input
-                    inputMode={mail ? undefined : 'numeric'}
-                    autoCapitalize={mail ? 'characters' : undefined}
+                    inputMode={teacher ? undefined : 'numeric'}
+                    autoCapitalize={teacher ? 'characters' : undefined}
                     autoComplete="one-time-code"
-                    autoFocus={!mail}
+                    autoFocus={request.step_up !== 'mail'}
                     value={code}
                     maxLength={20}
                     onChange={(e) => setCode(e.target.value)}

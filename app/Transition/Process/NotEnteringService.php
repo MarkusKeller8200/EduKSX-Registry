@@ -27,6 +27,7 @@ use App\Transition\ClassAssignment\ClassAssignmentVariants;
 use App\Transition\Delivery\DeliveredState;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Scan\PaperScans;
+use App\Transition\SpecialNeeds\SpecialNeedsVersions;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Facades\DB;
@@ -159,6 +160,7 @@ final class NotEnteringService
                 $measure->delete();
                 $measures++;
             }
+            SpecialNeedsVersions::forget($fresh->id);
 
             // Planung zweites Gespräch und Einteilungswünsche (#114, #115, Auflage 267); einzeln, damit die Historie
             // «deleted» ohne Werte festhält

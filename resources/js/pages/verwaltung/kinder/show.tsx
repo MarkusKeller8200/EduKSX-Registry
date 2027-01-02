@@ -939,10 +939,32 @@ function StudentPage(props: DossierProps) {
                 columns={1}
             >
                 {student.special_needs === null ? (
-                    <p>
-                        Erst sichtbar nach dem Abschluss und der bestätigten
-                        Unterschrift der Eltern.
-                    </p>
+                    <>
+                        <p>
+                            Erst sichtbar nach dem Abschluss und der bestätigten
+                            Unterschrift der Eltern.
+                        </p>
+                        {(student.special_needs_open?.unfinished.length ?? 0) >
+                        0 ? (
+                            <Alert variant="warning">
+                                Unvollständig, noch ein Entwurf von{' '}
+                                {student.special_needs_open?.unfinished.join(
+                                    ', ',
+                                )}
+                                . Zum Ergänzen öffnen Sie die Klasse wieder.
+                            </Alert>
+                        ) : !props.special_needs_completed ? (
+                            <p>Die Beilage ist noch nicht ausgefüllt.</p>
+                        ) : null}
+                        {student.special_needs_open?.conflict ? (
+                            <Alert variant="warning">
+                                Die Lehrpersonen haben Verschiedenes angegeben.
+                                Bitte klären Sie das mit ihnen, bevor die Eltern
+                                unterschreiben. Zum Korrigieren öffnen Sie die
+                                Klasse wieder.
+                            </Alert>
+                        ) : null}
+                    </>
                 ) : (
                     <>
                         <ul className="list-disc pl-5">
@@ -968,6 +990,21 @@ function StudentPage(props: DossierProps) {
                                 ? `ja – ${student.special_needs.special_attention_note ?? ''}`
                                 : 'nein'}
                         </p>
+                        {student.special_needs.conflicts.length > 0 ? (
+                            <Alert variant="warning">
+                                <p>
+                                    Die Lehrpersonen haben Verschiedenes
+                                    angegeben. Bitte klären Sie es mit ihnen:
+                                </p>
+                                <ul className="list-disc pl-5">
+                                    {student.special_needs.conflicts.map(
+                                        (conflict) => (
+                                            <li key={conflict}>{conflict}</li>
+                                        ),
+                                    )}
+                                </ul>
+                            </Alert>
+                        ) : null}
                         <FormDocuments
                             documents={[
                                 {

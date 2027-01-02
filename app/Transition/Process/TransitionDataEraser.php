@@ -17,6 +17,7 @@ use App\Transition\Parents\Second\PersonInvitations;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Provisional\ProvisionalPlacements;
 use App\Transition\Scan\PaperScans;
+use App\Transition\SpecialNeeds\SpecialNeedsVersions;
 
 /**
  * Gemeinsame Löschbausteine für Übertrittsdaten (#22): herausgelöst aus NotEnteringService (K2/K3/K5) und
@@ -105,6 +106,8 @@ final class TransitionDataEraser
             $measure->delete();
             $measures++;
         }
+        // die Fassungen der Lehrpersonen (#1044) gehören immer dazu: Aus ihnen entstünde sonst alles neu
+        SpecialNeedsVersions::forget($student->id);
         $codes = DocumentCodes::forget($student, DocumentCodes::SPECIAL_NEEDS);
         $onsite = OnsiteSignatures::forget($student, DocumentCodes::SPECIAL_NEEDS);
         $scans = PaperScans::forget($student, DocumentCodes::SPECIAL_NEEDS, log: false);

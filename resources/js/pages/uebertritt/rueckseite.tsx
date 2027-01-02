@@ -13,6 +13,13 @@ import {
 import { useStil } from '@eduksx/ui/experimental';
 import DemoHint from '@/components/demo-hint';
 import { menuSteps, PageStepNav } from '@/components/form-menu';
+import {
+    SupplementDelete,
+    SupplementLocked,
+    SupplementOthers,
+    useSupplementPhase,
+} from '@/components/guest-supplement';
+import type { GuestSupplement } from '@/components/guest-supplement';
 import { PageSection, SectionNote } from '@/components/page-layout';
 import { PictureBand } from '@/components/picture-band';
 import TransitionLayout from '@/layouts/transition-layout';
@@ -58,6 +65,8 @@ type Props = {
     types: Option[];
     recommendations: Option[];
     recordsAccess: Option[];
+    /** Zugang ohne Konto mit Code der Sekundarschule (#1044) */
+    guest?: GuestSupplement;
 };
 
 const EMPTY: Measure = {
@@ -117,11 +126,19 @@ export default function TransitionSpecialNeeds(props: Props) {
         });
     };
 
+    const base = `/uebertritt/kinder/${props.student.id}`;
+    const phase = useSupplementPhase(
+        props.guest,
+        form.isDirty,
+        `${base}/rueckseite/code`,
+    );
+    const expired = phase === 'over';
+    // nach dem Ablauf auch kein «ausgefüllt» mehr (2790)
+    const completed = props.completed && !expired;
     const menu = menuSteps(props.second_talk, true, {
         ...props.progress,
-        sonderpaedagogik: props.completed,
+        sonderpaedagogik: completed,
     });
-    const base = `/uebertritt/kinder/${props.student.id}`;
 
     return (
         <TransitionLayout
@@ -147,7 +164,7 @@ export default function TransitionSpecialNeeds(props: Props) {
                     label: 'Zurück zum Formular',
                 }}
                 badges={
-                    props.completed ? (
+                    completed ? (
                         <Badge variant="success">ausgefüllt</Badge>
                     ) : undefined
                 }
@@ -164,281 +181,335 @@ export default function TransitionSpecialNeeds(props: Props) {
                     }
                 }}
             />
-            {props.completed ? (
-                <Alert variant="success">
-                    Die Beilage «Fördermassnahmen» ist ausgefüllt.
-                </Alert>
-            ) : null}
+            {expired ? (
+                <SupplementLocked url={`${base}/rueckseite/code`} />
+            ) : (
+                <>
+                    {phase === 'ending' ? (
+                        <Alert variant="warning">
+                            Der Code gilt noch höchstens 2 Minuten. Bitte
+                            speichern Sie jetzt.
+                        </Alert>
+                    ) : null}
+                    {completed ? (
+                        <Alert variant="success">
+                            Die Beilage «Fördermassnahmen» ist ausgefüllt.
+                        </Alert>
+                    ) : null}
 
-            <PageSection
-                number={1}
-                title="Massnahmen"
-                description={
-                    <SectionNote>
-                        Ist-Zustand in der 6. Klasse. Vertraulich: Die
-                        Sekundarschule sieht diese Angaben erst nach dem
-                        Abschluss und der Unterschrift der Eltern. Keine
-                        Diagnosen und keine Berichte eintragen.
-                    </SectionNote>
-                }
-                columns={1}
-            >
-                {form.data.measures.length === 0 ? (
-                    <p>Keine Massnahmen erfasst.</p>
-                ) : null}
-                {form.data.measures.map((measure, index) => (
-                    <fieldset
-                        key={index}
-                        className="grid gap-4 rounded-md border border-border p-4 sm:grid-cols-2"
+                    <PageSection
+                        number={1}
+                        title="Massnahmen"
+                        description={
+                            <SectionNote>
+                                Ist-Zustand in der 6. Klasse. Vertraulich: Die
+                                Sekundarschule sieht diese Angaben erst nach dem
+                                Abschluss und der Unterschrift der Eltern. Keine
+                                Diagnosen und keine Berichte eintragen.
+                            </SectionNote>
+                        }
+                        columns={1}
                     >
-                        <legend className="px-1 font-medium">
-                            Massnahme {index + 1}
-                        </legend>
+                        {form.data.measures.length === 0 ? (
+                            <p>Keine Massnahmen erfasst.</p>
+                        ) : null}
+                        {form.data.measures.map((measure, index) => (
+                            <fieldset
+                                key={index}
+                                className="grid gap-4 rounded-md border border-border p-4 sm:grid-cols-2"
+                            >
+                                <legend className="px-1 font-medium">
+                                    Massnahme {index + 1}
+                                </legend>
+                                <Field
+                                    label="Art"
+                                    required
+                                    error={
+                                        errors[`measures.${index}.measure_type`]
+                                    }
+                                >
+                                    <NativeSelect
+                                        value={measure.measure_type}
+                                        placeholder="Bitte wählen"
+                                        onChange={(e) =>
+                                            setMeasure(
+                                                index,
+                                                'measure_type',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        {props.types.map((t) => (
+                                            <option
+                                                key={t.value}
+                                                value={t.value}
+                                            >
+                                                {t.label}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </Field>
+                                <Field label="Empfehlung">
+                                    <NativeSelect
+                                        value={measure.recommendation}
+                                        placeholder="Keine Angabe"
+                                        onChange={(e) =>
+                                            setMeasure(
+                                                index,
+                                                'recommendation',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        {props.recommendations.map((r) => (
+                                            <option
+                                                key={r.value}
+                                                value={r.value}
+                                            >
+                                                {r.label}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </Field>
+                                <Field label="seit (Jahr oder Datum)">
+                                    <Input
+                                        maxLength={30}
+                                        value={measure.started_in}
+                                        onChange={(e) =>
+                                            setMeasure(
+                                                index,
+                                                'started_in',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                                <Field label="Person bzw. Fächer">
+                                    <Input
+                                        maxLength={200}
+                                        value={measure.provider_name}
+                                        onChange={(e) =>
+                                            setMeasure(
+                                                index,
+                                                'provider_name',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </Field>
+                                <div>
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() =>
+                                            form.setData(
+                                                'measures',
+                                                form.data.measures.filter(
+                                                    (_, i) => i !== index,
+                                                ),
+                                            )
+                                        }
+                                    >
+                                        Massnahme entfernen
+                                    </Button>
+                                </div>
+                            </fieldset>
+                        ))}
+                        <div>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    form.setData('measures', [
+                                        ...form.data.measures,
+                                        EMPTY,
+                                    ])
+                                }
+                            >
+                                Massnahme hinzufügen
+                            </Button>
+                        </div>
+                    </PageSection>
+
+                    <PageSection
+                        number={2}
+                        title="Nachteilsausgleich"
+                        columns={1}
+                    >
+                        <Checkbox
+                            label="Nachteilsausgleich besteht"
+                            checked={form.data.disadvantage_compensation}
+                            onChange={(e) =>
+                                form.setData(
+                                    'disadvantage_compensation',
+                                    e.target.checked,
+                                )
+                            }
+                        />
                         <Field
-                            label="Art"
-                            required
-                            error={errors[`measures.${index}.measure_type`]}
+                            label="Angaben"
+                            hint="Höchstens 500 Zeichen."
+                            error={errors.disadvantage_compensation_note}
+                        >
+                            <Textarea
+                                maxLength={500}
+                                value={form.data.disadvantage_compensation_note}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'disadvantage_compensation_note',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                    </PageSection>
+
+                    <PageSection
+                        number={3}
+                        title="Besonderes Augenmerk"
+                        columns={1}
+                    >
+                        <Checkbox
+                            label="Beim Übertritt sollte auf Folgendes besonderes Augenmerk gelegt werden"
+                            checked={form.data.special_attention}
+                            onChange={(e) =>
+                                form.setData(
+                                    'special_attention',
+                                    e.target.checked,
+                                )
+                            }
+                        />
+                        <Field
+                            label="Angaben"
+                            hint="Höchstens 500 Zeichen. Die Sekundarschule hat keine Kenntnis von in der Primarschule hinterlegten Angaben."
+                            error={errors.special_attention_note}
+                        >
+                            <Textarea
+                                maxLength={500}
+                                value={form.data.special_attention_note}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'special_attention_note',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                    </PageSection>
+
+                    <PageSection
+                        number={4}
+                        title="Unterschriften und Kenntnisnahme (auf Papier)"
+                    >
+                        <Field label="Datum Unterschrift Lehrperson(en)">
+                            <Input
+                                type="date"
+                                value={
+                                    form.data.special_needs_teacher_signed_on
+                                }
+                                onChange={(e) =>
+                                    form.setData(
+                                        'special_needs_teacher_signed_on',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field label="Datum Bestätigung Vollständigkeit durch die Eltern">
+                            <Input
+                                type="date"
+                                value={
+                                    form.data.parents_confirmed_completeness_on
+                                }
+                                onChange={(e) =>
+                                    form.setData(
+                                        'parents_confirmed_completeness_on',
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </Field>
+                        <Field
+                            label="Kenntnisnahme Einsicht in Abklärungsakten"
+                            hint="Eine Information an die Eltern, keine Einwilligung."
                         >
                             <NativeSelect
-                                value={measure.measure_type}
-                                placeholder="Bitte wählen"
+                                value={form.data.records_access_status}
+                                placeholder="Noch offen"
                                 onChange={(e) =>
-                                    setMeasure(
-                                        index,
-                                        'measure_type',
+                                    form.setData(
+                                        'records_access_status',
                                         e.target.value,
                                     )
                                 }
                             >
-                                {props.types.map((t) => (
-                                    <option key={t.value} value={t.value}>
-                                        {t.label}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </Field>
-                        <Field label="Empfehlung">
-                            <NativeSelect
-                                value={measure.recommendation}
-                                placeholder="Keine Angabe"
-                                onChange={(e) =>
-                                    setMeasure(
-                                        index,
-                                        'recommendation',
-                                        e.target.value,
-                                    )
-                                }
-                            >
-                                {props.recommendations.map((r) => (
+                                {props.recordsAccess.map((r) => (
                                     <option key={r.value} value={r.value}>
                                         {r.label}
                                     </option>
                                 ))}
                             </NativeSelect>
                         </Field>
-                        <Field label="seit (Jahr oder Datum)">
+                        <Field label="Datum Kenntnisnahme">
                             <Input
-                                maxLength={30}
-                                value={measure.started_in}
+                                type="date"
+                                value={form.data.records_access_acknowledged_on}
                                 onChange={(e) =>
-                                    setMeasure(
-                                        index,
-                                        'started_in',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                        <Field label="Person bzw. Fächer">
-                            <Input
-                                maxLength={200}
-                                value={measure.provider_name}
-                                onChange={(e) =>
-                                    setMeasure(
-                                        index,
-                                        'provider_name',
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </Field>
-                        <div>
-                            <Button
-                                variant="ghost"
-                                onClick={() =>
                                     form.setData(
-                                        'measures',
-                                        form.data.measures.filter(
-                                            (_, i) => i !== index,
-                                        ),
+                                        'records_access_acknowledged_on',
+                                        e.target.value,
                                     )
                                 }
+                            />
+                        </Field>
+                    </PageSection>
+
+                    {props.guest ? (
+                        <SupplementOthers
+                            number={5}
+                            others={props.guest.others}
+                        />
+                    ) : null}
+
+                    <StickyActions className="flex flex-wrap gap-2 border-t border-border bg-background py-3">
+                        <SaveButton
+                            changed={form.isDirty || props.completed}
+                            onClick={() => save(false)}
+                            loading={form.processing}
+                        >
+                            Entwurf speichern
+                        </SaveButton>
+                        <Button variant="outline" onClick={() => save(true)}>
+                            Beilage «Fördermassnahmen» ausgefüllt
+                        </Button>
+                        {props.guest ? (
+                            <SupplementDelete
+                                url={`${base}/rueckseite`}
+                                version={form.data.lock_version}
+                                exists={props.guest.exists}
+                            />
+                        ) : null}
+                        {(props.guest
+                            ? []
+                            : [
+                                  { text: 'Vorschau', query: '?vorschau=1' },
+                                  { text: 'PDF', query: '' },
+                              ]
+                        ).map(({ text, query }) => (
+                            <a
+                                key={text}
+                                href={`/uebertritt/kinder/${props.student.id}/rueckseite.pdf${query}`}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                aria-label={`${text}: Beilage «Fördermassnahmen»`}
+                                className={buttonClasses({
+                                    variant: 'outline',
+                                })}
                             >
-                                Massnahme entfernen
-                            </Button>
-                        </div>
-                    </fieldset>
-                ))}
-                <div>
-                    <Button
-                        variant="outline"
-                        onClick={() =>
-                            form.setData('measures', [
-                                ...form.data.measures,
-                                EMPTY,
-                            ])
-                        }
-                    >
-                        Massnahme hinzufügen
-                    </Button>
-                </div>
-            </PageSection>
-
-            <PageSection number={2} title="Nachteilsausgleich" columns={1}>
-                <Checkbox
-                    label="Nachteilsausgleich besteht"
-                    checked={form.data.disadvantage_compensation}
-                    onChange={(e) =>
-                        form.setData(
-                            'disadvantage_compensation',
-                            e.target.checked,
-                        )
-                    }
-                />
-                <Field
-                    label="Angaben"
-                    hint="Höchstens 500 Zeichen."
-                    error={errors.disadvantage_compensation_note}
-                >
-                    <Textarea
-                        maxLength={500}
-                        value={form.data.disadvantage_compensation_note}
-                        onChange={(e) =>
-                            form.setData(
-                                'disadvantage_compensation_note',
-                                e.target.value,
-                            )
-                        }
-                    />
-                </Field>
-            </PageSection>
-
-            <PageSection number={3} title="Besonderes Augenmerk" columns={1}>
-                <Checkbox
-                    label="Beim Übertritt sollte auf Folgendes besonderes Augenmerk gelegt werden"
-                    checked={form.data.special_attention}
-                    onChange={(e) =>
-                        form.setData('special_attention', e.target.checked)
-                    }
-                />
-                <Field
-                    label="Angaben"
-                    hint="Höchstens 500 Zeichen. Die Sekundarschule hat keine Kenntnis von in der Primarschule hinterlegten Angaben."
-                    error={errors.special_attention_note}
-                >
-                    <Textarea
-                        maxLength={500}
-                        value={form.data.special_attention_note}
-                        onChange={(e) =>
-                            form.setData(
-                                'special_attention_note',
-                                e.target.value,
-                            )
-                        }
-                    />
-                </Field>
-            </PageSection>
-
-            <PageSection
-                number={4}
-                title="Unterschriften und Kenntnisnahme (auf Papier)"
-            >
-                <Field label="Datum Unterschrift Lehrperson(en)">
-                    <Input
-                        type="date"
-                        value={form.data.special_needs_teacher_signed_on}
-                        onChange={(e) =>
-                            form.setData(
-                                'special_needs_teacher_signed_on',
-                                e.target.value,
-                            )
-                        }
-                    />
-                </Field>
-                <Field label="Datum Bestätigung Vollständigkeit durch die Eltern">
-                    <Input
-                        type="date"
-                        value={form.data.parents_confirmed_completeness_on}
-                        onChange={(e) =>
-                            form.setData(
-                                'parents_confirmed_completeness_on',
-                                e.target.value,
-                            )
-                        }
-                    />
-                </Field>
-                <Field
-                    label="Kenntnisnahme Einsicht in Abklärungsakten"
-                    hint="Eine Information an die Eltern, keine Einwilligung."
-                >
-                    <NativeSelect
-                        value={form.data.records_access_status}
-                        placeholder="Noch offen"
-                        onChange={(e) =>
-                            form.setData(
-                                'records_access_status',
-                                e.target.value,
-                            )
-                        }
-                    >
-                        {props.recordsAccess.map((r) => (
-                            <option key={r.value} value={r.value}>
-                                {r.label}
-                            </option>
+                                {text}
+                            </a>
                         ))}
-                    </NativeSelect>
-                </Field>
-                <Field label="Datum Kenntnisnahme">
-                    <Input
-                        type="date"
-                        value={form.data.records_access_acknowledged_on}
-                        onChange={(e) =>
-                            form.setData(
-                                'records_access_acknowledged_on',
-                                e.target.value,
-                            )
-                        }
-                    />
-                </Field>
-            </PageSection>
-
-            <StickyActions className="flex flex-wrap gap-2 border-t border-border bg-background py-3">
-                <SaveButton
-                    changed={form.isDirty || props.completed}
-                    onClick={() => save(false)}
-                    loading={form.processing}
-                >
-                    Entwurf speichern
-                </SaveButton>
-                <Button variant="outline" onClick={() => save(true)}>
-                    Beilage «Fördermassnahmen» ausgefüllt
-                </Button>
-                {[
-                    { text: 'Vorschau', query: '?vorschau=1' },
-                    { text: 'PDF', query: '' },
-                ].map(({ text, query }) => (
-                    <a
-                        key={text}
-                        href={`/uebertritt/kinder/${props.student.id}/rueckseite.pdf${query}`}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        aria-label={`${text}: Beilage «Fördermassnahmen»`}
-                        className={buttonClasses({ variant: 'outline' })}
-                    >
-                        {text}
-                    </a>
-                ))}
-            </StickyActions>
+                    </StickyActions>
+                </>
+            )}
             {leaveGuard}
         </TransitionLayout>
     );

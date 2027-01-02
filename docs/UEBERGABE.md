@@ -8,6 +8,16 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2027-01-02: Umstieg auf den neuen Core abgeschlossen (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Restliche Befunde aus #1048: Prüfweg bei Adresse, Einladung und Passwort der Primar-Administration, Rang aus dem Core, Rückweg von Ident, Seite «Schulpräsidium», Systemprüfungen, Stelle bei Ausfall von Ident; AD124, Auflagen 2695–2697, Migration `2027_01_02_120000` | Im Test |
+| Nachfrist vor dem Löschen: eigene Regel je Löschfrist behalten oder jene des Core übernehmen (Kachel, 02.01.2027). Bis dahin die Migrationen `eduksx-processing-restriction-migrations` nicht übernehmen, ausser der Tabelle `processing_restriction_watch` | Offen |
+| Seite «Übergabe» an EduKSX-Ident: sendet Namen und Rollen der Mitarbeitenden an Ident, eigener Datenschutzentscheid nötig (#1077, `triage`) | Offen |
+| Beim Update auf Core 0.22.0: vier neue Routen unter `/anmelden/extern/konto/angaben` in `tests/Feature/RouteMatrix` eintragen | Offen |
+| `registry-authority-watch` in `routes/console.php` entfernen, sobald die Tabellen der eingeschränkten Bearbeitung übernommen sind (#783) | Offen |
+
 ## Nachtrag 2027-01-02: Vorgaben vor echten Daten (0.11.0)
 
 | Punkt | Status |

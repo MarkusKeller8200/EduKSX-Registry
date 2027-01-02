@@ -10,6 +10,7 @@ use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
 use EduKSX\Core\Access\AccessGates;
 use EduKSX\Core\Access\AccessState;
+use EduKSX\Core\Access\ApprovingAuthority;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\AuditHolds;
 use EduKSX\Core\Access\ClaimAuthority;
@@ -26,7 +27,7 @@ use Illuminate\View\View;
 
 /**
  * Halt im Sicherheitsprotokoll (#415, KONZEPT-ADMIN AD30): Anschluss der Seiten «Halt», «Zuweisungen» und
- * «Überprüfung» aus eduksx/core. Die Regeln (Recht, zweite Person, Fristen) setzt der Core durch; hier steht nur, wer
+ * «Überprüfung» aus eduksx/core, dazu «Schulpräsidium» (#1048). Die Regeln (Recht, zweite Person, Fristen) setzt der Core durch; hier steht nur, wer
  * handelt, welche Rollen wählbar sind und welche Menüpunkte eine Person sieht.
  *
  * Bis zum Umschalten auf das neue Rollenmodell ({@see RoleModel}) gelten die Zuweisungen nur auf diesen Seiten.
@@ -188,6 +189,17 @@ final class AuditHoldArea
         }
     }
 
+    /** Schulpräsidium (#1048), wie die Seite des Core es prüft: in einer Sitzung über Ident nach dem geprüften Token dieser Anfrage. */
+    private static function isAuthority(User $user): bool
+    {
+        if (! RoleModel::viaIdent($user)) {
+            return ApprovingAuthority::is(Organization::id(), $user->id);
+        }
+        $claim = request()->attributes->get(AccessGates::ROLE_CLAIM);
+
+        return $claim instanceof RoleClaim && ApprovingAuthority::is(Organization::id(), $claim);
+    }
+
     /** Halt mit dem geprüften Token dieser Anfrage, wie AccessHoldsController (HI10). */
     private static function holdsViaIdent(): bool
     {
@@ -236,6 +248,7 @@ final class AuditHoldArea
             'access_assignments.open' => $others && $canAssign(AccessAdministration::ASSIGNMENTS_READ, AccessAdministration::ASSIGNMENTS_CREATE,
                 AccessAdministration::APPROVALS_REVIEW, AccessAdministration::APPROVALS_APPROVE),
             'access_reviews.open' => $others && $canAssign(AccessAdministration::REVIEWS_MANAGE),
+            'access_authority.open' => $others && self::isAuthority($user),
             'access_proposals.open' => $others && AccessFunctions::open() && $can(AccessAdministration::ASSIGNMENTS_CREATE),
             'access_mapping.open' => $others && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ),
             'access_release.open' => $others && AccessFunctions::open() && $can(AccessAdministration::MAPPINGS_READ, AccessAdministration::APPROVALS_APPROVE),

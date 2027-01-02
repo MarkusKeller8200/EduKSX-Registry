@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Transition\Access\LeadAccounts;
 use DateTimeInterface;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\FactorReset;
 use EduKSX\Core\Accounts\ManagedAccount;
@@ -128,6 +129,12 @@ final class RegistryAccounts implements ManagedAccounts
     public static function resetNeedsTwo(User $user): bool
     {
         return AccountRank::of($user) >= AccountRank::PROTECTED || self::factorPredatesAddress($user);
+    }
+
+    /** Muss die Kontoverwaltung angeben, wie sie eine Anfrage zu diesem Konto geprüft hat (ZF11)? Nach dem Rückweg von Ident bei jedem Konto (AU4). */
+    public static function needsRequestCheck(User $user): bool
+    {
+        return self::resetNeedsTwo($user) || IdentTransitions::returned($user->organization_id);
     }
 
     public static function factorPredatesAddress(User $user): bool

@@ -216,7 +216,7 @@ final class TestModeTest extends TestCase
         $this->assertNotNull($other->refresh()->disabled_at);
 
         try {
-            $accounts->update($admin, $other, $other->name, 'jemand@schule.example');
+            $accounts->update($this->requestOf($admin), $other, $other->name, 'jemand@schule.example');
             $this->fail('E-Mail einer Testperson ist fest.');
         } catch (ValidationException) {
         }

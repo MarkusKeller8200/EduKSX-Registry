@@ -13,6 +13,8 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use Closure;
+use EduKSX\Core\Accounts\AccountManagement;
+use EduKSX\Core\Accounts\RequestCheck;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -141,8 +143,12 @@ final class PrimaryStaff
         });
     }
 
-    /** Passwort zurücksetzen (Auflage 433): Link per Mail, zweiter Faktor bleibt, Sitzungen enden. */
-    public function resetPassword(User $actor, User $target): void
+    /**
+     * Passwort zurücksetzen (Auflage 433): Link per Mail, zweiter Faktor bleibt, Sitzungen enden. Bei einem geschützten Konto, etwa einer
+     * weiteren Administration der Gemeinde, mit der Angabe, wie die Anfrage geprüft wurde (ZF11). Die Prüfung des Core
+     * ({@see AccountManagement::requestChecked()}) verlangt ein Recht der Kontoverwaltung, das es hier nicht gibt.
+     */
+    public function resetPassword(User $actor, User $target, ?RequestCheck $check = null): void
     {
         $municipality = $this->denyForeign($actor, $target);
         if ($actor->is($target)) {
@@ -158,10 +164,14 @@ final class PrimaryStaff
         if (! RegistryAccounts::mayChangeCredentials($actor, $target)) {
             $this->deny('account', AccountAdministration::AFTER_RESET);
         }
+        $checked = RegistryAccounts::needsRequestCheck($target);
+        if ($checked && $check === null) {
+            $this->deny('check', 'Bitte angeben, wie Sie die Anfrage geprüft haben.');
+        }
         $target->forceFill(['password' => AccountAdministration::unusablePassword()])->save();
         $this->accounts->endSessions($target);
         AccountLog::record('primary_staff.password_reset', $target->organization_id, [
-            'user_id' => $target->id, 'municipality_id' => $municipality->id,
+            'user_id' => $target->id, 'municipality_id' => $municipality->id, ...($checked ? ['check' => $check->value] : []),
         ], actor: self::actor($actor));
         Mail::to($target->email)->queue((new PrimaryPasswordResetMail(
             $target->name, $municipality->name, AccountAdministration::passwordLink($target), AccountAdministration::linkValidUntil($target),

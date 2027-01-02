@@ -379,6 +379,35 @@ final class PrimaryStaffTest extends TestCase
         });
     }
 
+    /** ZF11 (#1048): weitere Administration der Gemeinde nur mit der Angabe, wie die Anfrage geprüft wurde */
+    public function test_passwort_einer_weiteren_administration_nur_mit_pruefweg(): void
+    {
+        $other = $this->person('zweite@beispielhausen.example', 'primary_office_admin');
+        $plain = $this->person('n.muster@beispielhausen.example');
+        $hash = $other->password;
+        $this->actAs($this->admin());
+        $this->get('/primar/gemeinde')->assertInertia(function (AssertableInertia $page) use ($other, $plain): void {
+            $people = collect((array) $page->toArray()['props']['people'])->pluck('check_required', 'id');
+            $this->assertTrue($people[$other->id]);
+            $this->assertFalse($people[$plain->id]);
+            $page->has('checks', 2);
+        });
+
+        $url = '/primar/gemeinde/personen/'.$other->id.'/passwort';
+        $this->post($url)->assertSessionHasErrors('check');
+        $this->post($url, ['check' => 'mail'])->assertSessionHasErrors('check');
+        $this->assertSame($hash, $other->refresh()->password);
+        Mail::assertNotQueued(PrimaryPasswordResetMail::class);
+
+        $this->post($url, ['check' => 'call_back'])->assertSessionHasNoErrors();
+        $this->assertNotSame($hash, $other->refresh()->password);
+        $this->assertStringContainsString('"check":"call_back"', (string) DB::table('security_events')->where('action', 'primary_staff.password_reset')->value('details'));
+
+        // ohne das Recht zur Verwaltung verrät die Seite nichts davon
+        $this->actAs($plain);
+        $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page->where('people.0.check_required', false)->where('checks', []));
+    }
+
     public function test_passwort_nicht_fuer_sich_selbst_und_nicht_bei_wartenden(): void
     {
         $admin = $this->admin();

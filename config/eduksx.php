@@ -317,6 +317,8 @@ return [
         'guard' => null,
         // Zwei Funktionsadressen für Meldungen zu den Notfallkonten (NK5, #531)
         'emergency_contacts' => env('EDUKSX_EMERGENCY_CONTACTS'),
+        // Stelle der Schule, die bei einem Ausfall von EduKSX-Ident hilft; steht öffentlich auf der Anmeldeseite, nie der Name einer Person (AU3, #1048)
+        'support' => env('EDUKSX_SIGN_IN_SUPPORT'),
         'mixed_allowed' => false,               // lokale Anmeldung sperren: später, braucht Notfallkonten (#28)
         'profile_claims' => [],
         'link_requests' => true,                // Anfragen an die Kontoverwaltung nach dem Lösen (#477): Administration › Benutzer
@@ -436,7 +438,10 @@ return [
     | update_check: fragt beim Öffnen der Seite GitHub (nach Erfolg einmal täglich), nur mit EDUKSX_UPDATE_CHECK=true (Opt-in je Instanz).
     */
     'system' => [
-        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'mail', 'queue', 'health', 'backup', 'erasure', 'rest_register', 'commands', 'browser_permissions', 'content_policy'],
+        // nicht dabei (#1048): database und storage meldet schon «health», ident_reconciliation und emergency_accounts beschreibt
+        // IdentStatus mit eigenen Texten, platform_audit braucht ein Betriebskonto der Plattform, das es hier nicht gibt
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'mail', 'queue', 'health', 'backup', 'erasure', 'rest_register', 'commands', 'browser_permissions', 'content_policy',
+            'modules', 'service_accounts', 'alerts', 'trash', 'outbox'],
         'environment' => [
             ['EDUKSX_ACCOUNT_CONTACT', 'Betrieb', false, 'Funktionsadresse für Meldungen beim Zurücksetzen des zweiten Faktors'],
             ['EDUKSX_EMERGENCY_CONTACTS', 'Betrieb', false, 'zwei Funktionsadressen für Meldungen zu den Notfallkonten'],
@@ -446,6 +451,7 @@ return [
             ['EDUKSX_REST_REGISTER_BACKUP_DAYS', 'Betrieb', false, 'Alter der ältesten Sicherung in Tagen; im Betrieb neben EduKSX-Ident Pflicht'],
             ['EDUKSX_BACKUP_OPERATION_PATH', 'Betrieb', false, 'Ordner mit den Sicherungen des Betriebs, nur lesend (bisher REGISTRY_BACKUP_PATH, gilt weiter)'],
             ['EDUKSX_ERASURE_KEY', 'Betrieb', true, 'Schlüssel des Löschregisters'],
+            ['EDUKSX_SIGN_IN_SUPPORT', 'Betrieb', false, 'Stelle, die bei einem Ausfall von EduKSX-Ident auf der Anmeldeseite steht; öffentlich, nie ein Personenname'],
             ['EDUKSX_FEDERATION_IDENT_SECRET', 'Plattform', true, 'Zugang der Registry bei EduKSX-Ident'],
         ],
         'update_check' => filter_var(env('EDUKSX_UPDATE_CHECK', false), FILTER_VALIDATE_BOOL),

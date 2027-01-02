@@ -27,11 +27,12 @@ final class HandoverSheets
         # Einwilligung: weitere Angaben an die neue Schule
 
         | **Kind** | {kind} |
-        | **Erziehungsberechtigte Person** | {person} |
+        | **Erziehungsberechtigt** | {person} |
         | **Neue Schule** | {schule} |
+        | **Kontakt** | {kontakt} |
 
         ## Was die neue Schule immer erhält
-        Name, Geburtsdatum, Geschlecht, Adresse und Kontakt, Notfallkontakt, Klasse, Zuteilungsentscheid, Nationalität, Erstsprache und AHV-Nummer. Diese Angaben braucht sie für den Schulbetrieb. Dafür ist keine Einwilligung nötig.
+        Name, Geburtsdatum, Geschlecht, Adresse und Kontakt, Notfallkontakt, Klasse, Zuteilungsentscheid, Nationalität, Erstsprache und AHV-Nummer. Dafür ist keine Einwilligung nötig. Für ein Zweitgespräch liest sie auch die Nachricht der Klassenlehrperson dazu; danach wird diese gelöscht.
 
         ## Was sie nur mit Ihrem Ja erhält
         - Bemerkungen zum Kind, zu den Gesprächen und die Aktennotiz zum Zweitgespräch
@@ -39,22 +40,20 @@ final class HandoverSheets
         - Gesundheit, Medikamente, Allergien, Ernährung und Religion
         - bisherige Schulen, Eintrittsdaten, Lehrplan, Umgangssprache, Herkunftsland, Heimatort, Zuzugsdatum und Titel
 
-        Die neue Schule braucht diese Angaben, um Ihr Kind von Anfang an passend zu fördern und zu betreuen. Es sehen sie nur die Personen, die das Kind unterrichten, betreuen oder seine Akte führen.
+        Damit kann sie Ihr Kind von Anfang an passend fördern und betreuen. Es sehen sie nur Personen, die das Kind unterrichten, betreuen oder seine Akte führen.
 
-        Sind Sie mit der Zuteilung nicht einverstanden, kann die Klassenlehrperson der neuen Schule für das Zweitgespräch eine Nachricht schreiben. Diese liest die neue Schule auch ohne Ihr Ja, weil sie nur der Zuteilung dient. Sie wird danach gelöscht, bei einem Nein sofort.
+        Dieses Blatt ist für alle Kinder gleich und sagt nicht, ob etwas erfasst ist. Bevor Sie antworten, zeigt Ihnen die Klassenlehrperson, was sie erfasst hat. Auskunft über die Angaben der Gemeinde und die Beilage «Fördermassnahmen» gibt der Kontakt oben.
 
-        Dieses Blatt ist für alle Kinder gleich. Es sagt nicht, ob zu Ihrem Kind etwas erfasst ist. Bevor Sie antworten, zeigt Ihnen die Klassenlehrperson, was sie erfasst hat. Auskunft über die Angaben der Gemeinde und die Beilage «Fördermassnahmen» erhalten Sie auf Wunsch hier: {kontakt}
+        ## Gut zu wissen
+        - Die Antwort ist freiwillig und hat keinen Einfluss auf die Zuteilung. Bitte besprechen Sie sie auch mit Ihrem Kind.
+        - Es genügt das Ja einer Person mit elterlicher Sorge, solange keine andere Nein sagt. Eine Unterschrift ohne Kreuz gilt als keine Antwort.
+        - Bei einem Nein und ohne Antwort bis zum Abschluss der Klasse werden die weiteren Angaben gelöscht. Während eines Rekurses sind sie für alle gesperrt und werden danach gelöscht.
+        - Sie können Ihr Ja jederzeit beim Kontakt oben widerrufen. Dann löscht die neue Schule die weiteren Angaben, auch Kopien und Scans.
 
-        ## Ihre Antwort (bitte eines ankreuzen)
+        ## Ihre Antwort zu {kind} (bitte eines ankreuzen)
         ☐ **Ja**, die neue Schule darf die weiteren Angaben erhalten.
 
         ☐ **Nein**, die neue Schule erhält die weiteren Angaben nicht.
-
-        - Die Antwort ist freiwillig. Ein Nein hat keinen Einfluss auf die Zuteilung.
-        - Es genügt das Ja einer Person mit elterlicher Sorge, solange keine andere Nein sagt. Ein Nein geht immer vor. Eine Unterschrift ohne Kreuz gilt als keine Antwort.
-        - Bei einem Nein und ohne Antwort bis zum Abschluss der Klasse werden die weiteren Angaben gelöscht. Läuft ein Rekurs, sind sie bis zu dessen Ende für alle gesperrt und werden danach gelöscht.
-        - Sie können Ihr Ja jederzeit widerrufen. Dann löscht die neue Schule die weiteren Angaben, auch Kopien und Scans: {kontakt}
-        - Bitte besprechen Sie das Blatt auch mit Ihrem Kind.
 
         {unterschriften}
         TEXT;
@@ -121,6 +120,7 @@ final class HandoverSheets
             'footer' => $title.($parties === null ? '' : ' · Fassung '.HandoverConsent::TEXT),
             'draft' => false,
             'parties' => $parties ?? [],
+            'answer' => $parties !== null,
             'logo' => DocumentLogo::current(),
             'paper' => Letterhead::current(),
         ]);

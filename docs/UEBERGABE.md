@@ -52,7 +52,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Listen der Primarschulgemeinde mit geschützten Angaben und Excel-Dateien (#1031, U188, Auflagen 2698–2707, 2723–2733, zwei Migrationen). Schalter `REGISTRY_DELIVERY_LISTS` und `REGISTRY_DELIVERY_LISTS_PROTECTED` bleiben aus bis #22 und #45 (2707, 2733) | Im Test |
 | Gesprächstermin bei geschützten Kontaktangaben nur für die buchende oder vereinbarte Person (#1074, U189, Auflagen 2734–2742, eine Migration). Restrisiko in die Folgenabschätzung aufnehmen (2741, #45) | Im Test |
 | Standortgespräch bei geschützten Kontaktangaben nur für die vereinbarte Person (#1080, U190, Auflage 2742, eine Migration) | Im Test |
-| Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt | Offen |
+| Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt. Die Grundzuweisung braucht dafür Übertritt und Schulgemeinde als Geltungsbereich, die Seite des Core setzt nur einen; die Registry legt sie selbst an und beendet die Zusatzrolle beim Abschluss der Lieferung | Offen |
 | #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)

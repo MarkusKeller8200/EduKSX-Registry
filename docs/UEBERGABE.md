@@ -8,6 +8,18 @@ DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
 Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` – bei jeder Übergabe beide Orte nachführen.
 
+## Nachtrag 2027-01-02: Vorgaben vor echten Daten (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Seiten «Vorgaben» und «Vorabkontrolle», Dokumentvorlage `vorabkontrolle`, drei neue Bestätigungen (#1070); AD123, Auflagen 2666–2679, Migration `2027_01_02_110000` | Im Test |
+| Sperre `RealDataGate` (neue Datensätze) und `RealDataLock` (Routen): Lernende und Eltern bis zu allen drei Bestätigungen, Konten und Mitarbeitende 14 Tage ohne Vertrag (Entscheide Projektverantwortliche:r, 02.01.2027) | Im Test |
+| Neue Adresse, die Angaben zu Lernenden oder Eltern schreibt: Parameter `student`, `learner` oder `guardian` verwenden oder in `RealDataLock::BLOCKED` eintragen | – |
+| Neue Angabe in der Vorabkontrolle: in `PriorCheckFields` und als Platzhalter im Text ergänzen; ein Test prüft den Abgleich | – |
+| Nach dem Update sind bestehende Installationen gesperrt. Testinstanzen mit erfundenen Angaben brauchen `APP_ENV=staging` (`DEPLOY.md`) | Offen |
+| Anmeldung über Ident nach Ablauf der 14 Tage: eigene Meldung, warum kein Konto entsteht (2674) | Offen |
+| Vorgehen, wenn die Unterschrift ausbleibt und schon Mitarbeitende erfasst sind (Auflage 2673) | Offen |
+
 ## Nachtrag 2027-01-02: Issues ohne Dritte (0.11.0)
 
 Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht freigeben und ausführen».

@@ -922,6 +922,12 @@ final class RegistryDataClasses
                 'ends_on' => self::I,
                 'lock_version' => self::I,
             ],
+            // Vorabkontrolle (#1070, Auflage 2670)
+            'prior_checks' => $standard + [
+                'details' => self::S,
+                'preparation_started_on' => self::I,
+                'lock_version' => self::I,
+            ],
             'operating_contract_people' => $standard + [
                 'task' => self::I,
                 'name' => self::S,

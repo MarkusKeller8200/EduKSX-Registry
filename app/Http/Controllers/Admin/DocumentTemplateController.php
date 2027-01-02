@@ -9,6 +9,7 @@ use App\Documents\DocumentTemplates;
 use App\Documents\Letters;
 use App\Documents\MunicipalityAgreement;
 use App\Documents\OperatingContractDocument;
+use App\Documents\PriorCheckDocument;
 use App\Documents\TemplateStore;
 use App\Http\Controllers\Controller;
 use App\Mail\MailSettingsChangedMail;
@@ -236,13 +237,14 @@ class DocumentTemplateController extends Controller
     }
 
     /** Vorschau der gespeicherten Fassung als PDF. */
-    public function preview(MunicipalityAgreement $agreement, OperatingContractDocument $contract, Letters $letters, string $key): HttpResponse
+    public function preview(MunicipalityAgreement $agreement, OperatingContractDocument $contract, PriorCheckDocument $priorCheck, Letters $letters, string $key): HttpResponse
     {
         DocumentTemplateCatalog::get($key) ?? abort(404);
 
         $bytes = match ($key) {
             DocumentTemplateCatalog::AGREEMENT => $agreement->example(),
             DocumentTemplateCatalog::CONTRACT => $contract->example(),
+            DocumentTemplateCatalog::PRIOR_CHECK => $priorCheck->example(),
             default => $letters->example($key),
         };
 

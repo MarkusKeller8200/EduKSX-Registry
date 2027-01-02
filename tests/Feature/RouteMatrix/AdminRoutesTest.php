@@ -85,6 +85,10 @@ final class AdminRoutesTest extends RouteMatrixCase
         $this->guard($matrix, ['GET /admin/betriebsvertrag', 'PUT /admin/betriebsvertrag', 'GET /admin/betriebsvertrag/bestaetigen'], as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat']);
         $this->guard($matrix, ['GET /admin/betriebsvertrag/vertrag.{format}' => ['params' => ['format' => 'pdf']]],
             as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat'], because: 'die Adresse nennt nur das Format; der Vertrag ist immer der der eigenen Schule');
+        // Vorgaben vor echten Daten und Vorabkontrolle (#1070)
+        $this->guard($matrix, ['GET /admin/vorgaben', 'GET /admin/vorabkontrolle', 'PUT /admin/vorabkontrolle', 'GET /admin/vorabkontrolle/bestaetigen'], as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat']);
+        $this->guard($matrix, ['GET /admin/vorabkontrolle/vorabkontrolle.{format}' => ['params' => ['format' => 'pdf']]],
+            as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat'], because: 'die Adresse nennt nur das Format; die Vorabkontrolle ist immer die der eigenen Schule');
         $this->guard($matrix, [
             'POST /admin/benutzer/klassenlehrpersonen/{link}/entsperren', 'POST /admin/benutzer/klassenlehrpersonen/{link}/widerrufen',
         ], as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat'], foreign: 'Administration, andere Schule');

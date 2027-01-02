@@ -62,7 +62,7 @@ final class StandardCatalog
      * ihn übernimmt; bis dahin bleibt der bisherige (#961, Auflage 2354).
      */
     public const HELD = [
-        DocumentTemplateCatalog::BOARD_DECISION, DocumentTemplateCatalog::CLASS_ASSIGNMENT, DocumentTemplateCatalog::AGREEMENT, DocumentTemplateCatalog::CONTRACT, 'vorinformation-primar',
+        DocumentTemplateCatalog::BOARD_DECISION, DocumentTemplateCatalog::CLASS_ASSIGNMENT, DocumentTemplateCatalog::AGREEMENT, DocumentTemplateCatalog::CONTRACT, DocumentTemplateCatalog::PRIOR_CHECK, 'vorinformation-primar',
     ];
 
     /** Dokumente, die einem neuen Standard ohne Weiteres folgen; jedes mitgelieferte steht hier oder in `HELD` (Test) */

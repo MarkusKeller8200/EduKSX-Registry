@@ -150,6 +150,21 @@ export const ADMIN_NAV: AdminNavItem[] = [
         recht: 'settings.write',
         ready: true,
     },
+    // Vorgaben vor echten Daten (#1070): auf einer neuen Instanz der erste Schritt
+    {
+        href: '/admin/vorgaben',
+        label: 'Vorgaben',
+        recht: 'settings.write',
+        auch: 'users.manage',
+        ready: true,
+    },
+    {
+        href: '/admin/vorabkontrolle',
+        label: 'Vorabkontrolle',
+        recht: 'settings.write',
+        auch: 'users.manage',
+        ready: true,
+    },
     // Betriebsvertrag (#1061)
     {
         href: '/admin/betriebsvertrag',

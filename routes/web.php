@@ -19,6 +19,8 @@ use App\Http\Controllers\Admin\OperatingContractController;
 use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PersonController;
+use App\Http\Controllers\Admin\PriorCheckController;
+use App\Http\Controllers\Admin\RequirementsController;
 use App\Http\Controllers\Admin\RoleOverviewController;
 use App\Http\Controllers\Admin\SchoolApprovalController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -1289,6 +1291,16 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::get('/vertrag.{format}', 'document')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('.dokument');
                 Route::put('/', 'update')->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.update');
             });
+        // Vorgaben vor echten Daten und Vorabkontrolle (#1070), gleiche Rechte wie der Betriebsvertrag
+        Route::middleware(['can:settings.write', 'can:users.manage', TransitionHeaders::class, EncryptHistoryMiddleware::class])->group(function (): void {
+            Route::get('/vorgaben', RequirementsController::class)->name('vorgaben');
+            Route::controller(PriorCheckController::class)->prefix('vorabkontrolle')->name('vorabkontrolle')->group(function (): void {
+                Route::get('/', 'show');
+                Route::get('/bestaetigen', 'stepUp')->middleware('two-factor.fresh')->name('.step-up');
+                Route::get('/vorabkontrolle.{format}', 'document')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('.dokument');
+                Route::put('/', 'update')->middleware(['two-factor.fresh', 'throttle:60,1'])->name('.update');
+            });
+        });
         // signierte Eildatei von EduKSX (#969)
         Route::controller(StandardPackageController::class)->prefix('standardwerte/eildatei')->name('standardwerte.eildatei')->middleware('can:settings.write')->group(function (): void {
             Route::get('/', 'show');

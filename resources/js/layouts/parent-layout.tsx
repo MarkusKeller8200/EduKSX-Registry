@@ -23,6 +23,7 @@ import type { LucideIcon } from '@eduksx/ui/lucide';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePageAlign } from '@/hooks/use-page-align';
+import { RealDataNotice } from '@/components/real-data-notice';
 import HeaderTools, { DeveloperPreview } from '@/components/header-tools';
 import FocusMessage from '@/components/focus-message';
 import PageTrail from '@/components/page-trail';
@@ -289,6 +290,12 @@ export default function ParentLayout({
                             {ts(flash.status)}
                         </Alert>
                     </FocusMessage>
+                    <RealDataNotice
+                        guest
+                        parents={ts(
+                            'Eine Eingabe ist hier nicht mehr möglich. Bitte wenden Sie sich an die Schule.',
+                        )}
+                    />
                     {children}
                     <GermanIsBinding />
                     {/* in der Sprache der Seite; die Fusszeile führt zur deutschen Fassung (#891) */}

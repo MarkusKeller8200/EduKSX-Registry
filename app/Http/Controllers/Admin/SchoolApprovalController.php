@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Approvals\RealDataGate;
 use App\Approvals\SchoolApprovals;
 use App\Http\Controllers\Controller;
 use App\Signature\DigitalSignature;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,7 +23,7 @@ class SchoolApprovalController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/einstellungen/bestaetigungen', [
-            'approvals' => SchoolApprovals::overview(),
+            'approvals' => array_map(fn (array $row): array => $row + ['allowed' => ! in_array($row['subject'], RealDataGate::REQUIRED, true) || Gate::allows('users.manage')], SchoolApprovals::overview()),
             'max_reference' => SchoolApprovals::MAX_REFERENCE,
             'today' => now('Europe/Zurich')->toDateString(),
         ]);
@@ -29,6 +31,7 @@ class SchoolApprovalController extends Controller
 
     public function store(Request $request, string $subject): RedirectResponse
     {
+        self::authorizeRelease($subject);
         $data = $request->validate([
             'approved_by' => ['required', Rule::in(SchoolApprovals::approvers($subject))],
             'approved_on' => ['required', 'date_format:Y-m-d', 'after:2000-01-01', 'before_or_equal:'.now('Europe/Zurich')->toDateString()],
@@ -50,9 +53,18 @@ class SchoolApprovalController extends Controller
 
     public function destroy(Request $request, string $subject): RedirectResponse
     {
+        self::authorizeRelease($subject);
         $withdrawn = SchoolApprovals::withdraw($subject, self::user($request));
 
         return redirect()->route('admin.bestaetigungen')->with('status', $withdrawn ? 'Bestätigung zurückgezogen.' : 'Keine Änderung.');
+    }
+
+    /** Echte Daten gibt nur die ganze Administration frei, nicht die Technik allein (Auflage 2668). */
+    private static function authorizeRelease(string $subject): void
+    {
+        if (in_array($subject, RealDataGate::REQUIRED, true)) {
+            Gate::authorize('users.manage');
+        }
     }
 
     private static function user(Request $request): ?string

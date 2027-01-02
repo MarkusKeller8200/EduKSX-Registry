@@ -22,6 +22,7 @@ import HeaderTools, {
     DeveloperPreview,
     pagesFromNav,
 } from '@/components/header-tools';
+import { RealDataNotice } from '@/components/real-data-notice';
 import InertiaLinks from '@/components/inertia-links';
 import { withNavCounts } from '@/lib/nav-counts';
 import RegistryFooter from '@/components/registry-footer';
@@ -284,6 +285,7 @@ export default function SidebarShell({
                         {mailNotice ? (
                             <Alert variant="warning">{mailNotice}</Alert>
                         ) : null}
+                        <RealDataNotice guest={guest !== undefined} />
                         {withoutHouse ? (
                             <Alert variant="warning">
                                 Ihnen ist noch kein Schulhaus zugeordnet. Sie

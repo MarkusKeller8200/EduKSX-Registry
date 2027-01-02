@@ -4,6 +4,8 @@ namespace App\Approvals;
 
 use App\Documents\DocumentTemplateCatalog;
 use App\Documents\DocumentTemplates;
+use App\Documents\OperatingContractDocument;
+use App\Documents\PriorCheckDocument;
 use App\Models\SchoolApproval;
 use App\Signature\DigitalSignature;
 use App\Support\Organization;
@@ -22,6 +24,7 @@ use Illuminate\Validation\ValidationException;
  * - DeepSign von Hand (#847, Auflage 2196): Platzhalter und Datei zum Hochladen gibt es nur mit Bestätigung und eingeschaltet.
  * - Briefe «Entscheid der Schulpflege» und «Klassenzuteilung»: Ohne Bestätigung ihres heutigen Wortlauts tragen sie «ENTWURF».
  *   Eine Änderung an der Vorlage verlangt eine neue Bestätigung.
+ * - Betriebsvertrag, Ergebnis der Vorabkontrolle, Auflagen (#1070): Ohne sie sperrt `RealDataGate` Angaben zu Lernenden und Eltern.
  * - Information der Schulleitungen der Primarschulen: nur Nachweis.
  *
  * Festgehalten werden Funktion, Datum und Grundlage, nie der Name der bestätigenden Person.
@@ -42,6 +45,13 @@ final class SchoolApprovals
 
     public const SCHOOL_BOARD = 'school_board';
 
+    /** Vorgaben vor echten Daten (#1070): ohne sie sperrt `RealDataGate` */
+    public const CONTRACT_SIGNED = 'contract_signed';
+
+    public const PRIOR_CHECK = 'prior_check';
+
+    public const CONDITIONS_MET = 'conditions_met';
+
     public const APPROVERS = [self::SCHOOL_HEAD => 'Schulleitung der Sekundarschule', self::SCHOOL_BOARD => 'Schulpflege'];
 
     public const MAX_REFERENCE = 120;
@@ -53,6 +63,16 @@ final class SchoolApprovals
 
     public const OPEN_POINTS = 'Die Vorlage hat noch offene Punkte. Bitte zuerst dort ergänzen.';
 
+    public const SCOPE_CHANGED = 'Die Vorabkontrolle hat sich geändert. Bitte die Seite neu laden und nochmals prüfen.';
+
+    public const CONTRACT_INCOMPLETE = 'Im Betriebsvertrag fehlen noch Angaben. Bitte zuerst dort ergänzen.';
+
+    public const CONTRACT_ENDED = 'Das erfasste Vertragsende ist vorbei. Bitte zuerst im Betriebsvertrag das neue Ende erfassen.';
+
+    public const CONTRACT_CHANGED = 'Der Betriebsvertrag hat sich geändert. Bitte die Seite neu laden und nochmals prüfen.';
+
+    public const PRIOR_CHECK_INCOMPLETE = 'In der Vorabkontrolle fehlen noch Angaben. Bitte zuerst dort ergänzen.';
+
     public const IN_USE = 'Die digitale Unterschrift ersetzt zurzeit das Papier. Bitte zuerst die Einstellung auf «Nein, es gilt immer das Papier» stellen.';
 
     public const NOT_COVERED = 'Dafür fehlt die Bestätigung der Schule. Bitte zuerst unter «Bestätigungen» festhalten, für welche Wege die digitale Unterschrift genügt.';
@@ -61,6 +81,27 @@ final class SchoolApprovals
 
     /** @var array<string, array{label: string, statement: string, effect: string, approvers: list<string>, template: string|null}> */
     private const SUBJECTS = [
+        self::CONTRACT_SIGNED => [
+            'label' => 'Betriebsvertrag unterschrieben',
+            'statement' => 'Die Schule und die Firma, welche die Registry betreibt, haben den Vertrag über das Bearbeiten im Auftrag unterschrieben. Die Schulpflege hat ihn genehmigt. Er liegt bei der Schule.',
+            'effect' => 'Ohne Bestätigung endet die Vorbereitung nach 14 Tagen. Angaben zu Lernenden und Eltern bleiben gesperrt. Ändern sich Parteien oder Unterauftragnehmer oder ist der Vertrag zu Ende, braucht es eine neue.',
+            'approvers' => [self::SCHOOL_BOARD],
+            'template' => null,
+        ],
+        self::PRIOR_CHECK => [
+            'label' => 'Ergebnis der Vorabkontrolle',
+            'statement' => 'Das Ergebnis der Datenschutzbeauftragten liegt schriftlich vor. Was sie vor dem Start verlangt, ist umgesetzt.',
+            'effect' => 'Ohne Bestätigung bleiben Angaben zu Lernenden und Eltern gesperrt. Ändert sich in der Vorabkontrolle eine genutzte Funktion oder eine erfasste Angabe, braucht es eine neue.',
+            'approvers' => [self::SCHOOL_BOARD],
+            'template' => null,
+        ],
+        self::CONDITIONS_MET => [
+            'label' => 'Auflagen zu den genutzten Funktionen erledigt',
+            'statement' => 'Alle Auflagen, die vor echten Daten gelten, sind für die genutzten Funktionen erledigt und belegt, auch jene der Firma: Aufbewahrung der Protokolle und Sicherungen, geübte Wiederherstellung, Sperre für KI-Werkzeuge. Die Eltern sind informiert, die Vereinbarungen mit den Primarschulgemeinden unterschrieben.',
+            'effect' => 'Ohne Bestätigung bleiben Angaben zu Lernenden und Eltern gesperrt. Ändert sich in der Vorabkontrolle eine genutzte Funktion oder eine erfasste Angabe, braucht es eine neue.',
+            'approvers' => [self::SCHOOL_HEAD, self::SCHOOL_BOARD],
+            'template' => null,
+        ],
         self::DIGITAL_SIGNATURE => [
             'label' => 'Digitale Unterschrift statt Papier',
             'statement' => 'Die digitale Unterschrift genügt nach rechtlicher Prüfung für das Übertrittsformular und die Zuteilungsentscheide 1 und 2. Für die Beilage «Fördermassnahmen» gilt immer das Papier.',
@@ -102,9 +143,13 @@ final class SchoolApprovals
     public static function valid(string $subject): ?SchoolApproval
     {
         $approval = self::current($subject);
+        // mit dem Vertragsende endet auch die Wirkung der Bestätigung (#1070, 2676)
+        if ($approval === null || ($subject === self::CONTRACT_SIGNED && OperatingContractDocument::ended())) {
+            return null;
+        }
         $hash = self::textHash($subject);
 
-        return $approval !== null && ($hash === null || hash_equals($hash, (string) $approval->text_hash)) ? $approval : null;
+        return ($hash === null || hash_equals($hash, (string) $approval->text_hash)) ? $approval : null;
     }
 
     /** Darf der Brief aus dieser Vorlage ohne «ENTWURF» erscheinen? Vorlagen ohne Bestätigungspflicht: ja. */
@@ -129,7 +174,7 @@ final class SchoolApprovals
     }
 
     /**
-     * @return list<array{subject: string, label: string, statement: string, effect: string, approvers: list<array{value: string, label: string}>, scopes: list<array{value: string, label: string}>, template: string|null, text_hash: string|null, open_points: int, state: string, warning: string|null, earlier: list<array{id: string, approved_by: string, approved_on: string, reference: string, withdrawn_on: string|null}>, approval: array{scope: string|null, approved_by: string, approved_on: string, reference: string, recorded_on: string, recorded_by: string|null}|null}>
+     * @return list<array{subject: string, label: string, statement: string, effect: string, approvers: list<array{value: string, label: string}>, scopes: list<array{value: string, label: string}>, template: string|null, text_hash: string|null, open_points: int, incomplete: string|null, state: string, warning: string|null, earlier: list<array{id: string, approved_by: string, approved_on: string, reference: string, withdrawn_on: string|null}>, approval: array{scope: string|null, approved_by: string, approved_on: string, reference: string, recorded_on: string, recorded_by: string|null}|null}>
      */
     public static function overview(): array
     {
@@ -148,6 +193,7 @@ final class SchoolApprovals
                 'template' => $definition['template'],
                 'text_hash' => self::textHash($subject),
                 'open_points' => $definition['template'] === null ? 0 : count(DocumentTemplates::openPoints(DocumentTemplates::text($definition['template']))),
+                'incomplete' => $valid ? null : self::incomplete($subject),
                 'state' => match (true) {
                     $valid => 'confirmed',
                     $approval !== null => 'outdated',
@@ -180,6 +226,21 @@ final class SchoolApprovals
         return $rows;
     }
 
+    /** Dokument, das vor dieser Bestätigung vollständig sein muss; null = nichts fehlt */
+    public static function incomplete(string $subject): ?string
+    {
+        $check = in_array($subject, [self::PRIOR_CHECK, self::CONDITIONS_MET], true);
+        $undeclared = $check ? PriorCheckDocument::undeclared() : [];
+
+        return match (true) {
+            $undeclared !== [] => 'Eingeschaltet, aber in der Vorabkontrolle als «aus» angegeben: '.implode(', ', $undeclared).'. Bitte die Vorabkontrolle ergänzen oder die Funktion ausschalten.',
+            $subject === self::CONTRACT_SIGNED && OperatingContractDocument::ended() => self::CONTRACT_ENDED,
+            $subject === self::CONTRACT_SIGNED && OperatingContractDocument::problems() !== ['missing' => [], 'open' => []] => self::CONTRACT_INCOMPLETE,
+            $check && ! PriorCheckDocument::complete() => self::PRIOR_CHECK_INCOMPLETE,
+            default => null,
+        };
+    }
+
     /** @return list<string> */
     public static function subjects(): array
     {
@@ -203,7 +264,15 @@ final class SchoolApprovals
     {
         $hash = self::textHash($subject);
         if ($hash !== null && ! hash_equals($hash, (string) $shown)) {
-            throw ValidationException::withMessages(['text_hash' => self::TEXT_CHANGED]);
+            throw ValidationException::withMessages(['text_hash' => match (true) {
+                $subject === self::CONTRACT_SIGNED => self::CONTRACT_CHANGED,
+                self::SUBJECTS[$subject]['template'] === null => self::SCOPE_CHANGED,
+                default => self::TEXT_CHANGED,
+            }]);
+        }
+        $problem = self::incomplete($subject);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['text_hash' => $problem]);
         }
         $template = self::SUBJECTS[$subject]['template'];
         if ($template !== null && DocumentTemplates::openPoints(DocumentTemplates::text($template)) !== []) {
@@ -274,11 +343,16 @@ final class SchoolApprovals
         return array_find_key(self::SUBJECTS, fn (array $definition): bool => $definition['template'] === $template);
     }
 
-    /** Prüfwert des heutigen Wortlauts, null ohne Vorlage */
+    /** Prüfwert des heutigen Wortlauts, beim Vertrag der Parteien, bei Ergebnis und Auflagen der genutzten Funktionen und Angaben; sonst null */
     private static function textHash(string $subject): ?string
     {
         $template = self::SUBJECTS[$subject]['template'];
-
+        if ($subject === self::CONTRACT_SIGNED) {
+            return OperatingContractDocument::partiesHash();
+        }
+        if (in_array($subject, [self::PRIOR_CHECK, self::CONDITIONS_MET], true)) {
+            return PriorCheckDocument::scopeHash();
+        }
         if ($template === null) {
             return null;
         }

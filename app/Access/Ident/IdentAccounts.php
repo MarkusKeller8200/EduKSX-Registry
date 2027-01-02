@@ -9,6 +9,7 @@ use App\Access\EmergencyAccounts as RegistryEmergencyAccounts;
 use App\Access\PrimaryAccessEnd;
 use App\Access\RoleModel;
 use App\Access\RoleRequests;
+use App\Approvals\RealDataGate;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
 use App\Escola\EscolaSession;
@@ -218,12 +219,17 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
 
     public function accountNotice(Identity $identity, ModuleAssignment $assignment): ?AccountNotice
     {
+        // Vorbereitung abgelaufen (#1070): kein neues Konto; es folgt wie sonst die Seite zum Verknüpfen eines bestehenden
+        if (RealDataGate::staffBlocked()) {
+            return null;
+        }
+
         return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor ? IdentNewAccounts::notice($assignment) ?? LeadAccounts::notice($assignment) ?? TeacherAccounts::notice($assignment) : null;
     }
 
     public function provisionWithProfile(Identity $identity, #[\SensitiveParameter] array $profile, ModuleAssignment $assignment): ?Authenticatable
     {
-        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor
+        return $identity->provider === IdentLogin::PROVIDER && $identity->providerFactor && ! RealDataGate::staffBlocked()
             ? (IdentNewAccounts::create($profile, $assignment, IdentityLinks::replacedAccount($identity)) ?? TeacherAccounts::create($profile, $assignment)) : null;
     }
 

@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HoldOnlySession;
 use App\Http\Middleware\OwnSchoolHouse;
+use App\Http\Middleware\RealDataLock;
 use App\Http\Middleware\RenewCalendarSubscription;
 use App\Http\Middleware\RequireIdentLogin;
 use App\Http\Middleware\ResolveOrganization;
@@ -74,6 +75,8 @@ return Application::configure(basePath: dirname(__DIR__))
             HoldOnlySession::class,
             // Schulleitung: nur Kinder des eigenen Schulhauses (#439); Priorität direkt nach der Routenbindung (unten)
             OwnSchoolHouse::class,
+            // Sperre vor echten Daten (#1070)
+            RealDataLock::class,
             RenewCalendarSubscription::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

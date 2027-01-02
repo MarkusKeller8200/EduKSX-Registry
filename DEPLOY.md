@@ -736,6 +736,22 @@ Bis dahin tragen die Briefe «Entscheid der Schulpflege» und «Klassenzuteilung
 «Klassenzuteilung» noch «[OFFEN: Wortlaut …]», diese Zeile zuerst entfernen. Ersetzt die digitale Unterschrift schon das Papier, bleibt es dabei:
 Bestätigung sofort nachtragen oder die Einstellung auf «Nein, es gilt immer das Papier» stellen.
 
+## Vorgaben vor echten Daten (#1070)
+
+Status: Im Test.
+
+- **Nach dem Update ist jede Installation gesperrt**, auch eine mit bestehenden Angaben: Lernende und Eltern lassen sich erst wieder erfassen und ändern, wenn unter
+  Administration › Vorgaben alle fünf Schritte erledigt sind. Löschen, Auskunft und Berichtigung bleiben möglich. Die 14 Tage für Konten und Mitarbeitende ohne
+  unterschriebenen Vertrag beginnen mit dem ersten Aufruf nach dem Update.
+- **Testinstanzen mit erfundenen Angaben:** `APP_ENV=staging` setzen, sonst sperrt auch sie. Nie auf einer Instanz mit echten Angaben: `staging` schaltet die Sperre
+  aus, erlaubt «Testmail simulieren» und liest Schlüssel aus dem Volume. Einen anderen Schalter gibt es nicht.
+- **Nach Umzug oder Rückspielen einer Sicherung**, bevor die Instanz öffnet: unter Administration › Vorgaben kontrollieren, ob die drei Bestätigungen noch stimmen.
+  Eine ältere Sicherung kann eine inzwischen zurückgezogene Bestätigung wieder enthalten oder die Frist verschieben.
+- Erstes Konto nach Ablauf der 14 Tage: Der Befehl auf dem Server geht für ein Konto der Administration weiterhin, Notfallkonten ebenso.
+- Wer eine Funktion per Variable einschaltet (`REGISTRY_PARENT_ACCESS`, `REGISTRY_CAREER` usw.), die laut Vorabkontrolle aus ist, sperrt die Instanz wieder. Zuerst die
+  Vorabkontrolle ergänzen und neu bestätigen.
+- Die Migration nicht zurücknehmen: `down()` löscht den Beginn der Frist, sofern noch nichts erfasst ist.
+
 ## Schulhäuser und Schulleitungen (#439)
 
 **Nach dem Update auf 0.7.0:** Schulhäuser, Schulhausregeln und Klassengrössen pflegt nur noch die Verwaltung (`class_assignments.manage_houses`).

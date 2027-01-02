@@ -25,7 +25,7 @@ final class RoleOverviewTest extends TestCase
     private const NO_PAGE = [
         // Weiterleitungen
         'verwaltung.', 'verwaltung.zuteilung.go', 'verwaltung.einschulung.go', 'verwaltung.runden.appeals_wishes', 'verwaltung.runden.second_talk_requests', 'verwaltung.runden.second_talk_teachers', 'verwaltung.uebertritt-zugaenge.return', 'verwaltung.escola.',
-        'primar.go', 'admin.*.redirect', 'admin.step-up', 'admin.mail.step-up', 'admin.vertrag.step-up',
+        'primar.go', 'admin.*.redirect', 'admin.step-up', 'admin.mail.step-up', 'admin.vertrag.step-up', 'admin.vorabkontrolle.step-up',
         // leere Vorlagen, für alle
         '*.vorlagen', '*.list-template',
         // Dateien, Vorschauen und JSON einer Seite
@@ -233,7 +233,7 @@ final class RoleOverviewTest extends TestCase
             'Dashboard' => '/verwaltung/dashboard', 'Statistik' => '/verwaltung/statistik', 'Terminplan' => '/verwaltung/terminplan', 'Vorbereitung und Planung' => '/verwaltung/einschulungen',
             'Schulgemeinde' => '/verwaltung/schulen', 'Korrespondenzvorlagen' => '/verwaltung/briefe', 'Abschluss und Datenübernahme' => '/verwaltung/abschluss', 'Unterschriebene Entscheide' => '/verwaltung/unterschriebene-entscheide',
             'Dokumenteneingang' => '/verwaltung/zuteilung/dokumenteneingang', 'Bestätigungen' => '/admin/einstellungen/bestaetigungen', 'System' => '/admin/system', 'Benutzer' => '/admin/benutzer',
-            'Rollen und Berechtigungen' => '/admin/rollen', 'Rollenanträge' => '/admin/rollenantraege', 'Titelbilder' => '/admin/titelbilder', 'Betriebsvertrag' => '/admin/betriebsvertrag',
+            'Rollen und Berechtigungen' => '/admin/rollen', 'Rollenanträge' => '/admin/rollenantraege', 'Titelbilder' => '/admin/titelbilder', 'Vorgaben' => '/admin/vorgaben', 'Vorabkontrolle' => '/admin/vorabkontrolle', 'Betriebsvertrag' => '/admin/betriebsvertrag',
         ];
         $this->signIn($role);
         foreach ($urls as $label => $url) {

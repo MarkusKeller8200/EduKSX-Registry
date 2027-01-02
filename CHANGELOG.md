@@ -9,6 +9,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Vorgaben vor echten Daten (#1070):** Unter «Administration» zeigt die neue Seite «Vorgaben» in fünf Schritten, was erfüllt sein muss, bevor die Registry Angaben
+  zu Lernenden und Eltern annimmt: Betriebsvertrag und Vorabkontrolle ausfüllen, Vertrag unterschreiben, Ergebnis der Datenschutzbeauftragten und Auflagen bestätigen.
+  Bis dahin sind diese Angaben gesperrt, auch beim Import und beim Laden aus Escola. Gemeinden, Konten und Mitarbeitende lassen sich ohne Vertrag 14 Tage lang
+  erfassen. **Bestehende Installationen sind nach dem Update gesperrt**, bis die drei Bestätigungen vorliegen; Löschen, Auskunft und Berichtigung bleiben möglich.
+- **Vorabkontrolle (#1070):** Die neue Seite fragt alle Angaben zur Datenschutz-Folgenabschätzung ab und erzeugt sie als PDF oder Word, mit Vorschau. Fehlt etwas,
+  steht «Entwurf» darauf. Den Text ändert die Schule unter «Dokumente».
 - **Betriebsvertrag (#1061):** Unter «Administration» gibt es neu die Seite «Betriebsvertrag» für den Vertrag der Schule mit der Firma, welche die Registry betreibt.
   Die Seite fragt alle fehlenden Angaben ab und erzeugt den Vertrag als PDF oder Word, mit Vorschau. Fehlt etwas, steht «Entwurf» darauf. Den Text ändert die
   Schule unter «Dokumente». Namen und Telefonnummern sind verschlüsselt gespeichert und werden 30 Tage nach dem Vertragsende gelöscht.

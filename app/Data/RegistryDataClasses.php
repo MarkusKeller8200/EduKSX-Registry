@@ -1108,6 +1108,7 @@ final class RegistryDataClasses
                 'decided_at' => self::I,
                 'expires_at' => self::I,
                 'ended_at' => self::I,
+                'main_assignment_id' => self::I,
                 'base_assignment_id' => self::I,
                 'assignment_id' => self::I,
                 'end_reason' => self::I,

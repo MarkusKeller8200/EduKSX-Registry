@@ -6,10 +6,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** Freigaben zu den Listen der Primarschulgemeinde im Rollenmodell (#1031, Core E133): eigene Grundzuweisung und Zusatzrolle je Freigabe. */
+/** Freigaben zu den Listen der Primarschulgemeinde im Rollenmodell (#1031, Core E133): Funktion, von der sie ausgeht, dazu eigene Grundzuweisung und Zusatzrolle. */
 return new class extends Migration
 {
-    private const COLUMNS = ['base_assignment_id', 'assignment_id'];
+    private const COLUMNS = ['main_assignment_id', 'base_assignment_id', 'assignment_id'];
 
     public function up(): void
     {

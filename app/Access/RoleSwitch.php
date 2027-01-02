@@ -5,6 +5,7 @@ namespace App\Access;
 use App\Mail\RoleModelMail;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Delivery\DeliveryReviews;
 use EduKSX\Core\Access\AccessAdministration;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\ManifestReleases;
@@ -118,6 +119,7 @@ final class RoleSwitch
             AccountLog::record('access.role_model.switched', Organization::id(), ['exceptions' => $exceptions], $reference);
         });
         RoleModel::forgetMarks();
+        DeliveryReviews::sweep();   // Freigaben gelten nur in dem Modell, in dem sie entstanden sind (#1031)
     }
 
     /** Rückweg abschliessen: Ab jetzt vergebene Rollen gelten wieder wie früher. */
@@ -135,6 +137,7 @@ final class RoleSwitch
             AccountLog::record('access.role_model.returned', Organization::id(), [], $reference);
         });
         RoleModel::forgetMarks();
+        DeliveryReviews::sweep();   // Freigaben gelten nur in dem Modell, in dem sie entstanden sind (#1031)
     }
 
     /**

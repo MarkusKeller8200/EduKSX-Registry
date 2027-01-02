@@ -389,7 +389,7 @@ final class AccountDisclosure
         return array_values(DB::table('access_assignments')->where('actor', Assignment::PERSON)->where('subject', $user->id)->orderBy('created_at')
             ->get()
             ->map(fn (object $row): array => [
-                'Funktion' => AccessFunctions::label((string) $row->function_role),
+                'Funktion' => AccessFunctions::label((string) $row->function_role).(isset(((array) json_decode((string) $row->scopes, true))['transition']) ? ' (nur für eine Freigabe der Listen)' : ''),
                 'Stand' => match ((string) $row->state) {
                     // verfallen gilt sofort, der tägliche Lauf hält es erst danach fest
                     Assignments::REQUESTED => self::fromUtc($row->created_at)->addDays(Assignments::REQUEST_DAYS)->isPast() ? 'verfallen' : 'beantragt',

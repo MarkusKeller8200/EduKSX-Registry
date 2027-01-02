@@ -4,9 +4,12 @@ namespace Tests\Feature;
 
 use App\Access\AccountRights;
 use App\Access\RoleModel;
+use App\Access\RoleReturn;
+use App\Access\RoleSwitch;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Delivery\DeliveryReviewRoles;
 use App\Transition\Delivery\DeliveryReviews;
 use EduKSX\Core\Access\Assignments;
 use Illuminate\Support\Facades\DB;
@@ -159,5 +162,54 @@ final class DeliveryReviewRoleModelTest extends DeliveryReviewTest
         $this->stage(RoleModel::OFF);
         $this->assertSame([], DeliveryReviews::rights($this->office, $this->delivery));
         $this->assertSame('ended', $grant->refresh()->status);
+    }
+
+    /** Ohne Abruf dazwischen: Neu vergeben oder entsperrt lebt keine Freigabe auf (Auflage 2789). */
+    public function test_unterbrochene_funktion_laesst_keine_freigabe_aufleben(): void
+    {
+        $main = fn (): string => (string) DB::table('access_assignments')->where('subject', $this->office->id)->where('scopes', 'not like', '%sending_organization%')->where('state', Assignments::ACTIVE)->value('id');
+        $steps = [
+            function () use ($main): void {
+                Assignments::revoke($main(), $this->admin->id);
+                $this->assign($this->office, 'transition.administration');
+            },
+            function () use ($main): void {
+                $id = $main();
+                Assignments::suspend($id, $this->admin->id);
+                $this->travel(1)->minutes();
+                Assignments::resume($id, $this->admin->id);
+            },
+            function (): void {
+                $id = (string) DB::table('access_assignments')->where('function_role', 'transition.delivery_reviewer')->where('state', Assignments::ACTIVE)->value('id');
+                Assignments::suspend($id, $this->admin->id);
+                DB::table('access_assignments')->where('id', $id)->update(['state' => Assignments::ACTIVE, 'resumed_at' => now()->utc()]);
+            },
+        ];
+        foreach ($steps as $index => $step) {
+            $grant = $this->grant(['ahv']);
+            $this->assertSame(['ahv'], DeliveryReviews::rights($this->office, $this->delivery), (string) $index);
+            $step();
+            $this->assertSame([], DeliveryReviews::rights($this->office, $this->delivery), (string) $index);
+            $this->assertSame('ended', $grant->refresh()->status);
+            $this->travel(1)->minutes();
+        }
+    }
+
+    public function test_grundzuweisung_bestaetigt_beim_rueckweg_keine_rolle(): void
+    {
+        $this->grant(['ahv']);
+        $this->assertSame(['transition.administration'], RoleReturn::functions($this->office));
+        DB::table('access_assignments')->where('subject', $this->office->id)->where('scopes', 'not like', '%sending_organization%')->update(['state' => Assignments::REVOKED, 'ended_at' => now(), 'ended_by_id' => 'system']);
+        $this->assertSame([], RoleReturn::functions($this->office));
+    }
+
+    public function test_rueckweg_beendet_freigaben_und_sperrt_neue_bis_zum_abschluss(): void
+    {
+        $grant = $this->grant(['ahv']);
+        $this->stage(RoleModel::PREPARE);
+        $this->assertNotNull(DeliveryReviewRoles::unavailable());
+        RoleSwitch::back('GV-20');
+        $this->assertSame(['ended', 'role'], [$grant->refresh()->status, $grant->end_reason]);
+        $this->assertNotContains(Assignments::ACTIVE, $this->states());
     }
 }

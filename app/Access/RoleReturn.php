@@ -4,6 +4,8 @@ namespace App\Access;
 
 use App\Models\User;
 use App\Support\Organization;
+use App\Transition\Delivery\DeliveryReviewRoles;
+use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -54,7 +56,10 @@ final class RoleReturn
     /** @return list<string> Funktionen, die für das Konto jetzt wirken */
     public static function functions(User $user): array
     {
-        return array_values(array_unique(array_filter(array_map(fn ($assignment): ?string => $assignment->functionRole, Assignments::effective(Organization::id(), $user->id)))));
+        // Grundzuweisungen von Freigaben (#1031) bestätigen keine bisherige Rolle
+        $held = array_filter(Assignments::effective(Organization::id(), $user->id), fn (Assignment $assignment): bool => ! DeliveryReviewRoles::isOwn($assignment));
+
+        return array_values(array_unique(array_filter(array_map(fn (Assignment $assignment): ?string => $assignment->functionRole, $held))));
     }
 
     /** Nach dem Rückweg ausdrücklich neu vergeben? */

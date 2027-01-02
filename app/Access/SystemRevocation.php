@@ -2,6 +2,7 @@
 
 namespace App\Access;
 
+use App\Support\Organization;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
@@ -36,6 +37,9 @@ final class SystemRevocation
     /** @param \Closure(Builder): Builder $which */
     private static function end(\Closure $which, string $via): void
     {
+        if (AccessState::enabled() && AccessState::local()) {
+            AccessState::hold(Organization::id());   // zuerst die Organisation, wie jeder Schritt des Core
+        }
         $rows = $which(DB::table('access_assignments')->where('actor', Assignment::PERSON))
             ->whereIn('state', [Assignments::REQUESTED, Assignments::ACTIVE, Assignments::SUSPENDED])->orderBy('id')->lockForUpdate()->get(['id', 'organization_id', 'state']);
         $now = now()->utc()->startOfSecond();

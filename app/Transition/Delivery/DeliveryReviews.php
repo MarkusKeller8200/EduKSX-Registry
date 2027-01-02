@@ -124,6 +124,7 @@ final class DeliveryReviews
         ]);
         try {
             DB::transaction(function () use ($grant, $actor, $target): void {
+                DeliveryReviewRoles::hold();
                 $grant->save();
                 DeliveryReviewRoles::request($actor, $grant, $target);
             });
@@ -277,6 +278,7 @@ final class DeliveryReviews
         $count = 0;
         foreach ($grants as $grant) {
             $count += DB::transaction(function () use ($grant, $reason, $actor): int {
+                DeliveryReviewRoles::hold();
                 $locked = self::current()->lockForUpdate()->find($grant->id);
                 if (! $locked instanceof DeliveryReviewGrant) {
                     return 0;
@@ -303,6 +305,7 @@ final class DeliveryReviews
         try {
             return DB::transaction(function () use ($actor, $grant, $step): DeliveryReviewGrant {
                 User::query()->whereIn('id', [$actor->id, $grant->user_id])->orderBy('id')->lockForUpdate()->pluck('id');
+                DeliveryReviewRoles::hold();
                 $locked = DeliveryReviewGrant::query()->lockForUpdate()->find($grant->id);
                 if (! $locked instanceof DeliveryReviewGrant || ! $locked->isOpen()) {
                     $this->deny('request', 'Der Antrag ist erledigt oder verfallen. Bitte die Seite neu laden.');

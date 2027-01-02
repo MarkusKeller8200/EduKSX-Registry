@@ -8,10 +8,13 @@ use App\Demo\DemoMode;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Support\Organization;
+use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\LastOrgAdminSuspended;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Artisan;
@@ -29,6 +32,8 @@ final class AuditHoldPagesTest extends TestCase
     use RefreshDatabase;
 
     private const HOLDS = '/verwaltung/rechte/protokoll/halt';
+
+    private const AUTHORITY = '/verwaltung/rechte/schulpraesidium';
 
     private const ASSIGNMENTS = '/verwaltung/rechte/zuweisungen';
 
@@ -182,7 +187,7 @@ final class AuditHoldPagesTest extends TestCase
     {
         $this->setUpRoles();
         $open = ['holds', 'holds.store', 'hold.decide', 'assignments', 'assignments.store', 'assignments.account', 'assignments.lock',
-            'assignment.step', 'reviews', 'review.confirm'];
+            'assignment.step', 'reviews', 'review.confirm', 'authority', 'authority.confirm', 'authority.unlock'];
         $closed = 0;
         /** @var Route $route */
         foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
@@ -207,10 +212,12 @@ final class AuditHoldPagesTest extends TestCase
         $this->setUpRoles();
         $after = $can($this->privacy);
         $this->assertTrue($after['audit_holds.open']);
-        $own = array_flip(['audit_holds.open', 'access_assignments.open', 'access_reviews.open']);
+        $own = array_flip(['audit_holds.open', 'access_assignments.open', 'access_reviews.open', 'access_authority.open']);
         $this->assertSame(array_diff_key($before, $own), array_diff_key($after, $own), 'Zuweisungen ändern die Rechte der Registry nicht');
         $this->assertFalse($can($this->admin)['audit_holds.open']);
         $this->assertTrue($can($this->admin)['access_reviews.open']);
+        $this->assertFalse($can($this->admin)['access_authority.open']);
+        $this->assertTrue($can($this->president)['access_authority.open']);
 
         // aus dem Menü: voller Seitenaufruf statt Inertia
         $this->as($this->privacy)->get(self::HOLDS, ['X-Inertia' => 'true'])->assertStatus(409)->assertHeader('X-Inertia-Location');
@@ -272,6 +279,83 @@ final class AuditHoldPagesTest extends TestCase
         $this->as($this->security)->post(self::ASSIGNMENTS.'/konto', ['konto' => $this->admin->id])->assertOk()->assertSee('konto/entsperren', false);
         $this->as($this->security)->post(self::ASSIGNMENTS.'/konto/entsperren', ['konto' => $this->admin->id])->assertSessionHasNoErrors();
         $this->as($this->admin)->get(self::ASSIGNMENTS)->assertOk();
+    }
+
+    /** Seite «Schulpräsidium» (#1048): entscheidet, wenn sonst niemand kann. */
+    public function test_schulpraesidium_bestaetigt_den_halt_ohne_weitere_berechtigte(): void
+    {
+        $this->setUpRoles();
+        foreach ([$this->admin, $this->privacy, $this->security] as $user) {
+            $this->as($user)->get(self::AUTHORITY)->assertForbidden();
+        }
+        $suspect = User::factory()->role('editor')->create();
+        SecurityLog::record('login.failed', Organization::id(), ['count' => 1], null, new Actor('user', $suspect->id));
+        $request = $this->request($this->privacy, $this->hold($suspect));
+        $this->as($this->president)->get(self::AUTHORITY)->assertOk()->assertSee('Organisations-Admin entsperren');
+        // solange die Informationssicherheit bestätigen kann, entscheidet sie
+        $this->as($this->president)->post(self::AUTHORITY."/halt/$request")->assertSessionHasErrors('schritt');
+        $this->assertSame(0, DB::table('security_holds')->count());
+
+        // an der Schule hat sonst niemand das Recht (ein frischer Entzug sperrt diesen Weg im Core 30 Tage)
+        DB::table('access_assignments')->where('subject', $this->security->id)->delete();
+        // auch eine eben erst freigegebene Fassung der Rechte sperrt ihn so lange
+        DB::table('access_manifest_releases')->update(['created_at' => now()->subDays(40)]);
+        DB::table('access_manifest_releases')->whereNotNull('decided_at')->update(['decided_at' => now()->subDays(40)]);
+        DB::table('processing_restriction_watch')->delete();
+        $stale = now()->subMinutes(11)->getTimestamp();
+        $this->as($this->president, $stale)->post(self::AUTHORITY."/halt/$request")->assertRedirect('/bestaetigen');
+        $this->as($this->president)->get(self::AUTHORITY)->assertOk()->assertSee($request)->assertDontSee('ISV-2026-1');
+        $this->as($this->president)->post(self::AUTHORITY."/halt/$request")->assertSessionHasNoErrors()->assertRedirect(self::AUTHORITY);
+        $this->assertSame(1, DB::table('security_holds')->count());
+        // die eingeschränkte Bearbeitung führt die Registry selbst
+        $this->as($this->president)->post(self::AUTHORITY."/einschraenkung/$request")->assertNotFound();
+    }
+
+    public function test_schulpraesidium_entsperrt_nur_den_letzten_organisations_admin(): void
+    {
+        $this->setUpRoles();
+        $unlock = function (string $account): string {
+            $response = $this->as($this->president)->post(self::AUTHORITY.'/entsperren', ['konto' => $account]);
+            $response->assertRedirect(self::AUTHORITY)->assertSessionHasNoErrors();
+
+            return (string) session('status');
+        };
+        $locked = fn (User $user): bool => AccessState::isBlocked(Organization::id(), AccessState::ACCOUNT, $user->id);
+        $this->admin->forceFill(['disabled_at' => now()])->save();
+        $this->assertTrue($locked($this->admin));
+
+        // in der Registry noch gesperrt: Die Antwort verrät es nicht, die Kontosperre bleibt
+        $answer = $unlock($this->admin->id);
+        $this->assertTrue($locked($this->admin));
+        $this->assertSame($answer, $unlock('01937a00-0000-7000-8000-000000000099'));
+        $this->assertSame(2, DB::table('security_events')->where('action', 'access.authority.unlock_refused')->where('result', 'denied')->count());
+        // eine Kennung in falscher Form: für jedes Konto dieselbe Meldung, ob aktiv, gesperrt oder unbekannt
+        foreach (['a b', strtoupper($this->admin->id), strtoupper($this->security->id), '01937A00-0000-7000-8000-00000000009F'] as $wrong) {
+            $this->as($this->president)->post(self::AUTHORITY.'/entsperren', ['konto' => $wrong])->assertSessionHasErrors('konto');
+        }
+
+        $this->admin->forceFill(['disabled_at' => null])->save();
+        $stale = now()->subMinutes(11)->getTimestamp();
+        $this->as($this->president, $stale)->post(self::AUTHORITY.'/entsperren', ['konto' => $this->admin->id])->assertRedirect('/bestaetigen');
+        $this->assertTrue($locked($this->admin));
+        $this->assertSame($answer, $unlock($this->admin->id));
+        $this->assertFalse($locked($this->admin));
+        $this->as($this->admin)->get(self::ASSIGNMENTS)->assertOk();
+
+        // ein anderes Konto öffnet dieser Weg nie
+        $this->privacy->forceFill(['disabled_at' => now()])->save();
+        $this->privacy->forceFill(['disabled_at' => null])->save();
+        $this->assertSame($answer, $unlock($this->privacy->id));
+        $this->assertTrue($locked($this->privacy));
+    }
+
+    public function test_wechsel_der_zuordnung_wird_taeglich_festgehalten(): void
+    {
+        $event = collect(app(Schedule::class)->events())->first(fn (ScheduledEvent $e): bool => $e->description === 'registry-authority-watch');
+        $this->assertNotNull($event);
+        $this->assertSame('42 5 * * *', $event->expression);
+        $event->run($this->app);
+        $this->assertSame(1, DB::table('processing_restriction_watch')->count());
     }
 
     public function test_befehl_setzt_konto_mit_zuweisung_nur_mit_auftrag_zurueck(): void

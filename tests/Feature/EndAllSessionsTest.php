@@ -126,11 +126,11 @@ final class EndAllSessionsTest extends TestCase
             return $user;
         };
         $invited = $make('eingeladen@schule.example');
-        $accounts->resendInvitation($admin, $invited);
+        $accounts->resendInvitation($this->requestOf($admin), $invited);
         $link = AccountAdministration::passwordLink($invited->refresh());
 
         $done = $make('gesetzt@schule.example');
-        $accounts->resendInvitation($admin, $done);
+        $accounts->resendInvitation($this->requestOf($admin), $done);
         $this->post(AccountAdministration::passwordLink($done->refresh()), [
             'password' => 'Erfunden-Lang-4711-Satz', 'password_confirmation' => 'Erfunden-Lang-4711-Satz',
         ])->assertRedirect(route('login'));
@@ -162,7 +162,7 @@ final class EndAllSessionsTest extends TestCase
 
         // Einladung, danach neues Passwort über den Befehl: Das bekannte Passwort bleibt
         $user->forceFill(['last_login_on' => null])->save();
-        app(AccountAdministration::class)->resendInvitation($admin, $user);
+        app(AccountAdministration::class)->resendInvitation($this->requestOf($admin), $user);
         $this->assertSame([$user->id], PasswordLinks::open());
         Auth::logout();
         $this->assertSame(0, Artisan::call('registry:konto-anlegen', ['email' => $user->email, '--rolle' => 'reader', '--zuruecksetzen' => true]));

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Primar;
 use App\Access\AccountRights;
 use App\Access\MunicipalityHistory;
 use App\Access\PrimaryStaff;
+use App\Access\RegistryAccounts;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Controller;
 use App\Mail\Templates\MailSignatures;
 use App\Mail\Templates\MailTemplates;
@@ -62,7 +64,7 @@ class MunicipalityController extends Controller
                 // Logos für Briefe und Mail-Signatur (#812)
                 'logos' => SendingMunicipalityLogo::describe($municipality->id, route('primar.gemeinde', absolute: false)),
             ],
-            'people' => $people->map(function (User $person) use ($user): array {
+            'people' => $people->map(function (User $person) use ($user, $canManage): array {
                 $profile = $person->primaryProfile;
 
                 return [
@@ -80,6 +82,8 @@ class MunicipalityController extends Controller
                     'ident' => ! $person->is($user) && AccountRights::managedInIdent($person),
                     'status' => self::status($person),
                     'self' => $person->is($user),
+                    // vor dem Zurücksetzen angeben, wie die Anfrage geprüft wurde (ZF11)
+                    'check_required' => $canManage && ! $person->is($user) && RegistryAccounts::needsRequestCheck($person),
                 ];
             })->values()->all(),
             // Schulhäuser und Klassen je offener Einschulung (#180)
@@ -90,6 +94,7 @@ class MunicipalityController extends Controller
             'can_manage' => $canManage,
             // Verlauf der Änderungen (#918, Auflage 2403): nur wer Personen verwalten darf, erst auf Abruf
             'history' => Inertia::optional(fn (): ?array => $canManage ? MunicipalityHistory::of($municipality) : null),
+            'checks' => $canManage ? UserController::requestChecks() : [],
             'pending_days' => PrimaryStaff::PENDING_DAYS,
         ]);
     }
@@ -178,7 +183,7 @@ class MunicipalityController extends Controller
     {
         $actor = $this->user($request);
         $target = $this->person($actor, $person);
-        $this->staff->resetPassword($actor, $target);
+        $this->staff->resetPassword($actor, $target, UserController::requestCheck($request));
 
         return back()->with('status', 'Passwort zurückgesetzt. '.$target->name.' erhält einen Link per E-Mail.');
     }

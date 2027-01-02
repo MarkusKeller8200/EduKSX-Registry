@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
+use App\Auth\WaitMessage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use EduKSX\Core\Auth\LocalLogin;
@@ -46,7 +47,7 @@ class AccountConfirmationController extends Controller
         if ($wait > 0) {
             LocalLogin::log('login.locked', $account->organization_id, new Actor('user', $account->id), ['step' => 'confirm']);
 
-            throw ValidationException::withMessages(['initial_password' => "Zu viele Versuche. Bitte in {$wait} Sekunden nochmals."]);
+            throw ValidationException::withMessages(['initial_password' => WaitMessage::for($wait)]);
         }
         if (! Hash::check((string) $data['initial_password'], $account->password)) {
             LoginThrottle::hit($account->email, $request->ip(), $account->id);

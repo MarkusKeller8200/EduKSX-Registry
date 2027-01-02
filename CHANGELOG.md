@@ -43,12 +43,14 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   `EDUKSX_IDENT_ORGANIZATIONS_TOKEN` (siehe `DEPLOY.md`).
 - **Angriffstests (#1047):** Ein Test prüft jede Adresse der Registry ohne Anmeldung, mit fremden Datensätzen und mit zu tiefer Rolle; eine neue Adresse ohne Eintrag
   lässt ihn scheitern. Jede Woche läuft ein passiver Sicherheitsscan gegen test. Anleitung für eigene Tests: `docs/PENTEST-SELBST.md`.
+- **Seite «Schulpräsidium» (#1048):** Im Menü «Sicherheitsprotokoll» sieht das Schulpräsidium neu eine eigene Seite. Dort bestätigt es einen Halt, wenn ausser der
+  antragstellenden Person niemand das Recht hat, und entsperrt den einzigen Organisations-Admin. Beides verlangt eine frische Bestätigung mit dem zweiten Faktor.
 
 ### Geändert
 
 - **Klassenlisten aus Escola (#1058):** Besondere Angaben wie Gesundheit, Konfession und Bemerkungen kommen nur noch mit, wenn man sie ausdrücklich wählt.
 - **Gemeinsamer Kern auf Stand 0.21.0 (#440):** Geschützte Konten entsperrt oder zurücksetzt nur, wer angibt, wie die Anfrage geprüft wurde (persönlich oder mit
-  Rückruf). Nach einer Sperre wegen eines Vorfalls öffnet eine andere Person als jene, die gesperrt hat. Heikle Befehle auf dem Server verlangen ein Kürzel und
+  Rückruf). Das gilt auch für eine neue E-Mail-Adresse, eine neue Einladung und für das Passwort einer weiteren Administration der Schulgemeinde (#1048). Nach einer Sperre wegen eines Vorfalls öffnet eine andere Person als jene, die gesperrt hat. Heikle Befehle auf dem Server verlangen ein Kürzel und
   meist eine zweite Person. Auf dev und test gehen Mails nur noch an erlaubte Adressen. **Vor dem Update:** Werte in der `.env` nach DEPLOY.md setzen.
 - Zugänge von Klassenlehrpersonen entsperren oder widerrufen (#1051): Das verlangt neu den zweiten Faktor, auch auf den Klassenseiten. Die Bestätigung gilt 60 Minuten.
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
@@ -56,6 +58,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - Sitemap und «Zugriff je Seite»: Die Auskunftsseiten heissen nach den Personen, um die es geht (#1053): «Auskunft zum Kind oder zu den Eltern», «Auskunft zu Lernenden
   (Schullaufbahn)» und «Auskunft zu Personen ohne Konto».
 - Suche ohne Treffer: Der Hinweis mit «Suche und Filter zurücksetzen» kommt in sechs Tabellen aus dem gemeinsamen Baustein (#1035).
+- Störung bei EduKSX-Ident (#1048): Die Anmeldeseite nennt die Stelle, die hilft, sobald `EDUKSX_SIGN_IN_SUPPORT` gesetzt ist.
+- Zu viele Versuche bei der Anmeldung (#1048): Lange Wartezeiten stehen in Minuten statt in Sekunden.
+- Administration › System prüft zusätzlich die Modulliste und, falls eingeschaltet, Meldungen, Papierkorb, Servicekonten und ausgehende Ereignisse (#1048).
 - E-Mail-Versand: Die erlaubten Ports des Mailservers stehen nur noch an einer Stelle (#1037).
 
 ## [0.10.0] – 2026-12-30

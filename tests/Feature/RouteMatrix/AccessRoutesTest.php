@@ -67,6 +67,22 @@ final class AccessRoutesTest extends RouteMatrixCase
         $this->guard($matrix, ['POST /verwaltung/rechte/vorschlaege/{id}/{step}' => ['params' => ['id' => '{proposal}', 'step' => 'ablehnen']]],
             as: 'Organisations-Admin', tooLow: $office, foreign: 'Organisations-Admin, andere Schule');
 
+        $notPresident = [...$office, 'Organisations-Admin', 'Informationssicherheit'];
+        $this->guard($matrix, ['GET /verwaltung/rechte/schulpraesidium', 'POST /verwaltung/rechte/schulpraesidium/entsperren' => ['data' => $target]], as: 'Schulpräsidium', tooLow: $notPresident,
+            because: 'öffnet nur den Organisations-Admin der eigenen Schule; die Antwort ist für jede Kennung gleich');
+        $this->guard($matrix, ['POST /verwaltung/rechte/schulpraesidium/{step}/{id}' => ['params' => ['step' => 'halt', 'id' => '{hold}'],
+            // das Schulpräsidium bestätigt nur, wenn ausser der antragstellenden Person niemand das Recht hat
+            'data' => function (): array {
+                DB::table('access_assignments')->where('function_role', 'governance.security_officer')->delete();
+                DB::table('access_manifest_releases')->update(['created_at' => now()->subDays(40)]);
+                DB::table('access_manifest_releases')->whereNotNull('decided_at')->update(['decided_at' => now()->subDays(40)]);
+                DB::table('processing_restriction_watch')->delete();
+
+                return [];
+            },
+            'unchanged' => fn (): mixed => DB::table('security_hold_requests')->where('id', $this->values['hold'])->value('state')]],
+            as: 'Schulpräsidium', tooLow: $notPresident, foreign: 'Schulpräsidium, andere Schule');
+
         // die Informationssicherheit darf ansehen, aber nichts ändern
         $this->guard($matrix, ['GET /verwaltung/rechte/zuordnung'], as: 'Datenverantwortung', tooLow: $office);
         $this->guard($matrix, ['GET /verwaltung/rechte/zuordnung/{id}' => ['params' => ['id' => '{mapping}']]], as: 'Datenverantwortung', tooLow: $office, foreign: 'Datenverantwortung, andere Schule');
@@ -93,8 +109,7 @@ final class AccessRoutesTest extends RouteMatrixCase
             'POST /verwaltung/rechte/protokoll/auskunft', 'POST /verwaltung/rechte/protokoll/datensatz', 'GET /verwaltung/rechte/protokoll/dienste',
             'POST /verwaltung/rechte/protokoll/export', 'POST /verwaltung/rechte/protokoll/zweck', 'GET /verwaltung/rechte/rollen', 'POST /verwaltung/rechte/rollen',
             'GET /verwaltung/rechte/rollen-vergeben', 'POST /verwaltung/rechte/rollen-vergeben', 'POST /verwaltung/rechte/rollen-vergeben/{step}',
-            'GET /verwaltung/rechte/rollen/{key}', 'POST /verwaltung/rechte/rollen/{key}/{step}', 'GET /verwaltung/rechte/schulpraesidium',
-            'POST /verwaltung/rechte/schulpraesidium/entsperren', 'POST /verwaltung/rechte/schulpraesidium/{step}/{id}', 'GET /verwaltung/rechte/uebergabe',
+            'GET /verwaltung/rechte/rollen/{key}', 'POST /verwaltung/rechte/rollen/{key}/{step}', 'GET /verwaltung/rechte/uebergabe',
             'POST /verwaltung/rechte/uebergabe',
         ], self::SHUT);
     }

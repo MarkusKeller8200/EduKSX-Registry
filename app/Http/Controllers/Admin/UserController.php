@@ -213,7 +213,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->where('organization_id', Organization::id())->ignore($user->id)],
         ], ['email.unique' => 'Für diese E-Mail-Adresse besteht schon ein Konto.']);
         $previous = $user->email;
-        $this->accounts->update($this->actor($request), $user, (string) $data['name'], (string) $data['email']);
+        $this->accounts->update($request, $user, (string) $data['name'], (string) $data['email'], self::requestCheck($request));
 
         return back()->with('status', $user->email === $previous || ! $user->isActive() ? 'Angaben gespeichert.'
             : 'Angaben gespeichert. Die Person bestätigt die neue Adresse über den Link in der E-Mail; bis dahin kann sie sich nicht anmelden.');
@@ -242,12 +242,18 @@ class UserController extends Controller
         return back()->with('status', 'Konto entsperrt.');
     }
 
-    /** Wie die Anfrage geprüft wurde (KONZEPT-ANMELDUNG ZF11); ob es die Angabe braucht, entscheidet der Core. */
-    private static function requestCheck(Request $request): ?RequestCheck
+    /** Wie die Anfrage geprüft wurde (KONZEPT-ANMELDUNG ZF11); ob es die Angabe braucht, entscheiden die Regeln zum Konto. */
+    public static function requestCheck(Request $request): ?RequestCheck
     {
         $data = $request->validate(['check' => ['nullable', 'string', Rule::enum(RequestCheck::class)]], ['check.*' => 'Bitte angeben, wie Sie die Anfrage geprüft haben.']);
 
         return RequestCheck::tryFrom((string) ($data['check'] ?? ''));
+    }
+
+    /** @return list<array{value: string, label: string}> */
+    public static function requestChecks(): array
+    {
+        return array_map(fn (RequestCheck $check): array => ['value' => $check->value, 'label' => $check->label()], RequestCheck::cases());
     }
 
     /** Nach dem letzten Öffnen von Hand: Öffnen nach Prüfung beantragen (#484). */
@@ -448,8 +454,8 @@ class UserController extends Controller
             'can_reset' => $resettable && $rank <= AccountRank::PROTECTED,
             'on_server' => $resettable && $rank > AccountRank::PROTECTED,
             // geschütztes Konto: zuerst angeben, wie die Anfrage geprüft wurde (ZF11)
-            'check_required' => $rank >= AccountRank::PROTECTED || RegistryAccounts::resetNeedsTwo($user),
-            'checks' => array_map(fn (RequestCheck $check): array => ['value' => $check->value, 'label' => $check->label()], RequestCheck::cases()),
+            'check_required' => RegistryAccounts::needsRequestCheck($user),
+            'checks' => self::requestChecks(),
             'second_person' => $two = $rank <= AccountRank::PROTECTED && RegistryAccounts::resetNeedsTwo($user),
             // nicht geschützt, aber die Adresse wurde geändert (#606)
             'address_changed' => $two && $rank < AccountRank::PROTECTED,
@@ -469,7 +475,7 @@ class UserController extends Controller
 
     public function invitation(Request $request, User $user): RedirectResponse
     {
-        $this->accounts->resendInvitation($this->actor($request), $user);
+        $this->accounts->resendInvitation($request, $user, self::requestCheck($request));
 
         return back()->with('status', 'Einladung erneut gesendet.');
     }

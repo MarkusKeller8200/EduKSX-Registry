@@ -60,8 +60,10 @@ class BookingController extends Controller
             'booking' => [
                 'online' => $booking !== null,
                 'changeable' => $writable && $changeable,
+                // ohne zu nennen, wer verzichtet oder gebucht hat (RO21 c)
+                'waiver_lifted' => $booking !== null && $booking->waiver_lifted,
             ],
-            'slots' => $canChoose ? ConversationSlots::freeFor($student) : [],
+            'slots' => $canChoose && ! LoginWithoutLetter::bookingLocked($access) ? ConversationSlots::freeFor($student) : [],
             'change_hours' => ConversationAppointments::changeHours(),
             'writable' => $writable,
             // Verzicht auf einen Termin (#294 L8): nur ja/nein
@@ -100,12 +102,14 @@ class BookingController extends Controller
         /** @var ConversationSlot|null $slot */
         $slot = ConversationSlot::query()->whereKey($data['slot'])->where('transition_class_id', $student->transition_class_id)->first();
         abort_if($slot === null, 404);
-        DB::transaction(function () use ($appointments, $student, $slot, $data, $request): void {
-            $appointments->book($student, $slot, $data['shown']);
-            // eine Buchung hebt einen Verzicht auf (#294), auch ohne Brief und samt unbestätigten (#1046). Diese zuerst: Ein eben
-            // bestätigter Verzicht bliebe sonst neben dem Termin bestehen
-            PendingSubmissions::forgetWaivers($student);
-            ConversationWaivers::liftByBooking($student, ParentSession::access($request));
+        $access = ParentSession::access($request);
+        DB::transaction(function () use ($appointments, $student, $slot, $data, $access): void {
+            // dieselbe Meldung wie bei einem nicht mehr freien Fenster: Der Schutz bleibt unerkannt
+            if (LoginWithoutLetter::bookingLocked($access)) {
+                throw ValidationException::withMessages(['slot' => ConversationAppointments::UNAVAILABLE]);
+            }
+            // hebt jeden Verzicht des Kindes auf (#294), auch ohne Brief und samt unbestätigten (#1046)
+            $appointments->book($student, $slot, $data['shown'], $access);
         });
         ConversationSlots::notifyParents($student->refresh(), SendParentMail::BOOKED);
 
@@ -155,7 +159,7 @@ class BookingController extends Controller
     public function destroy(Request $request, ConversationAppointments $appointments): RedirectResponse
     {
         $student = ParentSession::student($request);
-        $appointments->cancelBooking($student);
+        $appointments->cancelBooking($student, ParentSession::access($request));
         ConversationSlots::notifyParents($student->refresh(), SendParentMail::CANCELLED);
 
         return redirect('/eltern/termin')->with('status', 'Der Termin ist abgesagt. Bitte wählen Sie einen neuen Termin.');

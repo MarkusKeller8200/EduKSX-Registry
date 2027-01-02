@@ -22,6 +22,8 @@ export type PlanningStudent = {
     appointment_id: string | null;
     /** von den Eltern online gebucht (#227) */
     booked_online: boolean;
+    /** die Buchung hat einen Verzicht der Eltern aufgehoben (#1046) */
+    waiver_lifted: boolean;
     /** Termin liegt in einem Terminfenster (#684) */
     in_slot: boolean;
     /** Hinweise auf Überschneidungen des gespeicherten Termins */

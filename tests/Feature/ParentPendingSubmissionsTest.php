@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ParentBookingMail;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
+use App\Models\ConversationSlotBooking;
 use App\Models\ConversationWaiver;
 use App\Models\ParentAccess;
 use App\Models\ParentPendingSubmission as Pending;
@@ -19,6 +21,7 @@ use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Slots\ConversationSlots;
+use App\Transition\Process\ConversationAppointments;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -346,6 +349,62 @@ final class ParentPendingSubmissionsTest extends TestCase
         $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => ConversationSlots::shownAs($slot)])->assertSessionHasNoErrors();
         $this->assertSame([0, 0, 1], [ConversationWaiver::query()->count(), Pending::query()->count(), ConversationAppointment::query()->count()]);
         $this->assertStringContainsString('"by":"booking"', str_replace(' ', '', (string) DB::table('security_events')->where('action', 'conversation.waiver_withdrawn')->value('details')));
+        // Hinweis im Elternzugang, in der Mail und in der Terminplanung, ohne Person (RO21 c)
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->where('booking.waiver_lifted', true));
+        $mail = Mail::sent(ParentBookingMail::class)->last();
+        $this->assertInstanceOf(ParentBookingMail::class, $mail);
+        $this->assertStringContainsString(ParentBookingMail::WAIVER_LIFTED, $mail->render());
+        $this->assertSame('Gesprächstermin', $mail->envelope()->subject);
+        $this->assertSame(['parent_access_id' => $this->access()->id, 'login' => LoginWithoutLetter::MAIL, 'waiver_lifted' => true],
+            array_intersect_key($this->details('conversation_slot.booked'), array_flip(['parent_access_id', 'login', 'waiver_lifted'])));
+        // Umbuchen behält den Hinweis, die Absage nennt ihn nicht mehr und stellt keinen Verzicht wieder her
+        $later = $this->slot(12);
+        $this->post('/eltern/termin', ['slot' => $later->id, 'shown' => ConversationSlots::shownAs($later)])->assertSessionHasNoErrors();
+        $this->assertTrue(ConversationSlotBooking::query()->sole()->waiver_lifted);
+        $this->delete('/eltern/termin')->assertSessionHasNoErrors();
+        $this->assertSame($this->access()->id, $this->details('conversation_slot.cancelled')['parent_access_id']);
+        $this->assertSame(0, ConversationWaiver::query()->count());
+        $this->assertStringNotContainsString(ParentBookingMail::WAIVER_LIFTED, Mail::sent(ParentBookingMail::class)->last()->render());
+    }
+
+    public function test_geschuetzte_kontaktangaben_sperren_die_online_buchung_ohne_brief(): void
+    {
+        $slot = $this->slot(10);
+        $shown = ConversationSlots::shownAs($slot);
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->has('slots', 1));
+        // der Schutz kommt während der Anfrage dazu: dieselbe Meldung wie bei einem nicht mehr freien Fenster
+        $armed = true;
+        ConversationSlot::retrieved(function () use (&$armed): void {
+            if ($armed) {
+                $armed = false;
+                DB::table('transition_students')->where('id', $this->student->id)->update(['contact_protected_at' => now()]);
+            }
+        });
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => $shown])->assertSessionHasErrors(['slot' => ConversationAppointments::UNAVAILABLE]);
+        $this->assertFalse($armed);
+        $this->assertStringNotContainsString('chutz', ConversationAppointments::UNAVAILABLE);
+        $this->assertTrue(LoginWithoutLetter::bookingLocked($this->access()));
+        // bei der nächsten Anfrage ist der Zugang ohne Brief zu Ende
+        $this->post('/eltern/termin', ['slot' => $slot->id, 'shown' => $shown])->assertRedirect('/eltern/abgemeldet');
+        $this->assertSame(0, ConversationAppointment::query()->count());
+        // mit Brief bleibt die Buchung offen
+        $letter = $this->access();
+        $letter->login_mode = LoginWithoutLetter::LETTER;
+        $this->assertFalse(LoginWithoutLetter::bookingLocked($letter));
+    }
+
+    private function slot(int $days): ConversationSlot
+    {
+        $slot = new ConversationSlot;
+        $slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addDays($days)->setTime(14, 0), 'duration_minutes' => 20, 'released_at' => now()])->save();
+
+        return $slot;
+    }
+
+    /** @return array<string, mixed> */
+    private function details(string $action): array
+    {
+        return (array) json_decode((string) DB::table('security_events')->where('action', $action)->value('details'), true);
     }
 
     public function test_bisheriges_gesuch_laesst_sich_nicht_zurueckziehen_solange_ein_neues_wartet(): void

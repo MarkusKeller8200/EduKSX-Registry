@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "Tërheqja në pritje të konfirmimit",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "Pas dërgimit nuk e shfaqim më arsyen ose shënimin.",
         "Wird durch Ihr neues Gesuch ersetzt": "Do të zëvendësohet nga kërkesa juaj e re",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Kërkesa vlen derisa shkolla ta ketë konfirmuar tërheqjen me ju."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Kërkesa vlen derisa shkolla ta ketë konfirmuar tërheqjen me ju.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "Me rezervimin, një heqje dorë e mëparshme nga ky takim nuk vlen më."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nuk funksionoi. Kodi nuk përputhet ose qasja nuk vlen më. Ju lutemi kontrolloni kodin dhe provoni përsëri. Ndihmë merrni nga mësuesi ose mësuesja e klasës, pas kalimit nga shkolla e mesme e ulët.",

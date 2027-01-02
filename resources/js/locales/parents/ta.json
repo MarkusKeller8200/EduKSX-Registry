@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "திரும்பப் பெறுதல் உறுதிப்படுத்தலுக்குக் காத்திருக்கிறது",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "அனுப்பிய பிறகு காரணத்தையோ குறிப்பையோ இனி காட்டமாட்டோம்.",
         "Wird durch Ihr neues Gesuch ersetzt": "உங்கள் புதிய கோரிக்கை இதற்குப் பதிலாக வரும்",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "திரும்பப் பெறுதலைப் பள்ளி உங்களுடன் உறுதிப்படுத்தும் வரை கோரிக்கை தொடர்ந்து செல்லுபடியாகும்."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "திரும்பப் பெறுதலைப் பள்ளி உங்களுடன் உறுதிப்படுத்தும் வரை கோரிக்கை தொடர்ந்து செல்லுபடியாகும்.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "இந்த முன்பதிவின் மூலம், இந்தச் சந்திப்பு வேண்டாம் என்ற முந்தைய முடிவு இனி செல்லுபடியாகாது."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "இது சரிவரவில்லை. குறியீடு பொருந்தவில்லை, அல்லது அணுகல் இனிச் செல்லாது. குறியீட்டைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும். வகுப்பு ஆசிரியர் உங்களுக்கு உதவுவார். இடைநிலைக் கல்விக்கு மாறிய பிறகு இடைநிலைப் பாடசாலை உதவும்.",

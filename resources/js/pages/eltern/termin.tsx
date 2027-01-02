@@ -52,7 +52,12 @@ type Props = {
     portal: PortalHeader;
     teachers: PortalTeacher[];
     appointment: (PortalAppointment & { duration: number | null }) | null;
-    booking: { online: boolean; changeable: boolean };
+    booking: {
+        online: boolean;
+        changeable: boolean;
+        /** die Buchung hat einen Verzicht aufgehoben (#1046) */
+        waiver_lifted: boolean;
+    };
     slots: Slot[];
     change_hours: number;
     writable: boolean;
@@ -155,6 +160,13 @@ export default function ParentBooking({
                     />
                 ) : null}
                 <StateText state={state} />
+                {booking.waiver_lifted && !appointment?.past ? (
+                    <p>
+                        {t(
+                            'Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.',
+                        )}
+                    </p>
+                ) : null}
                 {appointment && !appointment.past ? (
                     <div className="grid gap-3 md:w-fit md:auto-cols-fr md:grid-flow-col">
                         <a

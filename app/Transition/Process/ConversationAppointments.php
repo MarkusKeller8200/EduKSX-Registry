@@ -6,11 +6,14 @@ use App\Access\HouseSight;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
 use App\Models\ConversationSlotBooking;
+use App\Models\ParentAccess;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Deadline;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Slots\ConversationSlots;
+use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\RoundLock;
 use EduKSX\Core\Eloquent\StaleModel;
 use EduKSX\Core\Security\SecurityLog;
@@ -40,6 +43,8 @@ use Illuminate\Validation\ValidationException;
 final class ConversationAppointments
 {
     public const STALE = 'Der Termin wurde inzwischen geändert. Bitte die Seite neu laden und erneut speichern.';
+
+    public const UNAVAILABLE = 'Dieses Zeitfenster ist nicht mehr verfügbar. Bitte wählen Sie ein anderes.';
 
     public const TAKEN = 'Dieses Zeitfenster ist inzwischen vergeben. Bitte wählen Sie ein anderes.';
 
@@ -191,23 +196,24 @@ final class ConversationAppointments
 
     /**
      * Gesprächsfenster buchen bzw. umbuchen (Eltern, #227 E4): Termin aus dem Fenster anlegen oder ändern und die
-     * Buchung speichern, alles in einer Transaktion. Ein fremdes Fenster (andere Klasse) ergibt 404.
+     * Buchung speichern, alles in einer Transaktion. Ein fremdes Fenster (andere Klasse) ergibt 404. `$access`: Zugang, der
+     * bucht; die Buchung hebt dann jeden Verzicht des Kindes auf (RO21 c), und das Protokoll nennt Zugang und Anmeldeweg.
      *
      * @throws ValidationException vergeben, nicht freigegeben, zu kurzfristig, Termin durch die KLP festgelegt
      */
-    public function book(TransitionStudent $student, ConversationSlot $slot, ?string $shown = null): ConversationAppointment
+    public function book(TransitionStudent $student, ConversationSlot $slot, ?string $shown = null, ?ParentAccess $access = null): ConversationAppointment
     {
         if ($slot->transition_class_id !== $student->transition_class_id) {
             abort(404);
         }
         self::assertWritable($student);
         try {
-            $appointment = DB::transaction(function () use ($student, $slot, $shown): ConversationAppointment {
+            [$appointment, $lifted] = DB::transaction(function () use ($student, $slot, $shown, $access): array {
                 RoundLock::assertAccessible($student->transition_round_id, 'slot');
                 /** @var ConversationSlot|null $fresh */
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->first();
                 if ($fresh === null || $fresh->released_at === null || ! self::beforeChangeLimit($fresh->starts_at)) {
-                    throw ValidationException::withMessages(['slot' => 'Dieses Zeitfenster ist nicht mehr verfügbar. Bitte wählen Sie ein anderes.']);
+                    throw ValidationException::withMessages(['slot' => self::UNAVAILABLE]);
                 }
                 if (ConversationSlotBooking::query()->where('conversation_slot_id', $fresh->id)->exists()) {
                     throw ValidationException::withMessages(['slot' => self::TAKEN]);
@@ -224,6 +230,8 @@ final class ConversationAppointments
                 if ($appointment !== null && ($existing === null || $existing->by_teacher)) {
                     throw ValidationException::withMessages(['slot' => 'Der Termin ist bereits festgelegt. Für eine Änderung wenden Sie sich bitte an die Klassenlehrperson.']);
                 }
+                // beim Umbuchen bleibt der Hinweis stehen
+                $noted = $existing !== null && $existing->waiver_lifted;
                 if ($existing !== null) {
                     if (! self::beforeChangeLimit($existing->slot->starts_at)) {
                         throw ValidationException::withMessages(['slot' => self::limitMessage()]);
@@ -235,10 +243,16 @@ final class ConversationAppointments
                     $appointment->forceFill(['transition_student_id' => $student->id, 'lock_version' => 1]);
                 }
                 $appointment->forceFill(['scheduled_at' => $fresh->starts_at, 'duration_minutes' => $fresh->duration_minutes, 'place' => $fresh->place])->save();
+                $lifted = false;
+                if ($access !== null) {
+                    // unbestätigte zuerst (#1046): Ein eben bestätigter Verzicht bliebe sonst neben dem Termin bestehen
+                    PendingSubmissions::forgetWaivers($student);
+                    $lifted = ConversationWaivers::liftByBooking($student, $access);
+                }
                 $booking = new ConversationSlotBooking;
-                $booking->forceFill(['conversation_slot_id' => $fresh->id, 'conversation_appointment_id' => $appointment->id])->save();
+                $booking->forceFill(['conversation_slot_id' => $fresh->id, 'conversation_appointment_id' => $appointment->id, 'waiver_lifted' => $noted || $lifted])->save();
 
-                return $appointment;
+                return [$appointment, $lifted];
             });
         } catch (UniqueConstraintViolationException $e) {
             // gleichzeitig hat jemand für dasselbe Kind einen Termin angelegt (andere Person, KLP) – nicht das Fenster
@@ -251,7 +265,7 @@ final class ConversationAppointments
             'slot_id' => $slot->id,
             'appointment_id' => $appointment->id,
             'student_id' => $student->id,
-        ]);
+        ] + self::trigger($access) + ['waiver_lifted' => $lifted]);
 
         return $appointment;
     }
@@ -261,7 +275,7 @@ final class ConversationAppointments
      *
      * @throws ValidationException kein online gebuchter Termin oder zu kurzfristig
      */
-    public function cancelBooking(TransitionStudent $student): void
+    public function cancelBooking(TransitionStudent $student, ?ParentAccess $access = null): void
     {
         self::assertWritable($student);
         $deleted = DB::transaction(function () use ($student): string {
@@ -283,7 +297,17 @@ final class ConversationAppointments
         SecurityLog::record('conversation_slot.cancelled', Organization::id(), [
             'appointment_id' => $deleted,
             'student_id' => $student->id,
-        ]);
+        ] + self::trigger($access));
+    }
+
+    /**
+     * Zugang und Anmeldeweg für das Protokoll (RO21 c), ohne Namen und Adresse.
+     *
+     * @return array<string, string>
+     */
+    private static function trigger(?ParentAccess $access): array
+    {
+        return $access === null ? [] : ['parent_access_id' => $access->id, 'login' => $access->login_mode];
     }
 
     /** Darf der Termin noch durch die Eltern geändert werden (mehr als 48 Stunden vorher, O11)? */

@@ -104,7 +104,7 @@ final class ExampleFamily
             'portal' => self::portal(),
             'teachers' => self::teachers(),
             'appointment' => null,
-            'booking' => ['online' => false, 'changeable' => false],
+            'booking' => ['online' => false, 'changeable' => false, 'waiver_lifted' => false],
             'slots' => self::slots(),
             'change_hours' => ConversationAppointments::changeHours(),
             'writable' => true,

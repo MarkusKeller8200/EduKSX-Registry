@@ -779,6 +779,11 @@ function States({ student }: { student: PlanningStudent }) {
                     Offen
                 </StateBadge>
             )}
+            {student.waiver_lifted ? (
+                <StateBadge tone="yellow" icon={<CircleSlash />}>
+                    Verzicht aufgehoben
+                </StateBadge>
+            ) : null}
             {student.conflicts.length > 0 ? (
                 <StateBadge tone="red" icon={<TriangleAlert />}>
                     <span title={student.conflicts.join('. ')}>

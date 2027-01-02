@@ -69,12 +69,15 @@ final class ConversationWaivers
         SecurityLog::record('conversation.waived', Organization::id(), ['parent_access_id' => $access->id]);
     }
 
-    /** Eine Buchung im Elternzugang hebt den Verzicht des Kindes auf; das Protokoll nennt den Auslöser und die Art der Anmeldung. */
-    public static function liftByBooking(TransitionStudent $student, ParentAccess $access): void
+    /** Eine Buchung im Elternzugang hebt den Verzicht des Kindes auf; das Protokoll nennt den Auslöser und die Art der Anmeldung. True, wenn einer bestand. */
+    public static function liftByBooking(TransitionStudent $student, ParentAccess $access): bool
     {
-        if (self::withdraw($student)) {
+        $lifted = self::withdraw($student);
+        if ($lifted) {
             SecurityLog::record('conversation.waiver_withdrawn', Organization::id(), ['parent_access_id' => $access->id, 'by' => 'booking', 'login' => $access->login_mode]);
         }
+
+        return $lifted;
     }
 
     /** Verzicht zurücknehmen (Eltern) bzw. aufheben (Buchung); true, wenn einer bestand. */

@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "Povlačenje čeka na potvrdu",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "Razlog ili napomenu nakon slanja više ne prikazujemo.",
         "Wird durch Ihr neues Gesuch ersetzt": "Biće zamenjen Vašim novim zahtevom",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Zahtev važi dok škola ne potvrdi povlačenje s Vama."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Zahtev važi dok škola ne potvrdi povlačenje s Vama.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "Rezervacijom prestaje da važi ranije odustajanje od ovog termina."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Nije uspelo. Kod nije tačan ili pristup više ne važi. Molimo proverite kod i pokušajte ponovo. Pomoć dobijate od razrednog starešine, a posle prelaska od sekundarne škole.",

@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "Ritiro in attesa di conferma",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "Dopo l’invio non mostriamo più il motivo o la nota.",
         "Wird durch Ihr neues Gesuch ersetzt": "Sarà sostituita dalla Sua nuova richiesta",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "La richiesta resta valida finché la scuola non ha confermato il ritiro con Lei."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "La richiesta resta valida finché la scuola non ha confermato il ritiro con Lei.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "Con la prenotazione, una precedente rinuncia a questo appuntamento non è più valida."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Non ha funzionato. Il codice non è corretto oppure l’accesso non è più valido. Verifichi il codice e riprovi. Per aiuto si rivolga all’insegnante di classe o, dopo il passaggio, alla scuola secondaria.",

@@ -7,7 +7,7 @@
 
 ## Umgesetzt
 
-> 2027-01-02: Elternzugang ohne Brief mit voller Sicht; was die Person sendet, gilt erst nach der Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693). Eine Migration, Schalter aus. Status: Im Test.
+> 2027-01-02: Elternzugang ohne Brief mit voller Sicht; was die Person sendet, gilt erst nach der Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693). Bei geschützten Kontaktangaben ist die Online-Buchung ohne Brief gesperrt; hebt eine Buchung einen Verzicht auf, steht das in Elternzugang, Mail und Terminplanung. Zwei Migrationen, Schalter aus. Status: Im Test.
 >
 > 2027-01-02: Vorgaben vor echten Daten mit Vorabkontrolle als Vorlage und Sperre für Angaben zu Lernenden und Eltern (#1070). AD123, Auflagen 2666–2679, `RealDataGate`, `RealDataLock`, `PriorCheckDocument`, `PriorCheckFields`. Migration `2027_01_02_110000`. Status: Im Test.
 >

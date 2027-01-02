@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "Withdrawal waiting for confirmation",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "We no longer show a reason or note after you send it.",
         "Wird durch Ihr neues Gesuch ersetzt": "Will be replaced by your new request",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "The request remains valid until the school has confirmed the withdrawal with you."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "The request remains valid until the school has confirmed the withdrawal with you.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "With this booking, an earlier decision not to have this meeting no longer applies."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "That did not work. The code is wrong, or your access is no longer valid. Please check the code and try again. The class teacher can help you. After the transfer, the secondary school can help you.",

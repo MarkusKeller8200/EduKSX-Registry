@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "Відкликання очікує на підтвердження",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "Після надсилання ми більше не показуємо причину чи примітку.",
         "Wird durch Ihr neues Gesuch ersetzt": "Буде замінено вашим новим запитом",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Запит залишається чинним, доки школа не підтвердить його відкликання з вами."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Запит залишається чинним, доки школа не підтвердить його відкликання з вами.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "Після бронювання попередня відмова від цієї зустрічі більше не діє."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "Не вдалося. Код не підходить, або доступ більше не діє. Будь ласка, перевірте код і спробуйте ще раз. Допоможе класний керівник, а після переходу – середня школа.",

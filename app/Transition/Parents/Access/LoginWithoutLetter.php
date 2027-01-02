@@ -101,6 +101,16 @@ final class LoginWithoutLetter
     }
 
     /**
+     * Online-Buchung gesperrt (RO21 c, EduKSX-Architektur #538)? Bei geschützten Kontaktangaben vereinbart die Klassenlehrperson den Termin;
+     * die Seite zeigt dasselbe wie ohne freie Zeiten. Meist endet die Anmeldung dann schon vorher ({@see holds()}); das hier gilt auch, wenn
+     * der Schutz während einer Anfrage dazukommt.
+     */
+    public static function bookingLocked(ParentAccess $access): bool
+    {
+        return self::applies($access) && ContactProtection::applies($access->student()->firstOrFail());
+    }
+
+    /**
      * Zurück auf Brief (auch bei neuer Adresse, Widerruf, «kein Elternzugang»). Unbestätigte Eingaben löscht {@see ParentAccess} dabei.
      *
      * @return array<string, mixed>

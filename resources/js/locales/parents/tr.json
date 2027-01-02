@@ -420,7 +420,8 @@
         "Rückzug wartet auf Bestätigung": "Geri çekme onay bekliyor",
         "Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.": "Gönderdikten sonra gerekçeyi veya notu artık göstermiyoruz.",
         "Wird durch Ihr neues Gesuch ersetzt": "Yeni talebinizle değiştirilecek",
-        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Okul geri çekmeyi sizinle teyit edene kadar başvuru geçerli kalır."
+        "Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.": "Okul geri çekmeyi sizinle teyit edene kadar başvuru geçerli kalır.",
+        "Mit der Buchung gilt ein früherer Verzicht auf diesen Termin nicht mehr.": "Bu randevunun alınmasıyla, randevudan daha önce vazgeçilmiş olması artık geçerli değildir."
     },
     "server": {
         "Das hat nicht geklappt. Der Code passt nicht, oder der Zugang gilt nicht mehr. Bitte prüfen Sie den Code und versuchen Sie es nochmals. Hilfe erhalten Sie bei der Klassenlehrperson, nach dem Übertritt bei der Sekundarschule.": "İşlem başarısız oldu. Kod yanlış veya erişim artık geçerli değil. Lütfen kodu kontrol edip tekrar deneyin. Yardım için sınıf öğretmenine, geçişten sonra ortaokula başvurun.",

@@ -140,7 +140,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
             self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
-                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter),
+                $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter,
+                (bool) $access->student->conversationAppointment?->booking?->waiver_lifted),
             self::INVITATION => ! $access->guardian->parental()
                 // nur der Link: Termin und Wahl des Termins sind für Erziehungsberechtigte (#877)
                 ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter)

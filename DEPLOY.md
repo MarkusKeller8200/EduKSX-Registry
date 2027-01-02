@@ -298,8 +298,12 @@ Halts (Auflage 1360).
 Verlässt eine Person die Schule, zuerst ihre Zuweisung entziehen, dann das Konto sperren.
 Wird ein Konto gesperrt, ruhen seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre
 unter «Zuweisungen» auf. Voraussetzung: Das Konto ist in der Registry wieder aktiv.
-Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` oder als letzter Weg der Betrieb mit
+Ist das einzige `org_admin` betroffen, macht das `governance.security_officer`, das Schulpräsidium unter «Schulpräsidium» (#1048) oder als letzter Weg der Betrieb mit
 `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>`.
+**Seite «Schulpräsidium» (#1048, Status: Im Test):** Nur `board.president` sieht sie. Hat ausser der antragstellenden Person niemand das Recht auf den
+Halt, bestätigt das Schulpräsidium dort. Nach einem Entzug dieses Rechts oder einer Änderung an Zuordnung oder Freigabe ist dieser Weg 30 Tage zu; nach dem
+Update auf diese Version höchstens auch so lange. Beim Entsperren ist die Antwort für jede Kennung gleich.
+
 In der Demo sind die Seiten aus.
 
 ## Neues Rollenmodell vorbereiten (#322)
@@ -432,12 +436,14 @@ Status: Im Test.
 | `EDUKSX_ACCOUNT_CONTACT` | überall | Geschützte Konten lassen sich nicht mehr entsperren, zweite Faktoren nicht zurücksetzen |
 | `EDUKSX_COMMAND_CONTACT` | überall, wenn die Meldungen an eine andere Adresse gehen sollen | Es gilt `EDUKSX_ACCOUNT_CONTACT` |
 | `EDUKSX_MAIL_REDIRECT_TO`, `EDUKSX_MAIL_ALLOWED_DOMAINS` | nur dev und test | Mails an andere Adressen als `.example` entfallen |
+| `EDUKSX_SIGN_IN_SUPPORT` (Stelle für Fragen, wenn EduKSX-Ident ausfällt, z. B. «Informatikdienst, support@schule.example»; steht öffentlich auf der Anmeldeseite, nie ein Personenname, #1048) | freiwillig, neben EduKSX-Ident | Die Anmeldeseite verweist auf «die zuständige Stelle Ihrer Schule» |
 
 Neun Migrationen aus dem Core laufen beim Start des Containers, dazu `2027_01_02_110000_allow_lower_on_uuid`: Sie legt unter PostgreSQL eine Funktion
-`lower(uuid)` an, ohne die die Kontoverwaltung mit Core 0.21.0 abbricht (EduKSX-Core #696). Danach gilt:
+`lower(uuid)` an, ohne die die Kontoverwaltung mit Core 0.21.0 abbricht (EduKSX-Core #696). Eine weitere aus dem Core,
+`2027_01_02_120000_create_processing_restriction_watch_table` (#1048), legt eine Tabelle ohne Personendaten für die Seite «Schulpräsidium» an. Danach gilt:
 
 - **Geschützte Konten** (alle ausser «Lesen» und den Zugängen der Primarschule) entsperrt nicht mehr dieselbe Person, die gesperrt hat, ausser nach einem Austritt oder auf
-  Wunsch der Person. Beim Entsperren und Zurücksetzen gibt man an, wie die Anfrage geprüft wurde: persönlich oder mit Rückruf. Ist nicht festgehalten, wer
+  Wunsch der Person. Beim Entsperren und Zurücksetzen, vor einer neuen E-Mail-Adresse und vor einer neuen Einladung (#1048) gibt man an, wie die Anfrage geprüft wurde: persönlich oder mit Rückruf. Ist nicht festgehalten, wer
   gesperrt hat (Sperren von früher), öffnet nur der Befehl `registry:konto-anlegen <E-Mail> --entsperren`.
 - **Ist `EDUKSX_ERASURE_KEY` gesetzt** und hat das Löschregister Einträge: im Wartungsmodus aktualisieren, `eduksx:loeschregister --anwenden --probelauf`
   prüfen, dann `--anwenden`. Vorher antwortet die Registry mit 503.

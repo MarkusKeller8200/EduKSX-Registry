@@ -29,6 +29,7 @@ use Database\Factories\UserFactory;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Federation\AccountOffer;
+use EduKSX\Core\Federation\AuthMode;
 use EduKSX\Core\Federation\Federation;
 use EduKSX\Core\Federation\Identity;
 use EduKSX\Core\Federation\IdentityLinks;
@@ -270,16 +271,16 @@ final class IdentNewAccountsTest extends TestCase
         }
         $this->assertRefused(LogicException::class, fn () => User::query()->findOrFail($admin->id)->forceFill(['ident_only_at' => now()])->save());
         $accounts = app(AccountAdministration::class);
-        $this->assertRefused(ValidationException::class, fn () => $accounts->resendInvitation($admin, $user));
+        $this->assertRefused(ValidationException::class, fn () => $accounts->resendInvitation($this->requestOf($admin), $user));
         $this->assertRefused(ValidationException::class, fn () => $accounts->resetTwoFactor($this->requestOf($admin), $user, true));
-        $this->assertRefused(ValidationException::class, fn () => $accounts->update($admin, $user, $user->name, 'anders@schule.example'));
+        $this->assertRefused(ValidationException::class, fn () => $accounts->update($this->requestOf($admin), $user, $user->name, 'anders@schule.example'));
         $this->artisan('registry:konto-anlegen', ['email' => self::EMAIL, '--zuruecksetzen' => true, '--auftrag' => '2026-1', '--person' => $admin->email])
             ->expectsOutputToContain('kein eigenes Passwort')->assertFailed();
         $this->get(AccountAdministration::passwordLink($user))->assertForbidden();
         $this->assertSame($before, $user->refresh()->password);
 
         // der Name lässt sich berichtigen, ohne die Verknüpfung zu lösen
-        $accounts->update($admin, $user, 'Neuer Name', self::EMAIL);
+        $accounts->update($this->requestOf($admin), $user, 'Neuer Name', self::EMAIL);
         $this->assertSame('Neuer Name', $user->refresh()->name);
         $this->assertTrue(IdentityLinks::isLinked($user->id));
     }
@@ -325,6 +326,16 @@ final class IdentNewAccountsTest extends TestCase
         $this->ready();
         $user = $this->createdAccount();
         $this->assertFalse((new IdentAccounts)->hasOtherLogin($user, IdentLogin::PROVIDER));
+        // nach dem Rückweg (AU4) zählt ein eigenes Passwort auch neben Ident; dieses Konto hat keines
+        $own = User::factory()->role('reader')->create();
+        DB::table(AuthMode::TABLE)->insert(['id' => (string) Str::uuid7(), 'mode' => 'mixed', 'provider' => IdentLogin::PROVIDER, 'reason' => 'command', 'changed_at' => now()]);
+        foreach ([null, AuthMode::RETURN_OPEN, AuthMode::RETURN_DONE] as $standing) {
+            AuthMode::returnedUsing(fn (): ?string => $standing);
+            $this->assertSame($standing === AuthMode::RETURN_DONE, (new IdentAccounts)->hasOtherLogin($own, IdentLogin::PROVIDER));
+            $this->assertFalse((new IdentAccounts)->hasOtherLogin($user, IdentLogin::PROVIDER));
+        }
+        AuthMode::returnedUsing(null);
+        DB::table(AuthMode::TABLE)->delete();
         $this->withoutMiddleware(EnsureRecentTwoFactor::class)->delete('/konto/ident')->assertSessionHasErrors('ident');
         $this->assertTrue(IdentityLinks::isLinked($user->id));
         IdentTransitions::release(Organization::id());   // sonst braucht die Administration eine Anmeldung über Ident
@@ -519,7 +530,7 @@ final class IdentNewAccountsTest extends TestCase
         $this->assertSame(['left', true], [$user->refresh()->lock_cause, $user->ident_locked_at !== null]);
         $this->assertRefused(ValidationException::class, fn () => $this->unlockAccount($admin, $user));
         $this->artisan('registry:konto-anlegen', ['email' => $user->email, '--entsperren' => true, '--auftrag' => '2026-1', '--person' => $admin->email])->expectsOutputToContain('EduKSX-Ident hat dieses Konto gesperrt')->assertFailed();
-        $this->assertRefused(ValidationException::class, fn () => app(AccountAdministration::class)->update($admin, $user, $user->name, 'anders@schule.example'));
+        $this->assertRefused(ValidationException::class, fn () => app(AccountAdministration::class)->update($this->requestOf($admin), $user, $user->name, 'anders@schule.example'));
         $this->assertFalse($user->refresh()->isActive());
         $this->assertDatabaseCount(Federation::TABLE, 1);
         $this->assertSame($schoolFirst ? 1 : 0, DB::table('security_events')->where('action', 'account.ident_lock_added')->count());

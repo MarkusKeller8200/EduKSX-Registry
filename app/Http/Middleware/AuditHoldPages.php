@@ -6,6 +6,7 @@ use App\Access\AccessFunctions;
 use App\Access\AssignmentApproval;
 use App\Access\AssignmentNotice;
 use App\Access\AuditHoldArea;
+use App\Access\RoleModel;
 use App\Access\RoleTakeover;
 use App\Auth\TwoFactor;
 use App\Models\User;
@@ -13,10 +14,15 @@ use App\Support\Organization;
 use Closure;
 use EduKSX\Core\Access\AccessAdmin;
 use EduKSX\Core\Access\AccessAdministration;
+use EduKSX\Core\Access\AccessLocks;
+use EduKSX\Core\Access\ApprovingAuthority;
 use EduKSX\Core\Access\Assignments;
+use EduKSX\Core\Access\ProcessingRestrictions;
 use EduKSX\Core\Access\RoleMapping;
 use EduKSX\Core\Access\RoleProposals;
 use EduKSX\Core\Auth\StepUp;
+use EduKSX\Core\Data\Actor;
+use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Seiten des Core für den Halt im Sicherheitsprotokoll (#415, KONZEPT-ADMIN AD30):
  *
- * - Offen sind nur «Halt», «Zuweisungen» und «Überprüfung», mit REGISTRY_ACCESS_CORE=vorbereiten oder ein dazu
+ * - Offen sind nur «Halt», «Zuweisungen», «Überprüfung» und «Schulpräsidium» (#1048), mit REGISTRY_ACCESS_CORE=vorbereiten oder ein dazu
  *   «Vorschläge», «Zuordnung» und «Freigabe» (#322 M14). Jede andere Seite der Rechteverwaltung des Core antwortet mit
  *   404, auch eine, die ein späteres Update mitbringt.
  * - Jeder Aufruf verlangt eine frische Bestätigung mit dem zweiten Faktor (Auflage 85), auch das Ansehen.
@@ -35,13 +41,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class AuditHoldPages
 {
-    private const HOLD_STEPS = ['eduksx.access.holds.store', 'eduksx.access.hold.decide'];
+    /** Ohne frische Bestätigung weist sie der Core ab und hält den Versuch im Protokoll fest. */
+    private const LOGGED_STEPS = ['eduksx.access.holds.store', 'eduksx.access.hold.decide', 'eduksx.access.authority.confirm', 'eduksx.access.authority.unlock'];
 
     private const ROUTES = [
-        'eduksx.access.holds', ...self::HOLD_STEPS,
+        'eduksx.access.holds', ...self::LOGGED_STEPS,
         'eduksx.access.assignments', 'eduksx.access.assignments.store', 'eduksx.access.assignments.account',
         'eduksx.access.assignments.lock', 'eduksx.access.assignment.step',
         'eduksx.access.reviews', 'eduksx.access.review.confirm',
+        'eduksx.access.authority',   // «Schulpräsidium» (#1048), die beiden Schritte oben
     ];
 
     /** Nur wenn das neue Rollenmodell vorbereitet wird oder gilt (#322 M14). */
@@ -63,6 +71,10 @@ final class AuditHoldPages
         if (! $known || ! AccessAdmin::available()) {
             abort(404);
         }
+        // eine eingeschränkte Bearbeitung hebt die Registry selbst auf (RestrictionHold), ohne die Tabellen des Core
+        if ($route === 'eduksx.access.authority.confirm' && $request->route('step') === 'einschraenkung' && ! ProcessingRestrictions::installed()) {
+            abort(404);
+        }
         $user = $request->user();
         if (! $user instanceof User || ! AuditHoldArea::eligible($user)) {
             abort(403);
@@ -75,7 +87,7 @@ final class AuditHoldPages
         $minutes = max(1, min(StepUp::minutes(), (int) config('registry.accounts.step_up_minutes', 10)));
         if (! TwoFactor::isFresh($request, $minutes)) {
             StepUp::forget($request);
-            if (in_array($route, self::HOLD_STEPS, true)) {
+            if (in_array($route, self::LOGGED_STEPS, true)) {
                 // der Core weist den Schritt ab und hält den Versuch im Protokoll fest
                 $response = $next($request);
                 if (! $response instanceof RedirectResponse) {
@@ -115,6 +127,10 @@ final class AuditHoldPages
             return redirect()->route('eduksx.access.assignments')->withErrors(['schritt' => 'Zu dieser Kennung gibt es kein aktives Konto der Verwaltung. Zuerst das Konto unter Administration › Benutzer entsperren.']);
         }
 
+        if ($route === 'eduksx.access.authority.unlock' && $this->refusesUnlock($request, $user)) {
+            return redirect()->route('eduksx.access.authority')->with('status', __('eduksx::access.authority_unlock_done'));
+        }
+
         return in_array($route, self::CHANGING, true) ? AssignmentNotice::around(fn (): Response => $next($request)) : $next($request);
     }
 
@@ -145,6 +161,24 @@ final class AuditHoldPages
     private function account(mixed $id): ?User
     {
         return is_string($id) && Str::isUuid($id) ? User::query()->find(strtolower($id)) : null;
+    }
+
+    /**
+     * «Schulpräsidium» › Entsperren: Auch hier muss das Konto in der Registry zuerst wieder aktiv sein, und Testpersonen öffnen nur
+     * Testpersonen. Die Antwort bleibt jene des Core, für jede Eingabe gleich: Sie verrät nichts über das Konto.
+     */
+    private function refusesUnlock(Request $request, User $actor): bool
+    {
+        if (RoleModel::viaIdent($actor) || ! ApprovingAuthority::is(Organization::id(), $actor->id) || ! AccessLocks::validAccount($this->text($request, 'konto'))) {
+            return false;   // der Core antwortet, weist ab oder nennt die Form der Kennung
+        }
+        $target = $this->account($this->text($request, 'konto'));
+        if ($target !== null && AccessFunctions::eligible($target) && AssignmentApproval::testModeProblem($actor, $target) === null) {
+            return false;
+        }
+        SecurityLog::step('access.authority.unlock_refused', null, 'denied', Organization::id(), [], null, new Actor('user', $actor->id));
+
+        return true;
     }
 
     /** Testpersonen entziehen, sperren und bestätigen nur bei Testpersonen (Auflage 109). Vergeben und Genehmigen prüfen es selbst. */

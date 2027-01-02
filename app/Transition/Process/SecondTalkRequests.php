@@ -21,6 +21,7 @@ use App\Support\RegistrySettings;
 use App\Transition\ClassAssignment\SecondaryHouseRules;
 use App\Transition\ClassAssignment\SecondarySchoolHouseHeads;
 use App\Transition\Deadline;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\RoundLock;
 use EduKSX\Core\Access\LocalStanding;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -292,7 +293,7 @@ final class SecondTalkRequests
                         throw ValidationException::withMessages(['second_talk_request' => self::PLANNED]);
                     }
                 }
-                $request->forceFill(['message' => $message])->save();
+                $request->forceFill(['message' => HandoverConsent::collects($student) ? $message : null])->save();
 
                 return [$request, $created];
             });
@@ -395,7 +396,8 @@ final class SecondTalkRequests
                 /** @var SecondTalkRequest $fresh */
                 $fresh = SecondTalkRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
                 $fresh->assertLockVersion($version);
-                $fresh->forceFill(['done_at' => $done ? now() : null])->save();
+                // die Nachricht galt nur dem Zweitgespräch (#1081)
+                $fresh->forceFill(['done_at' => $done ? now() : null] + ($done ? ['message' => null] : []))->save();
             });
         } catch (StaleModel) {
             throw ValidationException::withMessages(['lock_version' => self::STALE]);

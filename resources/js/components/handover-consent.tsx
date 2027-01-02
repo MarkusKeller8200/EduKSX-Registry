@@ -1,12 +1,14 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Button, Checkbox, RadioGroup, formatDate } from '@eduksx/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ConsentBadge } from '@/components/dossier-guardians';
 
 export type HandoverAnswer = 'yes' | 'no' | 'open';
 
 export type Handover = {
     state: HandoverAnswer;
+    /** ein Nein einer inzwischen gelöschten Person gilt noch */
+    earlier_refusal: boolean;
     persons: {
         position: number;
         name: string;
@@ -41,31 +43,42 @@ export function HandoverConsent({
     }
 
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
-            {handover.persons.map((person) => (
-                <li
-                    key={person.position}
-                    className="flex flex-col gap-3 px-4 py-3 text-sm"
-                >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-medium">{person.name}</span>
-                        <span className="flex flex-wrap items-center gap-2">
-                            {person.answered_on ? (
-                                <span>{formatDate(person.answered_on)}</span>
-                            ) : null}
-                            <ConsentBadge value={person.answer} />
-                        </span>
-                    </div>
-                    {editable ? (
-                        <PersonAnswer
-                            base={base}
-                            person={person}
-                            onSaved={onSaved}
-                        />
-                    ) : null}
-                </li>
-            ))}
-        </ul>
+        <div className="flex flex-col gap-3">
+            {handover.earlier_refusal ? (
+                <Alert variant="info">
+                    Ein früheres Nein gilt weiter. Es fällt weg, sobald alle
+                    erfassten Personen mit elterlicher Sorge neu mit Ja
+                    geantwortet haben.
+                </Alert>
+            ) : null}
+            <ul className="divide-y divide-border rounded-lg border border-border">
+                {handover.persons.map((person) => (
+                    <li
+                        key={person.position}
+                        className="flex flex-col gap-3 px-4 py-3 text-sm"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-medium">{person.name}</span>
+                            <span className="flex flex-wrap items-center gap-2">
+                                {person.answered_on ? (
+                                    <span>
+                                        {formatDate(person.answered_on)}
+                                    </span>
+                                ) : null}
+                                <ConsentBadge value={person.answer} />
+                            </span>
+                        </div>
+                        {editable ? (
+                            <PersonAnswer
+                                base={base}
+                                person={person}
+                                onSaved={onSaved}
+                            />
+                        ) : null}
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }
 
@@ -80,6 +93,17 @@ function PersonAnswer({
 }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ consent: '', signed: false });
+    // Öffnen und Schliessen ersetzt den Knopf mit dem Fokus: Er geht auf die erste Auswahl und zurück auf «Antwort erfassen»
+    const root = useRef<HTMLDivElement>(null);
+    const moved = useRef(false);
+    useEffect(() => {
+        if (moved.current) {
+            root.current
+                ?.querySelector<HTMLElement>(open ? 'input' : 'button')
+                ?.focus();
+        }
+        moved.current = true;
+    }, [open]);
     const close = () => {
         form.reset();
         form.clearErrors();
@@ -88,7 +112,10 @@ function PersonAnswer({
 
     if (!open) {
         return (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div
+                ref={root}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2"
+            >
                 {person.printable ? (
                     <a
                         href={`${base}/einwilligung.pdf?person=${person.position}`}
@@ -116,6 +143,7 @@ function PersonAnswer({
 
     return (
         <div
+            ref={root}
             role="group"
             aria-label={`Antwort von ${person.name}`}
             className="flex flex-col gap-3"

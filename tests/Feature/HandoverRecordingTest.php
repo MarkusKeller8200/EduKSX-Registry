@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Documents\DocumentTemplates;
+use App\Models\DeliveredStudent;
+use App\Models\MunicipalityDelivery;
 use App\Models\PlacementDecision;
+use App\Models\SecondTalkRequest;
 use App\Models\SignatureRequest;
 use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
@@ -201,7 +204,7 @@ final class HandoverRecordingTest extends TestCase
         }
         $this->assertStringNotContainsString('Nüsse', $entries, 'sieht die Klassenlehrperson nicht');
         // geänderter Text heisst neue Fassung in HandoverConsent::TEXT
-        $this->assertSame(['2027-01' => 'ea95b51a9ae405ee'], [HandoverConsent::TEXT => substr(hash('sha256', HandoverSheets::CONSENT), 0, 16)]);
+        $this->assertSame(['2027-01' => 'a423cd0dbd580186'], [HandoverConsent::TEXT => substr(hash('sha256', HandoverSheets::CONSENT), 0, 16)]);
         $this->assertSame([], DocumentTemplates::missing(HandoverSheets::CONSENT, ['kind' => 'x', 'person' => 'x', 'schule' => 'x', 'kontakt' => 'x']));
     }
 
@@ -217,5 +220,51 @@ final class HandoverRecordingTest extends TestCase
         $this->assertErased();
         $this->login(User::factory()->role('reader')->withTwoFactor()->create());
         $this->put($url, ['consent' => '0'])->assertForbidden();
+    }
+
+    public function test_frueheres_nein_faellt_erst_mit_neuem_ja_aller_weg(): void
+    {
+        $second = TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 2, 'first_name' => 'Urs', 'last_name' => 'Muster']);
+        HandoverConsent::answer($this->guardian, true);
+        HandoverConsent::answer($second, false);
+        $this->travel(1)->minutes();
+        $second->refresh()->delete();
+        $this->assertSame(HandoverConsent::NO, HandoverConsent::state($this->student()), 'das frühere Ja genügt nicht');
+        $this->travel(1)->minutes();
+        $third = TransitionGuardian::factory()->create(['transition_student_id' => $this->student->id, 'position' => 2, 'first_name' => 'Ida', 'last_name' => 'Muster']);
+        $this->signInTeacher();
+        $this->put($this->url(), ['consent' => '1', 'signed' => true])->assertSessionHas('status', fn (string $s): bool => str_contains($s, 'gilt weiter'));
+        $this->assertSame(HandoverConsent::NO, HandoverConsent::state($this->student()));
+        $this->assertTrue(HandoverConsent::props($this->student())['earlier_refusal']);
+        HandoverConsent::answer($third->refresh(), true);
+        $this->assertSame(HandoverConsent::YES, HandoverConsent::state($this->student()));
+        $this->assertTrue(HandoverConsent::collects($this->student()));
+        $this->assertContains('isr', Bista::missing($this->student()->bista_missing_mask), 'wieder zu erfassen');
+    }
+
+    public function test_ja_nur_mit_elterlicher_sorge_und_schreibfehler_aendern_nichts(): void
+    {
+        HandoverConsent::answer($this->guardian, true);
+        $this->guardian->refresh()->forceFill(['last_name' => 'Beispiell'])->save();
+        $this->assertSame(HandoverConsent::YES, HandoverConsent::state($this->student()));
+        $this->guardian->refresh()->forceFill(['first_name' => 'Petra', 'last_name' => 'Anders'])->save();
+        $this->assertSame(HandoverConsent::OPEN, HandoverConsent::state($this->student()));
+        $this->guardian->refresh()->forceFill(['details' => ['custody' => 'no']])->save();
+        $this->signInTeacher();
+        $this->put($this->url(), ['consent' => '1', 'signed' => true])->assertSessionHasErrors('consent');
+        $this->assertFalse(HandoverConsent::props($this->student())['persons'][0]['printable']);
+    }
+
+    public function test_nachricht_zum_zweitgespraech_und_gelieferter_stand_werden_mitgeloescht(): void
+    {
+        $request = new SecondTalkRequest;
+        $request->forceFill(['transition_round_id' => $this->round->id, 'transition_student_id' => $this->student->id, 'message' => 'KOEDER-Nachricht', 'requested_at' => now()])->save();
+        $delivery = MunicipalityDelivery::query()->create(['invited_at' => now(), 'due_on' => now()->addMonth()->toDateString(), 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->class->school->sending_municipality_id]);
+        (new DeliveredStudent)->forceFill(['municipality_delivery_id' => $delivery->id, 'transition_student_id' => $this->student->id,
+            'payload' => ['given_name' => 'Zoë', 'external_school' => 'KOEDER'], 'protected_payload' => ['nationality_code' => 'CH', 'allergies' => 'KOEDER']])->save();
+        HandoverConsent::answer($this->guardian, false);
+        $this->assertNull($request->refresh()->message);
+        $entry = DeliveredStudent::query()->sole();
+        $this->assertSame([['given_name' => 'Zoë'], ['nationality_code' => 'CH']], [$entry->payload, $entry->protected_payload]);
     }
 }

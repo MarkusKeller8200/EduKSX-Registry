@@ -55,7 +55,7 @@ class EscolaController extends Controller
         $visible = self::visibleKinds($request);
         $students = TransitionStudent::query()->entering()
             ->whereHas('signatureRequests', fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)->whereHas('signedDocument'))
-            ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)
+            ->with(['transitionClass', 'form', 'guardians', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')->whereIn('document_kind', $visible)
                 // neueste Anfrage je Art zuerst, wie im Sammellauf
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
@@ -306,8 +306,8 @@ class EscolaController extends Controller
 
     public function undo(Request $request, EscolaTransfer $transfer): RedirectResponse
     {
-        // Rückseite ohne Recht dafür: 404 ohne Hinweis (Z7, #202, Auflage 632)
-        abort_if($transfer->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! ($this->user($request)->can('transition_students.read_special_needs') && HandoverConsent::allows($transfer->student)), 404);
+        // Rückseite ohne Recht dafür: 404 ohne Hinweis (Z7, #202, Auflage 632). Entfernen geht auch ohne Ja der Eltern, gerade dann (#1081)
+        abort_if($transfer->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! $this->user($request)->can('transition_students.read_special_needs'), 404);
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen, dass die Datei in Escola gelöscht wird.']);
         $token = $this->session->token($request);
         if ($token === null) {

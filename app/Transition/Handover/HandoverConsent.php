@@ -54,10 +54,16 @@ final class HandoverConsent
                 return self::NO;
             }
             $answers[] = $guardian->handover_consent === true && $guardian->handover_text === self::TEXT
-                && $guardian->parental() && ($guardian->details['custody'] ?? null) !== 'no';
+                && self::decides($guardian);
         }
 
         return in_array(true, $answers, true) ? self::YES : self::OPEN;
+    }
+
+    /** Kann diese Person einwilligen: erziehungs- und sorgeberechtigt? */
+    private static function decides(TransitionGuardian $guardian): bool
+    {
+        return $guardian->parental() && ($guardian->details['custody'] ?? null) !== 'no';
     }
 
     /** Sieht die neue Schule die weiteren Angaben? */
@@ -114,9 +120,10 @@ final class HandoverConsent
         return (bool) $data['consent'];
     }
 
-    public static function message(bool $consent, bool $erased): string
+    public static function message(TransitionStudent $student, bool $consent, bool $erased): string
     {
         return match (true) {
+            $consent && self::state($student->refresh()) === self::NO => 'Ja gespeichert. Das Nein einer anderen Person gilt weiter: Die weiteren Angaben bleiben gesperrt, bis alle heute erfassten Personen mit elterlicher Sorge neu mit Ja geantwortet haben.',
             $consent => 'Ja gespeichert.',
             $erased => 'Nein gespeichert. Die weiteren Angaben sind gelöscht. Blätter auf Papier mit weiteren Angaben bitte vernichten.',
             default => 'Nein gespeichert. Die weiteren Angaben sind ab sofort gesperrt und werden gelöscht, sobald es möglich ist.',
@@ -126,23 +133,24 @@ final class HandoverConsent
     /**
      * Antworten für die Stelle, welche sie erfasst (Klassenlehrperson, Sekretariat), sonst für niemanden.
      *
-     * @return array{state: string, persons: list<array{position: int, name: string, answer: string, answered_on: string|null, printable: bool}>}
+     * @return array{state: string, earlier_refusal: bool, persons: list<array{position: int, name: string, answer: string, answered_on: string|null, printable: bool}>}
      */
     public static function props(TransitionStudent $student): array
     {
         return [
             'state' => self::state($student),
+            'earlier_refusal' => $student->handover_refused_at !== null,
             'persons' => array_values($student->guardians->sortBy('position')->filter(fn (TransitionGuardian $g): bool => $g->parental() || $g->handover_consent === false)
                 ->map(fn (TransitionGuardian $g): array => [
                     'position' => $g->position,
                     'name' => trim($g->first_name.' '.$g->last_name),
                     'answer' => match (true) {
                         $g->handover_consent === false => self::NO,
-                        $g->handover_consent === true && $g->handover_text === self::TEXT => self::YES,
+                        $g->handover_consent === true && $g->handover_text === self::TEXT && self::decides($g) => self::YES,
                         default => self::OPEN,
                     },
                     'answered_on' => $g->handover_answered_at?->copy()->setTimezone('Europe/Zurich')->toDateString(),
-                    'printable' => $g->parental() && $g->no_delivery_at === null,
+                    'printable' => self::decides($g) && $g->no_delivery_at === null,
                 ])->all()),
         ];
     }
@@ -177,22 +185,42 @@ final class HandoverConsent
             $student = self::lock($guardian->student);
             $check?->__invoke($student);
             $fresh = TransitionGuardian::query()->whereKey($guardian->id)->lockForUpdate()->firstOrFail();
-            if ($consent && ! $fresh->parental()) {
-                throw ValidationException::withMessages(['consent' => 'Nur eine erziehungsberechtigte Person kann einwilligen.']);
+            if ($consent && ! self::decides($fresh)) {
+                throw ValidationException::withMessages(['consent' => 'Nur eine Person mit elterlicher Sorge kann einwilligen.']);
             }
             self::writeGuardian($fresh, $consent, now(), self::TEXT);
             self::log($consent ? 'consented' : 'refused', $student, $fresh->id, $actor);
             if ($student->handover_informed_at === null) {
                 self::writeStudent($student, 'handover_informed_at', now());
             }
+            $student->unsetRelation('guardians');
+            if ($consent && self::supersedesEarlierRefusal($student)) {
+                self::writeStudent($student, 'handover_refused_at', null);
+            }
             // mit dem Ja lässt sich wieder erfassen; Gelöschtes kommt nicht zurück
-            if ($student->handover_erased_at !== null && self::state($student->unsetRelation('guardians')) === self::YES) {
-                self::writeStudent($student, 'handover_erased_at', null);
+            if ($student->handover_erased_at !== null && self::state($student) === self::YES) {
+                self::collectAgain($student);
             }
         });
         $guardian->refresh();
 
         return ! $consent && HandoverErasure::afterRefusal($guardian->student);
+    }
+
+    /** Das Nein einer inzwischen gelöschten Person gilt, bis alle mit elterlicher Sorge danach neu mit Ja geantwortet haben. */
+    private static function supersedesEarlierRefusal(TransitionStudent $student): bool
+    {
+        $refused = $student->handover_refused_at;
+        $deciding = $student->guardians->filter(self::decides(...));
+
+        return $refused !== null && $deciding->isNotEmpty()
+            && $deciding->every(fn (TransitionGuardian $g): bool => $g->handover_consent === true && $g->handover_text === self::TEXT && $g->handover_answered_at?->gte($refused) === true);
+    }
+
+    private static function collectAgain(TransitionStudent $student): void
+    {
+        self::writeStudent($student, 'handover_erased_at', null);
+        Bista::refresh($student->id);
     }
 
     /** Die weiteren Angaben des gesperrten Kindes sind gelöscht. */
@@ -207,7 +235,7 @@ final class HandoverConsent
     public static function reopened(TransitionStudent $student): void
     {
         if ($student->handover_erased_at !== null && self::state($student) !== self::NO) {
-            self::writeStudent($student, 'handover_erased_at', null);
+            self::collectAgain($student);
         }
     }
 

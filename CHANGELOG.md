@@ -42,6 +42,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   eine Migration. Bestehende Termine geschützter Kinder sieht online niemand, bis die Klassenlehrperson die Person einträgt.
 - **Standortgespräch bei geschützten Kontaktangaben (#1080):** Die Klassenlehrperson gibt an, mit wem das Datum vereinbart ist. Sind Kontaktangaben geschützt, sieht nur
   diese Person das freigegebene Datum im Elternzugang und erhält die E-Mail. Ohne Schutz bleibt alles wie bisher. **Beim Update:** eine Migration.
+- **Weitere Angaben nur mit Ja der Eltern (#1081):** Bemerkungen, Fördermassnahmen, Werdegang und besondere Angaben sieht die neue Schule nur, wenn die Eltern auf dem neuen
+  Blatt «Einwilligung» Ja ankreuzen, und erst nach dem Abschluss der Klasse. Klassenlehrperson oder Sekretariat drucken das Blatt und erfassen die Antwort. Bei einem Nein
+  werden die Angaben sofort gelöscht, ohne Antwort am Tag nach dem Abschluss; während eines Rekurses sind sie für alle gesperrt. Zuteilungsentscheide werden neu immer
+  ohne Bemerkungen gedruckt. Name, Kontakt, Klasse, Zuteilung, Nationalität, Erstsprache und AHV-Nummer gehen weiterhin immer mit. **Beim Update:** eine Migration.
+  Bereits abgeschlossene Klassen ohne erfasstes Ja verlieren diese Angaben beim nächsten täglichen Lauf (siehe `DEPLOY.md`).
 - **AHV-Nummer kontrollieren (#1081):** Mit dem Link sieht die Klassenlehrperson die AHV-Nummer je Kind auf Knopfdruck, bis die Klasse abgeschlossen ist. Stimmt sie nicht,
   meldet sie das; das Sekretariat findet die Meldung beim Kind und unter «Prüfliste». Fehlende Nummern trägt sie wie bisher nach. Für die Kontrolle durch die Eltern gibt
   es das Blatt «Personaldaten» auch zur Unterschrift, mit der Nummer; die Eltern unterschreiben auf dem Blatt mit ihrem Namen. Das Sekretariat bestätigt das Papier unter «Dokumenteneingang»; das Blatt wird nie

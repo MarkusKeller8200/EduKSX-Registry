@@ -8,6 +8,8 @@ use App\Models\SendingSchool;
 use App\Models\TransitionClass;
 use App\Models\TransitionStudent;
 use App\Support\Features;
+use App\Transition\Handover\HandoverConsent;
+use App\Transition\Handover\HandoverFields;
 use App\Transition\Import\ImportFields;
 use App\Transition\NameKey;
 use App\Transition\Parents\ContactProtection;
@@ -310,6 +312,16 @@ final class DeliveredState
         return array_intersect_key($secret, array_flip(array_merge(...array_values(array_intersect_key(self::SECRET, array_flip($groups))))));
     }
 
+    /** Nach einem Nein oder ohne Ja der Eltern fallen die weiteren Angaben auch aus dem gelieferten Stand weg (#1081). */
+    public static function forgetFurther(string $studentId): void
+    {
+        $further = array_flip(HandoverFields::delivered());
+        foreach (DeliveredStudent::query()->where('transition_student_id', $studentId)->lockForUpdate()->get() as $entry) {
+            $secret = array_diff_key($entry->protected_payload ?? [], $further);
+            $entry->forceFill(['payload' => array_diff_key($entry->payload, $further), 'protected_payload' => $secret === [] ? null : $secret])->save();
+        }
+    }
+
     private function of(TransitionStudent $student): ?DeliveredStudent
     {
         return self::entries($this->delivery)->where('transition_student_id', $student->id)->lockForUpdate()->first();
@@ -323,6 +335,11 @@ final class DeliveredState
     /** @param  array<array-key, mixed>  $values */
     private function save(DeliveredStudent $entry, array $values): void
     {
+        $further = array_flip(HandoverFields::delivered());
+        if (array_filter(array_intersect_key($values, $further), fn (mixed $value): bool => $value !== null) !== []) {
+            $student = TransitionStudent::query()->with('guardians')->find($entry->transition_student_id);
+            $values = $student !== null && ! HandoverConsent::collects($student) ? array_diff_key($values, $further) : $values;
+        }
         $secret = self::only($values, array_merge(...array_values(self::SECRET)));
         $payload = array_filter(array_replace($entry->payload, array_diff_key(self::clean($values), $secret)), fn (mixed $value): bool => $value !== null);
         $withheld = ($payload[self::WITHHELD] ?? false) === true;

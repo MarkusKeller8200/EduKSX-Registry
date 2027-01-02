@@ -588,6 +588,8 @@ final class TransitionFormService
      */
     private function claim(TransitionStudent $student, int $version): TransitionForm
     {
+        // zuerst das Kind, wie beim Wiederöffnen und beim Löschen der weiteren Angaben (#1081): gleiche Reihenfolge, keine gegenseitige Sperre
+        TransitionStudent::query()->whereKey($student->id)->lockForUpdate()->value('id');
         $form = TransitionForm::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
         if ($form === null) {
             if ($version !== 0) {

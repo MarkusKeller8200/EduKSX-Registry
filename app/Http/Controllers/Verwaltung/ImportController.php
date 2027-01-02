@@ -14,6 +14,7 @@ use App\Support\CsvDownload;
 use App\Support\Organization;
 use App\Support\Quantity;
 use App\Transition\Delivery\MunicipalityDeliveries;
+use App\Transition\Handover\HandoverFields;
 use App\Transition\Import\ImportApplier;
 use App\Transition\Import\ImportErrors;
 use App\Transition\Import\ImportFields;
@@ -301,11 +302,11 @@ class ImportController extends Controller
         $rows = $run->rows()->orderBy('line_number')->get();
         $hidden = false;
         $blind = $this->blind($request);
-        // Hinweise zu besonderen Angaben nie je Kind, nur dass es solche gibt (1432), auch nicht für das Sekretariat: Die
+        // Hinweise zu weiteren Angaben nie je Kind, nur dass es solche gibt (1432), auch nicht für das Sekretariat: Die
         // Eltern haben noch nicht zugestimmt (#1081)
         foreach ($rows as $row) {
             $codes = $row->warning_codes ?? [];
-            $row->warning_codes = array_values(array_filter($codes, fn (string $code): bool => ! in_array(explode('.', $code)[0], ImportGroups::fields(['special_details']), true)));
+            $row->warning_codes = array_values(array_filter($codes, fn (string $code): bool => ! in_array(explode('.', $code)[0], HandoverFields::delivered(), true)));
             $hidden = $hidden || count($row->warning_codes) !== count($codes);
         }
         $valid = $rows->filter(fn (ImportRow $row): bool => ! $row->hasErrors() && $row->duplicate_kind === null);

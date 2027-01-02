@@ -84,6 +84,12 @@ final class HandoverFields
         return self::in(self::WITH_CONSENT, $table) ?: throw new LogicException('Unbekannte Tabelle: '.$table);
     }
 
+    /** @return list<string> Felder der Gemeindeliste (Import, Lieferung), die ohne Ja fehlen; ihre Namen sind dieselben */
+    public static function delivered(): array
+    {
+        return array_merge(...array_map(self::withConsent(...), ['transition_student_details', 'transition_student_details.personal', 'transition_student_details.schooling', 'transition_student_details.special']));
+    }
+
     /**
      * @param  array<string, array<string, list<string>>>  $lists
      * @return list<string>

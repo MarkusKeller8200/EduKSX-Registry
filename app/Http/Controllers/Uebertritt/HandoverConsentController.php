@@ -38,7 +38,7 @@ final class HandoverConsentController extends Controller
         $student->unsetRelation('form');
 
         // das Löschen erhöht den Stand des Formulars: kein Konflikt beim nächsten Speichern dieser Seite
-        return back()->with('saved_version:'.$student->id, TransitionFormService::version($student))->with('status', HandoverConsent::message($consent, $erased));
+        return back()->with('saved_version:'.$student->id, TransitionFormService::version($student))->with('status', HandoverConsent::message($student, $consent, $erased));
     }
 
     public function sheet(Request $request, TransitionStudent $student, HandoverSheets $sheets): Response

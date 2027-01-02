@@ -39,7 +39,9 @@ final class HandoverSheets
         - Gesundheit, Medikamente, Allergien, Ernährung und Religion
         - bisherige Schulen, Eintrittsdaten, Lehrplan, Umgangssprache, Herkunftsland, Heimatort, Zuzugsdatum und Titel
 
-        Dieses Blatt ist für alle Kinder gleich. Es sagt nicht, ob zu Ihrem Kind etwas erfasst ist. Die Klassenlehrperson zeigt Ihnen die erfassten Angaben, bevor Sie antworten.
+        Die neue Schule braucht diese Angaben, um Ihr Kind von Anfang an passend zu fördern und zu betreuen. Es sehen sie nur die Personen, die das Kind unterrichten, betreuen oder seine Akte führen.
+
+        Dieses Blatt ist für alle Kinder gleich. Es sagt nicht, ob zu Ihrem Kind etwas erfasst ist. Bevor Sie antworten, zeigt Ihnen die Klassenlehrperson, was sie erfasst hat. Auskunft über die Angaben der Gemeinde und die Beilage «Fördermassnahmen» erhalten Sie auf Wunsch hier: {kontakt}
 
         ## Ihre Antwort (bitte eines ankreuzen)
         ☐ **Ja**, die neue Schule darf die weiteren Angaben erhalten.
@@ -47,8 +49,10 @@ final class HandoverSheets
         ☐ **Nein**, die neue Schule erhält die weiteren Angaben nicht.
 
         - Die Antwort ist freiwillig. Ein Nein hat keinen Einfluss auf die Zuteilung.
-        - Bei einem Nein und ohne Antwort bis zum Abschluss der Klasse werden die weiteren Angaben gelöscht, während eines Rekurses erst danach. Es genügt das Nein einer erziehungsberechtigten Person. Eine Unterschrift ohne Kreuz gilt als keine Antwort.
-        - Sie können Ihr Ja jederzeit widerrufen: {kontakt}
+        - Es genügt das Ja einer Person mit elterlicher Sorge, solange keine andere Nein sagt. Ein Nein geht immer vor. Eine Unterschrift ohne Kreuz gilt als keine Antwort.
+        - Bei einem Nein und ohne Antwort bis zum Abschluss der Klasse werden die weiteren Angaben gelöscht. Läuft ein Rekurs, sind sie bis zu dessen Ende für alle gesperrt und werden danach gelöscht.
+        - Sie können Ihr Ja jederzeit widerrufen. Dann löscht die neue Schule die weiteren Angaben, auch Kopien und Scans: {kontakt}
+        - Bitte besprechen Sie das Blatt auch mit Ihrem Kind.
 
         {unterschriften}
         TEXT;

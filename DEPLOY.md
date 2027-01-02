@@ -453,6 +453,18 @@ Rollenmodell ist das Manifest neu freizugeben, weil die Administration zwei Rech
 **Unterschriebenes Blatt «Personaldaten»:** Die Registry speichert davon nur das Datum. Das Papier mit der AHV-Nummer bewahrt das Sekretariat verschlossen auf, scannt es nicht in eine andere
 Ablage und vernichtet es spätestens 3 Monate nach dem Stichtag der Schulstatistik, bei «nicht eintretend» sofort.
 
+## Weitere Angaben nur mit Ja der Eltern (#1081)
+
+Status: Im Test. Eine Migration (`2027_01_02_270000`), keine neuen Werte in der `.env`.
+
+Nach dem Update sieht die Sekundarschule Bemerkungen, Fördermassnahmen, Werdegang und besondere Angaben nur noch von Kindern, deren Eltern zugestimmt haben. **Vor dem
+Update:** Ist eine Klasse schon abgeschlossen, löscht der nächste tägliche Lauf (03:35) diese Angaben bei allen Kindern ohne erfasstes Ja, endgültig. Wer sie braucht, hält
+den Zeitplan (`scheduler`) an, holt die Antworten ein und erfasst sie auf der Seite des Kindes unter «Weitere Angaben der bisherigen Schule»; erst danach läuft der
+Zeitplan wieder. Mit `registry:loeschfristen --vorschau` steht vorher fest, wie viele Kinder betroffen sind.
+
+Früher unterschriebene Entscheide können Bemerkungen enthalten (Auflage 2775): vor dem Betrieb mit echten Daten löschen. Liegt die Beilage
+«Fördermassnahmen» schon in Escola, steht sie nach einem Nein unter «Escola-Entfernung offen».
+
 ## Update auf `eduksx/core` 0.21.0 (#440)
 
 Status: Im Test.

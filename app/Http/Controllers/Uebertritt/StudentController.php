@@ -287,7 +287,7 @@ class StudentController extends Controller
 
         return [
             'lock_version' => $request->lock_version ?? 0,
-            'message' => $request->message ?? '',
+            'message' => HandoverConsent::collects($student) ? $request->message ?? '' : '',
             'requested_at' => $request?->requested_at->toIso8601String(),
             'status' => $request === null ? 'none' : SecondTalkRequests::status($request),
             'editable' => ! Deadline::passed($deadline) && ! $student->round->isClosed(),

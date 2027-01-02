@@ -81,6 +81,9 @@ final class SubjectAccessTexts
         $decision = "Zusammen mit den Stammdaten, spätestens {$months} Monate {$start}.{$hold} Die Schule bewahrt den Entscheid danach im Schülerdossier auf.";
         $law = self::TRANSITION_LAW;
 
+        // weitere Angaben, die die neue Schule nur mit dem Ja der Eltern erhält (#1081)
+        $consent = ' Ohne Ja der Eltern früher: bei einem Nein sofort, sonst am Tag nach dem Abschluss der Klasse; während eines Rekurses gesperrt und danach gelöscht.';
+
         return [
             'master' => ['Übertritt von der Primar- in die Sekundarschule durchführen und die Klassen einteilen', $law, true,
                 "Wenn die Schule die Übertrittsdaten löscht, frühestens {$days} Tage {$start}. Spätestens {$months} Monate {$start}.{$hold}", false],
@@ -89,16 +92,16 @@ final class SubjectAccessTexts
             'origins' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik', $law, false, $personal, false],
             'details' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik; das Geschlecht auch, um im automatischen Vorschlag gemischte Klassen zu bilden', $law, false, $personal, false],
             'ahv' => ['Aufnahme in die Schulverwaltung der Sekundarschule und Bildungsstatistik'.self::PROVISIONAL, 'In Klärung', false, $personal, false],
-            'special_details' => ['Besondere Angaben der Schulgemeinde für die Aufnahme in die Sekundarschule, zum Beispiel zu Gesundheit, Ernährung, Konfession und Sonderschulung; Weitergabe an die Schulverwaltung der Schule', $law, false, $personal, false],
+            'special_details' => ['Besondere Angaben der Schulgemeinde für die Aufnahme in die Sekundarschule, zum Beispiel zu Gesundheit, Ernährung, Konfession und Sonderschulung; Weitergabe an die Schulverwaltung der Schule', $law, false, $personal.$consent, false],
             'guardians' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren; ihre Antworten zu Foto-, Film- und Tonaufnahmen', $law, true, $personal, false],
             'guardian' => ['Kontakt mit den Erziehungsberechtigten im Übertrittsverfahren; ihre Antworten zu Foto-, Film- und Tonaufnahmen', $law, true, $personal, false],
             'form' => ['Übertrittsformular: gewünschter Schulweg und Bemerkungen zum Übertritt', $law, false,
                 "Zusammen mit den Stammdaten des Kindes; der Vermerk «geprüft» {$days} Tage {$start}, der Grund für ein erneutes Öffnen spätestens am ".self::specialNeedsDay()." {$start}. "
-                .'Tritt das Kind nicht in die Sekundarschule ein, werden Anmeldungen an andere Schulen, Bemerkungen, Grund, Vermerk und Angaben zum Gespräch sofort gelöscht.', false],
+                .'Tritt das Kind nicht in die Sekundarschule ein, werden Anmeldungen an andere Schulen, Bemerkungen, Grund, Vermerk und Angaben zum Gespräch sofort gelöscht.'.$consent, false],
             'special_needs' => ['Bisherige sonderpädagogische Massnahmen der Primarschule für die Planung in der Sekundarschule', self::SPECIAL_NEEDS_LAW, false,
-                'Spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule.'.$notEntering, true],
+                'Spätestens am '.self::specialNeedsDay().' nach Beginn der Sekundarschule.'.$notEntering.$consent, true],
             'placement' => ['Entscheid über die Zuteilung in die Sekundarschule und seine Vorbereitung', $law, false,
-                $decision.' Tritt das Kind nicht in die Sekundarschule ein, werden Bemerkungen zum Gespräch, die Art des Gesprächs, die Anwesenheit und der Wunsch der Eltern sofort gelöscht.', false],
+                $decision.' Tritt das Kind nicht in die Sekundarschule ein, werden Bemerkungen zum Gespräch, die Art des Gesprächs, die Anwesenheit und der Wunsch der Eltern sofort gelöscht. Bemerkungen und Aktennotiz:'.$consent, false],
             'attendance' => ['Bestimmen, wer den Zuteilungsentscheid unterschreibt', $law, false,
                 $decision.' Sofort, wenn das Kind nicht in die Sekundarschule eintritt oder eine erfasste Person wechselt.', false],
             'board' => ['Entscheid der Schulpflege und Rekurs, wenn die Eltern mit der Zuteilung nicht einverstanden sind', $law, false,
@@ -107,7 +110,7 @@ final class SubjectAccessTexts
             'appointment' => ['Planung des Zuteilungsgesprächs mit Eltern und Kind und wer den Termin gebucht oder vereinbart hat', $law, false, $work, false],
             'second_talk' => ['Planung des zweiten Übertrittsgesprächs', $law, false, $work, false],
             'second_talk_request' => ['Anfrage für ein zweites Übertrittsgespräch, wenn die Eltern mit dem Zuteilungsentscheid nicht einverstanden sind', $law, false,
-                "{$requestDays} Tage nach der Erledigung, spätestens {$days} Tage {$start}.{$hold}{$notEntering}", false],
+                "{$requestDays} Tage nach der Erledigung, spätestens {$days} Tage {$start}.{$hold}{$notEntering} Die Nachricht der Klassenlehrperson mit der Erledigung.{$consent}", false],
             'parent_mail' => ['Zustellung des Zuteilungsentscheids per E-Mail, wenn die Eltern das wünschen', $law, false, $withMaster, false],
             'signatures' => ['Dokumente digital unterschreiben lassen und die Unterschrift nachweisen', $law, true,
                 "{$back}; liegt das Dokument dann noch beim Signaturdienst, erst danach. Übrige Angaben {$months} Monate {$start}.{$hold} Tritt das Kind nicht in die Sekundarschule ein, werden die unterschriebenen Dokumente sofort gelöscht; der Nachweis der Unterschrift bleibt bis zu diesen Fristen.", false],

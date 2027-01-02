@@ -3,6 +3,7 @@
 namespace App\Transition\Handover;
 
 use App\Models\PlacementDecision;
+use App\Models\SecondTalkRequest;
 use App\Models\SignatureRequest;
 use App\Models\TransitionForm;
 use App\Models\TransitionStudent;
@@ -11,6 +12,7 @@ use App\Retention\Holds;
 use App\Retention\RestrictionHold;
 use App\Signature\SignatureWorkflow;
 use App\Transition\ClassStatus;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Process\TransitionDataEraser;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -39,7 +41,7 @@ final class HandoverErasure
             self::erase($fresh);
 
             return true;
-        });
+        }, 3);
     }
 
     /** Ist klar, dass die Angaben nicht weitergehen? */
@@ -94,6 +96,10 @@ final class HandoverErasure
             }
             $details->save();
         }
+        foreach (SecondTalkRequest::query()->where('transition_student_id', $student->id)->whereNotNull('message')->get() as $request) {
+            $request->forceFill(['message' => null])->save();
+        }
+        DeliveredState::forgetFurther($student->id);
         HandoverConsent::erased($student);
     }
 

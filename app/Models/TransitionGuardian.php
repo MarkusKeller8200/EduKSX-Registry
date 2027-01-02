@@ -115,9 +115,6 @@ class TransitionGuardian extends Model
             if ($guardian->wasChanged('address_released_at') && $guardian->address_released_at === null && $guardian->wasChanged(['last_name', 'first_name', 'email'])) {
                 AddressRelease::log($guardian->transition_student_id, $guardian->id, false);
             }
-            if ($guardian->wasChanged(['last_name', 'first_name'])) {
-                HandoverConsent::personChanged($guardian);
-            }
             // unbestätigte Eingaben galten der bisherigen Person und Berechtigung (#1046)
             if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
                 PendingSubmissions::forgetGuardian($guardian->id);
@@ -136,6 +133,7 @@ class TransitionGuardian extends Model
                 // mit dem Namen auch die Beziehung geändert: eine andere Person, auch wenn die Namen ähnlich sind
                 && ($guardian->wasChanged('relationship_type') || OnsiteSignatures::otherPerson((string) $before['first_name'], (string) $before['last_name'], (string) $guardian->first_name, $guardian->last_name))) {
                 OnsiteSignatures::forgetGuardian($guardian->transition_student_id, $guardian->position);
+                HandoverConsent::personChanged($guardian);
             }
             if ($guardian->wasChanged(['last_name', 'first_name', 'authority'])) {
                 Attendance::forget($guardian->transition_student_id);

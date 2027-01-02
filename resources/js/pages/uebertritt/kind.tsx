@@ -110,6 +110,21 @@ const EMPTY_REMARKS: TransitionFormData['remarks'] = {
     remarks_signed_on: '',
 };
 
+/** Formular ohne die weiteren Angaben, die nach einem Nein der Eltern gelöscht sind (#1081) */
+function withoutFurther(
+    data: TransitionFormData,
+    stored: TransitionFormProps,
+): TransitionFormData {
+    return {
+        ...data,
+        schooling: stored.schooling,
+        special_needs_required: false,
+        ze1: { ...data.ze1, conversation_remark: '', has_attachments: false },
+        ze2: { ...data.ze2, conversation_remark: '', file_note: '' },
+        remarks: EMPTY_REMARKS,
+    };
+}
+
 /** Termin des Zuteilungsgesprächs (#198) in den Schritten «Gespräch» und «Zuteilungsentscheid 1». */
 function AppointmentHint({
     appointment,
@@ -2586,19 +2601,24 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 base={documentBase}
                                 handover={props.handover}
                                 editable={props.handover.editable}
-                                onSaved={({ props: stored }) => {
+                                onSaved={({ props: page }) => {
+                                    const stored = page as TransitionFormProps;
                                     // das Löschen erhöht den Stand des Formulars; offene Eingaben bleiben offen
                                     const lock = {
                                         lock_version:
-                                            (stored as TransitionFormProps)
-                                                .saved_version ??
+                                            stored.saved_version ??
                                             form.data.lock_version,
                                     };
-                                    form.setDefaults(lock);
-                                    form.setData((data) => ({
-                                        ...data,
-                                        ...lock,
-                                    }));
+                                    // nach einem Nein kein gelöschter Text im Formular, sonst käme er mit dem nächsten Speichern zurück
+                                    const erased = (data: TransitionFormData) =>
+                                        stored.handover.collects
+                                            ? { ...data, ...lock }
+                                            : withoutFurther(
+                                                  { ...data, ...lock },
+                                                  stored,
+                                              );
+                                    form.setDefaults(erased(form.data));
+                                    form.setData(erased);
                                 }}
                             />
                         </FormPart>

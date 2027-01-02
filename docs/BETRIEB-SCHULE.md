@@ -136,6 +136,8 @@ letzte 10) – das ersetzt keine Sicherung. Der Betrieb sichert jede Instanz **f
 - **Rotationsfrist** festlegen und dokumentieren (Auflagen 90, 188, 200; gelöschte Daten verschwinden erst mit der
   Rotation). Höchstens 30 Tage (Entscheid 26.12.2026, A10, Auflage 912);
 - **Wiederherstellung testen** (auf einer getrennten, leeren Instanz, nie auf dev) und das Datum festhalten;
+- **nach jeder Wiederherstellung die Antworten zur Einwilligung abgleichen** (#1081, Auflage 2776): Jedes Nein seit der Sicherung sofort neu
+  erfassen (Abzug des vorherigen Stands, Sicherheitsprotokoll `handover_consent.refused`, unterschriebene Blätter), bevor jemand mit der Instanz arbeitet;
 - **nach jeder Wiederherstellung sofort die Löschfristen anwenden** (Auflage 920), bevor jemand mit der Instanz
   arbeitet, damit Daten mit abgelaufener Frist nicht zurückkommen (siehe § 6a). Personen der Schullaufbahn löscht der
   Lösch-Job nicht (R9: Knopf); nach einer Wiederherstellung deshalb Schullaufbahn › Löschvorschlag erneut abarbeiten

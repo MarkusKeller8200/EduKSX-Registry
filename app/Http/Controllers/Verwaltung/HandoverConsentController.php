@@ -28,7 +28,7 @@ final class HandoverConsentController extends Controller
         abort_if($student->not_entering_at !== null, 404);
         $erased = HandoverConsent::answer(self::guardian($student, $position), $consent);
 
-        return back()->with('status', HandoverConsent::message($consent, $erased));
+        return back()->with('status', HandoverConsent::message($student, $consent, $erased));
     }
 
     public function sheet(Request $request, TransitionStudent $student, HandoverSheets $sheets): Response

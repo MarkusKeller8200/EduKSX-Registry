@@ -75,7 +75,7 @@ final readonly class EscolaRoundProgress
             // Einschulung direkt am Kind, auch ohne Klasse (#159 Teil B)
             ->where('transition_round_id', $round->id)
             // neueste Anfrage je Art zuerst (state() nimmt je Art die erste)
-            ->with(['transitionClass', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
+            ->with(['transitionClass', 'form', 'guardians', 'signatureRequests' => fn ($q) => $q->where('status', 'stored')
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->with(['signedDocument' => fn ($d) => $d->withoutContent()])])
             ->get();

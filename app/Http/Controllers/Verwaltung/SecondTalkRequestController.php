@@ -8,6 +8,7 @@ use App\Models\SecondTalkRequest;
 use App\Models\TransitionRound;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Transition\Handover\HandoverConsent;
 use App\Transition\Process\SecondTalkRequests;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +81,8 @@ class SecondTalkRequestController extends Controller
             'school' => $student->schoolName(),
             'class_teachers' => ($student->transitionClass->teachers ?? collect())
                 ->map(fn (TransitionTeacher $t): string => trim($t->given_name.' '.$t->family_name))->values()->all(),
-            'message' => $request->message,
+            // für das Zweitgespräch auch ohne Ja der Eltern, nach einem Nein nicht mehr (#1081)
+            'message' => HandoverConsent::collects($student) ? $request->message : null,
             'requested_at' => $request->requested_at->toIso8601String(),
             'status' => SecondTalkRequests::status($request),
             'house' => $house?->name,

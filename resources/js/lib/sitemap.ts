@@ -334,7 +334,7 @@ export const SITEMAP_PAGES: Record<string, SitemapPage[]> = {
     '/admin/personen': [
         {
             path: '/admin/personen/{kind}/{person}/auskunft',
-            label: 'Auskunft zu Lehrpersonen und Schulleitungen ohne Konto (nur Zusatzrolle «Auskunft»)',
+            label: 'Auskunft zu Personen ohne Konto (nur Zusatzrolle «Auskunft»)',
             reach: 'link',
             via: 'Personen und Auskunft › Auskunft starten',
         },

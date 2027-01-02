@@ -17,7 +17,7 @@ nachfolgend «Firma»
 
 Die Firma stellt der Schule die Anwendung EduKSX-Registry (nachfolgend «Registry») bereit und betreibt sie. {server_regelung} Die Produktion läuft unter {adresse_produktion}, der Test unter {adresse_test}. Zum Betrieb gehören Einrichtung, Aktualisierung, Überwachung, Datensicherung, Wiederherstellung und Unterstützung bei Störungen.
 
-Die Registry unterstützt den Übertritt von der Primarschule in die Sekundarschule. Anhang 1 nennt Daten, betroffene Personen und Fristen. Der Test enthält nur erfundene Angaben. Für weitere Funktionen, etwa digitale Unterschrift, Übertragung an Escola, Online-Zugang für Eltern oder Klasseneinteilung, braucht es vorher eine schriftliche Ergänzung dieses Vertrags.
+Die Registry unterstützt den Übertritt von der Primarschule in die Sekundarschule. Anhang 1 nennt Daten, betroffene Personen und Fristen. Der Test enthält nur erfundene Angaben. Für weitere Funktionen, etwa digitale Unterschrift, Übertragung an Escola, Online-Zugang für Eltern, Klasseneinteilung oder Schullaufbahn, braucht es vorher eine schriftliche Ergänzung dieses Vertrags.
 
 ## 2. Verantwortung und Verfügungsmacht
 
@@ -45,7 +45,7 @@ Die Firma hält die Massnahmen in Anhang 3 ein und passt sie dem Stand der Techn
 
 ## 7. Ort der Bearbeitung
 
-Personendaten der Registry und ihre Sicherungen werden ausschliesslich in der Schweiz gespeichert und bearbeitet. Ein Zugriff aus dem Ausland oder eine Bekanntgabe ins Ausland braucht die vorherige schriftliche Zustimmung der Schule. Anhang 2 nennt Dienste mit Auslandbezug und was sie sehen.
+Personendaten der Registry und ihre Sicherungen werden ausschliesslich in der Schweiz gespeichert und bearbeitet. Ein Zugriff aus dem Ausland oder eine Bekanntgabe ins Ausland braucht die vorherige schriftliche Zustimmung der Schule. Ausgenommen ist der Versand von E-Mails über den Dienst in Anhang 2. Diese E-Mails enthalten keine besonderen Personendaten. Anhang 2 nennt Dienste mit Auslandbezug und was sie sehen.
 
 ## 8. Weitere Beauftragte
 
@@ -119,6 +119,7 @@ Betroffen sind Kinder im Übertritt, ihre Erziehungsberechtigten, Lehrpersonen u
 - **Gescannte und unterschriebene Formulare** (je nach Inhalt besonders): gelöscht 3 Monate nach dem Stichtag, «Fördermassnahmen» am 31. Oktober
 - **Terminplanung, Zuteilungswünsche, Anfragen, Versandprotokoll** (je nach Inhalt besonders): gelöscht 30 Tage nach dem Stichtag
 - **Kontaktdaten der Lehrpersonen und Schulleitungen:** gelöscht 3 Monate nach dem Stichtag
+- **Unterzeichnende und Kontakte dieses Vertrags, Name und Adresse der Firma:** gelöscht 30 Tage nach dem Ende des Vertrags
 - **Konten, Rollen und Sicherheitsprotokoll:** Protokoll in der Regel 365 Tage, Einträge zu Konten und Rechten 5 Jahre; Konten nach eigenen Fristen
 - **Statistik je Schuljahr:** bleibt, sie enthält nur Anzahlen
 

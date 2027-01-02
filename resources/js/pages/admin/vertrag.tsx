@@ -38,7 +38,7 @@ const BASE = '/admin/betriebsvertrag';
 
 const DESCRIPTIONS: Record<string, string> = {
     operation:
-        'Diese Angaben stehen in Anhang 2 und 3. Prüfen Sie die vorgeschlagenen Hilfsdienste mit der Firma.',
+        'Diese Angaben stehen in Anhang 2 und 3. Die Firma liefert sie. Prüfen Sie mit ihr auch, ob jede Massnahme in Anhang 3 zutrifft.',
     terms: 'Die Fristen sind vorgeschlagen. Die Beträge vereinbaren Schule und Firma.',
     fees: 'Die Schule zahlt eine Pauschale pro lernende Person. Weitere Leistungen zahlt sie nach Aufwand.',
 };
@@ -66,7 +66,7 @@ export default function OperatingContract({
     values: Record<string, string>;
     providers: string;
     ends_on: string;
-    lock_version: number | null;
+    lock_version: number;
     people: Person[];
     school: { name: string; street: string; locality: string };
     problems: { missing: string[]; open: string[] };
@@ -78,6 +78,8 @@ export default function OperatingContract({
         details: values,
         providers,
         ends_on: endsOn,
+        // Stand beim Öffnen der Seite, nicht jener der letzten Antwort: Nur so fällt eine fremde Änderung auf
+        lock_version: lockVersion,
         people: Object.fromEntries(
             people.map((p) => [p.task, { name: p.name, phone: p.phone }]),
         ) as Record<string, { name: string; phone: string }>,
@@ -112,7 +114,10 @@ export default function OperatingContract({
                             href={`${BASE}/vertrag.pdf?vorschau=1`}
                             target="_blank"
                             rel="noreferrer"
-                            className={buttonClasses({ variant: 'outline' })}
+                            className={buttonClasses({
+                                variant: 'outline',
+                                className: 'min-w-32',
+                            })}
                         >
                             Vorschau
                             <span className="sr-only">
@@ -122,18 +127,25 @@ export default function OperatingContract({
                         </a>
                         <a
                             href={`${BASE}/vertrag.pdf`}
-                            className={buttonClasses({ variant: 'outline' })}
+                            className={buttonClasses({
+                                variant: 'outline',
+                                className: 'min-w-32',
+                            })}
                         >
                             PDF laden
                         </a>
                         <a
                             href={`${BASE}/vertrag.docx`}
-                            className={buttonClasses({ variant: 'outline' })}
+                            className={buttonClasses({
+                                variant: 'outline',
+                                className: 'min-w-32',
+                            })}
                         >
                             Word laden
                         </a>
                         <SaveButton
                             form="betriebsvertrag"
+                            className="min-w-32"
                             changed={form.isDirty || !saved}
                             loading={form.processing}
                             disabled={!fresh}
@@ -190,13 +202,12 @@ export default function OperatingContract({
                 className="contents"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    form.transform((data) => ({
-                        ...data,
-                        lock_version: lockVersion,
-                    }));
                     form.put(BASE, {
                         preserveScroll: true,
-                        onSuccess: afterSave(form),
+                        onSuccess: afterSave(
+                            form,
+                            (props) => props.lock_version as number,
+                        ),
                     });
                 }}
             >
@@ -262,7 +273,7 @@ export default function OperatingContract({
                                     className={
                                         field.type === 'lines'
                                             ? 'sm:col-span-2'
-                                            : undefined
+                                            : 'sm:self-end'
                                     }
                                 >
                                     <Field
@@ -315,7 +326,7 @@ export default function OperatingContract({
                         {section === 'terms' ? (
                             <Field
                                 label="Ende des Vertrags"
-                                hint="Erst nach einer Kündigung eintragen. 30 Tage danach löscht die Registry die Personen unten."
+                                hint="Nach einer Kündigung eintragen. 30 Tage danach löscht die Registry die Personen unten und die Angaben zur Firma. Ohne Datum löscht sie nichts."
                                 error={errors.ends_on}
                             >
                                 <Input
@@ -333,7 +344,7 @@ export default function OperatingContract({
                 <PageSection
                     number={keys.length + 1}
                     title="Unterschriften und Kontakte"
-                    description="Nur dienstliche Telefonnummern. Namen und Nummern sind verschlüsselt gespeichert, nur die Administration sieht sie. Ein leerer Name löscht den Eintrag."
+                    description="Nur dienstliche Telefonnummern. Namen und Nummern sind verschlüsselt gespeichert, nur die Administration sieht sie. Ein leerer Name löscht den Eintrag. Fehlt das Präsidium oder die Leitung, bleibt auf der Linie Platz für den Namen."
                 >
                     {people.map((person) => (
                         <fieldset

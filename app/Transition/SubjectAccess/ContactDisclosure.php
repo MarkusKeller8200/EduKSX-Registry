@@ -2,6 +2,7 @@
 
 namespace App\Transition\SubjectAccess;
 
+use App\Documents\OperatingContractDocument;
 use App\Models\AccessLink;
 use App\Models\OperatingContractPerson;
 use App\Models\SecondTalkTeacher;
@@ -47,7 +48,7 @@ final class ContactDisclosure
         self::TEACHER => ['invitations.write'],
         self::SECOND_TALK => ['second_talk_teachers.write'],
         self::HEAD => ['organizations.write', 'invitations.write'],
-        self::CONTRACT => ['settings.write'],
+        self::CONTRACT => ['settings.write', 'users.manage'],
     ];
 
     /** Spalten, deren Wert nicht in der Auskunft steht, mit Grund (alle vier Tabellen) */
@@ -66,7 +67,7 @@ final class ContactDisclosure
         self::TEACHER => ['Kontakt und Zugang der Klassenlehrpersonen der Primarschule beim Übertritt.', self::BASIS, 'Bis 3 Monate nach Beginn des Schuljahrs in der Sekundarschule, länger nur bei einem laufenden Rekurs oder solange Unterschriften, ein gültiger Link oder das Versandprotokoll darauf verweisen.'],
         self::SECOND_TALK => ['Auswahl der Lehrpersonen der Sekundarschule für Zweitgespräche und, wo freigegeben, für Standortgespräche.', self::BASIS, 'Bis die Schulleitung den Eintrag entfernt, längstens bis 3 Monate nach Beginn des Schuljahrs in der Sekundarschule.'],
         self::HEAD => ['Kontakt der Schulleitungen der Primarschulhäuser für Einladungen zu Gesprächen und für die Unterschrift des Zuteilungsentscheids 2.', self::BASIS, 'Bis 3 Monate nach Beginn des Schuljahrs in der Sekundarschule, spätestens mit der Einschulung.'],
-        self::CONTRACT => ['Unterschrift und Kontakt bei Vorfällen im Betriebsvertrag der Registry.', self::BASIS, 'Bis die Administration den Eintrag entfernt, längstens bis 30 Tage nach dem Ende des Vertrags.'],
+        self::CONTRACT => ['Unterschrift und Kontakt bei Vorfällen im Betriebsvertrag der Registry; beim Kontakt der Firma auch ihr Name und ihre Adresse.', '§ 6 IDG und § 25 IDV (Bearbeiten im Auftrag), § 12a IDG (Meldung von Vorfällen)', 'Bis die Administration den Eintrag entfernt, längstens bis 30 Tage nach dem Ende des Vertrags.'],
         'classes' => ['Die Klassenlehrperson ihrer Klasse zuordnen.', self::BASIS, 'Bis die Zuordnung endet, spätestens mit dem Eintrag der Klassenlehrperson.'],
         'links' => ['Persönlicher Zugang zur eigenen Klasse mit Link und Code.', self::BASIS, '30 Tage nach Ablauf oder Widerruf, länger nur, solange das Versandprotokoll oder eine Unterschrift darauf verweist.'],
         'ident' => ['Zugang zur eigenen Klasse über EduKSX-Ident.', self::BASIS, 'Bis der Zugang endet, Vorschläge bis zum Entscheid, höchstens 14 Tage.'],
@@ -136,7 +137,7 @@ final class ContactDisclosure
             $entries[] = ($record instanceof OperatingContractPerson ? [] : ['Einschulung' => (string) ($rounds[$record->transition_round_id] ?? '')]) + match (true) {
                 $record instanceof TransitionTeacher => self::teacher($record, $freeText),
                 $record instanceof SecondTalkTeacher => self::secondTalk($record, $freeText),
-                $record instanceof OperatingContractPerson => ['Aufgabe' => OperatingContractPerson::TASKS[$record->task][0], 'Name' => $record->name, 'Telefon' => $record->phone],
+                $record instanceof OperatingContractPerson => ['Aufgabe' => OperatingContractPerson::TASKS[$record->task][0], 'Name' => $record->name, 'Telefon' => $record->phone] + self::company($record),
                 default => self::head($record),
             } + ['Erfasst am' => DisclosureSections::time($record->created_at), 'Zuletzt geändert am' => DisclosureSections::time($record->updated_at)];
             if ($record instanceof TransitionTeacher) {
@@ -187,6 +188,21 @@ final class ContactDisclosure
             'Übernimmt nach den Sommerferien eine 1. Klasse' => $teacher->takes_first_class ? 'ja' : 'nein',
             'Für Standortgespräche freigegeben' => $teacher->joins_location_talks ? 'ja' : 'nein',
         ];
+    }
+
+    /**
+     * Bei einer Einzelfirma sind Name und Adresse der Firma Angaben zur Person.
+     *
+     * @return array<string, string|null>
+     */
+    private static function company(OperatingContractPerson $person): array
+    {
+        if ($person->task !== OperatingContractPerson::COMPANY) {
+            return [];
+        }
+        $details = OperatingContractDocument::contract()->details ?? [];
+
+        return ['Firma' => $details['firma'] ?? null, 'Adresse der Firma' => implode(', ', array_filter([$details['firma_strasse'] ?? '', $details['firma_plz_ort'] ?? '']))];
     }
 
     /** @return array<string, string|null> */

@@ -85,9 +85,17 @@ final class OperatingContractDocument
     public static function problems(): array
     {
         $text = DocumentTemplates::text(DocumentTemplateCatalog::CONTRACT);
+        $missing = array_map(fn (string $name): string => DocumentTemplateCatalog::describe($name)[0], DocumentTemplates::missing($text, self::values()));
+        // Vorfälle werden zuerst telefonisch gemeldet (Ziffer 9): Ein Name allein genügt nicht
+        foreach (self::people() as $person) {
+            [$label, , $hasPhone] = OperatingContractPerson::TASKS[$person->task];
+            if ($hasPhone && ($person->phone ?? '') === '') {
+                $missing[] = 'Telefon: '.$label;
+            }
+        }
 
         return [
-            'missing' => array_map(fn (string $name): string => DocumentTemplateCatalog::describe($name)[0], DocumentTemplates::missing($text, self::values())),
+            'missing' => $missing,
             'open' => DocumentTemplates::openPoints($text),
         ];
     }

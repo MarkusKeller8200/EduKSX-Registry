@@ -7,6 +7,8 @@ export type AdminNavItem = {
     label: string;
     /** Recht aus config/eduksx.php (access); null = für alle mit «Administration öffnen». */
     recht: string | null;
+    /** zweites nötiges Recht */
+    auch?: string;
     ready: boolean;
     /** auch ohne «Administration öffnen» erreichbar */
     standalone?: boolean;
@@ -153,6 +155,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
         href: '/admin/betriebsvertrag',
         label: 'Betriebsvertrag',
         recht: 'settings.write',
+        auch: 'users.manage',
         ready: true,
     },
     // Länder und Sprachen (#965)
@@ -195,6 +198,9 @@ export function visibleAdminNav(
             : ADMIN_NAV.filter((item) => item.standalone);
 
     return entries.flatMap((item) => {
+        if (!allowed(item.auch ?? null)) {
+            return [];
+        }
         const children = item.children?.filter((child) => allowed(child.recht));
         if (!allowed(item.recht) && (children ?? []).length === 0) {
             return [];

@@ -348,7 +348,7 @@ final class Purposes
             'operating_contracts' => [
                 'purpose' => 'Angaben zum Vertrag über das Bearbeiten im Auftrag mit der Firma, welche die Registry betreibt (Parteien, Beauftragte, Fristen, Beträge), zum Erzeugen des Vertrags; bei einer Einzelfirma Name und Adresse ihrer Inhaberin oder ihres Inhabers',
                 'legal_basis' => '§ 6 IDG, § 25 IDV (Bearbeiten im Auftrag)',
-                'retention' => 'solange die Schule die Registry nutzt; jederzeit änderbar. Der unterschriebene Vertrag liegt bei der Schule, nicht in der Registry',
+                'retention' => 'Name und Adresse der Firma bis 30 Tage nach dem Vertragsende (Löschjob registry:loeschfristen, Auflage 2663); übrige Angaben ohne Personenbezug, solange die Schule die Registry nutzt. Der unterschriebene Vertrag liegt bei der Schule, nicht in der Registry',
                 'proposal' => true,
             ],
             'operating_contract_people' => [

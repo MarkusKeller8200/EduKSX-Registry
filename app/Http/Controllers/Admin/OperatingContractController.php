@@ -25,7 +25,7 @@ use Inertia\Response;
 
 /**
  * Administration › Betriebsvertrag (#1061, AD122, Auflagen 2660–2665): Angaben zum Vertrag über das Bearbeiten im Auftrag und das fertige
- * Dokument. Recht `settings.write`, Ändern mit frischem zweitem Faktor (Route); im Sicherheitsprotokoll nur Feldnamen.
+ * Dokument. Rechte `settings.write` und `users.manage` (nur die ganze Administration, nicht die Technik allein), Ändern mit frischem zweitem Faktor (Route); im Sicherheitsprotokoll nur Feldnamen.
  */
 class OperatingContractController extends Controller
 {
@@ -47,7 +47,8 @@ class OperatingContractController extends Controller
             'values' => OperatingContractDocument::details($contract),
             'providers' => $contract->providers,
             'ends_on' => $contract->ends_on?->toDateString() ?? '',
-            'lock_version' => $contract->exists ? $contract->lock_version : null,
+            // -1 = noch nichts gespeichert; das erste Speichern legt Stand 0 an
+            'lock_version' => $contract->exists ? $contract->lock_version : -1,
             'people' => array_map(fn (string $task): array => [
                 'task' => $task,
                 'label' => OperatingContractPerson::TASKS[$task][0],
@@ -106,11 +107,10 @@ class OperatingContractController extends Controller
     private function save(array $details, array $people, string $providers, ?string $endsOn, mixed $version): array
     {
         $contract = OperatingContractDocument::contract();
-        if ($contract->exists && ! is_numeric($version)) {
-            throw new StaleModel($contract);
-        }
         if ($contract->exists) {
             $contract->assertLockVersion($version);
+        } elseif ((int) $version !== -1) {
+            throw new StaleModel($contract);
         }
         $changed = array_values(array_filter(array_keys($details), fn (string $key): bool => ($contract->details[$key] ?? '') !== $details[$key]));
         if (! $contract->exists || $contract->providers !== $providers) {
@@ -151,7 +151,7 @@ class OperatingContractController extends Controller
     /** @return array{0: array<string, string>, 1: array<string, array{name: string, phone: string}>, 2: string, 3: string|null} */
     private function validated(Request $request): array
     {
-        $rules = ['providers' => ['required', Rule::in([OperatingContract::SCHOOL, OperatingContract::COMPANY])], 'ends_on' => ['nullable', 'date_format:Y-m-d'], 'lock_version' => ['nullable', 'integer', 'min:0']];
+        $rules = ['providers' => ['required', Rule::in([OperatingContract::SCHOOL, OperatingContract::COMPANY])], 'ends_on' => ['nullable', 'date_format:Y-m-d'], 'lock_version' => ['required', 'integer', 'min:-1']];
         $names = ['providers' => 'Technische Dienstleister', 'ends_on' => 'Ende des Vertrags'];
         foreach (OperatingContractFields::FIELDS as $key => $field) {
             $rules['details.'.$key] = match ($field['type']) {

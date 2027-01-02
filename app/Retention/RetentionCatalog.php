@@ -178,7 +178,7 @@ final class RetentionCatalog
             ],
             'contract_people' => [
                 'label' => 'Unterzeichnende und Kontakte im Betriebsvertrag',
-                'tables' => ['operating_contract_people'],
+                'tables' => ['operating_contract_people', 'operating_contracts'],
                 'retention' => '30 Tage nach dem Vertragsende',
                 'status' => 'beschlossen',
                 'source' => 'Entscheid 02.01.2027, #1061, Auflage 2663',

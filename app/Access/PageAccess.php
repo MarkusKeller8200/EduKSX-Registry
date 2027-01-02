@@ -225,7 +225,7 @@ final class PageAccess
                 'Benutzer: Klassenlehrpersonen' => ['read' => ['admin.benutzer.teachers.index', 'admin.benutzer.teachers.search'], 'update' => ['admin.benutzer.teachers.revoke', 'admin.benutzer.teachers.unlock'], 'sub' => true],
                 'Benutzer: Eltern' => ['read' => ['admin.benutzer.parents.index', 'admin.benutzer.parents.search'], 'sub' => true],
                 'Personen und Auskunft' => ['read' => ['admin.personen.index', 'admin.personen.search']],
-                'Auskunft zu Lehrpersonen und Schulleitungen ohne Konto' => ['read' => ['admin.personen.auskunft'], 'create' => ['admin.personen.auskunft.request'], 'sub' => true],
+                'Auskunft zu Personen ohne Konto' => ['read' => ['admin.personen.auskunft'], 'create' => ['admin.personen.auskunft.request'], 'sub' => true],
                 'Rollen und Berechtigungen' => ['read' => ['admin.rollen', 'admin.rollen.seiten']],
                 'Rollenanträge' => ['read' => ['admin.rollenantraege.index'], 'update' => ['admin.rollenantraege.*']],
                 'Titelbilder' => ['read' => ['admin.titelbilder'], 'create' => ['admin.titelbilder.store'], 'update' => ['admin.titelbilder.update', 'admin.titelbilder.animate'], 'delete' => ['admin.titelbilder.destroy']],

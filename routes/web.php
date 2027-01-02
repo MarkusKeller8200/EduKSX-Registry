@@ -1274,7 +1274,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::put('/ferien/{year}', [HolidayController::class, 'update'])->where('year', '20[0-9]{2}')->middleware(['can:settings.write', 'two-factor.fresh', 'throttle:60,1'])->name('ferien.update');
         // Betriebsvertrag (#1061): enthält Namen und Telefonnummern, darum ohne Zwischenspeicher und mit verschlüsseltem Verlauf
         Route::controller(OperatingContractController::class)->prefix('betriebsvertrag')->name('vertrag')
-            ->middleware(['can:settings.write', TransitionHeaders::class, EncryptHistoryMiddleware::class])->group(function (): void {
+            ->middleware(['can:settings.write', 'can:users.manage', TransitionHeaders::class, EncryptHistoryMiddleware::class])->group(function (): void {
                 Route::get('/', 'show');
                 Route::get('/bestaetigen', 'stepUp')->middleware('two-factor.fresh')->name('.step-up');
                 Route::get('/vertrag.{format}', 'document')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('.dokument');

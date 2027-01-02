@@ -31,7 +31,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
   wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.
 - Sitemap und «Zugriff je Seite»: Die Auskunftsseiten heissen nach den Personen, um die es geht (#1053): «Auskunft zum Kind oder zu den Eltern», «Auskunft zu Lernenden
-  (Schullaufbahn)» und «Auskunft zu Lehrpersonen und Schulleitungen ohne Konto».
+  (Schullaufbahn)» und «Auskunft zu Personen ohne Konto».
 - Suche ohne Treffer: Der Hinweis mit «Suche und Filter zurücksetzen» kommt in sechs Tabellen aus dem gemeinsamen Baustein (#1035).
 - E-Mail-Versand: Die erlaubten Ports des Mailservers stehen nur noch an einer Stelle (#1037).
 

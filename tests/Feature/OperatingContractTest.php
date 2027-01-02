@@ -41,7 +41,7 @@ final class OperatingContractTest extends TestCase
 
         return array_replace_recursive([
             'details' => array_map(fn (array $field): string => $field['example'], OperatingContractFields::FIELDS),
-            'providers' => OperatingContract::SCHOOL, 'ends_on' => '', 'people' => $people, 'lock_version' => null,
+            'providers' => OperatingContract::SCHOOL, 'ends_on' => '', 'people' => $people, 'lock_version' => -1,
         ], $change);
     }
 
@@ -57,7 +57,7 @@ final class OperatingContractTest extends TestCase
         $this->assertSame([], MailTemplates::unknown($text, DocumentTemplateCatalog::placeholders($key)));
         $this->assertNull(DocumentTemplates::problem($key, $text));
         $this->assertSame([], DocumentTemplates::openPoints($text));
-        $this->assertDoesNotMatchRegularExpression('/b(ü|ue)lach|@|\b0\d\d \d{3}|ß|infomaniak/iu', $text.json_encode(OperatingContractFields::FIELDS, JSON_UNESCAPED_UNICODE));
+        $this->assertDoesNotMatchRegularExpression('/b(ü|ue)lach|@|\b0\d\d \d{3}|ß|infomaniak|cloudflare|github|1password|anthropic|encrypt/iu', $text.json_encode(OperatingContractFields::FIELDS, JSON_UNESCAPED_UNICODE));
         foreach (OperatingContractFields::placeholders() as $name) {
             $this->assertStringContainsString('{'.$name.'}', $text, $name.' wird abgefragt, steht aber nicht im Vertrag');
         }
@@ -106,6 +106,16 @@ final class OperatingContractTest extends TestCase
         $this->assertStringStartsWith('PK', (string) $word->getContent());
         $this->assertStringContainsString('Betriebsvertrag-Registry-sekundarschule-musterhausen.docx', (string) $word->headers->get('Content-Disposition'));
         $this->assertDatabaseHas('security_events', ['action' => 'operating_contract.downloaded']);
+    }
+
+    public function test_kontakt_ohne_telefon_gilt_als_unvollstaendig_und_auskunft_nennt_die_firma(): void
+    {
+        $this->school();
+        $this->signIn();
+        $this->put(self::PAGE, $this->input(['people' => ['company' => ['phone' => '']]]))->assertSessionHasNoErrors();
+        $this->assertSame(['Telefon: Kontakt der Firma'], OperatingContractDocument::problems()['missing']);
+        $records = ContactDisclosure::find(ContactDisclosure::CONTRACT, OperatingContractPerson::query()->where('task', 'company')->sole()->id) ?? [];
+        $this->assertStringContainsString('Muster Betrieb, Einzelfirma', (string) json_encode(ContactDisclosure::of(ContactDisclosure::CONTRACT, $records), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_auswahl_der_dienstleister_aendert_den_text(): void
@@ -163,7 +173,10 @@ final class OperatingContractTest extends TestCase
         $this->travelTo('2027-08-31 12:00:00');
         $this->artisan('registry:loeschfristen');
         $this->assertSame(0, OperatingContractPerson::query()->count());
-        $this->assertSame(1, OperatingContract::query()->count());
+        $contract = OperatingContract::query()->sole();
+        $this->assertNull($contract->ends_on);
+        $this->assertArrayNotHasKey('firma', $contract->details ?? []);
+        $this->assertSame('100’000', $contract->details['haftung_obergrenze'] ?? null);
 
         $this->travelTo('2027-10-15 12:00:00');
         $this->artisan('registry:loeschfristen');

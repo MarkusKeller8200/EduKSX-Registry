@@ -40,8 +40,8 @@ final class OperatingContractFields
         'adresse_test' => ['section' => 'operation', 'label' => 'Adresse des Tests', 'hint' => 'Ohne https://.', 'type' => self::TEXT, 'max' => 150, 'example' => 'registry-test.schule.example'],
         'beauftragte_schule' => ['section' => 'operation', 'label' => 'Direkt von der Schule beauftragt', 'hint' => self::PROVIDER, 'type' => self::LINES, 'max' => 2000, 'example' => "Muster Hosting AG: Server und Sicherung, Schweiz, technisch möglich\nMuster Mail AG: Versand der E-Mails, Schweiz, sieht Adressen und Inhalt"],
         'beauftragte_firma' => ['section' => 'operation', 'label' => 'Unterauftragnehmer der Firma', 'hint' => self::PROVIDER, 'type' => self::LINES, 'max' => 2000, 'example' => 'Muster Hosting AG: Überwachungsserver, Schweiz, nur IP-Adressen und Anmeldungen am Server'],
-        'hilfsdienste' => ['section' => 'operation', 'label' => 'Hilfsdienste ohne Personendaten', 'hint' => self::PROVIDER, 'type' => self::LINES, 'max' => 2000, 'example' => 'Muster Code Inc.: Programmcode, USA, keine Personendaten', 'default' => "Cloudflare: Namensauflösung der Adressen und Zugang zu Verwaltungsseiten der Firma, USA und weltweites Netz; sieht DNS-Abfragen, nicht den Verkehr der Registry\nGitHub: Programmcode, Einstellungen und verschlüsselte Zugangsdaten, USA\n1Password: Aufbewahrung der Schlüssel, Kanada und USA; nur verschlüsselt\nAnthropic: KI-Werkzeug der Firma für Entwicklung und Betrieb, USA; Programmcode und Einstellungen, keine echten Daten\nLet’s Encrypt: Zertifikate für die verschlüsselte Verbindung, USA; nur die öffentliche Adresse"],
-        'offene_massnahmen' => ['section' => 'operation', 'label' => 'Noch nicht umgesetzte Massnahmen', 'hint' => 'Je Zeile eine Massnahme aus Anhang 3 mit Termin. Ist alles umgesetzt: «keine».', 'type' => self::LINES, 'max' => 2000, 'example' => 'Verschlüsselung der Datenträger beim Anbieter klären: bis 31.03.2027'],
+        'hilfsdienste' => ['section' => 'operation', 'label' => 'Hilfsdienste ohne Personendaten', 'hint' => 'Zum Beispiel für Programmcode, Schlüssel, Namensauflösung oder KI-Werkzeuge. '.self::PROVIDER, 'type' => self::LINES, 'max' => 2000, 'example' => 'Muster Code Inc.: Programmcode, USA, keine Personendaten'],
+        'offene_massnahmen' => ['section' => 'operation', 'label' => 'Noch nicht umgesetzte Massnahmen', 'hint' => 'Je Zeile eine Massnahme aus Anhang 3, die noch nicht zutrifft, mit Termin. Ist alles umgesetzt: «keine».', 'type' => self::LINES, 'max' => 2000, 'example' => 'Verschlüsselung der Datenträger beim Anbieter klären: bis 31.03.2027'],
         'gesuch_tage' => ['section' => 'terms', 'label' => 'Gesuche weiterleiten (Arbeitstage)', 'hint' => '', 'type' => self::NUMBER, 'max' => 3, 'example' => '3', 'default' => '3'],
         'nachweis_monate' => ['section' => 'terms', 'label' => 'Nachweise zu Vorfällen löschen (Monate)', 'hint' => '', 'type' => self::NUMBER, 'max' => 3, 'example' => '12', 'default' => '12'],
         'kuendigung_monate' => ['section' => 'terms', 'label' => 'Kündigungsfrist (Monate)', 'hint' => 'Auf das Ende eines Schuljahrs.', 'type' => self::NUMBER, 'max' => 3, 'example' => '6', 'default' => '6'],
@@ -56,6 +56,9 @@ final class OperatingContractFields
         'wartungszeiten' => ['section' => 'fees', 'label' => 'Wartungszeiten', 'hint' => '', 'type' => self::TEXT, 'max' => 200, 'example' => 'werktags nach 18 Uhr, nach Ankündigung'],
         'reaktionszeit' => ['section' => 'fees', 'label' => 'Reaktion auf Störungen', 'hint' => '', 'type' => self::TEXT, 'max' => 200, 'example' => 'innert eines Arbeitstags'],
     ];
+
+    /** Angaben zur Firma, die bei einer Einzelfirma eine Person betreffen: nach dem Vertragsende gelöscht (Auflage 2663) */
+    public const COMPANY = ['firma', 'firma_strasse', 'firma_plz_ort'];
 
     /** Platzhalter, deren Text aus Auswahl oder Personen entsteht: [Beschreibung, Beispiel] */
     public const DERIVED = [

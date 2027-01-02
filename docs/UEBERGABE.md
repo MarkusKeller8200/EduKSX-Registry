@@ -57,7 +57,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Gesprächstermin bei geschützten Kontaktangaben nur für die buchende oder vereinbarte Person (#1074, U189, Auflagen 2734–2742, eine Migration). Restrisiko in die Folgenabschätzung aufnehmen (2741, #45) | Im Test |
 | Standortgespräch bei geschützten Kontaktangaben nur für die vereinbarte Person (#1080, U190, Auflage 2742, eine Migration) | Im Test |
 | Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt. Die Grundzuweisung braucht dafür Übertritt und Schulgemeinde als Geltungsbereich, die Seite des Core setzt nur einen; die Registry legt sie selbst an und beendet die Zusatzrolle beim Abschluss der Lieferung | Offen |
-| #1057 wartet auf Core #676 | Offen |
+| #1057 (amtliche Listen) zurückgestellt, Entscheid Projektverantwortliche:r 02.01.2027. Auslöser: Ein Modul braucht die Listen wirklich, am ehesten Connect. Die eigenen Listen für Länder und Sprachen (#965) genügen heute | Offen (zurückgestellt) |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)
 

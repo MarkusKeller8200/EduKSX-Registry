@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2027-01-02: Core 0.22.0 (#1048): offene Anträge auf Zuweisungen verfallen nach 30 Tagen. Neue Bausteine des Core bleiben aus. Auflagen 2760–2762, keine Migration. Status: Im Test.
+>
 > 2027-01-02: Core 0.21.0 vollständig übernommen (#1048): Prüfweg, Rang, Rückweg von Ident, Seite «Schulpräsidium», Systemprüfungen. AD124, Auflagen 2695–2697. Migration `2027_01_02_120000` aus dem Core. Status: Im Test.
 >
 > 2027-01-02: Elternzugang ohne Brief mit voller Sicht; was die Person sendet, gilt erst nach der Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693). Bei geschützten Kontaktangaben ist die Online-Buchung ohne Brief gesperrt; hebt eine Buchung einen Verzicht auf, steht das in Elternzugang, Mail und Terminplanung. Zwei Migrationen, Schalter aus. Status: Im Test.

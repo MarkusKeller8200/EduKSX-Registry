@@ -894,7 +894,7 @@
       "id": "packagist:eduksx/core",
       "group": "laufzeit",
       "name": "eduksx/core",
-      "use": "Gemeinsame Bausteine der EduKSX-Module (Rollen, Rechte, Protokoll, Sicherheit, E-Mail-Versand); eduksx/core v0.21.0",
+      "use": "Gemeinsame Bausteine der EduKSX-Module (Rollen, Rechte, Protokoll, Sicherheit, E-Mail-Versand); eduksx/core v0.22.0",
       "license": "MIT",
       "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
       "check": {

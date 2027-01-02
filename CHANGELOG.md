@@ -52,6 +52,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Gemeinsamer Kern auf Stand 0.21.0 (#440):** Geschützte Konten entsperrt oder zurücksetzt nur, wer angibt, wie die Anfrage geprüft wurde (persönlich oder mit
   Rückruf). Das gilt auch für eine neue E-Mail-Adresse, eine neue Einladung und für das Passwort einer weiteren Administration der Schulgemeinde (#1048). Nach einer Sperre wegen eines Vorfalls öffnet eine andere Person als jene, die gesperrt hat. Heikle Befehle auf dem Server verlangen ein Kürzel und
   meist eine zweite Person. Auf dev und test gehen Mails nur noch an erlaubte Adressen. **Vor dem Update:** Werte in der `.env` nach DEPLOY.md setzen.
+- **Gemeinsamer Kern auf Stand 0.22.0 (#1048):** Ein Antrag auf eine Zuweisung in der Rechteverwaltung, den niemand entscheidet, verfällt neu nach 30 Tagen und wird nach
+  weiteren 30 Tagen gelöscht; die Datenauskunft nennt ihn «verfallen». Die neuen Funktionen des Kerns bleiben ausgeschaltet.
 - Zugänge von Klassenlehrpersonen entsperren oder widerrufen (#1051): Das verlangt neu den zweiten Faktor, auch auf den Klassenseiten. Die Bestätigung gilt 60 Minuten.
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
   wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.

@@ -415,7 +415,7 @@ return [
         // nicht dabei (#1048): database und storage meldet schon «health», ident_reconciliation und emergency_accounts beschreibt
         // IdentStatus mit eigenen Texten, platform_audit braucht ein Betriebskonto der Plattform, das es hier nicht gibt
         'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'mail', 'queue', 'health', 'backup', 'erasure', 'rest_register', 'commands', 'browser_permissions', 'content_policy',
-            'modules', 'service_accounts', 'alerts', 'trash', 'outbox'],
+            'modules', 'service_accounts', 'alerts', 'trash', 'outbox', 'admin_pages'],
         'environment' => [
             ['EDUKSX_ACCOUNT_CONTACT', 'Betrieb', false, 'Funktionsadresse für Meldungen beim Zurücksetzen des zweiten Faktors'],
             ['EDUKSX_EMERGENCY_CONTACTS', 'Betrieb', false, 'zwei Funktionsadressen für Meldungen zu den Notfallkonten'],

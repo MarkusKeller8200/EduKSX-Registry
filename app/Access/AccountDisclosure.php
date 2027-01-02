@@ -83,6 +83,9 @@ final class AccountDisclosure
 
     private const SOMEONE = 'eine andere Person';
 
+    /** `decided_by_id`, wenn der Core einen offenen Antrag verfallen lässt (Core 0.22.0, `RequestExpiry`); niemand hat entschieden. */
+    private const REQUEST_EXPIRED = 'system:request_expired';
+
     /** Weshalb es zu diesem Konto keine Auskunft auf diesem Weg gibt; null = möglich. */
     public static function blockReason(User $actor, User $target): ?string
     {
@@ -388,7 +391,8 @@ final class AccountDisclosure
             ->map(fn (object $row): array => [
                 'Funktion' => AccessFunctions::label((string) $row->function_role),
                 'Stand' => match ((string) $row->state) {
-                    Assignments::REQUESTED => 'beantragt',
+                    // verfallen gilt sofort, der tägliche Lauf hält es erst danach fest
+                    Assignments::REQUESTED => self::fromUtc($row->created_at)->addDays(Assignments::REQUEST_DAYS)->isPast() ? 'verfallen' : 'beantragt',
                     Assignments::ACTIVE => match (true) {
                         $row->valid_until !== null && self::fromUtc($row->valid_until)->isPast() => 'abgelaufen',
                         $row->dormant_at !== null => 'ruht',
@@ -396,13 +400,13 @@ final class AccountDisclosure
                         default => 'gilt',
                     },
                     Assignments::SUSPENDED => 'ausgesetzt',
-                    Assignments::REJECTED => 'abgelehnt',
+                    Assignments::REJECTED => $row->decided_by_id === self::REQUEST_EXPIRED ? 'verfallen' : 'abgelehnt',
                     Assignments::REVOKED => 'beendet',
                     default => (string) $row->state,
                 },
                 'Geltungsbereich' => self::scopes($row->scopes),
                 'Beantragt am' => self::utc($row->created_at),
-                'Entschieden am' => self::utc($row->decided_at),
+                'Entschieden am' => $row->decided_by_id === self::REQUEST_EXPIRED ? null : self::utc($row->decided_at),
                 'Gilt ab' => self::utc($row->valid_from),
                 'Gilt bis' => self::utc($row->valid_until),
                 'Grundlage' => is_string($row->basis) ? $row->basis : null,

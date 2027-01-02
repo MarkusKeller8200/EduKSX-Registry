@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dff8262d7d9b39bad2a14a6808a30147",
+    "content-hash": "3f5c8456aeb979229ec12dbf9f0bb6a9",
     "packages": [
         {
             "name": "brick/math",
@@ -446,16 +446,16 @@
         },
         {
             "name": "eduksx/core",
-            "version": "v0.21.0",
+            "version": "v0.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/MarkusKeller8200/EduKSX-Core.git",
-                "reference": "2722fab52ea3f0235a29c6241396227cfcccb381"
+                "reference": "abfd1e5ec965845eae27650024cba024ad0b343e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/2722fab52ea3f0235a29c6241396227cfcccb381",
-                "reference": "2722fab52ea3f0235a29c6241396227cfcccb381",
+                "url": "https://api.github.com/repos/MarkusKeller8200/EduKSX-Core/zipball/abfd1e5ec965845eae27650024cba024ad0b343e",
+                "reference": "abfd1e5ec965845eae27650024cba024ad0b343e",
                 "shasum": ""
             },
             "require": {
@@ -466,12 +466,14 @@
             },
             "conflict": {
                 "anthropic-ai/sdk": "<1.25",
+                "laravel/mcp": "<1.2",
                 "php-http/discovery": "<1.19",
                 "web-auth/webauthn-lib": "<5.3.18"
             },
             "require-dev": {
                 "anthropic-ai/sdk": "^1.25",
                 "larastan/larastan": "^3.0",
+                "laravel/mcp": "^1.2",
                 "laravel/pint": "^1.20",
                 "orchestra/testbench": "^11.0",
                 "phpat/phpat": "^0.12.5",
@@ -483,6 +485,7 @@
                 "anthropic-ai/sdk": "KI-Aufrufe mit Claude, ab 1.25 (Ai\\ModelCall, #576)",
                 "ext-sodium": "Löschregister, Protokollpaket und verschlüsselte Sicherungen (#276, #278)",
                 "ext-zip": "Excel-Dateien (.xlsx) lesen und schreiben (Spreadsheet, #96)",
+                "laravel/mcp": "MCP-Server für KI-Assistenten, ab 1.2 (Mcp\\ReadTool, #651)",
                 "web-auth/webauthn-lib": "Passkeys (WebAuthn) zur Anmeldung und als zweiter Faktor, ab 5.3.18 (Auth\\Passkeys, #351)"
             },
             "bin": [
@@ -521,7 +524,7 @@
             "description": "Gemeinsame Bausteine der EduKSX-Plattform für Laravel-Module (Fehler, Sicherheit, Datenbank, Listen, Prüfungen, Steckbrief, Ereignisse, Historie).",
             "support": {
                 "issues": "https://github.com/MarkusKeller8200/EduKSX-Core/issues",
-                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.21.0"
+                "source": "https://github.com/MarkusKeller8200/EduKSX-Core/tree/v0.22.0"
             },
             "funding": [
                 {
@@ -533,7 +536,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2027-01-01T19:30:58+00:00"
+            "time": "2027-01-02T12:49:16+00:00"
         },
         {
             "name": "egulias/email-validator",

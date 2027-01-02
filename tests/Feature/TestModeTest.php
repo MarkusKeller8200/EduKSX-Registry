@@ -480,7 +480,7 @@ final class TestModeTest extends TestCase
         }
         $this->assertDatabaseHas('access_assignments', ['id' => $id, 'state' => 'active']);
         $own = DB::table('access_assignments')->where('subject', $this->persona('sekretariat')->id)->value('id');
-        $this->post("/verwaltung/rechte/zuweisungen/$own/sperren")->assertSessionHasNoErrors();
+        $this->post("/verwaltung/rechte/zuweisungen/$own/sperren", $this->version((string) $own))->assertSessionHasNoErrors();
     }
 
     public function test_rollen_nach_umfang_der_einsicht_mit_wahl(): void

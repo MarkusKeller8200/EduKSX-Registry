@@ -22,6 +22,7 @@ use App\Transition\Access\TeacherEmailDomains;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
 use EduKSX\Core\Accounts\FactorReset;
+use EduKSX\Core\Accounts\RequestCheck;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -478,6 +479,8 @@ final class AccountAdministration
                 $this->authorize($actor, $cause);
                 // Die Sperre der Schule überdauert eine neue Anmeldung; der Beginn einer bestehenden Sperre bleibt (Fristen)
                 $target->forceFill(['lock_reason' => null, 'lock_cause' => $cause, 'ident_ended_at' => null] + IdentReturn::keepsDeadline($target))->save();
+                // wie der Core: Daran erkennt er beim Entsperren, wer gesperrt hat (ZF9)
+                SecurityLog::step('accounts.locked', ['type' => 'account', 'id' => $target->id], 'ok', $target->organization_id, ['cause' => $cause], null, self::actor($actor));
             }
 
             return $target->forceFill(['locked_by_id' => $by])->save();
@@ -496,8 +499,9 @@ final class AccountAdministration
      * Entsperren über den Core (#532).
      *
      * @param  bool  $lastConfirmed  Die Kontoverwaltung hat bestätigt, dass es das letzte Öffnen von Hand ist (#481, 1472)
+     * @param  RequestCheck|null  $check  wie die Anfrage geprüft wurde; bei einem geschützten Konto Pflicht (ZF11)
      */
-    public function enable(Request $request, User $target, bool $lastConfirmed = false): void
+    public function enable(Request $request, User $target, bool $lastConfirmed = false, ?RequestCheck $check = null): void
     {
         $actor = self::acting($request);
         $this->denyTestMode($actor, $target, 'change');
@@ -513,7 +517,7 @@ final class AccountAdministration
             $this->deny('account', 'Der Zugang ist nach dem Übertritt ausgesetzt. Die Einladung zum nächsten Lieferauftrag legt ein neues Konto an.');
         }
         $this->limit($actor);
-        $reopening = DB::transaction(function () use ($request, $actor, $target, $lastConfirmed): ?array {
+        $reopening = DB::transaction(function () use ($request, $actor, $target, $lastConfirmed, $check): ?array {
             // gesperrt neu lesen: Ein gleichzeitig gestellter Antrag auf Löschung fällt mit weg (#436)
             $target->setRawAttributes(User::query()->lockForUpdate()->findOrFail($target->id)->getAttributes(), true);
             if ($target->lock_reason === IdentReturn::REPLACED && ! LeadAccounts::correctable($target)) {
@@ -537,7 +541,7 @@ final class AccountAdministration
             if ($reopening !== null && $reopening['last'] && ! $lastConfirmed) {
                 $this->deny('account', 'Die Person hat sich lange nicht angemeldet: Es wäre das letzte Öffnen von Hand. Bitte die Seite neu laden und das bestätigen.');
             }
-            $this->core($request)->unlock($request, $target->id);
+            $this->core($request)->unlock($request, $target->id, $check);
             $target->refresh();
 
             return $reopening;
@@ -576,9 +580,10 @@ final class AccountAdministration
      * Zweiten Faktor zurücksetzen (#532, ZF1 bis ZF10): Die Person erhält einen Link und richtet ihn selbst neu ein. Bei einem geschützten
      * Konto und nach einer geänderten Adresse (#606) bestätigt eine zweite Person ({@see confirmReset()}); Konten der Verwaltung gehen nur auf dem Server.
      *
+     * @param  RequestCheck|null  $check  wie die Anfrage geprüft wurde; bei einem geschützten Konto Pflicht (ZF11)
      * @return array{status: 'pending'|'issued', code: string|null} Den Code zeigt die Seite einmal; er wird persönlich übergeben
      */
-    public function resetTwoFactor(Request $request, User $target, bool $withCode): array
+    public function resetTwoFactor(Request $request, User $target, bool $withCode, ?RequestCheck $check = null): array
     {
         $actor = self::acting($request);
         $this->denyTestMode($actor, $target, 'two_factor');
@@ -589,7 +594,7 @@ final class AccountAdministration
         if (AccountRank::of($target) > AccountRank::PROTECTED) {
             $this->deny('account', 'Das geht hier nicht. Bitte an den Betrieb wenden.');
         }
-        $result = $this->core($request)->resetFactor($request, $target->id, $withCode);
+        $result = $this->core($request)->resetFactor($request, $target->id, $withCode, $check);
         if ($result['status'] === 'issued') {
             $this->factorReset($actor, $target);
         } else {
@@ -609,9 +614,9 @@ final class AccountAdministration
         if (($reason = self::confirmResetProblem($actor, $target, $reset)) !== null) {
             $this->deny('account', $reason);
         }
-        $code = DB::transaction(function () use ($request, $reset, $target): ?string {
+        $code = DB::transaction(function () use ($request, $reset, $target): string {
             $requester = User::query()->find($reset->requested_by_id);
-            $code = $this->core($request)->confirmReset($request, $reset->id, true)['code'];
+            $code = $this->core($request)->confirmReset($request, $reset->id)['code'];
             if ($requester !== null) {
                 IdentLinks::noteMandator($target, $requester);   // auch die erste Person gibt eine neue Verknüpfung nicht frei (VK14)
             }
@@ -620,7 +625,7 @@ final class AccountAdministration
         });
         $this->factorReset($actor, $target);
 
-        return (string) $code;
+        return $code;
     }
 
     /** Weshalb diese Person nicht als zweite bestätigt; null = möglich. */

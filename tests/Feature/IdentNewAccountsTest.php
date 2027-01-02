@@ -386,6 +386,7 @@ final class IdentNewAccountsTest extends TestCase
     /** N8: Gemeldete Löschung, behalten, entsperren, umstellen. */
     public function test_von_behalten_bis_zum_umstellen(): void
     {
+        config(['eduksx.account_management.contact' => 'kontrolle@example.org']);
         $this->ready();
         $admin = $this->account('org_admin');
         $person = $this->account('administration.pupils');

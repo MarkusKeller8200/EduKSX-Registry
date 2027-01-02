@@ -184,7 +184,7 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
             return false;
         }
         if (! $ok || $user->isEmergency() || $user->isUnconfirmed()) {
-            LoginThrottle::hit($user->email, $address);
+            LoginThrottle::hit($user->email, $address, $user->id);
 
             return false;
         }

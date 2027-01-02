@@ -7,11 +7,15 @@ use App\Auth\TwoFactor;
 use App\Models\User;
 use Closure;
 use EduKSX\Core\Accounts\AccountRights;
+use EduKSX\Core\Accounts\RequestCheck;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Testing\PendingCommand;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -36,9 +40,32 @@ abstract class TestCase extends BaseTestCase
         $this->entitled($actor, fn () => app(AccountAdministration::class)->disable($this->requestOf($actor), $target, $cause));
     }
 
-    protected function unlockAccount(User $actor, User $target, bool $lastConfirmed = false): void
+    protected function unlockAccount(User $actor, User $target, bool $lastConfirmed = false, ?RequestCheck $check = RequestCheck::InPerson): void
     {
-        $this->entitled($actor, fn () => app(AccountAdministration::class)->enable($this->requestOf($actor), $target, $lastConfirmed));
+        $this->entitled($actor, fn () => app(AccountAdministration::class)->enable($this->requestOf($actor), $target, $lastConfirmed, $check));
+    }
+
+    /**
+     * Heikler Befehl des Core, den zwei Personen ausführen: eine beantragt, eine andere bestätigt (EduKSX-Core #555).
+     *
+     * @param  array<string, mixed>  $arguments
+     */
+    protected function byTwoPeople(string $command, array $arguments): PendingCommand
+    {
+        $this->assertSame(0, Artisan::call($command, $arguments + ['--kuerzel' => 'ab1', '--no-interaction' => true]), Artisan::output());
+        $confirm = $this->artisan($command, $arguments + ['--kuerzel' => 'cd2', '--bestaetigen' => true]);
+
+        return $confirm instanceof PendingCommand ? $confirm : $this->fail('Ausgabe der Befehle ist nicht abgefangen.');
+    }
+
+    /**
+     * Stand eines Eintrags, den die Seiten der Rechteverwaltung mitsenden (EduKSX-Core, GV7).
+     *
+     * @return array{stand: string}
+     */
+    protected function version(string $id): array
+    {
+        return ['stand' => (string) DB::table('access_assignments')->where('id', $id)->value('lock_version')];
     }
 
     /** Direkter Aufruf ohne Prüfung des Rechts: Lokale Konten haben bei geführter Schule keines. Die Rechte prüfen die Tests über die Seiten. */

@@ -69,20 +69,20 @@ class LoginController extends Controller
         $passwordOk = Hash::check((string) $data['password'], $user->password ?? self::dummyHash());
         if ($user !== null && $passwordOk && $user->isActive() && $user->isUnconfirmed()) {
             // richtiges Startpasswort (#593): Grund nennen; ohne Bestätigung keine Anmeldung. Zählt als Versuch wie jeder andere
-            LoginThrottle::hit($email, $address);
+            LoginThrottle::hit($email, $address, $user->id);
             LocalLogin::log('login.failed', Organization::id(), new Actor('user', $user->id), ['step' => 'unconfirmed']);
 
             throw ValidationException::withMessages(['email' => 'Bitte zuerst die E-Mail-Adresse bestätigen: Der Link steht in der E-Mail zu Ihrem Konto. Ist er abgelaufen, sendet ihn die Schulverwaltung erneut.']);
         }
         if ($user === null || ! $passwordOk || ! $user->mayEnter() || $user->isIdentOnly()) {
-            LoginThrottle::hit($email, $address);
+            LoginThrottle::hit($email, $address, $user?->id);
             LocalLogin::log('login.failed', Organization::id(), $user !== null ? new Actor('user', $user->id) : null, ['step' => 'password']);
 
             throw ValidationException::withMessages(['email' => 'E-Mail oder Passwort stimmt nicht.']);
         }
         if (AccountManagement::mustUseLink($user->id)) {
             // zweiter Faktor zurückgesetzt (#532): Das Passwort allein öffnet nichts. Zählt als Versuch wie jeder andere
-            LoginThrottle::hit($email, $address);
+            LoginThrottle::hit($email, $address, $user->id);
             LocalLogin::log('login.failed', Organization::id(), new Actor('user', $user->id), ['step' => 'factor_reset']);
 
             throw ValidationException::withMessages(['email' => 'Der zweite Faktor wurde zurückgesetzt. Bitte zuerst den Link in der E-Mail dazu öffnen und ihn neu einrichten. Ist der Link abgelaufen, hilft die Schulverwaltung.']);

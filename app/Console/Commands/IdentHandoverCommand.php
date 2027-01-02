@@ -105,7 +105,7 @@ class IdentHandoverCommand extends Command
             $this->warn('Die Funktionsadresse der Schulleitung fehlt: keine Mitteilung gesendet. Bitte die Schulleitung selbst informieren.');
         }
         $this->line('Nächste Schritte: `ident.access.changed` in EduKSX-Ident abbestellen, REGISTRY_IDENT_ROLES leeren und neu starten.');
-        $this->line('Dann den ersten Organisations-Admin einsetzen: registry:halt-einrichten <Kennung> --auftrag=…, mit einem Konto ohne Verknüpfung. Die übrigen Funktionen vergibt die Schule neu.');
+        $this->line('Dann den ersten Organisations-Admin einsetzen: registry:halt-einrichten <Kennung> --auftrag=… --kuerzel=…, mit einem Konto ohne Verknüpfung. Die übrigen Funktionen vergibt die Schule neu.');
 
         return $ended;
     }

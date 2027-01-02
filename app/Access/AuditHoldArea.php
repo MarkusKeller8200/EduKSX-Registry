@@ -52,7 +52,7 @@ final class AuditHoldArea
                 : null;
         });
         ViewFactory::composer('eduksx::access.assignments', static fn (View $view): View => $view
-            ->with('roles', AccessFunctions::assignable())
+            ->with('roles', array_combine($functions = AccessFunctions::assignable(), array_map(AccessFunctions::label(...), $functions)))
             ->with('scopeTypes', [self::SCOPE]));
         ViewFactory::composer('eduksx::access.proposals', static fn (View $view): View => $view
             ->with('accounts', User::query()->with('municipality')->where('organization_id', Organization::id())
@@ -64,14 +64,14 @@ final class AuditHoldArea
      * Personen zu den Kennungen auf den Seiten «Zuweisungen» und «Überprüfung»: Wer Funktionen vergibt oder genehmigt,
      * muss wissen, für wen (#322).
      *
-     * @param  mixed  ...$found  Listen mit `subject` oder eine einzelne Kennung, wie sie die Seiten des Core erhalten
+     * @param  mixed  ...$found  Einträge mit `account` oder eine einzelne Kennung, wie sie die Seiten des Core erhalten
      * @return list<array{id: string, name: string, role: string}>
      */
     public static function people(mixed ...$found): array
     {
         $ids = [];
         foreach ($found as $item) {
-            $ids = [...$ids, ...(is_array($item) ? array_column($item, 'subject') : [$item])];
+            $ids = [...$ids, ...(is_array($item) ? array_column($item, 'account') : [$item])];
         }
         $ids = array_values(array_unique(array_filter($ids, fn (mixed $id): bool => is_string($id) && Str::isUuid($id))));
 

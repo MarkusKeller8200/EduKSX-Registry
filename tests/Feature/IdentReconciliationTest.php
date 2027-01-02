@@ -421,6 +421,7 @@ final class IdentReconciliationTest extends TestCase
     /** 1472, #484: «Behalten» ändert Zahl und Merkmal nicht und führt wieder zu einer Frist; auch das Ende der Zuordnung lässt sie stehen (EduKSX-Architektur #422). */
     public function test_angaben_zum_oeffnen_ueberdauern_die_pruefung(): void
     {
+        config(['eduksx.account_management.contact' => 'kontrolle@example.org']);
         $admin = $this->account('org_admin');
         $values = ['ident_reopened_count' => 2, 'ident_last_reopening' => true];
         DB::table('users')->where('id', $this->user->id)->update($values + ['disabled_at' => now(), 'ident_held' => IdentHeld::DELETE, 'ident_held_at' => now()]);
@@ -689,6 +690,7 @@ final class IdentReconciliationTest extends TestCase
     /** Die Kontoseite öffnet ein letztes Mal nur mit der Bestätigung. Direkt am Controller: lokale Konten haben bei geführter Schule keine Rechte. */
     public function test_letztes_oeffnen_verlangt_die_bestaetigung(): void
     {
+        config(['eduksx.account_management.contact' => 'kontrolle@example.org']);
         $this->lapsed('2026-06-22');
         $admin = $this->account('org_admin');
         $enable = function (array $input) use ($admin): void {
@@ -700,7 +702,7 @@ final class IdentReconciliationTest extends TestCase
         } catch (ValidationException) {
             $this->assertFalse($this->user->refresh()->isActive());
         }
-        $enable(['letztes' => '1']);
+        $enable(['letztes' => '1', 'check' => 'call_back']);
         $this->assertSame([true, true], [$this->user->refresh()->isActive(), $this->user->ident_last_reopening]);
     }
 

@@ -101,8 +101,11 @@ final class AccessReleaseController extends Controller
     /** Bestätigt wird genau der beantragte Stand; die Seite zeigt den jetzigen. Beide müssen gleich sein. */
     private function current(stdClass $open): bool
     {
-        // über JSON wie beim Speichern; die Reihenfolge der Schlüssel zählt nicht
-        return json_decode($open->snapshot, true) == json_decode((string) json_encode((object) ManifestRelease::snapshot((array) config('eduksx.access'))), true);
+        // über JSON wie beim Speichern; die Reihenfolge der Schlüssel zählt nicht. Weggefallene Rechte hält nur der Antrag fest
+        $requested = (array) json_decode($open->snapshot, true);
+        unset($requested[ManifestRelease::DROPPED]);
+
+        return $requested == json_decode((string) json_encode((object) ManifestRelease::snapshot((array) config('eduksx.access'))), true);
     }
 
     private function ability(string $ability): string

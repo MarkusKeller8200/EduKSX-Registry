@@ -484,7 +484,7 @@ final class IdentLoginTest extends TestCase
         Http::fake(['*' => Http::response('', 503)]);
 
         $this->get('/anmelden/extern/ident')->assertRedirect('/anmelden');
-        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true)->where('identReason', null));
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true)->where('identReason', fn (string $reason): bool => str_contains($reason, 'zurzeit gestört')));
         $user = $this->person();
         $this->post('/anmelden', ['email' => $user->email, 'password' => UserFactory::PASSWORD])->assertRedirect('/anmelden/code');
     }
@@ -647,7 +647,7 @@ final class IdentLoginTest extends TestCase
         // das Passwort allein löst nichts: Der zweite Faktor bleibt (#532)
         $reset(['--person' => $head->email])->assertSuccessful();
         $this->assertDatabaseCount(Federation::TABLE, 1);
-        $this->artisan('eduksx:zweiter-faktor', ['konto' => $lea->id, '--organisation' => $lea->organization_id, '--auftrag' => 'GR-2026-19', '--no-interaction' => true])->assertSuccessful();
+        $this->byTwoPeople('eduksx:zweiter-faktor', ['konto' => $lea->id, '--organisation' => $lea->organization_id, '--auftrag' => 'GR-2026-19'])->expectsConfirmation('Alle Faktoren dieses Kontos löschen und seine Sitzungen beenden?', 'yes')->assertSuccessful();
         $this->assertDatabaseEmpty(Federation::TABLE);
         $reset()->assertFailed();
         $reset(['--person' => $head->email])->assertSuccessful();

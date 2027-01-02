@@ -54,16 +54,16 @@ final class EmergencyAccountsTest extends TestCase
     public function test_befehl_legt_das_konto_erst_mit_richtigem_code_an(): void
     {
         $this->switchOn();
-        $this->artisan('eduksx:notfallkonto', ['aktion' => 'anlegen', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER])
+        $this->artisan('eduksx:notfallkonto', ['aktion' => 'anlegen', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER, '--kuerzel' => 'ab1'])
             ->expectsQuestion('Code aus der App', '000000')->expectsQuestion('Code aus der App', 'abc')->expectsQuestion('Code aus der App', null)
             ->expectsOutputToContain('nichts gespeichert')->assertFailed();
         $this->assertDatabaseMissing('users', ['emergency_no' => 1]);
-        Mail::assertNothingQueued();
+        Mail::assertNotQueued(EmergencyNoticeMail::class);
     }
 
     public function test_befehl_verlangt_voraussetzungen(): void
     {
-        $run = fn (array $arguments) => $this->artisan('eduksx:notfallkonto', $arguments + ['aktion' => 'anlegen', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER]);
+        $run = fn (array $arguments) => $this->artisan('eduksx:notfallkonto', $arguments + ['aktion' => 'anlegen', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER, '--kuerzel' => 'ab1']);
         try {
             $this->emergency();
             $this->fail('Ohne neues Rollenmodell angelegt.');
@@ -201,14 +201,14 @@ final class EmergencyAccountsTest extends TestCase
         $this->assertDatabaseHas('access_platform_assignments', ['id' => $before, 'state' => 'revoked']);
         $this->assertTrue(EmergencyAccounts::problem(1) === null);
 
-        $this->artisan('eduksx:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER])->assertSuccessful();
+        $this->artisan('eduksx:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER, '--kuerzel' => 'ab1'])->assertSuccessful();
         $this->assertFalse(EmergencyAccounts::problem(1) === null);
         $new->forceFill(['disabled_at' => null])->save();   // wie nach einer Wiederherstellung
         $this->assertFalse(EmergencyAccounts::problem(1) === null);
         $this->login($new);
         $this->get('/notfall')->assertInertia(fn (AssertableInertia $page) => $page->where('allowed', false)->where('checks', []));
 
-        $this->artisan('eduksx:notfallkonto', ['aktion' => 'entfernen', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER])->expectsConfirmation('Notfallkonto 1 endgültig entfernen?', 'yes')->assertSuccessful();
+        $this->artisan('eduksx:notfallkonto', ['aktion' => 'entfernen', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER, '--kuerzel' => 'ab1'])->expectsConfirmation('Notfallkonto 1 endgültig entfernen?', 'yes')->assertSuccessful();
         $this->assertDatabaseMissing('users', ['id' => $new->id]);
         $this->assertDatabaseHas('security_events', ['action' => 'breakglass.removed', 'reason' => self::EMERGENCY_ORDER]);
         Mail::assertQueued(EmergencyNoticeMail::class, 8);
@@ -226,7 +226,7 @@ final class EmergencyAccountsTest extends TestCase
         } catch (LogicException) {
             $this->assertTrue($user->refresh()->isActive());
         }
-        $this->artisan('eduksx:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER])->expectsOutputToContain('nicht entziehen')->assertSuccessful();
+        $this->artisan('eduksx:notfallkonto', ['aktion' => 'sperren', 'nummer' => 1, '--auftrag' => self::EMERGENCY_ORDER, '--kuerzel' => 'ab1'])->expectsOutputToContain('nicht entziehen')->assertSuccessful();
         $this->assertFalse($user->fresh()?->isActive());
         $this->assertDatabaseHas('security_events', ['action' => 'breakglass.locked']);
         $this->assertDatabaseHas('security_events', ['action' => 'breakglass.role_kept']);

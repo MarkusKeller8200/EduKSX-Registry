@@ -238,7 +238,7 @@ final class AdminUsersTest extends TestCase
 
             $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'geaendert-'.$role.'@example.org'])
                 ->assertSessionHasErrors('email');
-            $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen');   // Verwaltung: nur Server, sonst nur ein Antrag zu zweit (#532)
+            $this->post('/admin/benutzer/'.$target->id.'/zwei-faktor-zuruecksetzen', ['check' => 'in_person']);   // Verwaltung: nur Server, sonst nur ein Antrag zu zweit (#532)
             $this->assertSame($role === 'admin' ? 0 : 1, FactorReset::query()->where('account_id', $target->id)->where('status', 'pending')->count());
             $this->post('/admin/benutzer/'.$target->id.'/einladung')->assertSessionHasErrors('account');
 
@@ -607,10 +607,11 @@ final class AdminUsersTest extends TestCase
 
     public function test_entsperren_mit_mitteilung(): void
     {
+        config(['eduksx.account_management.contact' => 'kontrolle@example.org']);
         $this->signIn('admin');
-        $target = User::factory()->role('editor')->create(['email' => 'gesperrt@example.org', 'disabled_at' => now()]);
+        $target = User::factory()->role('editor')->create(['email' => 'gesperrt@example.org', 'disabled_at' => now(), 'lock_cause' => 'left']);
 
-        $this->post('/admin/benutzer/'.$target->id.'/entsperren')->assertRedirect();
+        $this->post('/admin/benutzer/'.$target->id.'/entsperren', ['check' => 'in_person'])->assertRedirect();
         $this->assertTrue($target->refresh()->isActive());
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->kind === 'enabled' && $mail->hasTo('gesperrt@example.org'));
     }

@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Alert, AlertDialog, Button, Dialog, RadioGroup } from '@eduksx/ui';
 import { useState, type ReactNode } from 'react';
 import { PageSection } from '@/components/page-layout';
+import { CHECK_MISSING, RequestCheck } from '@/components/request-check';
 import type { AccountAccess } from '@/types/accounts';
 
 /**
@@ -28,8 +29,10 @@ export default function AccountAccessSection({
     const [busy, setBusy] = useState(false);
     const lock = useForm({ reason: '' });
     const [proof, setProof] = useState('password');
+    const [check, setCheck] = useState('');
+    const [checkMissing, setCheckMissing] = useState(false);
     const { request } = access;
-    const post = (step: string, data: Record<string, boolean> = {}) =>
+    const post = (step: string, data: Record<string, boolean | string> = {}) =>
         router.post(`${base}/${step}`, data, {
             preserveScroll: true,
             onStart: () => setBusy(true),
@@ -126,6 +129,8 @@ export default function AccountAccessSection({
                             setProof(
                                 access.code_required ? 'code' : 'password',
                             );
+                            setCheck('');
+                            setCheckMissing(false);
                             setOpen('reset');
                         }}
                     >
@@ -194,9 +199,14 @@ export default function AccountAccessSection({
                         <Button
                             loading={busy}
                             onClick={() => {
+                                if (access.check_required && check === '') {
+                                    setCheckMissing(true);
+                                    return;
+                                }
                                 close();
                                 post('zwei-faktor-zuruecksetzen', {
                                     with_code: proof === 'code',
+                                    ...(access.check_required ? { check } : {}),
                                 });
                             }}
                         >
@@ -238,6 +248,17 @@ export default function AccountAccessSection({
                             ]}
                         />
                     )}
+                    {access.check_required ? (
+                        <RequestCheck
+                            checks={access.checks}
+                            value={check}
+                            onChange={(value) => {
+                                setCheck(value);
+                                setCheckMissing(false);
+                            }}
+                            error={checkMissing ? CHECK_MISSING : undefined}
+                        />
+                    ) : null}
                 </div>
             </Dialog>
 

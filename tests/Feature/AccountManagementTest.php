@@ -33,6 +33,9 @@ final class AccountManagementTest extends TestCase
 
     private const PASSWORD = 'Erfundenes-Passwort-2026';
 
+    /** Prüfweg der Anfrage, bei einem geschützten Konto Pflicht (ZF11) */
+    private const CHECKED = ['check' => 'in_person'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -206,7 +209,10 @@ final class AccountManagementTest extends TestCase
     {
         $first = $this->signIn();
         $target = $this->settled('secretariat');
-        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        // ohne zweite Person der Benutzerverwaltung geht es nur auf dem Server (ZF10)
+        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen", self::CHECKED)->assertSessionHasErrors('account');
+        $this->settled('admin');
+        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen", self::CHECKED)->assertSessionHasNoErrors();
         $this->assertTrue($target->refresh()->hasTwoFactor(), 'bis zur Bestätigung ändert sich nichts');
         Mail::assertNothingQueued();
         $this->post("/admin/benutzer/{$target->id}/zwei-faktor-bestaetigen")->assertSessionHasErrors('account');
@@ -238,18 +244,42 @@ final class AccountManagementTest extends TestCase
         $this->assertTrue($target->refresh()->hasTwoFactor());
     }
 
+    /** ZF11: Bei einem geschützten Konto geht es ohne Prüfweg nicht weiter; der Weg steht im Protokoll, sonst nichts. */
+    public function test_geschuetztes_konto_nur_mit_pruefweg(): void
+    {
+        $this->signIn();
+        $this->settled('admin');
+        $target = $this->settled('secretariat');
+        $url = "/admin/benutzer/{$target->id}";
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('access.check_required', true)->has('access.checks', 2));
+        $this->post("$url/zwei-faktor-zuruecksetzen")->assertSessionHasErrors('check');
+        $this->post("$url/zwei-faktor-zuruecksetzen", ['check' => 'mail'])->assertSessionHasErrors('check');
+        $this->assertSame(0, FactorReset::query()->count());
+        $this->post("$url/zwei-faktor-zuruecksetzen", ['check' => 'call_back'])->assertSessionHasNoErrors();
+        $this->assertStringContainsString('"check":"call_back"', (string) DB::table('security_events')->where('action', 'accounts.factor_reset_requested')->value('details'));
+
+        $this->post("$url/sperren", ['reason' => 'left'])->assertSessionHasNoErrors();
+        $this->post("$url/entsperren")->assertSessionHasErrors('check');
+        $this->assertFalse($target->refresh()->isActive());
+        $this->post("$url/entsperren", self::CHECKED)->assertSessionHasNoErrors();
+        $this->assertTrue($target->refresh()->isActive());
+
+        $plain = $this->settled();
+        $this->get("/admin/benutzer/{$plain->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('access.check_required', false));
+    }
+
     public function test_antrag_ablehnen_und_konten_der_verwaltung_nur_auf_dem_server(): void
     {
         $this->signIn();
+        $admin = $this->settled('admin');
         $target = $this->settled('special_needs');
-        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen", self::CHECKED)->assertSessionHasNoErrors();
         $this->post("/admin/benutzer/{$target->id}/zwei-faktor-ablehnen")->assertSessionHasNoErrors();
         $this->assertSame('rejected', FactorReset::query()->sole()->status);
 
-        $admin = $this->settled('admin');
         $this->post("/admin/benutzer/{$admin->id}/zwei-faktor-zuruecksetzen", ['with_code' => true])->assertSessionHasErrors(['account' => 'Das geht hier nicht. Bitte an den Betrieb wenden.']);
         $this->assertTrue($admin->refresh()->hasTwoFactor());
-        $this->artisan('eduksx:zweiter-faktor', ['konto' => $admin->id, '--organisation' => $admin->organization_id, '--auftrag' => 'SB-2026-12', '--no-interaction' => true])->assertSuccessful();
+        $this->byTwoPeople('eduksx:zweiter-faktor', ['konto' => $admin->id, '--organisation' => $admin->organization_id, '--auftrag' => 'SB-2026-12'])->expectsConfirmation('Alle Faktoren dieses Kontos löschen und seine Sitzungen beenden?', 'yes')->assertSuccessful();
         $this->assertFalse($admin->refresh()->hasTwoFactor());
     }
 
@@ -278,7 +308,7 @@ final class AccountManagementTest extends TestCase
         $first = $this->signIn();
         User::factory()->role('admin')->create();
         $target = $this->settled('secretariat');
-        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen", self::CHECKED)->assertSessionHasNoErrors();
         $first->forceFill(['disabled_at' => now()])->save();
         $this->assertSame('expired', FactorReset::query()->sole()->status);
     }
@@ -321,7 +351,8 @@ final class AccountManagementTest extends TestCase
         $first = $this->signIn();
         $target = $this->settled();
         $target->forceFill(['role' => 'secretariat'])->save();
-        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->settled('admin');
+        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen", self::CHECKED)->assertSessionHasNoErrors();
         $this->flushSession();
         $second = $this->signIn();
         $this->post("/admin/benutzer/{$target->id}/zwei-faktor-bestaetigen")->assertSessionHasNoErrors();
@@ -338,8 +369,9 @@ final class AccountManagementTest extends TestCase
     public function test_auskunft_nennt_sperre_und_zuruecksetzen_ohne_personen(): void
     {
         $first = $this->signIn();
+        $this->settled('admin');
         $target = $this->settled('secretariat');
-        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen")->assertSessionHasNoErrors();
+        $this->post("/admin/benutzer/{$target->id}/zwei-faktor-zuruecksetzen", self::CHECKED)->assertSessionHasNoErrors();
         $this->lockAccount($first, $target->refresh(), 'suspected_misuse');
         $report = (string) json_encode(AccountDisclosure::of($target->refresh()), JSON_UNESCAPED_UNICODE);
         $this->assertStringContainsString('von der Schule gesperrt: Sicherheitsvorfall', $report);

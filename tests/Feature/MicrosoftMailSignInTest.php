@@ -7,6 +7,7 @@ use App\Mail\AccountNoticeMail;
 use App\Mail\MailWaiting;
 use App\Mail\OneTimeCodeMail;
 use App\Support\MailRouting;
+use EduKSX\Core\Accounts\AccountManagementMail;
 use EduKSX\Core\Federation\EmergencyNoticeMail;
 use EduKSX\Core\Mail\MailConnection;
 use EduKSX\Core\Mail\MailConnections;
@@ -208,6 +209,15 @@ final class MicrosoftMailSignInTest extends TestCase
             MailRouting::refresh();
             $this->assertThrows($send, MailWaiting::class);
             $this->assertThrows($core, MailWaiting::class);
+            $this->assertThrows(fn () => Mail::to('person@schule.example')->sendNow(new AccountManagementMail('locked')), MailWaiting::class);
+            // kurz gültiger Link: scheitert, wartet nicht
+            $reset = null;
+            try {
+                Mail::to('person@schule.example')->sendNow(new AccountManagementMail('reset', 'https://registry.example/x'));
+            } catch (Throwable $e) {
+                $reset = $e;
+            }
+            $this->assertSame(TransportException::class, $reset !== null ? $reset::class : null, $case);
             $this->assertSame(false, MailRouting::outage()['partial'] ?? null, $case);
         };
         $waits('abgelaufen');
@@ -238,6 +248,18 @@ final class MicrosoftMailSignInTest extends TestCase
         $this->assertSame(MailRouting::serverMailer(), MailRouting::mailerFor((new AccountNoticeMail('enabled', 'Anna Muster'))->mailGroup()));
         $send();
         $this->assertSame(0, $this->sentMails());
+    }
+
+    public function test_ersteinrichtung_ist_kein_ausfall(): void
+    {
+        $this->signIn('admin');
+        $connection = MailConnection::query()->findOrFail($this->connection());
+        $this->assertTrue($connection->is_default && $connection->signInRequired());
+        MailRouting::refresh();
+        $this->assertNull(MailRouting::outage());
+        Mail::to('person@schule.example')->sendNow(new AccountNoticeMail('enabled', 'Anna Muster'));
+        Mail::to('person@schule.example')->sendNow(new AccountManagementMail('locked'));
+        $this->assertSame(MailRouting::serverMailer(), MailRouting::mailerFor((new AccountNoticeMail('enabled', 'Anna Muster'))->mailGroup()));
     }
 
     public function test_code_steht_nicht_in_der_sitzung(): void

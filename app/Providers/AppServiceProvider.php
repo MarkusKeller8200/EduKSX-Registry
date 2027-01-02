@@ -44,16 +44,16 @@ use App\Testing\TestMode;
 use App\Transition\RestoreHold;
 use Carbon\CarbonInterface;
 use EduKSX\Core\Access\AccessState;
-use EduKSX\Core\Access\CommandNoticeMail;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use EduKSX\Core\Accounts\AccountManagementMail;
 use EduKSX\Core\Accounts\ManagedAccounts;
 use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Events\PlatformEventReceived;
-use EduKSX\Core\Federation\EmergencyNoticeMail;
 use EduKSX\Core\Mail\MailConnections;
 use EduKSX\Core\Mail\MicrosoftSignInExpired;
+use EduKSX\Core\Mail\TestMail;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -287,10 +287,12 @@ class AppServiceProvider extends ServiceProvider
         // Mails warten, solange sich das Versandkonto erneut bei Microsoft anmelden muss (#1071)
         Bus::pipeThrough([HoldMailForSignIn::class]);
         Event::listen(fn (MicrosoftSignInExpired $event) => MailRouting::trackOutage());
-        // Sicherheitsmeldungen des Core haben keine Mailart (RoutedMail); sie warten ebenso (#1071)
+        // Mails des Core haben keine Mailart (RoutedMail); für sie gilt dasselbe (#1071). Die Testmail muss immer gehen. Der Link zum
+        // zweiten Faktor gilt nur kurz und wartet darum nicht
         Event::listen(function (MessageSending $event): void {
-            if (in_array($event->data['__laravel_mailable'] ?? null, [EmergencyNoticeMail::class, CommandNoticeMail::class], true)) {
-                MailRouting::holdForSignIn(null);
+            $mail = $event->data['__laravel_mailable'] ?? null;
+            if (is_string($mail) && str_starts_with($mail, 'EduKSX\\Core\\') && $mail !== TestMail::class) {
+                MailRouting::holdForSignIn(null, ! ($mail === AccountManagementMail::class && ($event->data['kind'] ?? null) === 'reset'));
             }
         });
 

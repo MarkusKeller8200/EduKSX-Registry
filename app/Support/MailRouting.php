@@ -163,9 +163,10 @@ final class MailRouting
         // Ende: Standard-Verbindung wieder angemeldet und geprüft, oder bewusst keine mehr (gelöscht, ausgeschaltet)
         if ($default === null || ! $default->is_active || (self::usable($default) && ! $default->signInRequired())) {
             $row->delete();
-        } elseif ($default->signInRequired() && ! $row->exists()) {
+        } elseif ($default->usesAccount() && $default->sign_in_required_at !== null && ! $row->exists()) {
+            // nur nach einer Ablehnung durch Microsoft; wer erst einrichtet, sendet weiter über die Server-Einstellung
             DB::table('settings')->insertOrIgnore([
-                'key' => self::OUTAGE, 'value' => json_encode(($default->sign_in_required_at ?? now())->toIso8601String()), 'updated_at' => now(),
+                'key' => self::OUTAGE, 'value' => json_encode($default->sign_in_required_at->toIso8601String()), 'updated_at' => now(),
             ]);
         }
     }

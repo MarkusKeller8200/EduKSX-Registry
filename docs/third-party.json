@@ -1448,6 +1448,18 @@
       }
     },
     {
+      "id": "image:zaproxy",
+      "group": "entwicklung",
+      "name": "OWASP ZAP",
+      "use": "Wöchentlicher Sicherheitsscan gegen test (.zap/scan.sh, #1047), Image mit festem Digest",
+      "license": "Apache-2.0",
+      "url": "https://github.com/zaproxy/zaproxy",
+      "vermarkten": {
+        "stufe": "frei",
+        "hinweis": "Nur Prüfung, wird nicht ausgeliefert"
+      }
+    },
+    {
       "id": "packagist:tecnickcom/tcpdf",
       "group": "laufzeit",
       "name": "tecnickcom/tcpdf",

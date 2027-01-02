@@ -198,9 +198,7 @@ final class TransitionProposals
             $claim = TransitionClaim::query()->find($locked->transition_claim_id);
             TransitionAccesses::endProposal($locked, TransitionAccesses::WITHDRAWN);
             if ($claim !== null) {
-                if ($locked->state === TransitionAssignmentProposal::HANDED_OVER) {
-                    $claim->forceFill(['end_assignment' => true])->save();   // in Ident vielleicht schon bestätigt: dann auch das beenden
-                }
+                $claim->forceFill(['end_assignment' => true])->save();   // in Ident vielleicht schon bestätigt: dann auch das beenden
                 TransitionCodes::release($claim);
             }
 

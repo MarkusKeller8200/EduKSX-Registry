@@ -458,6 +458,18 @@ final class TransitionHandoversTest extends TestCase
         $this->assertNull($binding->renewal_reminded_at);
         $this->assertNotNull($binding->held_at);
         $this->assertDatabaseHas('security_events', ['action' => 'transition_access.teacher_renewed']);
+
+        // mit Organisation, nach dem Ende oder über das Ende des Übertritts hinaus nie
+        $binding->forceFill(['ends_on' => '2027-05-02', 'anchored' => true])->save();
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-05-02', $ends());
+        $binding->forceFill(['ends_on' => '2027-04-19', 'anchored' => false])->save();
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-04-19', $ends());
+        $binding->forceFill(['ends_on' => '2027-05-02'])->save();
+        $this->round->forceFill(['access_ends_on' => '2027-06-11'])->saveQuietly();
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-06-10', $ends());
     }
 
     /** Hier sofort, bei Ident bis es gelingt; auch ohne Sitzung über Ident und nach dem Ausschalten (2123). */

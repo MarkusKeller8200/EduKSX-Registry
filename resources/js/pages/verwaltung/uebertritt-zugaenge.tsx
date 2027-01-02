@@ -474,7 +474,9 @@ export default function TransitionAccesses({
                                                                     {a.mark}
                                                                 </span>
                                                             </>
-                                                        ) : null}
+                                                        ) : (
+                                                            ', Kennzeichen nicht verfügbar'
+                                                        )}
                                                     </span>
                                                 )}
                                                 {a.held ? (
@@ -544,7 +546,7 @@ export default function TransitionAccesses({
                     'Solange der Zugang gilt, erneuern Sie ihn bei EduKSX-Ident unter «Überprüfung», mit Ihrem Passkey. Er gilt danach wieder höchstens 90 Tage, nie länger als die Einschulung.',
                     'Fragen Sie vorher bei der Schulgemeinde nach, ob die Lehrpersonen ihrer Liste noch dort arbeiten. Nennen Sie dabei nicht, wer einen Zugang hat. Bei einer Leitung prüfen Sie es selbst, zum Beispiel am Telefon über eine bekannte Nummer.',
                     'Das Kennzeichen oben steht auch bei EduKSX-Ident. So erneuern Sie den richtigen Zugang.',
-                    'Die Registry übernimmt das neue Enddatum, sobald Sie diese Seite wieder öffnen, sonst in der nächsten Nacht.',
+                    'Die Registry übernimmt das neue Enddatum, sobald Sie diese Seite wieder öffnen, sonst in der Nacht. Erneuern Sie am letzten Tag, öffnen Sie diese Seite danach gleich wieder.',
                     'Ist der Zugang schon beendet, braucht es einen neuen Vorschlag oder eine neue Einladung.',
                 ]}
             />

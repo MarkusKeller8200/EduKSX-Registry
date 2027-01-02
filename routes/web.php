@@ -55,6 +55,7 @@ use App\Http\Controllers\MailPreviewController;
 use App\Http\Controllers\OwnRightsController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
+use App\Http\Controllers\Primar\DepartureController as PrimaryDepartureController;
 use App\Http\Controllers\Primar\EscolaListController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
 use App\Http\Controllers\Primar\LogoController as PrimaryLogoController;
@@ -115,6 +116,7 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\FormTemplateController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
+use App\Http\Controllers\Verwaltung\IdentOrganizationController;
 use App\Http\Controllers\Verwaltung\ImportController;
 use App\Http\Controllers\Verwaltung\LeadInvitationController;
 use App\Http\Controllers\Verwaltung\LegalBasisController;
@@ -428,6 +430,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             // Zugang über EduKSX-Ident vorschlagen (#510 Paket 6e): nur mit gültiger Bindung als Leitung
             Route::post('/klassen/{class}/lehrpersonen/{teacher}/vorschlag', [PrimaryProposalController::class, 'store'])->whereUuid(['class', 'teacher'])
                 ->middleware(['can:transition_proposals.write', 'throttle:20,1'])->name('klassen.lehrpersonen.vorschlag');
+            // Austritt melden (#1045): wie der Vorschlag nur mit gültiger Bindung als Leitung
+            Route::post('/lehrpersonen/{teacher}/austritt', [PrimaryDepartureController::class, 'store'])->whereUuid('teacher')
+                ->middleware(['can:transition_proposals.write', 'two-factor.fresh', 'throttle:20,1'])->name('lehrpersonen.austritt');
             Route::post('/klassen', [PrimaryClassesController::class, 'storeClass'])->name('klassen.store');
             Route::put('/klassen/{class}', [PrimaryClassesController::class, 'updateClass'])->whereUuid('class')->name('klassen.update');
             Route::delete('/klassen/{class}', [PrimaryClassesController::class, 'destroyClass'])->whereUuid('class')->name('klassen.destroy');
@@ -656,6 +661,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/{municipality}/logo/{purpose}', [MunicipalityLogoController::class, 'update'])->name('logo.update');
                 Route::delete('/{municipality}/logo/{purpose}', [MunicipalityLogoController::class, 'destroy'])->name('logo.destroy');
             });
+            // Organisation in EduKSX-Ident (#1045): Liste nur auf Abruf, die Wahl bestimmt das Ende der Zugänge
+            Route::get('/{municipality}/ident-organisationen', [IdentOrganizationController::class, 'index'])->whereUuid('municipality')->middleware('throttle:10,1')->name('ident-organisation.index');
+            Route::put('/{municipality}/ident-organisation', [IdentOrganizationController::class, 'update'])->whereUuid('municipality')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('ident-organisation.update');
             Route::put('/{municipality}/import-profil', [OrganizationController::class, 'profile'])->whereUuid('municipality')->name('profile');
             // Schulhäuser und 6. Klassen von Hand (#596, AD48): keine Kontoänderung, darum ohne frischen zweiten Faktor
             Route::prefix('{municipality}')->whereUuid(['municipality', 'round', 'school', 'class'])->name('klassen.')->group(function (): void {
@@ -728,6 +736,7 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                 Route::post('/weiterverfolgen', [TransitionProposalController::class, 'pursue'])->name('pursue');
                 Route::post('/zurueckziehen', [TransitionProposalController::class, 'withdraw'])->name('withdraw');
             });
+            Route::delete('/austritte/{teacher}', [TransitionProposalController::class, 'liftDeparture'])->whereUuid('teacher')->middleware(['two-factor.fresh', 'throttle:20,1'])->name('austritte.lift');
             // Leitungen einladen (Paket 6h)
             Route::middleware(['can:primary_leads.invite', 'two-factor.fresh', 'throttle:20,1'])->controller(LeadInvitationController::class)->name('leitungen.')->group(function (): void {
                 Route::post('/einschulungen/{round}/leitungen', 'store')->whereUuid('round')->name('store');

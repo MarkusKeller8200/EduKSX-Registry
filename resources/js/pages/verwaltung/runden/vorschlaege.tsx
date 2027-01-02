@@ -49,6 +49,15 @@ type Proposal = {
     blocked: string | null;
 };
 
+/** Austritt, gemeldet von der Schulgemeinde (#1045) */
+type Departure = {
+    id: string;
+    teacher: string;
+    municipality: string | null;
+    reported_on: string;
+    other_rounds: boolean;
+};
+
 type Action = 'ablehnen' | 'weiterverfolgen' | 'zurueckziehen' | 'link';
 
 const TEXTS: Record<
@@ -107,6 +116,7 @@ export default function TransitionProposals({
     can_invite: canInvite,
     max_codes: maxCodes,
     leads,
+    departures,
     proposals,
 }: {
     round: { id: string; name: string };
@@ -115,6 +125,7 @@ export default function TransitionProposals({
     can_invite: boolean;
     max_codes: number;
     leads: LeadInvitationProps | null;
+    departures: Departure[];
     proposals: Proposal[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -122,6 +133,7 @@ export default function TransitionProposals({
         proposal: Proposal;
         action: Action;
     } | null>(null);
+    const [lifting, setLifting] = useState<Departure | null>(null);
     const [busy, setBusy] = useState(false);
     const error = errors.proposal ?? errors.teacher_id ?? errors.teacher;
 
@@ -150,6 +162,16 @@ export default function TransitionProposals({
                 : {},
             options,
         );
+    };
+
+    const lift = async (departure: Departure) => {
+        if ((await ensureStepUp()) !== 'cancelled') {
+            router.delete(`/verwaltung/austritte/${departure.id}`, {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+            });
+        }
     };
 
     const button = (
@@ -330,6 +352,59 @@ export default function TransitionProposals({
                     </TableBody>
                 </Table>
             </TablePanel>
+            {departures.length > 0 ? (
+                <>
+                    <h2 className="text-xl font-semibold">
+                        Gemeldete Austritte
+                    </h2>
+                    <TablePanel>
+                        <Table scrollLabel="Gemeldete Austritte">
+                            <TableCaption className="sr-only">
+                                Von den Schulgemeinden gemeldete Austritte
+                            </TableCaption>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Lehrperson</TableHead>
+                                    <TableHead>Gemeldet</TableHead>
+                                    <TableHead>Aktionen</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {departures.map((d) => (
+                                    <TableRow key={d.id}>
+                                        <TableHead scope="row">
+                                            {d.teacher}
+                                            <span className="block text-sm font-normal text-muted-foreground">
+                                                {d.municipality}
+                                            </span>
+                                        </TableHead>
+                                        <TableCell>
+                                            {formatDate(d.reported_on)}
+                                            {d.other_rounds ? (
+                                                <span className="block text-sm">
+                                                    Auch in einer anderen
+                                                    offenen Einschulung erfasst;
+                                                    dort gilt die Meldung nicht.
+                                                </span>
+                                            ) : null}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Button
+                                                variant="outline"
+                                                disabled={busy}
+                                                aria-label={`Austritt aufheben: ${d.teacher}`}
+                                                onClick={() => setLifting(d)}
+                                            >
+                                                Aufheben …
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TablePanel>
+                </>
+            ) : null}
             <RuleNote
                 title="So läuft ein Vorschlag"
                 rules={[
@@ -339,6 +414,19 @@ export default function TransitionProposals({
                     'Prüfen Sie den Namen: Dieselbe Person soll für eine Klasse nie einen Link und einen Zugang über EduKSX-Ident haben.',
                     'Wünscht eine Lehrperson lieber einen Link, senden Sie ihn ohne Rückfrage nach dem Grund.',
                 ]}
+            />
+            <AlertDialog
+                open={lifting !== null}
+                onOpenChange={(value) => (value ? null : setLifting(null))}
+                title="Austritt aufheben?"
+                description={`Für ${lifting?.teacher ?? ''} sind danach wieder Vorschläge und Links möglich. Beendete Zugänge bleiben beendet.`}
+                confirmLabel="Aufheben"
+                onConfirm={() => {
+                    if (lifting !== null) {
+                        void lift(lifting);
+                    }
+                    setLifting(null);
+                }}
             />
             <AlertDialog
                 open={open !== null}

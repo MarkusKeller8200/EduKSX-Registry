@@ -119,7 +119,7 @@ final class Purposes
             'transition_claims' => [
                 'purpose' => 'Codes und Zuweisungen, die EduKSX-Ident kennen kann (#510): nur Kennungen, damit dort nichts vergessen geht; der Code selbst steht nirgends',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
-                'retention' => 'bis EduKSX-Ident das Löschen oder den Abschluss bestätigt hat',
+                'retention' => 'bis EduKSX-Ident das Löschen oder den Abschluss bestätigt hat, nach einem Austritt auch das Ende der Zuweisung',
                 'proposal' => true,
             ],
             'transition_lead_invitations' => [
@@ -153,7 +153,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'sending_municipalities' => [
-                'purpose' => 'Abgebende Primarschulgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt',
+                'purpose' => 'Abgebende Primarschulgemeinden, Importprofil, Funktionskontakte und Anschrift für Briefe und Informationen zum Übertritt; Organisation in EduKSX-Ident, an der Zugänge enden (#1045)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'solange die Schulgemeinde zum Schulkreis gehört',
                 'proposal' => true,
@@ -178,7 +178,7 @@ final class Purposes
                 'proposal' => false,
             ],
             'transition_teachers' => [
-                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B); Liste je Schulgemeinde mit protokolliertem Export ohne Notiz (#1029, Auflage 2639)',
+                'purpose' => 'Zugang und Kontakt der Primar-Klassenlehrpersonen; Schulgemeinde für den Abgleich beim Import (#159 Teil B); Liste je Schulgemeinde mit protokolliertem Export ohne Notiz (#1029, Auflage 2639); Zeitpunkt eines gemeldeten Austritts, damit keine Zugänge mehr entstehen (#1045)',
                 'legal_basis' => self::LEGAL_BASIS,
                 'retention' => 'Stichtag + 3 Monate (Beginn des Sek-Schuljahrs); zurückgestellt bei Rekurs-Sperre, solange Unterzeichnende, ein gültiger Link oder Versandprotokoll bzw. Unterschriftsauftrag zu ihren Links darauf verweisen; Historie 30 Tage nach der Löschung (Löschjob registry:loeschfristen (#257, täglich), Auflagen 146, 962, 964; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,

@@ -23,8 +23,9 @@ class SchoolHeadsController extends Controller
     public function store(Request $request, TransitionRound $round): RedirectResponse
     {
         $user = $this->user($request);
+        $delivery = ManualEntry::delivery($user, $round);   // zuerst das Recht, dann die Eingaben
         $data = $this->person($request);
-        $this->entry->write($user, ManualEntry::delivery($user, $round), fn (MunicipalityDelivery $delivery) => $this->people
+        $this->entry->write($user, $delivery, fn (MunicipalityDelivery $delivery) => $this->people
             ->createHead($user, $delivery->municipality, $round, $request->string('school_id')->toString(), $data));
 
         return back()->with('status', 'Schulleitung erfasst.');
@@ -33,8 +34,10 @@ class SchoolHeadsController extends Controller
     public function update(Request $request, TransitionRound $round, string $head): RedirectResponse
     {
         $user = $this->user($request);
+        $delivery = ManualEntry::delivery($user, $round);
+        $this->people->assertHeadOfRound($delivery->municipality, $head, $round->id);
         $data = $this->person($request);
-        $this->entry->write($user, ManualEntry::delivery($user, $round), function (MunicipalityDelivery $delivery) use ($user, $round, $head, $data, $request): void {
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($user, $round, $head, $data, $request): void {
             $this->people->assertHeadOfRound($delivery->municipality, $head, $round->id);
             $this->people->updateHead($user, $delivery->municipality, $head, $request->string('school_id')->toString(), $data, $request->input('lock_version'));
         });

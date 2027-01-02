@@ -2,7 +2,7 @@
 
 Stand: **2026-12-30 (Version 0.10.0)** – Release 0.10.0 vom 30.12.2026, nächste Version 0.11.0 (Meilenstein Nr. 17),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.13.0, `@eduksx/ui` 0.18.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.21.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -19,6 +19,22 @@ Kopien im Claude-Projekt: `claude/uebergabe.md` und `claude/projektstand.md` –
 | Nach dem Update sind bestehende Installationen gesperrt. Testinstanzen mit erfundenen Angaben brauchen `APP_ENV=staging` (`DEPLOY.md`) | Offen |
 | Anmeldung über Ident nach Ablauf der 14 Tage: eigene Meldung, warum kein Konto entsteht (2674) | Offen |
 | Vorgehen, wenn die Unterschrift ausbleibt und schon Mitarbeitende erfasst sind (Auflage 2673) | Offen |
+
+## Nachtrag 2027-01-02: Issues ohne Dritte (0.11.0)
+
+Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht freigeben und ausführen».
+
+| Punkt | Status |
+| --- | --- |
+| Core 0.21.0 (Vorarbeit zu #440), neun Migrationen; vor dem Update DEPLOY.md «Update auf `eduksx/core` 0.21.0» | Im Test |
+| PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; dann entfernen | Offen |
+| Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |
+| Besondere Angaben aus Escola nur mit ausdrücklicher Wahl (#1058), Auflagen 2281, 2653 | Im Test |
+| Eigenes Recht der Primar-Verwaltung für besondere Angaben (CP6, 2653) | Offen |
+| Austritt melden, Organisation wählen, 90 Tage ohne Organisation, Erinnerung 14 Tage davor (#1045), Auflagen 2655–2658, eine Migration | Im Test |
+| Zugang ohne Organisation erneuern (#1045): im Portal von EduKSX-Ident (Kachel 02.01.2027, [EduKSX-Architektur #536](https://github.com/MarkusKeller8200/EduKSX-Architektur/issues/536)); die Registry übernimmt das neue Ende. Der Teil in Ident (#244) ist dort noch zu bauen | Im Test |
+| Entscheide per Kachel am 02.01.2027: #1044 Lehrperson druckt die Rückseite weiterhin, Lehrpersonen derselben Klasse sehen gegenseitig ihre Angaben, auch das Sekretariat erhält das unterschriebene Blatt (Text in UT9); #1046 Nein zu Bildern gilt sofort, Ja erst bestätigt; #1031 Kopie bleibt auch bei «nicht eintretend» bis zum Abschluss | Offen |
+| #440, #1046, #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)
 

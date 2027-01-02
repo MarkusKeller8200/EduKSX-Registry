@@ -31,8 +31,20 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   der Anzahl Einträge.
 - Auskunft nach § 20 IDG: Übergabe mit Datum und Weg bestätigen (#1023). Die Seite zeigt, welche Übergaben noch offen sind.
 
+- **Übertritt über EduKSX-Ident: Austritt und Fristen (#1045):** Die Leitung einer abgebenden Schulgemeinde meldet den Austritt einer Lehrperson unter «Klassen».
+  Allfällige Zugänge sind sofort gesperrt; die Antwort verrät nicht, ob es einen gab. Die Schulverwaltung wählt je Schulgemeinde deren Organisation aus einer Liste
+  von EduKSX-Ident. Ohne diese Wahl gilt ein Zugang höchstens 90 Tage, und 14 Tage vor dem Ende kommt eine Erinnerung per E-Mail. Erneuert wird er in EduKSX-Ident; die Registry übernimmt das neue Ende. Alles ist ab Werk aus. Die Vorlagen
+  der Vereinbarung und der Einladung der Leitung nennen neu die Pflicht, Austritte zu melden. **Vor dem Update:** eine Migration; freiwillig
+  `EDUKSX_IDENT_ORGANIZATIONS_TOKEN` (siehe `DEPLOY.md`).
+- **Angriffstests (#1047):** Ein Test prüft jede Adresse der Registry ohne Anmeldung, mit fremden Datensätzen und mit zu tiefer Rolle; eine neue Adresse ohne Eintrag
+  lässt ihn scheitern. Jede Woche läuft ein passiver Sicherheitsscan gegen test. Anleitung für eigene Tests: `docs/PENTEST-SELBST.md`.
+
 ### Geändert
 
+- **Klassenlisten aus Escola (#1058):** Besondere Angaben wie Gesundheit, Konfession und Bemerkungen kommen nur noch mit, wenn man sie ausdrücklich wählt.
+- **Gemeinsamer Kern auf Stand 0.21.0 (#440):** Geschützte Konten entsperrt oder zurücksetzt nur, wer angibt, wie die Anfrage geprüft wurde (persönlich oder mit
+  Rückruf). Nach einer Sperre wegen eines Vorfalls öffnet eine andere Person als jene, die gesperrt hat. Heikle Befehle auf dem Server verlangen ein Kürzel und
+  meist eine zweite Person. Auf dev und test gehen Mails nur noch an erlaubte Adressen. **Vor dem Update:** Werte in der `.env` nach DEPLOY.md setzen.
 - Zugänge von Klassenlehrpersonen entsperren oder widerrufen (#1051): Das verlangt neu den zweiten Faktor, auch auf den Klassenseiten. Die Bestätigung gilt 60 Minuten.
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
   wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.

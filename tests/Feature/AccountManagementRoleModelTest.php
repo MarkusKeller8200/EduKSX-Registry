@@ -73,7 +73,7 @@ final class AccountManagementRoleModelTest extends TestCase
         [$first, $second, $target] = [$this->account('org_admin'), $this->account('org_admin'), $this->account('administration.pupils')];
         $url = "/admin/benutzer/{$target->id}/zwei-faktor-";
         $this->login($first);
-        $this->post($url.'zuruecksetzen')->assertSessionHasNoErrors();
+        $this->post($url.'zuruecksetzen', ['check' => 'call_back'])->assertSessionHasNoErrors();
         $this->assertSame('pending', FactorReset::query()->sole()->status);
         $this->held($second, ['created_at' => now()->utc(), 'valid_from' => now()->utc()]);
         $this->flushSession();

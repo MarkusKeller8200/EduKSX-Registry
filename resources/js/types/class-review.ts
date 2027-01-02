@@ -64,6 +64,7 @@ export type ReviewMunicipality = {
 export type ExclusionReason =
     | 'not_reviewed'
     | 'no_teacher'
+    | 'departed'
     | 'invalid_email'
     | 'active_link';
 

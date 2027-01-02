@@ -372,12 +372,12 @@ final class TransitionLeadAccessTest extends TestCase
         $this->assertSame([TransitionLeadInvitation::HANDED_OVER, $user->id, $old->id], [$invitation->refresh()->state, $invitation->verified_by_id, $invitation->replaces_user_id]);
         $this->assertTrue($old->refresh()->isActive());
         $this->assertSame([['claim_id' => $invitation->claim?->claim_id, 'function_role' => 'transition.administration_head', 'scope' => ['sending_organization' => $this->row()->reference],
-            'sending_organization' => $this->row()->reference, 'valid_until' => '2027-07-31']], $this->requests[array_key_last($this->requests)]->data()['assignments']);
+            'sending_organization' => $this->row()->reference, 'valid_until' => '2027-05-02']], $this->requests[array_key_last($this->requests)]->data()['assignments']);
 
         $assignment = $this->confirmed($invitation);
         $this->back()->assertRedirect(self::PAGE)->assertSessionHas('status', 'Der Zugang ist bestätigt.');
         $binding = TransitionLeadBinding::query()->sole();
-        $this->assertSame([$assignment, '2027-06-30', null], [$binding->assignment_id, $binding->ends_on->toDateString(), $binding->user_id]);
+        $this->assertSame([$assignment, '2027-05-02', null], [$binding->assignment_id, $binding->ends_on->toDateString(), $binding->user_id]);
         $this->assertDatabaseCount('transition_lead_invitations', 0);
         // nie beide zugleich (Auflage 1545)
         $this->assertSame([false, IdentReturn::REPLACED, true], [$old->refresh()->isActive(), $old->lock_reason, $other->refresh()->isActive()]);

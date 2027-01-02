@@ -101,7 +101,7 @@ final class RoleTakeoverTest extends TestCase
             $this->as($user)->get($page)->assertNotFound();
         }
         $this->as($user)->get(self::ASSIGNMENTS)->assertOk()->assertDontSee('administration.pupils')->assertDontSee('Vorschläge');
-        $this->assertSame(1, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7']));
+        $this->assertSame(1, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7', '--kuerzel' => 'ab1']));
         $this->assertSame(0, DB::table(RoleProposals::TABLE)->count());
     }
 
@@ -169,9 +169,9 @@ final class RoleTakeoverTest extends TestCase
         User::factory()->role('editor')->create(['disabled_at' => now()]);
         $primary = $this->primary();
 
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7', '--probe' => true]));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7', '--kuerzel' => 'ab1', '--probe' => true]));
         $this->assertSame(0, DB::table(RoleProposals::TABLE)->count());
-        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7']));
+        $this->assertSame(0, Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7', '--kuerzel' => 'ab1']));
         $of = fn (User $user): array => DB::table(RoleProposals::TABLE)->where('subject', $user->id)->pluck('role')->sort()->values()->all();
         $this->assertSame(['administration.pupils_head', 'ict.system_admin', 'org_admin'], $of($admin));
         $this->assertSame(['administration.pupils', 'governance.subject_access'], $of($office));
@@ -190,12 +190,12 @@ final class RoleTakeoverTest extends TestCase
         $this->prepare();
         $office = User::factory()->role('secretariat')->create();
         $editor = User::factory()->role('editor')->create();
-        Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7']);
+        Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7', '--kuerzel' => 'ab1']);
         $decide = fn (User $target, array $data) => $this->as($this->granter)->post(self::PROPOSALS.'/'.DB::table(RoleProposals::TABLE)->where('subject', $target->id)->value('id').'/bestaetigen', $data);
 
         $decide($editor, ['bereich_typ' => 'organization'])->assertRedirect(self::PROPOSALS)->assertSessionHasNoErrors();
         $this->assertSame(Assignments::ACTIVE, $this->state($editor, 'administration.clerk'));
-        Mail::assertNothingQueued();
+        Mail::assertNotQueued(AssignmentMail::class);
 
         $decide($office, ['bereich_typ' => 'organization'])->assertSessionHasErrors('schritt');   // ohne Grundlage
         $decide($office, ['bereich_typ' => 'school', 'bereich_wert' => 'x', 'grundlage' => 'SP-2026-7'])->assertSessionHasErrors('schritt');
@@ -205,7 +205,7 @@ final class RoleTakeoverTest extends TestCase
 
         $id = DB::table('access_assignments')->where('subject', $office->id)->value('id');
         $this->as($this->president)->get(self::ASSIGNMENTS)->assertOk()->assertSee($office->name);
-        $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasNoErrors();
+        $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasNoErrors();
         $this->assertSame(Assignments::ACTIVE, $this->state($office, 'administration.pupils'));
         Mail::assertQueued(AssignmentMail::class, fn (AssignmentMail $mail): bool => $mail->kind === 'granted' && $mail->hasTo($office->email));
         $this->assertTrue($office->refresh()->isProtectedAccount());
@@ -220,7 +220,7 @@ final class RoleTakeoverTest extends TestCase
         $target = User::factory()->role('secretariat')->create();
         $this->grant($this->granter, $target, 'administration.pupils')->assertSessionHasNoErrors();
         $id = DB::table('access_assignments')->where('subject', $target->id)->value('id');
-        $approve = fn (User $by) => $this->as($by)->post(self::ASSIGNMENTS."/$id/genehmigen");
+        $approve = fn (User $by) => $this->as($by)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id));
 
         $recent = User::factory()->role('reader')->withTwoFactor()->create();
         $this->assign($recent, 'board.president');
@@ -242,7 +242,7 @@ final class RoleTakeoverTest extends TestCase
         $this->grant($this->granter, $admin, 'org_admin')->assertSessionHasNoErrors();
         $this->stage(RoleModel::OFF);
         $request = DB::table('access_assignments')->where('subject', $admin->id)->value('id');
-        $this->as($recent)->post(self::ASSIGNMENTS."/$request/genehmigen")->assertSessionHasErrors('schritt');
+        $this->as($recent)->post(self::ASSIGNMENTS."/$request/genehmigen", $this->entryState($request))->assertSessionHasErrors('schritt');
         $this->assertSame(Assignments::REQUESTED, $this->state($admin, 'org_admin'));
         $this->stage(RoleModel::PREPARE);
 
@@ -270,7 +270,7 @@ final class RoleTakeoverTest extends TestCase
     {
         $this->stage(RoleModel::PREPARE);
         $user = User::factory()->role('reader')->create();
-        $this->assertSame(1, Artisan::call('registry:halt-einrichten', ['kennung' => $user->id, '--auftrag' => 'SP-2026-1']));
+        $this->assertSame(1, Artisan::call('registry:halt-einrichten', ['kennung' => $user->id, '--auftrag' => 'SP-2026-1', '--kuerzel' => 'ab1']));
         foreach (['eduksx:erster-admin' => ['organisation' => Organization::id(), 'konto' => $user->id], 'eduksx:manifest-freigeben' => ['organisation' => Organization::id()]] as $command => $arguments) {
             try {
                 Event::dispatch(new CommandStarting($command, new ArrayInput($arguments), new NullOutput));
@@ -286,7 +286,7 @@ final class RoleTakeoverTest extends TestCase
     {
         $this->prepare();
         $user = User::factory()->role('secretariat')->create();
-        Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7']);
+        Artisan::call('eduksx:rollen-uebernehmen', ['--auftrag' => 'SP-2026-7', '--kuerzel' => 'ab1']);
         $user->forceFill(['role' => 'reader'])->save();
         $id = DB::table(RoleProposals::TABLE)->where('subject', $user->id)->value('id');
         $this->as($this->granter)->post(self::PROPOSALS."/$id/bestaetigen", ['bereich_typ' => 'organization', 'grundlage' => 'SP-2026-7'])->assertSessionHasErrors('schritt');
@@ -335,7 +335,7 @@ final class RoleTakeoverTest extends TestCase
             $this->grant($this->granter, $target, $function)->assertSessionHasNoErrors();
             $this->assertSame(Assignments::REQUESTED, $this->state($target, $function));
             $id = DB::table('access_assignments')->where('subject', $target->id)->value('id');
-            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasNoErrors();
+            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasNoErrors();
             $this->assertSame(Assignments::ACTIVE, $this->state($target, $function));
 
             foreach ([['mode' => 'none'], ['mode' => 'individual', 'roles' => ['reader']]] as $line) {
@@ -383,7 +383,7 @@ final class RoleTakeoverTest extends TestCase
         $user = User::factory()->role('reader')->create();
         $this->assign($user, 'administration.pupils');
         $id = DB::table('access_assignments')->where('subject', $user->id)->value('id');
-        $this->as($this->granter)->post(self::ASSIGNMENTS."/$id/entziehen", ['bestaetigt' => '1'])->assertSessionHasNoErrors();
+        $this->as($this->granter)->post(self::ASSIGNMENTS."/$id/entziehen", ['bestaetigt' => '1'] + $this->entryState($id))->assertSessionHasNoErrors();
         $this->assertSame(Assignments::REVOKED, $this->state($user, 'administration.pupils'));
         Mail::assertQueued(AssignmentMail::class, fn (AssignmentMail $mail): bool => $mail->kind === 'revoked' && $mail->hasTo($user->email));
         $this->assertTrue($user->isProtectedAccount());

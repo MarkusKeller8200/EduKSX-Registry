@@ -75,7 +75,7 @@ final class PageAccess
                     'house' => true,
                 ],
                 'Schulgemeinde' => [
-                    'read' => ['verwaltung.schulen.index', 'verwaltung.schulen.show', 'verwaltung.schulen.listen.*'],
+                    'read' => ['verwaltung.schulen.index', 'verwaltung.schulen.show', 'verwaltung.schulen.listen.*', 'verwaltung.schulen.ident-organisation.index'],
                     'create' => ['verwaltung.schulen.store', 'verwaltung.schulen.directory.store', 'verwaltung.schulen.klassen.store', 'verwaltung.schulen.klassen.school.store', 'verwaltung.schulen.personen.*.store', 'verwaltung.schulen.konten.store', 'verwaltung.lieferungen.invite'],
                     'update' => ['verwaltung.schulen.update', 'verwaltung.schulen.*.update', 'verwaltung.schulen.profile', 'verwaltung.schulen.agreement.send', 'verwaltung.schulen.konten.reject', 'verwaltung.schulen.konten.admin', 'verwaltung.schulen.konten.confirm', 'verwaltung.schulen.konten.confirmation', 'verwaltung.lieferungen.remind', 'verwaltung.lieferungen.due'],
                     'delete' => ['verwaltung.schulen.destroy', 'verwaltung.schulen.*.destroy'],
@@ -103,7 +103,7 @@ final class PageAccess
                 'Vorgeschlagene Zugänge' => [
                     'read' => ['verwaltung.vorschlaege.index'],
                     'create' => ['verwaltung.leitungen.store'],
-                    'update' => ['verwaltung.vorschlaege.*', 'verwaltung.leitungen.renew', 'verwaltung.leitungen.withdraw'],
+                    'update' => ['verwaltung.vorschlaege.*', 'verwaltung.austritte.lift', 'verwaltung.leitungen.renew', 'verwaltung.leitungen.withdraw'],
                 ],
                 'Elternzugänge' => ['read' => ['verwaltung.runden.parent_accesses', 'verwaltung.parent_accesses.show'], 'update' => ['verwaltung.parent_accesses.*']],
                 'Rückmeldungen der Eltern' => ['read' => ['verwaltung.runden.parent_reports'], 'update' => ['verwaltung.parent_reports.*']],
@@ -245,7 +245,7 @@ final class PageAccess
                 'Schulhäuser und Klassen' => [
                     'read' => ['primar.klassen'],
                     'create' => ['primar.klassen.store', 'primar.klassen.lehrpersonen.store', 'primar.schulhaeuser.store', 'primar.schulleitungen.store'],
-                    'update' => ['primar.klassen.update', 'primar.lehrpersonen.update', 'primar.schulhaeuser.update', 'primar.schulleitungen.update'],
+                    'update' => ['primar.klassen.update', 'primar.lehrpersonen.update', 'primar.lehrpersonen.austritt', 'primar.schulhaeuser.update', 'primar.schulleitungen.update'],
                     'delete' => ['primar.klassen.destroy', 'primar.klassen.lehrpersonen.destroy', 'primar.lehrpersonen.destroy', 'primar.schulhaeuser.destroy', 'primar.schulleitungen.destroy'],
                 ],
                 'Zugang für Lehrpersonen vorschlagen' => ['read' => ['primar.klassen.lehrpersonen.vorschlag'], 'create' => ['primar.klassen.lehrpersonen.vorschlag'], 'sub' => true],
@@ -396,7 +396,7 @@ final class PageAccess
     private static function off(array $routes): bool
     {
         return $routes !== [] && array_all($routes, fn (Route $route, string $name): bool => match (true) {
-            str_starts_with($name, 'verwaltung.vorschlaege.'), $name === 'primar.klassen.lehrpersonen.vorschlag' => ! TransitionProposals::visible(),
+            str_starts_with($name, 'verwaltung.vorschlaege.'), in_array($name, ['primar.klassen.lehrpersonen.vorschlag', 'primar.lehrpersonen.austritt', 'verwaltung.austritte.lift'], true) => ! TransitionProposals::visible(),
             str_starts_with($name, 'verwaltung.uebertritt-zugaenge.') => ! TransitionHandovers::visible(),
             // WishController::assertEnabled()
             str_starts_with($name, 'eltern.wishes') && ! RegistrySettings::parentWishes() => true,

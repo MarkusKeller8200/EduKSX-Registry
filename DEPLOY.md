@@ -284,7 +284,7 @@ Einmal je Instanz, vor dem Echtbetrieb:
 | --- | --- | --- |
 | 1 | Nur Produktion: `EDUKSX_ACCESS_STATE_LOCAL_PRODUCTION=true` in `.env`, dann neu ausrollen. Der Wert bestätigt den Betrieb ohne Ident; ohne ihn gibt es die Seiten nicht (404) | Betrieb, auf Auftrag der Schule |
 | 2 | Kennung des Kontos für `org_admin` ablesen: Administration › Benutzer › Konto, «Kennung» | Schule |
-| 3 | Im Ordner der Instanz: `docker compose exec -T app php artisan registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>`. Erwartet: «Organisations-Admin gesetzt, Zuweisung …». Geht nur einmal je Schule; der Befehl prüft zuerst das Konto. `eduksx:erster-admin` nicht direkt verwenden | Betrieb, mit schriftlichem Auftrag |
+| 3 | Im Ordner der Instanz: `docker compose exec -T app php artisan registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>`. Erwartet: «Organisations-Admin gesetzt, Zuweisung …». Geht nur einmal je Schule; der Befehl prüft zuerst das Konto. `eduksx:erster-admin` nicht direkt verwenden | Betrieb, mit schriftlichem Auftrag |
 | 4 | Menü «Sicherheitsprotokoll» › Zuweisungen: `board.president` vergeben (sofort wirksam), danach die beiden `governance`-Rollen beantragen | `org_admin` |
 | 5 | Dieselbe Seite, «Offene Anträge»: beide Anträge genehmigen | `board.president` |
 | 6 | Prüfen: Beide Personen sehen im Menü «Halt» | Datenschutz und Informationssicherheit |
@@ -299,7 +299,7 @@ Verlässt eine Person die Schule, zuerst ihre Zuweisung entziehen, dann das Kont
 Wird ein Konto gesperrt, ruhen seine Zuweisungen; nach dem Entsperren hebt eine andere berechtigte Person die Kontosperre
 unter «Zuweisungen» auf. Voraussetzung: Das Konto ist in der Registry wieder aktiv.
 Ist das einzige `org_admin` betroffen, macht das `governance.security_officer` oder als letzter Weg der Betrieb mit
-`eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>`.
+`eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>`.
 In der Demo sind die Seiten aus.
 
 ## Neues Rollenmodell vorbereiten (#322)
@@ -316,7 +316,7 @@ Umgebungen ohne echte Daten (`APP_ENV` `local`, `testing` oder `staging`).
 | 1 | `REGISTRY_ACCESS_CORE=vorbereiten` in `.env`, neu ausrollen. Im Menü «Sicherheitsprotokoll» erscheinen «Vorschläge», «Zuordnung» und «Freigabe» | Betrieb, auf Auftrag der Schule |
 | 2 | Zuweisungen: `governance.data_owner` (Datenverantwortung) vergeben, an eine Person ohne `org_admin` und ohne `ict.system_admin`. Genehmigen darf nur, wer das Recht dazu seit 7 Tagen hat. Vor der Freigabe vergibt eine Person diese Funktion und `board.president` allein, danach nur zu zweit. Weitere Funktionen, auch `org_admin`, und Änderungen unter «Zuordnung» erst nach der Freigabe | `org_admin` |
 | 3 | «Freigabe»: Rechte ansehen, Freigabe beantragen; danach bestätigt eine zweite Person | Datenverantwortung, dann `board.president` |
-| 4 | `docker compose exec -T app php artisan eduksx:rollen-uebernehmen --auftrag=<Geschäftsnummer> --probe`, dann ohne `--probe`. Zeigt nur Anzahlen. Vorschläge verfallen nach 30 Tagen, der Befehl lässt sich wiederholen | Betrieb, mit schriftlichem Auftrag |
+| 4 | `docker compose exec -T app php artisan eduksx:rollen-uebernehmen --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel> --probe`, dann ohne `--probe`. Zeigt nur Anzahlen. Vorschläge verfallen nach 30 Tagen, der Befehl lässt sich wiederholen | Betrieb, mit schriftlichem Auftrag |
 | 5 | «Vorschläge»: jeden einzeln bestätigen oder ablehnen; für «Lesen» und «Sonderpädagogik» die Funktion unter «Zuweisungen» wählen | `org_admin` |
 | 6 | «Zuweisungen» › Offene Anträge genehmigen | `board.president` oder ein zweites `org_admin` |
 
@@ -348,9 +348,9 @@ Kann nach dem Umschalten niemand mehr Funktionen vergeben:
 
 | Fall | Weg |
 | --- | --- |
-| Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer>` |
-| Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer>` |
-| Zweiter Faktor verloren | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer>`; Zuweisungen bleiben (siehe «Sperren und zweiter Faktor über den Core») |
+| Letztes `org_admin` gesperrt | `eduksx:admin-entsperren <Zuweisung> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>` |
+| Letztes `org_admin` abgelaufen | `registry:halt-einrichten <Kennung> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>` |
+| Zweiter Faktor verloren | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>`; Zuweisungen bleiben (siehe «Sperren und zweiter Faktor über den Core») |
 | Anderes | Rückweg wie oben |
 
 ## Öffnen von Hand nach abgelaufener Frist (#481)
@@ -397,13 +397,55 @@ wurde und noch fehlt, richtet ihn wie bisher beim Anmelden ein; solche Konten z�
 
 | Fall | Befehl |
 | --- | --- |
-| Zweiter Faktor eines Kontos der Administration, oder es fehlt die zweite Person | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer>`. Zeigt einmal den Code; ihn persönlich übergeben. Der Link geht per Mail an die Person. Die auftraggebende Person gibt eine neue Verknüpfung mit EduKSX-Ident nicht selbst frei |
+| Zweiter Faktor eines Kontos der Administration, oder es fehlt die zweite Person | `eduksx:zweiter-faktor <Konto-ID> --organisation=<ID> --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>`. Zeigt einmal den Code; ihn persönlich übergeben. Der Link geht per Mail an die Person. Die auftraggebende Person gibt eine neue Verknüpfung mit EduKSX-Ident nicht selbst frei |
 | Neues Passwort | `registry:konto-anlegen <E-Mail> --zuruecksetzen --auftrag=<Geschäftsnummer>`. Zweiter Faktor und Rolle bleiben; in den 7 Tagen nach dem Zurücksetzen des zweiten Faktors mit `--person=<E-Mail>` einer Person, die ihn nicht zurückgesetzt hat; die Ausgabe nennt Konto-ID und Organisation für den Befehl oben |
 | Gesperrtes Konto, das sich in der Oberfläche nicht öffnen lässt | `registry:konto-anlegen <E-Mail> --entsperren --auftrag=<Geschäftsnummer>`, nach einem Sicherheitsvorfall mit `--person=<E-Mail>` einer anderen Person als jener, die gesperrt hat |
 
 Eine Sperre aus EduKSX-Ident hebt auch der Befehl nicht auf: zuerst in Ident klären, danach meldet sich die Person dort an (Auflage 2115).
 
 Zurück auf die vorherige Version: Die Migration von `users` lässt sich nur zurücknehmen, solange kein Konto mit Grund oder durch EduKSX-Ident gesperrt ist.
+
+## Heikle Befehle auf dem Server: Kürzel und zweite Person
+
+Status: Im Test.
+
+Seit `eduksx/core` 0.15.0 verlangt jeder heikle Befehl neben `--auftrag=<Geschäftsnummer>` auch `--kuerzel=<Kürzel>`: das persönliche Kürzel der
+ausführenden Person, 2 bis 8 Buchstaben und Ziffern, kein Name. Gibt der Befehl Rechte oder einen Zugang, braucht es zwei Personen:
+
+1. Die erste Person startet den Befehl. Er stellt nur einen Antrag.
+2. Eine andere Person startet denselben Befehl mit ihrem Kürzel und zusätzlich `--bestaetigen`, bevor der Antrag verfällt. Erst dann wirkt er.
+
+Zu zweit gehen `registry:halt-einrichten`, `eduksx:bestandsabgleich` mit `--freigeben`, `--verwerfen` oder `--vermerke-aufheben`, `eduksx:verknuepfungen-pruefen` mit `--loesen` oder `--geklaert`, `eduksx:admin-entsperren`, `eduksx:zweiter-faktor`, `eduksx:notfallkonto zuruecksetzen` und das Anlegen eines
+Notfallkontos. Bei der ersten Einrichtung reicht auf dev und test eine Person, im Betrieb nicht. `eduksx:notfallkonto sperren` und
+`entfernen` sowie `eduksx:rollen-uebernehmen` gehen allein. Jeder Lauf steht im Sicherheitsprotokoll und geht an `EDUKSX_COMMAND_CONTACT`, auch ein
+abgewiesener. Ohne diese Adresse (oder `EDUKSX_ACCOUNT_CONTACT`) und ohne eingerichteten Mailversand gehen im Betrieb keine Befehle zu zweit.
+
+## Update auf `eduksx/core` 0.21.0 (#440)
+
+Status: Im Test.
+
+**Vor dem Update** in der `.env` jeder Instanz:
+
+| Wert | Wo | Ohne Angabe |
+| --- | --- | --- |
+| `EDUKSX_REST_REGISTER_BACKUP_DAYS` (Alter der ältesten Sicherung in Tagen) | Produktion und test neben EduKSX-Ident | Es wirken keine lokalen Rollen, auch nicht jene der Notfallkonten |
+| `EDUKSX_ACCOUNT_CONTACT` | überall | Geschützte Konten lassen sich nicht mehr entsperren, zweite Faktoren nicht zurücksetzen |
+| `EDUKSX_COMMAND_CONTACT` | überall, wenn die Meldungen an eine andere Adresse gehen sollen | Es gilt `EDUKSX_ACCOUNT_CONTACT` |
+| `EDUKSX_MAIL_REDIRECT_TO`, `EDUKSX_MAIL_ALLOWED_DOMAINS` | nur dev und test | Mails an andere Adressen als `.example` entfallen |
+
+Neun Migrationen aus dem Core laufen beim Start des Containers, dazu `2027_01_02_110000_allow_lower_on_uuid`: Sie legt unter PostgreSQL eine Funktion
+`lower(uuid)` an, ohne die die Kontoverwaltung mit Core 0.21.0 abbricht (EduKSX-Core #696). Danach gilt:
+
+- **Geschützte Konten** (alle ausser «Lesen» und den Zugängen der Primarschule) entsperrt nicht mehr dieselbe Person, die gesperrt hat, ausser nach einem Austritt oder auf
+  Wunsch der Person. Beim Entsperren und Zurücksetzen gibt man an, wie die Anfrage geprüft wurde: persönlich oder mit Rückruf. Ist nicht festgehalten, wer
+  gesperrt hat (Sperren von früher), öffnet nur der Befehl `registry:konto-anlegen <E-Mail> --entsperren`.
+- **Ist `EDUKSX_ERASURE_KEY` gesetzt** und hat das Löschregister Einträge: im Wartungsmodus aktualisieren, `eduksx:loeschregister --anwenden --probelauf`
+  prüfen, dann `--anwenden`. Vorher antwortet die Registry mit 503.
+- **Mit `REGISTRY_ACCESS_CORE=ein`:** Die Rechte der Registry haben sich geändert (Kennzeichen bei zwei Exportrechten). Unter «Freigabe» die neue Fassung beantragen, eine
+  zweite Person bestätigt sie; bis dahin warten diese beiden Rechte.
+- Unter Administration › System die neuen Zeilen zu Ruheregister, Befehlen, Browser-Rechten und Inhaltsregeln prüfen.
+
+Zurück auf ein älteres Image geht es nur mit der Sicherung von vor dem Update.
 
 ## Update auf `eduksx/core` 0.13.0 (#529, #540)
 
@@ -524,7 +566,7 @@ Befehle dann in einem einmaligen Container ausführen (Ablauf noch nicht erprobt
 
 1. `registry:sitzungen-beenden --ausfuehren --grund="Update 420"`
 2. `eduksx:verknuepfungen-pruefen` nennt die Konten. Mit der Person klären, welche Verknüpfung gilt.
-3. `eduksx:verknuepfungen-pruefen --loesen=<ID> --sitzungen-beendet --bestaetigt`, danach neu starten.
+3. `eduksx:verknuepfungen-pruefen --loesen=<ID> --sitzungen-beendet --auftrag=… --kuerzel=…`, danach neu starten.
 
 ## Anmeldung mit EduKSX-Ident (#430)
 
@@ -568,10 +610,10 @@ Primar-Verwaltung fragt die Registry nicht nach. Vor der Zuordnung einrichten:
 4. Nach der Zuordnung einmal von Hand: `eduksx:bestandsabgleich`. System zeigt danach den letzten erfolgreichen Lauf.
 
 Meldet «System» ungewöhnlich viele Abweichungen: `eduksx:bestandsabgleich --status` zeigt die Kennung des Laufs. Mit der Schule klären,
-dann `--freigeben` oder `--verwerfen`, je mit `--lauf=… --person=<Konto-ID> --grund=…`. Ruht der Zugang zu Unrecht bei vielen Konten:
+dann `--freigeben` oder `--verwerfen`, je mit `--lauf=… --person=<Konto-ID> --grund=… --auftrag=… --kuerzel=…`, bestätigt von einer zweiten Person mit `--bestaetigen`. Ruht der Zugang zu Unrecht bei vielen Konten:
 Ursache in Ident beheben und `eduksx:bestandsabgleich` erneut starten; die Ruhe endet mit diesem Lauf (wurde Ident selbst zurückgespielt, mit dem übernächsten). Kommt niemand mehr hinein, helfen
 die Notfallkonten. Dauerhaft ausschalten: Schalter leeren, dann
-`eduksx:bestandsabgleich --vermerke-aufheben --person=… --grund=…`, sonst bleibt der Zugang ruhender Konten zu.
+`eduksx:bestandsabgleich --vermerke-aufheben --person=… --grund=… --auftrag=… --kuerzel=…`, sonst bleibt der Zugang ruhender Konten zu.
 
 **Abmeldung durch Ident (#434):** Meldet sich eine Person bei Ident oder in einem anderen Modul ab, endet auch ihre über Ident
 eröffnete Sitzung in der Registry, bei der nächsten Anfrage. Sitzungen mit Passwort bleiben. Ab Werk aus, mit Zitadel auf test noch zu erproben:
@@ -641,6 +683,9 @@ Status: Im Test, ab Werk ausgeschaltet, erst einschalten, wenn der Stand mit #51
    90 Tage gültig, und der Rücksprungadresse `https://<adresse der registry>/verwaltung/uebertritt-zugaenge/rueckkehr` (ohne Abfrage). Das Portal von EduKSX-Ident muss eingeschaltet sein; sonst scheitert schon das Hinterlegen.
 2. In der Umgebung setzen: `REGISTRY_IDENT_TRANSITION_ACCESS=true` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`. Dasselbe Token wie für die Meldung lehnt die Registry
    ab. Das Token trägt Projektverantwortliche:r selbst ein. Neu starten.
+   Freiwillig dazu `EDUKSX_IDENT_ORGANIZATIONS_TOKEN` (#1045): ein drittes Dienst-Token, nur mit `ident:transitions.organizations`, nie dasselbe wie eines der
+   beiden anderen. Damit wählt die Schulverwaltung je Schulgemeinde deren Organisation (Schulgemeinde › «Organisation in EduKSX-Ident»). Ohne gelten Zugänge
+   höchstens 90 Tage.
 3. Die neuen Rechte der Registry freigeben (Seite «Freigabe»), auch in EduKSX-Ident.
 4. Administration › Einstellungen › System, Zeile «Zugänge im Übertritt»: «eingeschaltet».
 
@@ -675,7 +720,7 @@ leeren, neu starten, neu bestätigen und nochmals beginnen. Ruht seine Funktion 
 **Rückweg:** `registry:ident-zuordnung aufheben --auftrag=…`, auch wenn Ident ausgefallen ist. Verknüpfte Konten haben danach keine
 Rechte: Ruhende Funktionen leben nicht auf. Funktionen nicht verknüpfter Konten, die noch nicht ruhten, gelten weiter. `ident.access.changed` abbestellen, `REGISTRY_IDENT_ROLES` leeren, neu starten und mit `registry:ident-zuordnung pruefen`
 kontrollieren, dass die Schule nicht wieder zugeordnet ist (sonst nochmals aufheben). Dann mit
-`registry:halt-einrichten <Kennung> --auftrag=…` den ersten Organisations-Admin einsetzen, mit einem Konto ohne Verknüpfung. Die
+`registry:halt-einrichten <Kennung> --auftrag=… --kuerzel=…` den ersten Organisations-Admin einsetzen, mit einem Konto ohne Verknüpfung. Die
 übrigen Funktionen vergibt die Schule neu.
 
 **Meldet der Befehl, dass nicht alle Sitzungen beendet sind:** sofort `registry:sitzungen-beenden --ausfuehren --grund=…`.
@@ -786,7 +831,7 @@ beide «bereit» sind.
 1. `EDUKSX_EMERGENCY_CONTACTS` setzen: zwei Funktionsadressen, mit Komma getrennt. Mindestens eine darf nicht zu den Personen
    gehören, die Zugang zu den versiegelten Zugangsdaten haben. Vorher auf der Seite «Mail» eine Testmail an beide senden.
 2. Auf dem Server, mit Eingabe am Bildschirm und ohne Aufzeichnung der Konsole:
-   `eduksx:notfallkonto anlegen 1 --auftrag=<Geschäftsnummer>`, danach dasselbe mit `2`. Den Schlüssel in eine
+   `eduksx:notfallkonto anlegen 1 --auftrag=<Geschäftsnummer> --kuerzel=<Kürzel>`, danach dasselbe mit `2`. Den Schlüssel in eine
    Authenticator-App auf einem Gerät der Schule eintragen, nicht auf einem privaten Handy, und den Code eingeben.
 3. Anmeldename mit Passwort und das Gerät bzw. den Schlüssel **getrennt** versiegelt hinterlegen. Wer sie öffnen darf, regelt die
    Schule. Danach die Konsole leeren.
@@ -794,7 +839,7 @@ beide «bereit» sind.
    der Befehl endet darum mit einem Fehlercode. Ob auch die Rolle wirkt, zeigt Administration › System. Kommen beide Meldungen an? Einmal anmelden und dabei auch den Ausfall
    von Ident und Mail üben, danach zurücksetzen. Einmal im Jahr wiederholen.
 
-**Nach jeder Verwendung:** `eduksx:notfallkonto zuruecksetzen <Nummer> --auftrag=…` und neu versiegeln. Das Protokoll nennt nur
+**Nach jeder Verwendung:** `eduksx:notfallkonto zuruecksetzen <Nummer> --auftrag=… --kuerzel=…` und neu versiegeln. Das Protokoll nennt nur
 das Konto; wer es wann und warum geöffnet hat, hält die Schule in einem eigenen Verzeichnis fest.
 
 **Nach einer Wiederherstellung** beide Konten zurücksetzen: Frühere Zugangsdaten gelten wieder, ohne

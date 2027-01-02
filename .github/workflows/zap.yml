@@ -1,0 +1,54 @@
+name: zap
+
+# Sicherheitsscan mit OWASP ZAP gegen test (#1047, KONZEPT-API-GUIDELINE C10 Nr. 5). Passiv jede Woche, aktiv nur von Hand, nie gegen prod.
+# Das Repository ist öffentlich: Dieser Lauf nennt nur «bestanden» oder «nicht bestanden». Kein Bericht, kein Artefakt, kein Issue.
+# Befunde ansehen und melden: docs/PENTEST-SELBST.md.
+on:
+  schedule:
+    - cron: '43 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      art:
+        description: 'baseline (passiv) oder full (aktiv, greift test an)'
+        type: choice
+        options: [baseline, full]
+        default: baseline
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zap
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan
+        env:
+          ART: ${{ github.event_name == 'workflow_dispatch' && inputs.art || 'baseline' }}
+          ZAP_SCAN_HEADER: ${{ secrets.ZAP_SCAN_HEADER }}
+        run: |
+          # die Ausgabe von ZAP nennt Befunde, darum nie ins Protokoll
+          if ! .zap/scan.sh "$ART" https://registry-test.eduksx.ch "$RUNNER_TEMP/zap" > /dev/null 2>&1; then
+            echo "::error::Der Scan kam nicht zustande."
+            exit 1
+          fi
+
+      - name: Bewerten
+        run: |
+          ergebnis=0
+          python3 .zap/bewerten.py "$RUNNER_TEMP/zap/bericht.json" .zap/regeln.tsv > "$RUNNER_TEMP/ergebnis.txt" 2> /dev/null || ergebnis=$?
+          cat "$RUNNER_TEMP/ergebnis.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$ergebnis"
+
+      - name: Bericht löschen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/zap"

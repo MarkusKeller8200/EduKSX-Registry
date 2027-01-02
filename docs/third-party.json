@@ -894,7 +894,7 @@
       "id": "packagist:eduksx/core",
       "group": "laufzeit",
       "name": "eduksx/core",
-      "use": "Gemeinsame Bausteine der EduKSX-Module (Rollen, Rechte, Protokoll, Sicherheit, E-Mail-Versand); eduksx/core v0.7.0",
+      "use": "Gemeinsame Bausteine der EduKSX-Module (Rollen, Rechte, Protokoll, Sicherheit, E-Mail-Versand); eduksx/core v0.21.0",
       "license": "MIT",
       "url": "https://github.com/MarkusKeller8200/EduKSX-Core",
       "check": {
@@ -1445,6 +1445,18 @@
         "full_name": "browserslist/caniuse-lite",
         "license": "CC-BY-4.0",
         "date": "2026-12-26"
+      }
+    },
+    {
+      "id": "image:zaproxy",
+      "group": "entwicklung",
+      "name": "OWASP ZAP",
+      "use": "Wöchentlicher Sicherheitsscan gegen test (.zap/scan.sh, #1047), Image mit festem Digest",
+      "license": "Apache-2.0",
+      "url": "https://github.com/zaproxy/zaproxy",
+      "vermarkten": {
+        "stufe": "frei",
+        "hinweis": "Nur Prüfung, wird nicht ausgeliefert"
       }
     },
     {

@@ -9,6 +9,7 @@ use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionClaim;
 use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
+use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Transition\TransitionReporting;
 use Carbon\CarbonImmutable;
@@ -78,6 +79,12 @@ final class TransitionCodes
         return ['claim' => $claim, 'url' => $answer['redeem_url'].'#'.$code];
     }
 
+    /** Zuweisung bei Ident beenden: Der Code dazu ist verbraucht, darum eine eigene Kennung; es zählt nur der Auftrag. */
+    public static function endAssignment(TransitionScope $scope, string $assignmentId): void
+    {
+        (new TransitionClaim)->forceFill(['transition_scope_id' => $scope->id, 'claim_id' => (string) Str::uuid(), 'assignment_id' => $assignmentId])->save();
+    }
+
     /** Code nicht oder nicht mehr verwenden: keine Mail damit, und ohne Verweis beim nächsten Lauf löschen, ohne die Wartezeit. */
     public static function release(TransitionClaim $claim): void
     {
@@ -105,10 +112,10 @@ final class TransitionCodes
             if ($scope === null) {
                 continue;
             }
-            $error = $claim->assignment_id !== null ? IdentAccessClient::endAssignment($scope, $claim->assignment_id) : IdentAccessClient::deleteClaim($scope, $claim->claim_id);
+            $error = self::settle($scope, $claim);
             if ($error === null) {
                 // inzwischen kann ein Auftrag dazugekommen sein: nur löschen, was erledigt ist
-                TransitionClaim::query()->whereKey($claim->id)->where('assignment_id', $claim->assignment_id)->delete();
+                TransitionClaim::query()->whereKey($claim->id)->where('assignment_id', $claim->assignment_id)->where('end_assignment', $claim->end_assignment)->delete();
                 $result['done']++;
 
                 continue;
@@ -122,6 +129,32 @@ final class TransitionCodes
         }
 
         return $result;
+    }
+
+    /**
+     * Code löschen oder Zuweisung beenden. Nach einem Austritt (#1045) auch, was aus dem Code schon entstanden ist: Erledigt ist der Auftrag erst,
+     * wenn die Liste von Ident gelesen und dort nichts mehr davon gültig ist.
+     */
+    private static function settle(TransitionScope $scope, TransitionClaim $claim): ?string
+    {
+        if ($claim->assignment_id !== null) {
+            return IdentAccessClient::endAssignment($scope, $claim->assignment_id);
+        }
+        $error = IdentAccessClient::deleteClaim($scope, $claim->claim_id);
+        if ($error !== null || ! $claim->end_assignment) {
+            return $error;
+        }
+        $assignments = IdentAccessClient::assignments($scope);
+        if (is_string($assignments)) {
+            return $assignments;
+        }
+        foreach ($assignments as $id => $assignment) {
+            if ($assignment['claim_id'] === $claim->claim_id) {
+                $error = IdentAccessClient::endAssignment($scope, $id) ?? $error;
+            }
+        }
+
+        return $error;
     }
 
     /** Bricht der Prozess mitten im Versand ab, legt Laravel den Auftrag samt verschlüsseltem Code ab; er wird nie wiederholt (Auflage 2129). */
@@ -173,9 +206,9 @@ final class TransitionCodes
 
     /**
      * Einen Übertritt abgleichen; bestätigte Übergaben werden dabei übernommen. `claims` nennt je Kennung, ob der Code eingelöst ist, `assigned`
-     * die Kennungen, aus denen bei Ident eine gültige Zuweisung besteht.
+     * die Kennungen, aus denen bei Ident eine gültige Zuweisung besteht, `origins` je Zuweisung die Kennung ihres Codes.
      *
-     * @return array{lost: int, ended: int, claims: array<string, bool>, assigned: list<string>}|string
+     * @return array{lost: int, ended: int, claims: array<string, bool>, assigned: list<string>, origins: array<string, string>}|string
      */
     public static function reconcileScope(TransitionScope $scope): array|string
     {
@@ -193,7 +226,8 @@ final class TransitionCodes
         $lost = self::keepLost($scope, array_keys($claims));
         self::note($scope, ['access_checked_at' => $asked, 'access_error' => null, 'access_unknown' => self::unknown($assignments)]);
 
-        return ['lost' => $lost, 'ended' => $ended, 'claims' => $claims, 'assigned' => array_values(array_filter(array_column($assignments, 'claim_id')))];
+        return ['lost' => $lost, 'ended' => $ended, 'claims' => $claims, 'assigned' => array_values(array_filter(array_column($assignments, 'claim_id'))),
+            'origins' => array_filter(array_map(fn (array $a): ?string => $a['claim_id'], $assignments))];
     }
 
     /**
@@ -249,7 +283,7 @@ final class TransitionCodes
 
     /**
      * Zugänge dieses Übertritts mit dem Stand aus Ident vergleichen: Fehlt die Zuweisung oder nennt sie etwas anderes, endet der Zugang. Ein
-     * früheres Ende gilt, ein späteres nie. Was erst nach der Anfrage entstand, bleibt.
+     * früheres Ende gilt, ein späteres nur nach einer Erneuerung ({@see TransitionAccesses::renewed()}). Was erst nach der Anfrage entstand, bleibt.
      *
      * @param  array<string, array{claim_id: string|null, function_role: string, scope: array<string, string>, valid_until: string}>  $assignments
      */
@@ -260,6 +294,7 @@ final class TransitionCodes
                 return 0;
             }
             $ended = 0;
+            $round = TransitionRound::query()->find($scope->transition_round_id);
             foreach (self::bindings($scope, $asked) as $binding) {
                 [$function, $granted] = $binding instanceof TransitionLeadBinding
                     ? [AccessFunctions::LEAD, ['sending_organization' => $binding->municipality?->reference]]
@@ -270,6 +305,8 @@ final class TransitionCodes
                     $ended++;
                 } elseif ($assignment['valid_until'] < $binding->ends_on->toDateString()) {
                     TransitionAccesses::shortened($binding, $assignment['valid_until']);
+                } elseif ($round !== null) {
+                    TransitionAccesses::renewed($binding, $assignment['valid_until'], TransitionHandovers::lastDay($round));
                 }
             }
 

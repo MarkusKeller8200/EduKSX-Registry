@@ -49,7 +49,7 @@ class AccountConfirmationController extends Controller
             throw ValidationException::withMessages(['initial_password' => "Zu viele Versuche. Bitte in {$wait} Sekunden nochmals."]);
         }
         if (! Hash::check((string) $data['initial_password'], $account->password)) {
-            LoginThrottle::hit($account->email, $request->ip());
+            LoginThrottle::hit($account->email, $request->ip(), $account->id);
             LocalLogin::log('login.failed', $account->organization_id, new Actor('user', $account->id), ['step' => 'confirm']);
 
             throw ValidationException::withMessages(['initial_password' => 'Das Startpasswort stimmt nicht.']);

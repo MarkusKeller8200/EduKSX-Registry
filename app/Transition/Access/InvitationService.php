@@ -95,7 +95,7 @@ final class InvitationService
      * ist (nur lokal geprüft, kein DNS, Auflage 245). Empfänger nur aus der Datenbank. Ausgeschlossenes als Zahl und je Klasse mit
      * Grund (#690).
      *
-     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int, via_ident: int}, excluded: list<array{class: TransitionClass, teacher: TransitionTeacher|null, reason: 'active_link'|'invalid_email'|'not_reviewed'|'no_teacher'}>}
+     * @return array{send: list<array{class: TransitionClass, teacher: TransitionTeacher}>, skipped: array{active_link: int, invalid_email: int, not_reviewed: int, no_teacher: int, departed: int, via_ident: int}, excluded: list<array{class: TransitionClass, teacher: TransitionTeacher|null, reason: 'active_link'|'invalid_email'|'not_reviewed'|'no_teacher'|'departed'}>}
      */
     public function pending(TransitionRound $round): array
     {
@@ -121,7 +121,9 @@ final class InvitationService
                 continue;
             }
             foreach ($class->teachers as $teacher) {
-                if (isset($taken[$class->id.'|'.$teacher->id])) {
+                if ($teacher->departed_at !== null) {
+                    $excluded[] = ['class' => $class, 'teacher' => $teacher, 'reason' => 'departed'];
+                } elseif (isset($taken[$class->id.'|'.$teacher->id])) {
                     // ohne Klasse und Person: nur die Zahl
                     $viaIdent++;
                 } elseif ($active->has($class->id.'|'.$teacher->id)) {
@@ -133,7 +135,7 @@ final class InvitationService
                 }
             }
         }
-        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0, 'via_ident' => $viaIdent];
+        $skipped = ['active_link' => 0, 'invalid_email' => 0, 'not_reviewed' => 0, 'no_teacher' => 0, 'departed' => 0, 'via_ident' => $viaIdent];
         foreach ($excluded as ['reason' => $reason]) {
             $skipped[$reason]++;
         }

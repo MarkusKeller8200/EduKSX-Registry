@@ -127,10 +127,10 @@ return [
         'transition_students.write_ahv_sensitive' => $sensitive('AHV-Nummer importieren und bearbeiten (K3)'),
         'transition_students.write_special_details' => $sensitive('Besondere Angaben der Gemeindeliste importieren (K5)'),
         'student_languages.export_protected' => $right('Erstsprache und Umgangssprache in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
-            'audit' => true, 'elevated' => true, 'step_up' => true,
+            'audit' => true, 'elevated' => true, 'export' => true, 'step_up' => true,
         ]),
         'student_origins.export_protected' => $right('Nationalität, Heimatort und Herkunftsland in den Importdateien für CMI und Escola weitergeben', protection: 'privileged', more: [
-            'audit' => true, 'elevated' => true, 'step_up' => true,
+            'audit' => true, 'elevated' => true, 'export' => true, 'step_up' => true,
         ]),
         'escola_transfers.write' => $sensitive('Signierte Dokumente ins Escola-Dossier übertragen (mit Rückseite)', 'privileged'),
         'statistics.read_sensitive' => $sensitive('Statistik mit Verteilung der Abteilungen lesen', 'privileged'),

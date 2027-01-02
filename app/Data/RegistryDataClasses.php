@@ -237,6 +237,7 @@ final class RegistryDataClasses
             ],
             // Zugänge abgebender Schulgemeinden über EduKSX-Ident (#510 Paket 6): Verweise; Personendatum ist nur die Adresse
             'transition_claims' => $standard + [
+                'end_assignment' => self::I,
                 'transition_scope_id' => self::I,
                 'claim_id' => self::I,
                 'assignment_id' => self::I,
@@ -244,6 +245,7 @@ final class RegistryDataClasses
                 'next_attempt_at' => self::I,
             ],
             'transition_lead_invitations' => $standard + [
+                'anchored' => self::I,
                 'state' => self::I,
                 'transition_claim_id' => self::I,
                 'codes_sent' => self::I,
@@ -259,6 +261,8 @@ final class RegistryDataClasses
                 'replaces_user_id' => self::I,
             ],
             'transition_lead_bindings' => $standard + [
+                'renewal_reminded_at' => self::I,
+                'anchored' => self::I,
                 'assignment_id' => self::I,
                 'user_id' => self::I,
                 'ends_on' => self::I,
@@ -274,6 +278,7 @@ final class RegistryDataClasses
                 'lifted_at' => self::I,
             ],
             'transition_assignment_proposals' => $standard + [
+                'anchored' => self::I,
                 'state' => self::I,
                 'transition_claim_id' => self::I,
                 'codes_sent' => self::I,
@@ -290,6 +295,8 @@ final class RegistryDataClasses
                 'proposed_again_at' => self::I,
             ],
             'transition_assignment_bindings' => $standard + [
+                'renewal_reminded_at' => self::I,
+                'anchored' => self::I,
                 'assignment_id' => self::I,
                 'user_id' => self::I,
                 'ends_on' => self::I,
@@ -395,6 +402,8 @@ final class RegistryDataClasses
                 'student_count' => self::I,
             ],
             'sending_municipalities' => $standard + [
+                // Organisation in EduKSX-Ident (#1045, Auflage 2656)
+                'ident_organization_id' => self::I,
                 'name' => self::I,
                 'platform_id' => self::I,
                 'import_column_map' => self::I,
@@ -454,6 +463,8 @@ final class RegistryDataClasses
                 'lock_version' => self::I,
             ],
             'transition_teachers' => $standard + [
+                // Austritt gemeldet (#1045): nur der Zeitpunkt
+                'departed_at' => self::P,
                 'transition_round_id' => self::I,
                 'sending_municipality_id' => self::I,
                 'family_name' => self::P,

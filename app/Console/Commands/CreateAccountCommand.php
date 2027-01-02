@@ -247,7 +247,7 @@ class CreateAccountCommand extends Command
         $this->line($assigned ? 'Ohne Rechte, bis eine Funktion zugewiesen ist. '.RoleModel::moved() : 'Rolle: '.$role);
         $this->line('Einmaliges Passwort (wird nur jetzt angezeigt): '.$password);
         $this->line($user->hasTwoFactor()
-            ? 'Der zweite Faktor bleibt. Ist er verloren: php artisan eduksx:zweiter-faktor '.$user->id.' --organisation='.$user->organization_id.' --auftrag=…'
+            ? 'Der zweite Faktor bleibt. Ist er verloren: php artisan eduksx:zweiter-faktor '.$user->id.' --organisation='.$user->organization_id.' --auftrag=… --kuerzel=…'
             : 'Beim ersten Anmelden unter /anmelden richtet die Person den zweiten Faktor (TOTP) ein.');
 
         return self::SUCCESS;

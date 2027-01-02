@@ -4,8 +4,10 @@ namespace App\Transition\Access;
 
 use App\Access\AccountRights;
 use App\Access\RoleModel;
+use App\Models\AccessLink;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
+use App\Models\TransitionClaim;
 use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
@@ -49,6 +51,9 @@ final class TransitionAccesses
     public const REJECTED = 'rejected';
 
     public const WITHDRAWN = 'withdrawn';
+
+    /** Die abgebende Gemeinde hat den Austritt gemeldet. */
+    public const DEPARTED = 'departed';
 
     /** Die Rechteverwaltung hat den Zugang beendet. */
     public const ENDED = 'ended';
@@ -102,6 +107,9 @@ final class TransitionAccesses
     /** Warum darf für diese Lehrperson und Klasse kein Link hinaus? Unter exklusiver Sperre der Einschulung. */
     public static function linkProblem(string $classId, string $teacherId): ?string
     {
+        if (TransitionDepartures::isReported($teacherId)) {
+            return TransitionDepartures::BLOCKED;
+        }
         if (self::teacher(TransitionAssignmentBinding::query(), $teacherId, $classId)->exists()) {
             return 'Diese Person hat für die Klasse einen Zugang über EduKSX-Ident. Bitte zuerst diesen Zugang beenden.';
         }
@@ -208,6 +216,26 @@ final class TransitionAccesses
         });
     }
 
+    /**
+     * In EduKSX-Ident erneuert (#1045, UT17): Das spätere Ende gilt. Nur ohne Organisation, solange der Zugang hier noch besteht, höchstens 90 Tage
+     * ab heute und nie nach dem letzten Tag des Übertritts. Nennt Ident mehr als 90 Tage, gilt es nicht: Sonst verlängerte sich der Zugang täglich.
+     * Eine Sperre nach dem Zurückspielen bleibt; nach einem Austritt gibt es den Zugang nicht mehr.
+     */
+    public static function renewed(TransitionLeadBinding|TransitionAssignmentBinding $binding, string $validUntil, string $last): void
+    {
+        $endsOn = min($validUntil, $last);
+        if ($binding->anchored || $endsOn <= $binding->ends_on->toDateString() || $binding->ends_on->lt(today()) || $validUntil > today()->addDays(TransitionHandovers::DAYS_WITHOUT_ORGANIZATION)->toDateString()) {
+            return;
+        }
+        DB::transaction(function () use ($binding, $endsOn): void {
+            if ($binding->newQuery()->whereKey($binding->id)->where('ends_on', '<', $endsOn)->update(['ends_on' => $endsOn, 'renewal_reminded_at' => null]) === 0) {
+                return;   // inzwischen beendet
+            }
+            SecurityLog::record('transition_access.'.($binding instanceof TransitionLeadBinding ? 'lead' : 'teacher').'_renewed', Organization::id(),
+                ['id' => $binding->id, 'ends_on' => $endsOn] + self::subject($binding), actor: Actor::system());
+        });
+    }
+
     /** Täglich: verfallene Einladungen und Vorschläge löschen, Zugänge nach ihrem Enddatum beenden (Auflage 2118). Gibt die Anzahl zurück. */
     public static function prune(): int
     {
@@ -253,6 +281,25 @@ final class TransitionAccesses
     public static function teacherDeleting(string $teacherId): void
     {
         self::endAssignments(fn (Builder $q): Builder => self::teacher($q, $teacherId), self::REMOVED);
+    }
+
+    /**
+     * Austritt (#1045): Vorschläge, Zugänge und persönliche Links dieser Lehrperson enden. Jeder Code ist auch auf eine Zuweisung zu prüfen: Eine
+     * Übergabe lässt sich in EduKSX-Ident noch bestätigen, nachdem sie hier zurückgesetzt ist.
+     */
+    public static function departed(TransitionScope $scope, string $teacherId): void
+    {
+        // Vorschläge vor den Codes sperren, wie beim Zurückziehen und Neusenden: sonst warten beide aufeinander
+        $claims = self::teacher(TransitionAssignmentProposal::query(), $teacherId)->orderBy('id')->lockForUpdate()->get()->pluck('transition_claim_id')->filter()->values()->all();
+        TransitionClaim::query()->whereIn('id', $claims)->update(['end_assignment' => true, 'next_attempt_at' => null]);
+        self::teacher(TransitionAssignmentBinding::query(), $teacherId)->orderBy('id')->get()
+            ->each(fn (TransitionAssignmentBinding $binding) => TransitionCodes::endAssignment($scope, $binding->assignment_id));
+        self::endAssignments(fn (Builder $q): Builder => self::teacher($q, $teacherId), self::DEPARTED);
+        self::teacher(AccessLink::query(), $teacherId)->whereNull('revoked_at')->orderBy('id')->get()
+            ->each(function (AccessLink $link): void {
+                $link->forceFill(['revoked_at' => now()])->save();
+                SecurityLog::record('invitation.revoked', Organization::id(), ['access_link_id' => $link->id]);
+            });
     }
 
     /**

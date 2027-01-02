@@ -28,6 +28,7 @@ use App\Transition\Access\LeadAccounts;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\AccountRights as CoreAccountRights;
 use EduKSX\Core\Accounts\FactorReset;
+use EduKSX\Core\Accounts\RequestCheck;
 use EduKSX\Core\Auth\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -236,9 +237,17 @@ class UserController extends Controller
 
     public function enable(Request $request, User $user): RedirectResponse
     {
-        $this->accounts->enable($request, $user, $request->boolean('letztes'));
+        $this->accounts->enable($request, $user, $request->boolean('letztes'), self::requestCheck($request));
 
         return back()->with('status', 'Konto entsperrt.');
+    }
+
+    /** Wie die Anfrage geprüft wurde (KONZEPT-ANMELDUNG ZF11); ob es die Angabe braucht, entscheidet der Core. */
+    private static function requestCheck(Request $request): ?RequestCheck
+    {
+        $data = $request->validate(['check' => ['nullable', 'string', Rule::enum(RequestCheck::class)]], ['check.*' => 'Bitte angeben, wie Sie die Anfrage geprüft haben.']);
+
+        return RequestCheck::tryFrom((string) ($data['check'] ?? ''));
     }
 
     /** Nach dem letzten Öffnen von Hand: Öffnen nach Prüfung beantragen (#484). */
@@ -375,7 +384,7 @@ class UserController extends Controller
 
     public function resetTwoFactor(Request $request, User $user): RedirectResponse
     {
-        $result = $this->accounts->resetTwoFactor($request, $user, $request->boolean('with_code'));
+        $result = $this->accounts->resetTwoFactor($request, $user, $request->boolean('with_code'), self::requestCheck($request));
         if ($result['status'] === 'pending') {
             return back()->with('status', 'Antrag gestellt. Eine zweite Person der Benutzerverwaltung bestätigt ihn innert '.AccountManagement::CONFIRM_DAYS.' Tagen und erhält den Code für die Person.');
         }
@@ -438,6 +447,9 @@ class UserController extends Controller
             'unlock_problem' => AccountAdministration::unlockProblem($actor, $user),
             'can_reset' => $resettable && $rank <= AccountRank::PROTECTED,
             'on_server' => $resettable && $rank > AccountRank::PROTECTED,
+            // geschütztes Konto: zuerst angeben, wie die Anfrage geprüft wurde (ZF11)
+            'check_required' => $rank >= AccountRank::PROTECTED || RegistryAccounts::resetNeedsTwo($user),
+            'checks' => array_map(fn (RequestCheck $check): array => ['value' => $check->value, 'label' => $check->label()], RequestCheck::cases()),
             'second_person' => $two = $rank <= AccountRank::PROTECTED && RegistryAccounts::resetNeedsTwo($user),
             // nicht geschützt, aber die Adresse wurde geändert (#606)
             'address_changed' => $two && $rank < AccountRank::PROTECTED,

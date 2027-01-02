@@ -167,8 +167,9 @@ class MunicipalityController extends Controller
     public function update(Request $request, string $person): RedirectResponse
     {
         $actor = $this->user($request);
+        $target = $this->person($actor, $person);   // zuerst die eigene Gemeinde, dann die Eingaben
         $data = $this->validated($request, false);
-        $this->staff->update($actor, $this->person($actor, $person), $data, $request->input('lock_version'));
+        $this->staff->update($actor, $target, $data, $request->input('lock_version'));
 
         return back()->with('status', 'Angaben gespeichert.');
     }

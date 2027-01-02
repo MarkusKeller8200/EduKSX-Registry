@@ -1,3 +1,4 @@
+import ExternalLink from '@/components/external-link';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     Alert,
@@ -58,6 +59,10 @@ type Access = {
     since: string;
     ends_on: string;
     held: boolean;
+    /** mit der Organisation der Schulgemeinde übergeben (#1045) */
+    anchored: boolean;
+    /** Kennzeichen wie im Portal von EduKSX-Ident, nur ohne Organisation */
+    mark: string | null;
 };
 
 type Round = {
@@ -126,10 +131,12 @@ function texts(q: Question): { title: string; label: string; text: string } {
 export default function TransitionAccesses({
     active,
     via_ident: viaIdent,
+    portal_url: portalUrl,
     rounds,
 }: {
     active: boolean;
     via_ident: boolean;
+    portal_url: string | null;
     rounds: Round[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -456,6 +463,22 @@ export default function TransitionAccesses({
                                             <TableCell>
                                                 {formatDate(a.since)} bis{' '}
                                                 {formatDate(a.ends_on)}
+                                                {a.anchored ? null : (
+                                                    <span className="block text-sm text-muted-foreground">
+                                                        ohne Organisation,
+                                                        höchstens 90 Tage
+                                                        {a.mark ? (
+                                                            <>
+                                                                , Kennzeichen{' '}
+                                                                <span className="font-mono">
+                                                                    {a.mark}
+                                                                </span>
+                                                            </>
+                                                        ) : (
+                                                            ', Kennzeichen nicht verfügbar'
+                                                        )}
+                                                    </span>
+                                                )}
                                                 {a.held ? (
                                                     <span className="block text-sm">
                                                         gesperrt seit dem
@@ -518,13 +541,30 @@ export default function TransitionAccesses({
                 </section>
             ))}
             <RuleNote
+                title="So erneuern Sie einen Zugang ohne Organisation"
+                rules={[
+                    'Solange der Zugang gilt, erneuern Sie ihn bei EduKSX-Ident unter «Überprüfung», mit Ihrem Passkey. Er gilt danach wieder höchstens 90 Tage, nie länger als die Einschulung.',
+                    'Fragen Sie vorher bei der Schulgemeinde nach, ob die Lehrpersonen ihrer Liste noch dort arbeiten. Nennen Sie dabei nicht, wer einen Zugang hat. Bei einer Leitung prüfen Sie es selbst, zum Beispiel am Telefon über eine bekannte Nummer.',
+                    'Das Kennzeichen oben steht auch bei EduKSX-Ident. So erneuern Sie den richtigen Zugang.',
+                    'Die Registry übernimmt das neue Enddatum, sobald Sie diese Seite wieder öffnen, sonst in der Nacht. Erneuern Sie am letzten Tag, öffnen Sie diese Seite danach gleich wieder.',
+                    'Ist der Zugang schon beendet, braucht es einen neuen Vorschlag oder eine neue Einladung.',
+                ]}
+            />
+            {portalUrl ? (
+                <p>
+                    <ExternalLink href={portalUrl}>
+                        EduKSX-Ident öffnen
+                    </ExternalLink>
+                </p>
+            ) : null}
+            <RuleNote
                 title="So bestätigen Sie einen Zugang"
                 rules={[
                     'Die Lehrperson oder die Leitung löst ihren Code bei EduKSX-Ident ein und sieht dort unter «Übertritt» ein Kennzeichen.',
                     'Rufen Sie die Person über eine Nummer an, die Sie schon kennen, zum Beispiel über das Schulhaus oder die Gemeindeverwaltung. Nehmen Sie nie eine Nummer aus der Einladung, dem Vorschlag oder einer Antwort darauf. Lassen Sie sich das Kennzeichen vorlesen, nennen Sie es nie selbst.',
                     'Hat eine Leitung in der Registry schon ein Konto mit eigenem Passwort, sperrt es die Registry mit der Bestätigung. So gelten nie beide zugleich.',
                     'Bestätigen Sie danach bei EduKSX-Ident mit Ihrem Passkey. Dafür haben Sie zehn Minuten. Je Übertritt läuft immer nur eine Bestätigung; eine neue ersetzt die vorherige.',
-                    'Verlässt eine Person die Schulgemeinde, endet ihr Zugang nicht von selbst. Bitte beenden Sie ihn hier.',
+                    'Verlässt eine Person die Schulgemeinde, endet ihr Zugang nur von selbst, wenn für die Schulgemeinde eine Organisation gewählt ist. Sonst meldet die Leitung den Austritt, oder Sie beenden den Zugang hier.',
                     'Wird ein Zugang in EduKSX-Ident ausgesetzt oder beendet, endet er hier endgültig. Er lebt nicht wieder auf.',
                     'Den eigenen Zugang bestätigt immer eine andere Person.',
                 ]}

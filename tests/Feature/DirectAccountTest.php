@@ -276,10 +276,11 @@ final class DirectAccountTest extends TestCase
         $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
         $this->assertTrue($user->refresh()->hasTwoFactor());
 
+        User::factory()->role('admin')->withTwoFactor()->create();   // die zweite Person
         // später nur zu zweit, solange der Faktor von vor der Änderung stammt (#606)
         $user->forceFill(['email_changed_at' => now()->subDays(8), 'two_factor_confirmed_at' => now()->subDays(30), 'role' => 'reader', 'role_changed_at' => null, 'password_set_by_other_at' => null])->save();
         $this->get('/admin/benutzer/'.$user->id)->assertInertia(fn (AssertableInertia $p) => $p->where('access.can_reset', true)->where('access.second_person', true)->where('access.address_changed', true)->where('access.code_required', true));
-        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen', ['with_code' => true])->assertSessionHasNoErrors()->assertSessionMissing('factorCode');
+        $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen', ['with_code' => true, 'check' => 'in_person'])->assertSessionHasNoErrors()->assertSessionMissing('factorCode');
         $this->assertTrue($user->refresh()->hasTwoFactor());
         $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-bestaetigen')->assertSessionHasErrors('account');   // nie dieselbe Person
         $this->assertTrue($user->refresh()->hasTwoFactor());
@@ -317,7 +318,7 @@ final class DirectAccountTest extends TestCase
 
         // Entsperren: statt «Sie können sich wieder anmelden» die Bestätigung
         Mail::fake();
-        $this->post('/admin/benutzer/'.$user->id.'/entsperren')->assertSessionHasNoErrors();
+        $this->post('/admin/benutzer/'.$user->id.'/entsperren', ['check' => 'in_person'])->assertSessionHasNoErrors();
         Mail::assertNotQueued(AccountNoticeMail::class);
         $this->assertTrue($this->confirmation('dritte@example.org')->changed);
 

@@ -15,6 +15,7 @@ import AccountDeletionSection from '@/components/account-deletion-section';
 import AccountDisclosureSection from '@/components/account-disclosure-section';
 import AccountReopeningSection from '@/components/account-reopening-section';
 import IdentLinkSection from '@/components/ident-link-section';
+import { CHECK_MISSING, RequestCheck } from '@/components/request-check';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
@@ -103,6 +104,8 @@ export default function UserShow({
         SharedProps & { errors: Record<string, string> }
     >().props;
     const [confirm, setConfirm] = useState<Confirm>(null);
+    const [check, setCheck] = useState('');
+    const [checkMissing, setCheckMissing] = useState(false);
     const details = useForm({ name: account.name, email: account.email });
     const role = useForm({ role: account.role });
     const requestable = escalatingRoles.filter(
@@ -134,15 +137,24 @@ export default function UserShow({
             ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr. Von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf, und nur, wenn die Schule es vor dem Ende der letzten Frist gesperrt hatte. Sonst lässt es sich nur noch löschen. Die Person erhält eine Mitteilung.'
             : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.';
 
-    const post = (path: string, data: Record<string, boolean> = {}) =>
+    const post = (path: string, data: Record<string, boolean | string> = {}) =>
         router.post(`${base}/${path}`, data, { preserveScroll: true });
-    // das letzte Öffnen von Hand erst nach Bestätigung (#481)
-    const enable = () =>
-        account.reopening === 'last' ||
-        account.reopening === 'final' ||
-        account.replaced_primary !== null
-            ? setConfirm('enable')
-            : post('entsperren');
+    const lastReopening =
+        account.reopening === 'last' || account.reopening === 'final';
+    // das letzte Öffnen von Hand erst nach Bestätigung (#481), ein geschütztes Konto erst mit der Angabe zur Prüfung (ZF11)
+    const enable = () => {
+        if (
+            !lastReopening &&
+            account.replaced_primary === null &&
+            !access?.check_required
+        ) {
+            post('entsperren');
+            return;
+        }
+        setCheck('');
+        setCheckMissing(false);
+        setConfirm('enable');
+    };
 
     return (
         <AdministrationLayout>
@@ -736,7 +748,9 @@ export default function UserShow({
                         : confirm === 'enable'
                           ? account.replaced_primary !== null
                               ? 'Verwechseltes Konto entsperren?'
-                              : 'Konto ein letztes Mal entsperren?'
+                              : lastReopening
+                                ? 'Konto ein letztes Mal entsperren?'
+                                : 'Konto entsperren?'
                           : confirm === 'confirmation'
                             ? 'Bestätigung erneut senden?'
                             : account.unconfirmed
@@ -749,7 +763,9 @@ export default function UserShow({
                         : confirm === 'enable'
                           ? account.replaced_primary !== null
                               ? 'Nur entsperren, wenn die Rechteverwaltung bei der Bestätigung ein falsches Konto genannt hat und diese Person keinen neuen Zugang über EduKSX-Ident hat. Sperren Sie danach das richtige bisherige Konto.'
-                              : `Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und ${account.reopening === 'final' ? 'von Hand öffnet es niemand mehr' : 'von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf'}. Die Person erhält eine Mitteilung mit dem Datum.`
+                              : !lastReopening
+                                ? 'Die Person kann sich danach wieder anmelden. Sie erhält eine Mitteilung.'
+                                : `Die Person muss sich innert der Frist von höchstens 90 Tagen über EduKSX-Ident mit einer Funktion der Schulverwaltung anmelden. Sonst wird das Konto wieder gesperrt, und ${account.reopening === 'final' ? 'von Hand öffnet es niemand mehr' : 'von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf'}. Die Person erhält eine Mitteilung mit dem Datum.`
                           : confirm === 'confirmation'
                             ? 'Die Person erhält eine neue E-Mail mit einem Link zum Bestätigen ihrer Adresse. Ein Startpasswort bleibt gleich.'
                             : account.unconfirmed
@@ -775,8 +791,15 @@ export default function UserShow({
                         return;
                     }
                     if (confirm === 'enable') {
+                        if (access?.check_required && check === '') {
+                            setCheckMissing(true);
+                            return;
+                        }
                         setConfirm(null);
-                        post('entsperren', { letztes: true });
+                        post('entsperren', {
+                            letztes: lastReopening,
+                            ...(access?.check_required ? { check } : {}),
+                        });
                         return;
                     }
                     const path =
@@ -787,6 +810,17 @@ export default function UserShow({
                     post(path);
                 }}
             >
+                {confirm === 'enable' && access?.check_required ? (
+                    <RequestCheck
+                        checks={access.checks}
+                        value={check}
+                        onChange={(value) => {
+                            setCheck(value);
+                            setCheckMissing(false);
+                        }}
+                        error={checkMissing ? CHECK_MISSING : undefined}
+                    />
+                ) : null}
                 {confirm === 'confirmation' || confirm === 'invitation' ? (
                     <MailPreview
                         mails={[

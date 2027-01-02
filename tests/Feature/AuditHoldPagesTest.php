@@ -66,17 +66,17 @@ final class AuditHoldPagesTest extends TestCase
     /** Einrichtung wie in DEPLOY.md: Befehl für die erste Person, alles Weitere auf den Seiten. */
     private function setUpRoles(): void
     {
-        $this->assertSame(0, Artisan::call('registry:halt-einrichten', ['kennung' => $this->admin->id, '--auftrag' => 'SP-2026-1']));
+        $this->assertSame(0, Artisan::call('registry:halt-einrichten', ['kennung' => $this->admin->id, '--auftrag' => 'SP-2026-1', '--kuerzel' => 'ab1']));
         $this->assign($this->admin, $this->president, 'board.president');
         foreach ([[$this->privacy, 'governance.data_protection_officer'], [$this->security, 'governance.security_officer']] as [$user, $role]) {
             $id = $this->assign($this->admin, $user, $role);
             $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
             // niemand genehmigt den eigenen Antrag
-            $this->as($this->admin)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasErrors('schritt');
+            $this->as($this->admin)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasErrors('schritt');
             // den Schritt des Core lässt AuditHoldPages nicht zu: Neu vergeben geht nur über das Formular
             $this->as($this->president)->post(self::ASSIGNMENTS."/$id/neu-vergeben")->assertSessionHasErrors('schritt');
             $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
-            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasNoErrors();
+            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasNoErrors();
             $this->assertSame(Assignments::ACTIVE, Assignments::state($id));
         }
     }
@@ -231,7 +231,7 @@ final class AuditHoldPagesTest extends TestCase
         $this->setUpRoles();
         $secret = $this->privacy->fresh()?->two_factor_secret;
         $manager = User::factory()->role('admin')->withTwoFactor()->create();
-        $this->as($manager)->post("/admin/benutzer/{$this->privacy->id}/zwei-faktor-zuruecksetzen");
+        $this->as($manager)->post("/admin/benutzer/{$this->privacy->id}/zwei-faktor-zuruecksetzen", ['check' => 'in_person']);
         $this->as($manager)->put("/admin/benutzer/{$this->privacy->id}", ['name' => 'Test', 'email' => 'neu@schule.example']);
         $account = $this->privacy->fresh();
         $this->assertSame($secret, $account?->two_factor_secret);
@@ -293,7 +293,7 @@ final class AuditHoldPagesTest extends TestCase
         $target = User::factory()->role('reader')->create();
         $id = $this->assign($this->admin, $target, 'governance.security_officer');
         $target->forceFill(['disabled_at' => now()])->save();
-        $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen")->assertSessionHasErrors('schritt');
+        $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasErrors('schritt');
         $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
     }
 
@@ -314,7 +314,7 @@ final class AuditHoldPagesTest extends TestCase
 
     public function test_einrichtung_prueft_das_konto(): void
     {
-        $this->assertSame(1, Artisan::call('registry:halt-einrichten', ['kennung' => '01937a00-0000-7000-8000-000000000099', '--auftrag' => 'SP-2026-1']));
+        $this->assertSame(1, Artisan::call('registry:halt-einrichten', ['kennung' => '01937a00-0000-7000-8000-000000000099', '--auftrag' => 'SP-2026-1', '--kuerzel' => 'ab1']));
         $this->assertSame(0, DB::table('access_assignments')->count());
         $this->setUpRoles();
         $this->assertSame(0, Artisan::call('eduksx:zuweisungen-pruefen'), Artisan::output());

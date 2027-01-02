@@ -50,6 +50,7 @@ final class SitemapTest extends TestCase
         '/verwaltung/rechte', '/verwaltung/rechte/zuordnung/{id}', '/verwaltung/rechte/inspektor',
         '/verwaltung/rechte/protokoll', '/verwaltung/rechte/plattform', '/verwaltung/rechte/rollen',
         '/verwaltung/rechte/rollen/{key}', '/verwaltung/rechte/rollen-vergeben',
+        '/verwaltung/rechte/protokoll/dienste', '/verwaltung/rechte/schulpraesidium', '/verwaltung/rechte/uebergabe',
         // Verknüpfen mit EduKSX-Ident abbrechen: Weiterleitung (#430)
         '/anmelden/ident/abbrechen',
         '/notfall',   // nur für die zwei Notfallkonten, die sonst nichts erreichen (#432 R21)
@@ -88,6 +89,7 @@ final class SitemapTest extends TestCase
         '/verwaltung/einschulungen/{round}/briefe/{key}.{format}',   // #579
         '/verwaltung/kinder/{student}/schulpflege/entscheid/{guardian}.docx',   // #740
         '/verwaltung/elternzugaenge/{access}', '/verwaltung/elternzugaenge/{access}/verlauf',   // Angaben im Fenster «Zugang ansehen» (#916)
+        '/verwaltung/schulen/{municipality}/ident-organisationen',   // JSON im Fenster «Organisation in EduKSX-Ident» (#1045)
         '/verwaltung/schulen/{municipality}/vereinbarung.{format}', '/admin/mail/dokumente/{key}/vorschau.pdf',   // #585
         '/admin/betriebsvertrag/bestaetigen', '/admin/betriebsvertrag/vertrag.{format}',   // Weiterleitung und Download (#1061)
         '/admin/vorabkontrolle/bestaetigen', '/admin/vorabkontrolle/vorabkontrolle.{format}',   // ebenso (#1070)

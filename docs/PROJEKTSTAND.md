@@ -9,6 +9,10 @@
 
 > 2027-01-02: Vorgaben vor echten Daten mit Vorabkontrolle als Vorlage und Sperre für Angaben zu Lernenden und Eltern (#1070). AD123, Auflagen 2666–2679, `RealDataGate`, `RealDataLock`, `PriorCheckDocument`, `PriorCheckFields`. Migration `2027_01_02_110000`. Status: Im Test.
 >
+> 2027-01-02: Übertritt über EduKSX-Ident (#1045): Austritt melden, Organisation der Schulgemeinde aus der Liste von Ident, ohne sie höchstens 90 Tage, Erinnerung 14 Tage davor (Auflagen 2655–2658). Erneuert wird im Portal von EduKSX-Ident, die Registry übernimmt das neue Ende. Ab Werk aus. Eine Migration. Status: Im Test.
+>
+> 2027-01-02: Core 0.21.0 (#440, erster Teil), Angriffstests und Scan (#1047), besondere Angaben aus Escola nur mit Wahl (#1058, Auflagen 2653, 2654). Neun Migrationen aus dem Core. Status: Im Test.
+>
 > 2027-01-02: Betriebsvertrag als Vorlage für jede Schule mit eigener Seite in der Administration (#1061). AD122, Auflagen 2660–2665, `OperatingContractDocument`, `OperatingContractFields`. Migration `2027_01_02_100000`. Status: Im Test.
 >
 > 2027-01-01: Auskunftsseiten in Sitemap und «Zugriff je Seite» nach den betroffenen Personen benannt (#1053). Nur Bezeichnungen, Rechte und Adressen unverändert. Keine Migration. Status: Im Test.

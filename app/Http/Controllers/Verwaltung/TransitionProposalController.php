@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
 use App\Http\Controllers\Controller;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionRound;
+use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Access\TransitionCodes;
+use App\Transition\Access\TransitionDepartures;
 use App\Transition\Access\TransitionProposals;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -39,8 +42,35 @@ class TransitionProposalController extends Controller
             'can_invite' => $user instanceof User && AccountRights::has($user, 'invitations.write'),
             'max_codes' => TransitionProposals::MAX_CODES,
             'leads' => $leads,
+            'departures' => self::departures($round),
             'proposals' => $proposals->map(fn (TransitionAssignmentProposal $p): array => self::row($p, $blocked[$p->transition_class_id.'|'.$p->transition_teacher_id] ?? null))->values()->all(),
         ]);
+    }
+
+    /** Gemeldeten Austritt aufheben (#1045): Beendete Zugänge leben nicht auf. */
+    public function liftDeparture(TransitionTeacher $teacher): RedirectResponse
+    {
+        TransitionDepartures::lift($teacher);
+
+        return back()->with('status', 'Austritt aufgehoben. Beendete Zugänge bleiben beendet.');
+    }
+
+    /** @return list<array{id: string, teacher: string, municipality: string|null, reported_on: string, other_rounds: bool}> */
+    private static function departures(TransitionRound $round): array
+    {
+        $teachers = TransitionTeacher::query()->where('transition_round_id', $round->id)->whereNotNull('departed_at')->orderBy('departed_at')->orderBy('id')->get();
+        $names = SendingMunicipality::query()->whereIn('id', $teachers->pluck('sending_municipality_id')->filter()->unique())->pluck('name', 'id');
+        // dieselbe Person in einer anderen offenen Einschulung: Die Meldung gilt nur für diese
+        $elsewhere = TransitionTeacher::query()->whereIn('email_normalized', $teachers->pluck('email_normalized'))->where('transition_round_id', '!=', $round->id)->whereNull('departed_at')
+            ->whereIn('transition_round_id', TransitionRound::query()->where('status', 'open')->select('id'))->pluck('email_normalized')->flip();
+
+        return array_values($teachers->map(fn (TransitionTeacher $t): array => [
+            'id' => $t->id,
+            'teacher' => trim($t->given_name.' '.$t->family_name),
+            'municipality' => $names->get($t->sending_municipality_id),
+            'reported_on' => $t->departed_at?->toDateString() ?? '',
+            'other_rounds' => $elsewhere->has($t->email_normalized),
+        ])->all());
     }
 
     public function reject(TransitionAssignmentProposal $proposal): RedirectResponse

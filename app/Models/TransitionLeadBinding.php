@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $user_id ab der ersten Anmeldung
  * @property Carbon $created_at
  * @property Carbon $ends_on
+ * @property bool $anchored mit der Organisation der Gemeinde übergeben (#1045)
+ * @property Carbon|null $renewal_reminded_at
  * @property Carbon|null $held_at nach dem Zurückspielen einer Sicherung, bis zur einzelnen Bestätigung
  * @property string $transition_scope_municipality_id
  * @property-read TransitionScopeMunicipality|null $municipality
@@ -29,10 +31,13 @@ class TransitionLeadBinding extends Model
     /** @var list<string> */
     protected $guarded = ['*'];
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['anchored' => false];
+
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['ends_on' => 'date', 'held_at' => 'datetime'];
+        return ['ends_on' => 'date', 'anchored' => 'boolean', 'renewal_reminded_at' => 'datetime', 'held_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

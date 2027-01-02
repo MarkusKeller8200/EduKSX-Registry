@@ -136,12 +136,12 @@ final class TransitionHandoversTest extends TestCase
         $municipality = TransitionScopeMunicipality::query()->where('sending_municipality_id', $this->class->sending_municipality_id)->sole();
         $this->assertSame([['claim_id' => $proposal->claim?->claim_id, 'function_role' => 'transition.teacher',
             'scope' => ['transition_class' => TransitionScopeClass::query()->findOrFail($proposal->transition_scope_class_id)->reference],
-            'sending_organization' => $municipality->reference, 'valid_until' => '2027-07-31']], $sent['assignments']);
+            'sending_organization' => $municipality->reference, 'valid_until' => '2027-05-02']], $sent['assignments']);
 
         $assignment = $this->confirmed($proposal);
         $this->back()->assertRedirect(self::PAGE)->assertSessionHasNoErrors()->assertSessionHas('status', 'Der Zugang ist bestätigt.')->assertSessionMissing('transition_handover');
         $binding = TransitionAssignmentBinding::query()->sole();
-        $this->assertSame([$assignment, '2027-06-30', null], [$binding->assignment_id, $binding->ends_on->toDateString(), $binding->user_id]);
+        $this->assertSame([$assignment, '2027-05-02', null], [$binding->assignment_id, $binding->ends_on->toDateString(), $binding->user_id]);
         $this->assertDatabaseCount('transition_assignment_proposals', 0);
         $this->assertSame(0, (int) $this->scope()->access_unknown);
         // nur IDs im Protokoll, nie das Kennzeichen oder die Kennung des Codes (1541)
@@ -157,6 +157,23 @@ final class TransitionHandoversTest extends TestCase
         $this->assertDatabaseCount('transition_claims', 0);
         TransitionCodes::reconcile();
         $this->assertDatabaseCount('transition_assignment_bindings', 1);
+    }
+
+    /** #1045: Mit der Organisation der Gemeinde gilt das Ende des Übertritts, und Ident erhält die Kennung (UT17). */
+    public function test_mit_organisation_ohne_kurze_frist(): void
+    {
+        $this->grantor();
+        $this->class->school->municipality->forceFill(['ident_organization_id' => '3f2b8c1a-5d4e-4f60-8a7b-9c0d1e2f3a4b'])->save();
+        $proposal = $this->proposal();
+        $this->handOver($proposal)->assertSessionHasNoErrors();
+        $entry = $this->requests[array_key_last($this->requests)]->data()['assignments'][0];
+        $this->assertSame(['3f2b8c1a-5d4e-4f60-8a7b-9c0d1e2f3a4b', '2027-07-31'], [$entry['anchor_organization_id'], $entry['valid_until']]);
+        // danach geändert: gilt nur für neue
+        $this->class->school->municipality->forceFill(['ident_organization_id' => null])->save();
+        $this->confirmed($proposal);
+        $this->back()->assertSessionHas('status', 'Der Zugang ist bestätigt.');
+        $binding = TransitionAssignmentBinding::query()->sole();
+        $this->assertSame([true, '2027-06-30'], [$binding->anchored, $binding->ends_on->toDateString()]);
     }
 
     public function test_nur_ueber_ident_und_nur_mit_recht(): void
@@ -399,14 +416,60 @@ final class TransitionHandoversTest extends TestCase
     /** Enddatum: nie später, als die Registry es selbst zulässt. */
     public function test_enddatum_hoechstens_das_eigene(): void
     {
-        $this->round->forceFill(['access_ends_on' => '2027-06-16'])->saveQuietly();
+        $this->round->forceFill(['access_ends_on' => '2027-04-16'])->saveQuietly();
         $this->grantor();
         $proposal = $this->proposal();
         $this->handOver($proposal);
-        $this->assertSame('2027-06-15', $this->requests[array_key_last($this->requests)]->data()['assignments'][0]['valid_until']);
+        $this->assertSame('2027-04-15', $this->requests[array_key_last($this->requests)]->data()['assignments'][0]['valid_until']);
         $this->confirmed($proposal, '2027-07-31');
         $this->back();
-        $this->assertSame('2027-06-15', TransitionAssignmentBinding::query()->sole()->ends_on->toDateString());
+        $this->assertSame('2027-04-15', TransitionAssignmentBinding::query()->sole()->ends_on->toDateString());
+    }
+
+    /** In EduKSX-Ident erneuert (UT17): Das spätere Ende gilt, höchstens 90 Tage ab heute und nie nach dem Übertritt; Gesperrtes und Beendetes lebt nicht auf. */
+    public function test_erneuert_in_ident(): void
+    {
+        $this->grantor();
+        $proposal = $this->proposal();
+        $mark = $this->mark($proposal);
+        $this->handOver($proposal);
+        $this->confirmed($proposal, '2027-05-02');
+        $this->back();
+        $ends = fn (): string => TransitionAssignmentBinding::query()->sole()->ends_on->toDateString();
+        $this->assertSame('2027-05-02', $ends());
+
+        // dasselbe Kennzeichen wie im Portal, ohne Angaben zur Person in der Adresse; mit Organisation keines
+        $page = fn () => $this->get('/verwaltung/uebertritt-zugaenge')->assertOk();
+        $page()->assertInertia(fn (AssertableInertia $p) => $p->where('rounds.0.accesses.1.mark', $mark)->where('portal_url', 'https://ident.example'));
+        TransitionAssignmentBinding::query()->update(['anchored' => true]);
+        $page()->assertInertia(fn (AssertableInertia $p) => $p->where('rounds.0.accesses.1.mark', null));
+        TransitionAssignmentBinding::query()->update(['anchored' => false]);
+
+        $this->travelTo('2027-04-20 09:00:00');
+        TransitionAssignmentBinding::query()->update(['renewal_reminded_at' => now(), 'held_at' => now()]);
+        $this->assignments[array_key_last($this->assignments)]['valid_until'] = '2027-07-20';   // mehr als 90 Tage: gilt nicht
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-05-02', $ends());
+
+        $this->assignments[array_key_last($this->assignments)]['valid_until'] = '2027-07-19';
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-07-19', $ends());
+        $binding = TransitionAssignmentBinding::query()->sole();
+        $this->assertNull($binding->renewal_reminded_at);
+        $this->assertNotNull($binding->held_at);
+        $this->assertDatabaseHas('security_events', ['action' => 'transition_access.teacher_renewed']);
+
+        // mit Organisation, nach dem Ende oder über das Ende des Übertritts hinaus nie
+        $binding->forceFill(['ends_on' => '2027-05-02', 'anchored' => true])->save();
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-05-02', $ends());
+        $binding->forceFill(['ends_on' => '2027-04-19', 'anchored' => false])->save();
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-04-19', $ends());
+        $binding->forceFill(['ends_on' => '2027-05-02'])->save();
+        $this->round->forceFill(['access_ends_on' => '2027-06-11'])->saveQuietly();
+        TransitionCodes::reconcile();
+        $this->assertSame('2027-06-10', $ends());
     }
 
     /** Hier sofort, bei Ident bis es gelingt; auch ohne Sitzung über Ident und nach dem Ausschalten (2123). */

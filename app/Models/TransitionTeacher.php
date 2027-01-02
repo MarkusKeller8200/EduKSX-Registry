@@ -29,6 +29,7 @@ use Illuminate\Support\Str;
  * @property string $email
  * @property string $email_normalized
  * @property string|null $platform_id
+ * @property Carbon|null $departed_at Austritt gemeldet (#1045)
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -69,7 +70,7 @@ class TransitionTeacher extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['lock_version' => 'integer', 'note' => 'encrypted', 'calendar_feed_url' => 'encrypted'];
+        return ['lock_version' => 'integer', 'departed_at' => 'datetime', 'note' => 'encrypted', 'calendar_feed_url' => 'encrypted'];
     }
 
     /** @return BelongsTo<TransitionRound, $this> */

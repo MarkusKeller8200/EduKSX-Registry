@@ -89,11 +89,11 @@ final class AuditHoldPages
         TwoFactor::shareWithCore($request);
 
         $problem = $this->personaProblem($request, $user) ?? match (true) {
-            $route === 'eduksx.access.assignments.store' => $this->newProblem($request, $user),
+            $route === 'eduksx.access.assignments.store' && self::may($user, AccessAdministration::ASSIGNMENTS_CREATE) => $this->newProblem($request, $user),
             // ruhende Zuweisung (Core 0.12, nur neben Ident): über das Formular, damit alle Regeln der Registry gelten
             $route === 'eduksx.access.assignment.step' && $request->route('step') === 'neu-vergeben' => 'Bitte die Funktion als neue Zuweisung vergeben.',
-            $route === 'eduksx.access.assignment.step' && $request->route('step') === 'genehmigen' => $this->approvalProblem($request, $user),
-            $route === 'eduksx.access.proposal.decide' && $request->route('step') === 'bestaetigen' => $this->proposalProblem($request, $user),
+            $route === 'eduksx.access.assignment.step' && $request->route('step') === 'genehmigen' && self::may($user, AccessAdministration::APPROVALS_APPROVE) => $this->approvalProblem($request, $user),
+            $route === 'eduksx.access.proposal.decide' && $request->route('step') === 'bestaetigen' && self::may($user, AccessAdministration::ASSIGNMENTS_CREATE) => $this->proposalProblem($request, $user),
             self::changesMapping($route, $request->route('step')) && AccessFunctions::pending() !== [] => 'Zuerst unter «Freigabe» die Rechte der Registry freigeben, danach die Zuordnung ändern.',
             $route === 'eduksx.access.mapping.store' => $this->mappingProblem($request),
             $route === 'eduksx.access.version.step' && $request->route('step') === 'freigeben' => $this->versionProblem($request, $user),
@@ -110,7 +110,8 @@ final class AuditHoldPages
         }
 
         // Kontosperre erst aufheben, wenn das Konto in der Registry wieder aktiv ist
-        if ($route === 'eduksx.access.assignments.lock' && $request->route('step') === 'entsperren' && ! $this->active($request->input('konto'))) {
+        if ($route === 'eduksx.access.assignments.lock' && $request->route('step') === 'entsperren'
+            && self::may($user, AccessAdministration::ASSIGNMENTS_SUSPEND) && ! $this->active($request->input('konto'))) {
             return redirect()->route('eduksx.access.assignments')->withErrors(['schritt' => 'Zu dieser Kennung gibt es kein aktives Konto der Verwaltung. Zuerst das Konto unter Administration › Benutzer entsperren.']);
         }
 
@@ -125,6 +126,13 @@ final class AuditHoldPages
     {
         return in_array($route, ['eduksx.access.mapping.store', 'eduksx.access.mapping.reset'], true)
             || ($route === 'eduksx.access.version.step' && $step !== 'ablehnen');
+    }
+
+    /** Ohne das Recht prüft die Registry nichts vorab: Der Core weist ab, für jede Eingabe gleich. */
+    private static function may(User $user, string $right): bool
+    {
+        // in einer Sitzung über Ident zählt der Core die Rechte aus dem Token: vorab prüfen, sobald einer der beiden Wege das Recht gibt
+        return AccessAdmin::allows(Organization::id(), $user->id, $right) || AccessAdmin::allowsAssignments(Organization::id(), $user->id, $right);
     }
 
     private function active(mixed $account): bool

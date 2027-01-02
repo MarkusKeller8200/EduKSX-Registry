@@ -187,12 +187,30 @@ final class RegistryAccounts implements ManagedAccounts
             email: $user->email,
             roles: [AccountRights::label($user)],
             locked: ! $user->isActive(),
-            lockReason: $user->lock_cause ?? ($user->ident_locked_at !== null ? 'ident' : $user->lock_reason),
+            lockReason: self::lockReason($user),
             secondFactor: $user->hasTwoFactor(),
             privileged: self::resetNeedsTwo($user),
             emergency: $user->isEmergency(),
             unlockable: self::unlockable($user),
         );
+    }
+
+    /**
+     * Grund für den Core: Nach langer Nichtbenutzung oder einer weggefallenen Funktion ist die Sperre kein Sicherheitsvorfall; ob und
+     * wie oft sie von Hand aufgeht, prüft {@see AccountAdministration::enable()} vorher selbst.
+     */
+    private static function lockReason(User $user): ?string
+    {
+        if ($user->lock_cause !== null) {
+            return $user->lock_cause;
+        }
+
+        if ($user->ident_locked_at !== null) {
+            return 'ident';
+        }
+
+        // auch nach «Behalten»: Die Schule hat mit Grund und Geschäftsnummer entschieden (GR11)
+        return $user->ident_kept_at !== null || in_array($user->lock_reason, [IdentReturn::UNUSED, IdentReturn::NOT_RETURNED, IdentReturn::ROLE_ENDED, IdentReturn::REPLACED], true) ? 'unused' : $user->lock_reason;
     }
 
     private static function find(string $accountId, ?string $organizationId): ?User

@@ -410,10 +410,14 @@ return [
     | update_check: fragt beim Öffnen der Seite GitHub (nach Erfolg einmal täglich), nur mit EDUKSX_UPDATE_CHECK=true (Opt-in je Instanz).
     */
     'system' => [
-        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'mail', 'queue', 'health', 'backup', 'erasure'],
+        'checks' => ['app_key', 'debug', 'url', 'secure_cookies', 'mail', 'queue', 'health', 'backup', 'erasure', 'rest_register', 'commands', 'browser_permissions', 'content_policy'],
         'environment' => [
             ['EDUKSX_ACCOUNT_CONTACT', 'Betrieb', false, 'Funktionsadresse für Meldungen beim Zurücksetzen des zweiten Faktors'],
             ['EDUKSX_EMERGENCY_CONTACTS', 'Betrieb', false, 'zwei Funktionsadressen für Meldungen zu den Notfallkonten'],
+            ['EDUKSX_COMMAND_CONTACT', 'Betrieb', false, 'Funktionsadresse, die jeden heiklen Befehl auf dem Server gemeldet erhält'],
+            ['EDUKSX_MAIL_REDIRECT_TO', 'Betrieb', false, 'Adresse, an die dev und test alle Mails umleiten; ohne sie entfallen sie dort'],
+            ['EDUKSX_MAIL_ALLOWED_DOMAINS', 'Betrieb', false, 'Domains, die auf dev und test Mails erhalten dürfen'],
+            ['EDUKSX_REST_REGISTER_BACKUP_DAYS', 'Betrieb', false, 'Alter der ältesten Sicherung in Tagen; im Betrieb neben EduKSX-Ident Pflicht'],
             ['EDUKSX_BACKUP_OPERATION_PATH', 'Betrieb', false, 'Ordner mit den Sicherungen des Betriebs, nur lesend (bisher REGISTRY_BACKUP_PATH, gilt weiter)'],
             ['EDUKSX_ERASURE_KEY', 'Betrieb', true, 'Schlüssel des Löschregisters'],
             ['EDUKSX_FEDERATION_IDENT_SECRET', 'Plattform', true, 'Zugang der Registry bei EduKSX-Ident'],
@@ -425,6 +429,10 @@ return [
     'security_headers' => [
         'frame_src' => ["'self'"],
         'hsts' => 'max-age=31536000; includeSubDomains',
+        'no_store_when_authenticated' => true,   // angemeldete Seiten bewahrt der Browser nicht auf
+        // report = Verstösse meldet nur der Browser; die Elternseiten setzen script-src schon durch (ParentContentSecurityPolicy)
+        'content_policy' => env('EDUKSX_CONTENT_POLICY', 'report'),
+        'trusted_types' => env('EDUKSX_TRUSTED_TYPES', 'report'),
     ],
 
     /*

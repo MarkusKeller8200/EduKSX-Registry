@@ -172,6 +172,7 @@ final class ContactDisclosure
             'Notiz' => self::freeText($teacher->note, $freeText),
             'Eigener Kalender, Adresse des Abos' => $teacher->calendar_feed_url !== null ? 'hinterlegt (geheim, nur verschlüsselt gespeichert)' : null,
             'Kennung der Person in EduKSX' => $teacher->platform_id,
+            'Austritt gemeldet am' => $teacher->departed_at?->format('d.m.Y, H:i'),
         ];
     }
 

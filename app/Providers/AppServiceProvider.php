@@ -11,6 +11,7 @@ use App\Access\Ident\IdentRoles;
 use App\Access\RegistryAccounts;
 use App\Access\RoleModel;
 use App\Access\RoleTakeover;
+use App\Approvals\RealDataGate;
 use App\Data\RegistryDataClasses;
 use App\Demo\DemoMode;
 use App\Demo\DemoRateLimiter;
@@ -199,6 +200,8 @@ class AppServiceProvider extends ServiceProvider
 
         AccessReviewNotice::register();
         RestrictionHold::register();
+        // Sperre vor echten Daten (#1070)
+        RealDataGate::register();
 
         // Datenklasse je Spalte (DB-Standard B2): Historie, Export und Löschung
         DataClasses::define(RegistryDataClasses::map());

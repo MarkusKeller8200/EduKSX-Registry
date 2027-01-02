@@ -1,0 +1,238 @@
+# Vorabkontrolle und Datenschutz-Folgenabschätzung: EduKSX-Registry
+
+{traegerschaft}, vertreten durch {behoerde}
+Stand: {datum}
+
+Dieses Dokument ist die Grundlage für die Meldung an die Datenschutzbeauftragte des Kantons Zürich (§ 10 IDG, § 24 IDV). Die Schule prüft und ergänzt es. Es ist keine Rechtsauskunft.
+
+Bis das Ergebnis der Vorabkontrolle vorliegt, der Vertrag mit {firma} unterschrieben ist und die offenen Auflagen erledigt sind, sperrt die Registry Angaben zu Lernenden und Eltern. In dieser Zeit richtet die Schule die Registry ein und erfasst Schulgemeinden, Schulhäuser, Konten sowie Namen und dienstliche Adressen von Mitarbeitenden. Ohne unterschriebenen Vertrag geht das höchstens 14 Tage; danach lassen sich keine weiteren Mitarbeitenden und Konten erfassen.
+
+## 1. Zuständigkeit
+
+| Verantwortliches Organ | {behoerde} der {traegerschaft} |
+| Kontakt | {vk_kontakt} |
+| Meldung | {vk_meldung} |
+| Hauptverantwortung (§ 27 IDV) | {schule}; Vereinbarung mit jeder Primarschulgemeinde |
+| Betreiberin | {firma}, im Auftrag der Schule |
+
+## 2. Vorhaben
+
+Die {schule} führt den Übertritt von der 6. Klasse in die Sekundarschule neu mit der Anwendung EduKSX-Registry durch.
+
+| Bisher | {vk_bisher} |
+| Beteiligte Primarschulgemeinden | {vk_gemeinden_zahl}: {vk_gemeinden} |
+| Betroffene | {vk_kinder} Kinder pro Jahrgang, ihre Erziehungsberechtigten und Notfallkontakte, Lehrpersonen, Schulleitungen und Verwaltungen |
+| Beginn mit echten Daten | Übertritt auf das Schuljahr {vk_beginn}, frühestens nach dem Ergebnis der Vorabkontrolle |
+
+## 3. Ablauf der Bearbeitung
+
+- Die Primarschulgemeinden liefern die Listen der 6. Klassen.
+- Die Klassenlehrperson der Primarschule ergänzt das Übertrittsformular und, nur wenn nötig, die Beilage «Fördermassnahmen».
+- Sie bespricht die Zuteilung mit den Eltern.
+- Bei Uneinigkeit folgen ein Zweitgespräch und danach der Entscheid der Schulpflege.
+- Die Sekundarschule übernimmt die Daten in die Schulverwaltung: {vk_schulverwaltung}
+- Die Registry löscht nach festen Fristen; Einträge der Schullaufbahn löscht eine berechtigte Person von Hand.
+
+Die Zuteilung trifft immer ein Mensch. Die Registry fällt keine automatischen Entscheide.
+
+## 4. Genutzte Funktionen
+
+Vor jedem späteren Einschalten ergänzt die Schule diese Abschätzung und prüft eine weitere Vorabkontrolle.
+
+| Digitale Unterschrift | {vk_f_signatur} |
+| Schnittstelle zur Schulverwaltung | {vk_f_schnittstelle} |
+| Online-Zugang für Eltern | {vk_f_eltern} |
+| Zuteilungsentscheid per E-Mail | {vk_f_entscheidmail} |
+| Klasseneinteilung | {vk_f_klassen} |
+| Schullaufbahn | {vk_f_laufbahn} |
+
+Ist eine dieser Funktionen genutzt, beschreibt die Schule unter Ziffer 11 zusätzlich Datenfluss, Anbieter, Zugriff, Löschung und Risiken, vor allem bei der digitalen Unterschrift, beim Online-Zugang für Eltern und bei der Schullaufbahn.
+
+## 5. Daten, Zugriff und Löschung
+
+«Stichtag» ist der Beginn des Sek-Schuljahrs, in dem das Kind eintritt.
+
+**Personalien und Erziehungsberechtigte**
+Zweck: Aufnahme und Kontakt. Zugriff: Verwaltung, Schulleitung, Sonderpädagogik. Löschung: Stichtag + 3 Monate.
+
+**Weitere Angaben der Liste** (Geschlecht, Herkunft, Umgangssprache, Zuzugsdatum, Bildverwendung, bisherige Schullaufbahn, Sorgerecht, Notfallkontakte)
+Zweck: {vk_listenangaben} Zugriff: Verwaltung, weitere Rollen je nach Angabe. Löschung: Stichtag + 3 Monate.
+
+**Nationalität und Erstsprache**
+Zweck: siehe Ziffer 6. Zugriff: Verwaltung; Schulleitung im Übertrittsformular und in dessen Scans. Löschung: Stichtag + 3 Monate.
+
+**AHV-Nummer**
+Zweck: siehe Ziffer 6. Zugriff: Sekretariat; Administration in der Liste je Schulgemeinde und in Exportdateien. Klassenlehrpersonen erfassen sie, ohne den gespeicherten Wert zu sehen. Löschung: Stichtag + 3 Monate.
+
+**Besondere Personendaten der Liste** (Konfession, Gesundheit, Ernährung, integrierte Sonderschulung, Bemerkungen)
+Zweck: siehe Ziffer 6. Zugriff: Sekretariat; Administration in der Liste je Schulgemeinde und in Exportdateien. Löschung: Stichtag + 3 Monate.
+
+**Besondere Personendaten: Fördermassnahmen**
+Zweck: Förderung ab dem ersten Schultag planen. Zugriff: Schulleitung, Sonderpädagogik; nicht Sekretariat und Administration. Löschung: 31. Oktober des ersten Sek-Jahres.
+
+**Zuteilung, Verfahren vor der Schulpflege, Rekurs, Freitexte dazu**
+Zweck: Abteilung bestimmen und Verlauf festhalten. Zugriff: Schulleitung, Administration; Sekretariat nur Abteilung und Elternerklärung. Löschung: Stichtag + 3 Monate.
+
+**Unterschriebene und gescannte Formulare**
+Zweck: Nachweis. Zugriff: berechtigte Rollen, jedes Öffnen wird protokolliert. Löschung: Stichtag + 3 Monate, Fördermassnahmen 31. Oktober.
+
+**Termine, Anfragen, Versandprotokoll, Zuteilungswünsche**
+Zweck: Gespräche und Versand organisieren; Wünsche siehe Ziffer 6. Zugriff: Verwaltung, Schulleitung. Löschung: Stichtag + 30 Tage.
+
+**Lehrpersonen und Schulleitungen der Primarschulen**
+Zweck: Zusammenarbeit. Zugriff: Verwaltung, Schulleitung. Löschung: Stichtag + 3 Monate.
+
+**Konten und Sicherheitsprotokoll**
+Zweck: Anmeldung und Nachweis. Zugriff: Administration, Datenschutzrolle. Löschung: Konten der Primarschulen Stichtag + 3 Monate; Konten der Sekundarschule werden nach 12 Monaten ohne Anmeldung gesperrt und nach Prüfung gelöscht; Protokoll in der Regel 365 Tage, zu Konten und Rechten 5 Jahre.
+
+**Unterzeichnende und Kontakte zum Betriebsvertrag**
+Zweck: Vertrag erstellen und Kontakt im Betrieb. Zugriff: Administration, verschlüsselt gespeichert. Löschung: 30 Tage nach Vertragsende.
+
+**Statistik je Schuljahr**
+Nur Anzahlen; Werte unter 5 zeigt die Registry nicht an, speichert sie aber. Die Statistik bleibt.
+
+Primarschulgemeinden sehen nur ihre eigenen Kinder, Klassenlehrpersonen nur ihre eigene Klasse. Während eines Verfahrens vor der Schulpflege, eines Rekurses oder der Rekursfrist bleiben die Daten des Kindes länger gespeichert, ausser den Fördermassnahmen. Tritt ein Kind nicht ein, löscht die Registry erweiterte Personalien, AHV-Nummer, besondere Angaben und Fördermassnahmen sofort. Das Änderungsprotokoll gelöschter Einträge folgt 30 Tage nach der Löschung. Sicherungen: {vk_sicherung}
+
+## 6. Begründung je Angabe
+
+Besondere Personendaten brauchen eine hinreichend bestimmte Regelung in einem Gesetz (§ 8 IDG). Nicht erfasste Angaben lässt die Schule beim Import weg.
+
+| AHV-Nummer | {vk_angabe_ahv} |
+| Nationalität | {vk_angabe_nationalitaet} |
+| Erstsprache | {vk_angabe_erstsprache} |
+| Integrierte Sonderschulung | {vk_angabe_sonderschulung} |
+| Allergien, Medikamente, Beschwerden | {vk_angabe_gesundheit} |
+| Lebensmittel-Allergien, Ernährungsform | {vk_angabe_ernaehrung} |
+| Verzicht auf Schweinefleisch (lässt auf die Religion schliessen) | {vk_angabe_schweinefleisch} |
+| Konfession | {vk_angabe_konfession} |
+| Bemerkungen (Freitext) | {vk_angabe_bemerkungen} |
+| Zuteilungswünsche der Eltern, auch über andere Kinder | {vk_angabe_wuensche} |
+
+## 7. Empfänger ausserhalb der Registry
+
+- Schulpflege und Rekursinstanz: Akten zum Verfahren
+- Schulverwaltung der Sekundarschule: Personalien, AHV-Nummer und besondere Angaben
+- Bildungsstatistik des Kantons: Pflichtangaben der Schulstatistik, über die Schulverwaltung
+- Schulleitungen der Primarschulen und Lehrpersonen der Sekundarschule: E-Mail zu Zweitgespräch und Anhörung mit Vorname, Initiale, Klasse, Termin und Ort
+- Schülerdossier und Archiv: Unterlagen, welche die Schule behalten muss. {vk_archiv}
+- Mailanbieter: Adressen und Inhalt der E-Mails. {vk_mail}
+- Kalenderanbieter einer Lehrperson, wenn sie das Kalenderabo nutzt: Beginn, Ende und Titel «Übertrittsgespräch», ohne Namen, Ort und Klasse; Anbieter möglicherweise im Ausland
+
+**Direkt von der Schule beauftragt**
+{beauftragte_schule}
+
+**Unterauftragnehmer der Betreiberin**
+{beauftragte_firma}
+
+## 8. Rechtsgrundlagen
+
+Die Schule bestätigt jede Zeile.
+
+| Übertritt und Zuteilung | § 32 VSG, § 39 VSV |
+| Fördermassnahmen | {vk_recht_foerderung} |
+| Konfession, Gesundheit, Ernährung | § 3a VSG und § 8 IDG als Ausgangspunkt, zu prüfen |
+| AHV-Nummer | Art. 153c ff. AHVG und Vorgaben zur Schulstatistik, zu prüfen |
+| Austausch zwischen Primar- und Sekundarschule | § 3b VSG sowie § 16 und § 17 IDG, zu prüfen |
+| Bearbeitung im Auftrag der Primarschulgemeinden, bis diese die Daten bekannt geben | § 6 IDG, § 25 IDV, Vereinbarung mit jeder Gemeinde |
+| Betrieb durch Betreiberin und Anbieter | § 6 IDG, § 25 IDV, schriftlicher Vertrag |
+| Protokolle und Anmeldung | § 7 IDG (Informationssicherheit) |
+
+## 9. Warum eine Vorabkontrolle nötig ist (§ 24 IDV)
+
+| Abrufverfahren | Ja. Primarschulgemeinden und Lehrpersonen greifen online zu. |
+| Viele besondere Personendaten | Ja. Fördermassnahmen und weitere besondere Angaben eines ganzen Jahrgangs. |
+| Neue Technologien | Eher nein. Übliche Webanwendung, keine KI in der Registry, kein Profiling. |
+| Mindestens drei öffentliche Organe bearbeiten gemeinsam | Sekundarschule und Primarschulgemeinden: {vk_gemeinden_zahl} |
+| Grosse Anzahl Betroffener | {vk_kinder} Kinder pro Jahrgang und ihre Erziehungsberechtigten |
+
+## 10. Risiken und Massnahmen
+
+Die Bewertung ist ein Vorschlag, den die Schule prüft. Das Restrisiko gilt erst, wenn die Massnahmen umgesetzt sind.
+
+**Unbefugte sehen Fördermassnahmen oder Gesundheitsangaben** (schwer, mittel)
+Rollen nach Aufgabe, zusätzliche Verschlüsselung, zweiter Faktor für die Verwaltung, Protokoll. Restrisiko: mittel.
+
+**Zugangslink einer Klassenlehrperson gerät in falsche Hände** (schwer, mittel)
+Einmalcode, kurze Sitzungen, Ablauf des Links. Fördermassnahmen: {vk_foerder_weg} Restrisiko: mittel.
+
+**Mehr Daten als nötig** (schwer, hoch)
+Begründung je Angabe nach Ziffer 6, nicht begründete Angaben weglassen. Restrisiko: hoch, bis die Begründungen bestätigt sind.
+
+**Heikle Angaben stehen in Freitexten** (schwer, mittel)
+Verschlüsselte Ablage, Rechte nach Rolle. Weisung: {vk_freitext} Restrisiko: mittel.
+
+**Daten werden für andere Zwecke gebraucht oder über die AHV-Nummer verknüpft** (schwer, niedrig)
+AHV-Nummer nie als Schlüssel, Zweckbindung im Vertrag, Weisung der Schule. Restrisiko: niedrig.
+
+**Zu lange Aufbewahrung** (mittel, niedrig)
+Täglicher Löschlauf; Nachweis zur Rotation der Sicherungen vorgesehen, vor den ersten echten Daten zu belegen. Restrisiko: niedrig.
+
+**Unterlagen werden gelöscht, bevor sie im Schülerdossier oder Archiv sind** (schwer, mittel)
+Vorschau der nächsten Löschungen. Verantwortlich für die Kontrolle: {vk_loeschkontrolle} Restrisiko: mittel.
+
+**Exportdateien liegen ausserhalb der Löschfristen** (schwer, mittel)
+Erneute Bestätigung und Protokoll beim Export. Ablage und Löschung: {vk_export} Restrisiko: mittel, sobald die Regel gilt.
+
+**Dieselben Daten weichen in mehreren Systemen voneinander ab** (mittel, mittel)
+Massgebendes System und Berichtigung: {vk_berichtigung} Restrisiko: niedrig.
+
+**Falsche Angaben führen zu einer falschen Zuteilung** (schwer, niedrig)
+Prüfung durch Lehrperson und Eltern, Unterschrift, Änderungsverlauf. Restrisiko: niedrig.
+
+**Betreiberin oder Anbieter greifen ohne Auftrag zu** (schwer, niedrig)
+Vertrag, Geheimhaltung, Protokoll mit Zuordnung je Person. Wer den Server verwaltet, kann technisch auf Daten zugreifen. Restrisiko: mittel.
+
+**Überwachungsserver, Konto beim Anbieter oder Ausrollweg wird übernommen** (schwer, niedrig)
+Vorgesehen, von der Betreiberin vor den ersten echten Daten zu belegen: Mehrfaktor, Signaturprüfung, Protokoll, Alarm, Liste der Zugänge. Restrisiko: mittel.
+
+**KI-Werkzeuge der Betreiberin erhalten echte Daten** (schwer, mittel)
+Verbot im Vertrag und technische Sperre, belegt vor den ersten echten Daten. Restrisiko: hoch, bis die Sperre belegt ist.
+
+**E-Mails gehen an falsche Empfänger oder über einen Anbieter im Ausland** (mittel, mittel)
+Keine Zuteilung und keine Gesundheitsangaben im Text der E-Mails, aber teilweise Vorname, Initiale, Klasse und Anlass. Zuteilungsentscheid per E-Mail: {vk_f_entscheidmail}. Restrisiko: niedrig, sobald Anbieter und Vertrag geklärt sind.
+
+**Geschützte Adresse wird dem anderen Elternteil bekannt** (schwer, niedrig)
+Sichtbar nur für einzelne Rollen. Briefe bei getrennten Haushalten: {vk_adresse} Restrisiko: mittel.
+
+**Papierformulare und Scans gehen verloren oder werden eingesehen** (schwer, mittel)
+Scans verschlüsselt, jedes Öffnen protokolliert. Transport, Ablage und Vernichtung: {vk_papier} Restrisiko: mittel.
+
+**Die Statistik lässt auf einzelne Kinder schliessen** (mittel, niedrig)
+Werte unter 5 zeigt die Registry nicht an. Restrisiko: niedrig.
+
+**Datenverlust oder längerer Ausfall** (mittel, niedrig)
+Tägliche Sicherung. Letzte geübte Wiederherstellung: {vk_wiederherstellung} Restrisiko: niedrig.
+
+**Angriff auf den Server** (schwer, niedrig)
+Vorgesehen, von der Betreiberin vor den ersten echten Daten zu belegen: geschützter Zugang, Aktualisierungen, Überwachung, Vorfallplan mit Stellvertretung. Restrisiko: mittel.
+
+**Eltern wissen nicht, was mit den Daten geschieht** (mittel, mittel)
+Information vor der ersten Lieferung (§ 12 IDG), Datenschutzhinweise der Registry. Verteilung: {vk_elterntext} Restrisiko: niedrig, sobald verteilt.
+
+**Mitarbeitende werden vor der Unterschrift des Vertrags erfasst** (niedrig, hoch)
+Vorgesehen sind nur Name, Funktion und dienstliche Angaben, höchstens 14 Tage, keine Angaben zu Lernenden und Eltern. Restrisiko: niedrig bis mittel, weil der schriftliche Vertrag in dieser Zeit fehlt.
+
+## 11. Eigene Themen der Schule
+
+{vk_eigene}
+
+## 12. Informationssicherheit in Kürze
+
+Grundlage für das Informationssicherheits- und Datenschutzkonzept (ISDS), ersetzt es aber nicht. Die Betreiberin bestätigt die Angaben.
+
+| Schutzbedarf | vertraulich, mit besonderen Personendaten |
+| Standort | {vk_standort} |
+| Trennung | {vk_trennung} |
+| Verbindung | {vk_verbindung} |
+| Serverzugang | {vk_serverzugang} |
+| Protokolle | {vk_protokolle} |
+| Rechte der Betroffenen | Auskunft über die zuständige Stelle, mit eigener Funktion in der Registry |
+
+## 13. Was die Schule einreicht
+
+- Datenschutz-Folgenabschätzung auf dem Formular der Datenschutzbeauftragten, gestützt auf dieses Dokument
+- ISDS-Konzept nach Hermes
+- Rechtsgrundlagenanalyse, gestützt auf Ziffer 8
+- Vertrag mit der Betreiberin und Nachweis der Geheimhaltung
+
+{unterschriften}

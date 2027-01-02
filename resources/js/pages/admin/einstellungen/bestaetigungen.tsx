@@ -31,6 +31,9 @@ type Approval = {
     /** Prüfwert des Wortlauts, den die Bestätigung meint */
     text_hash: string | null;
     open_points: number;
+    /** Dokument, das vorher vollständig sein muss */
+    incomplete: string | null;
+    allowed: boolean;
     state: 'confirmed' | 'outdated' | 'open';
     warning: string | null;
     /** zurückgezogene oder ersetzte, neueste zuerst */
@@ -53,7 +56,7 @@ type Approval = {
 
 const STATES = {
     confirmed: { label: 'Bestätigt', variant: 'success' },
-    outdated: { label: 'Wortlaut seither geändert', variant: 'warning' },
+    outdated: { label: 'Seither geändert', variant: 'warning' },
     open: { label: 'Offen', variant: 'warning' },
 } as const;
 
@@ -137,10 +140,23 @@ export default function SchoolApprovals({
                                 lässt sie sich erst danach.
                             </p>
                         ) : null}
+                        {row.incomplete !== null ? (
+                            <p>{row.incomplete}</p>
+                        ) : null}
+                        {row.allowed ? null : (
+                            <p>
+                                Festhalten und zurückziehen kann das nur ein
+                                Konto, das auch Benutzer verwaltet.
+                            </p>
+                        )}
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 variant="outline"
-                                disabled={row.open_points > 0}
+                                disabled={
+                                    row.open_points > 0 ||
+                                    row.incomplete !== null ||
+                                    !row.allowed
+                                }
                                 onClick={() => {
                                     setRefused(null);
                                     setRecording(row);
@@ -154,6 +170,7 @@ export default function SchoolApprovals({
                             {row.approval !== null ? (
                                 <Button
                                     variant="outline"
+                                    disabled={!row.allowed}
                                     onClick={() => {
                                         setRefused(null);
                                         setWithdrawing(row);

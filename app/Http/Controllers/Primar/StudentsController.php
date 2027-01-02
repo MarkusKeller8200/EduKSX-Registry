@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Primar;
 
+use App\Approvals\RealDataGate;
 use App\Http\Controllers\Controller;
 use App\Models\MunicipalityDelivery;
 use App\Models\ParentAccess;
@@ -591,7 +592,9 @@ class StudentsController extends Controller
             if ($current !== null) {
                 $current->delete();
             }
-            $created = TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            $create = fn (): TransitionGuardian => TransitionGuardian::query()->create($attributes + ['transition_student_id' => $student->id, 'position' => $position]);
+            // berichtigter Name einer erfassten Person: auch während der Sperre vor echten Daten (#1070)
+            $created = $current !== null ? RealDataGate::forCorrection($create) : $create();
             // ein Nein zur Bildverwendung bleibt wie beim Ändern des Namens (#878, Auflage 2235)
             $no = array_filter(['image_recording' => $current?->image_recording, 'image_sharing' => $current?->image_sharing], fn (?bool $answer): bool => $answer === false);
             if ($no !== []) {

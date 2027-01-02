@@ -24,6 +24,9 @@ final class DocumentTemplateCatalog
     /** Betriebsvertrag der Schule mit der Firma, welche die Registry betreibt (#1061, AD122). */
     public const CONTRACT = 'vertrag-betrieb';
 
+    /** Vorabkontrolle und Datenschutz-Folgenabschätzung (#1070, AD123). */
+    public const PRIOR_CHECK = 'vorabkontrolle';
+
     /** Entscheid der Schulpflege an eine erziehungsberechtigte Person (#740), nur je Kind (`BoardDecisionLetter`). */
     public const BOARD_DECISION = 'entscheid-schulpflege';
 
@@ -111,6 +114,15 @@ final class DocumentTemplateCatalog
                 'placeholders' => [...OperatingContractFields::placeholders(), 'datum', self::SIGNATURES],
                 'body' => $text(self::CONTRACT),
             ],
+            self::PRIOR_CHECK => [
+                'label' => 'Vorabkontrolle',
+                'recipients' => 'Datenschutzbeauftragte des Kantons, eingereicht durch die Schule',
+                'usage' => 'Administration › Vorabkontrolle: Angaben erfassen, als PDF oder Word herunterladen und einreichen.',
+                'file' => 'Vorabkontrolle-Registry',
+                'signatures' => true,
+                'placeholders' => [...PriorCheckFields::CONTRACT, ...PriorCheckFields::placeholders(), 'datum', self::SIGNATURES],
+                'body' => $text(self::PRIOR_CHECK),
+            ],
             self::BOARD_DECISION => [
                 'label' => 'Entscheid der Schulpflege',
                 'recipients' => 'Eltern, je Person ein Brief',
@@ -179,7 +191,7 @@ final class DocumentTemplateCatalog
     {
         $own = $letter ? (LetterPlaceholders::catalog()[$name] ?? null) : null;
 
-        return $own !== null ? [$own[0], $own[1]] : (self::PLACEHOLDERS[$name] ?? OperatingContractFields::descriptions()[$name] ?? MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, '']);
+        return $own !== null ? [$own[0], $own[1]] : (self::PLACEHOLDERS[$name] ?? OperatingContractFields::descriptions()[$name] ?? PriorCheckFields::descriptions()[$name] ?? MailTemplateCatalog::PLACEHOLDERS[$name] ?? [$name, '']);
     }
 
     /** Gruppe in der Legende. */
@@ -192,6 +204,7 @@ final class DocumentTemplateCatalog
             in_array($name, self::BOARD_DECISION_PLACEHOLDERS, true) => 'Entscheid',
             in_array($name, self::CLASS_ASSIGNMENT_PLACEHOLDERS, true) => 'Klasse der Sekundarschule',
             in_array($name, OperatingContractFields::placeholders(), true) => 'Betriebsvertrag',
+            in_array($name, PriorCheckFields::placeholders(), true) => 'Vorabkontrolle',
             str_starts_with($name, 'gemeinde') => 'Primarschulgemeinde',
             default => 'Schule und Dokument',
         };

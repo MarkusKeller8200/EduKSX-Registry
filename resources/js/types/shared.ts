@@ -39,6 +39,14 @@ export type SharedProps = {
     mailNotice?: string | null;
     /** Schulleitung ohne Schulhaus (#439); fehlt ohne Anmeldung */
     withoutHouse?: boolean;
+    /** Sperre vor echten Daten (#1070); fehlt, sobald die Vorgaben erfüllt sind */
+    realData?: {
+        ends_on: string;
+        contract_signed: boolean;
+        staff_blocked: boolean;
+        /** darf die Seite «Vorgaben» öffnen */
+        link: boolean;
+    } | null;
     /** Anzahl im Menü je Eintrag (#658); fehlt ohne das Recht der Seite */
     navCounts?: Record<string, number>;
     /** Testmodus (KONZEPT-ADMIN AD23, nur dev); null ausser für festgelegte Tester:innen. */

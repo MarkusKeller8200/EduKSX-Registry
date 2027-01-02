@@ -13,6 +13,7 @@ use App\Access\Ident\IdentRoles;
 use App\Access\PrimaryStaff;
 use App\Access\RegistryAccounts;
 use App\Access\RoleModel;
+use App\Approvals\RealDataGate;
 use App\Mail\AccountNoticeMail;
 use App\Models\RoleRequest;
 use App\Models\User;
@@ -237,7 +238,8 @@ class CreateAccountCommand extends Command
                 'password' => $password,
                 'role' => $role,
                 'role_changed_at' => now(),
-            ])->save();
+            ]);
+            $role === 'admin' ? RealDataGate::forServerCommand(fn (): bool => $user->save()) : $user->save();
             AccountLog::log('account.created', $user->organization_id, null, ['user_id' => $user->id, 'role' => $role], $this->reason($mandate));
             $this->info('Konto angelegt.');
         }

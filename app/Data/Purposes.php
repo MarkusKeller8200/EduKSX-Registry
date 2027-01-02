@@ -351,6 +351,12 @@ final class Purposes
                 'retention' => 'Name und Adresse der Firma bis 30 Tage nach dem Vertragsende (Löschjob registry:loeschfristen, Auflage 2663); übrige Angaben ohne Personenbezug, solange die Schule die Registry nutzt. Der unterschriebene Vertrag liegt bei der Schule, nicht in der Registry',
                 'proposal' => true,
             ],
+            'prior_checks' => [
+                'purpose' => 'Angaben der Schule zur Vorabkontrolle und Datenschutz-Folgenabschätzung (Vorhaben, genutzte Funktionen, Begründungen, Regeln, Sicherheit) zum Erzeugen des Dokuments, dazu der Beginn der Vorbereitung; nur Funktionen, keine Namen vorgesehen (#1070, Auflage 2670)',
+                'legal_basis' => '§ 10 IDG, § 24 IDV (Vorabkontrolle)',
+                'retention' => 'solange die Schule die Registry nutzt; ohne Personenbezug. Das eingereichte Dokument liegt bei der Schule, nicht in der Registry',
+                'proposal' => true,
+            ],
             'operating_contract_people' => [
                 'purpose' => 'Unterzeichnende des Betriebsvertrags und Kontakte bei Vorfällen (Name, dienstliches Telefon); nur die Administration sieht sie',
                 'legal_basis' => '§ 6 IDG, § 25 IDV (Bearbeiten im Auftrag), § 12a IDG (Meldung von Vorfällen)',

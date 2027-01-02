@@ -8,6 +8,7 @@ use App\Access\HouseScope;
 use App\Access\Ident\IdentHandover;
 use App\Access\Ident\IdentLinks;
 use App\Access\MailSettingsNotice;
+use App\Approvals\RealDataGate;
 use App\Demo\DemoMailbox;
 use App\Demo\DemoMode;
 use App\Demo\DemoTour;
@@ -94,6 +95,8 @@ class HandleInertiaRequests extends Middleware
             ...($user instanceof User ? ['mailNotice' => fn (): ?string => MailSettingsNotice::for($user)] : []),
             // Schulleitung ohne Schulhaus (#439 R6): Hinweis auf jeder Seite; nur angemeldet
             ...($user instanceof User ? ['withoutHouse' => HouseScope::sight($user, 'transition_rounds.read')->houses === []] : []),
+            // Sperre vor echten Daten (#1070): Hinweis auf jeder Seite, nur angemeldet; null, sobald die Vorgaben erfüllt sind
+            ...($user instanceof User ? ['realData' => fn (): ?array => RealDataGate::notice($user)] : []),
             'flash' => [
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
             ],

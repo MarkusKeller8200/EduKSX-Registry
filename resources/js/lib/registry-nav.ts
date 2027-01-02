@@ -26,6 +26,7 @@ import {
     Import,
     KeyRound,
     Handshake,
+    ShieldQuestion,
     Languages,
     Layers,
     LayoutDashboard,
@@ -93,6 +94,8 @@ const ADMIN_ICONS: Record<string, LucideIcon> = {
     '/admin/listen': Languages,
     '/admin/uebersetzungen': MessageSquareText,
     '/admin/ferien': CalendarDays,
+    '/admin/vorgaben': ListChecks,
+    '/admin/vorabkontrolle': ShieldQuestion,
     '/admin/betriebsvertrag': Handshake,
     '/sitemap': Network,
 };

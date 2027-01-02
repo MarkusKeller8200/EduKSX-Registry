@@ -114,6 +114,22 @@ final class OperatingContractDocument
         return $this->render(DocumentTemplates::exampleValues(DocumentTemplateCatalog::CONTRACT), [], true, example: true);
     }
 
+    /** Prüfwert über Parteien und Unterauftragnehmer: Ändern sie sich, gilt die Bestätigung der Unterschrift nicht mehr (#1070, 2676). */
+    public static function partiesHash(): string
+    {
+        $contract = self::contract();
+        $details = self::details($contract);
+
+        return hash('sha256', (string) json_encode([$contract->providers, ...array_map(fn (string $key): string => trim($details[$key] ?? ''), ['traegerschaft', 'firma', 'beauftragte_schule', 'beauftragte_firma'])]));
+    }
+
+    public static function ended(): bool
+    {
+        $end = self::contract()->ends_on;
+
+        return $end !== null && $end->toDateString() < now('Europe/Zurich')->toDateString();
+    }
+
     public static function filename(string $format = 'pdf'): string
     {
         $school = Str::slug(self::values()['schule'], '-', 'de');

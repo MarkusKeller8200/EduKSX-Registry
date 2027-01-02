@@ -611,10 +611,10 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                 failed: resolve,
             });
         });
-    /** Zwei Personen mit elterlicher Sorge: Nur dann ist zu wählen, mit wem das Standortgespräch vereinbart ist (#1080). */
+    /** Personen mit elterlicher Sorge zur Wahl, mit wem das Standortgespräch vereinbart ist (#1080). */
     const guardianName = (place: '1' | '2') =>
         `${form.data.guardians[place].first_name} ${form.data.guardians[place].last_name}`.trim();
-    const bothParental = (['1', '2'] as const).every(
+    const parental = (['1', '2'] as const).filter(
         (place) =>
             guardianName(place) !== '' &&
             form.data.guardians[place].authority === 'parental',
@@ -629,7 +629,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
         (!props.preliminary_talk_shared ||
             form.data.preliminary_talk_planned_on !==
                 props.preliminary_talk_planned_on)
-            ? 'Die Eltern sehen das Datum des Standortgesprächs im Elternzugang.'
+            ? 'Das Datum des Standortgesprächs wird im Elternzugang freigegeben.'
             : '',
         discard
             ? 'Die Angaben der Beilage «Fördermassnahmen» werden gelöscht.'
@@ -1558,7 +1558,8 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                                     />
                                                 </Field>
                                                 {props.parent_preinfo !==
-                                                    null && bothParental ? (
+                                                    null &&
+                                                parental.length > 0 ? (
                                                     <Field
                                                         label="Vereinbart mit"
                                                         hint="Sind Kontaktangaben geschützt, sieht nur diese Person das Datum online und erhält die E-Mail. Ohne Angabe sieht es dann niemand."
@@ -1587,23 +1588,22 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                                             <option value="">
                                                                 Keine Angabe
                                                             </option>
-                                                            {(
-                                                                [
-                                                                    '1',
-                                                                    '2',
-                                                                ] as const
-                                                            ).map((place) => (
-                                                                <option
-                                                                    key={place}
-                                                                    value={
-                                                                        place
-                                                                    }
-                                                                >
-                                                                    {guardianName(
-                                                                        place,
-                                                                    )}
-                                                                </option>
-                                                            ))}
+                                                            {parental.map(
+                                                                (place) => (
+                                                                    <option
+                                                                        key={
+                                                                            place
+                                                                        }
+                                                                        value={
+                                                                            place
+                                                                        }
+                                                                    >
+                                                                        {guardianName(
+                                                                            place,
+                                                                        )}
+                                                                    </option>
+                                                                ),
+                                                            )}
                                                         </NativeSelect>
                                                     </Field>
                                                 ) : null}

@@ -129,7 +129,7 @@ final class TalkDateMails
         [$count, $later] = $parents ? $this->sendParents($student, $date) : [0, []];
         if ($count === 0 && $teacher === null) {
             throw ValidationException::withMessages(['talk_mail' => $later === []
-                ? 'Es wurde keine E-Mail ausgelöst: Die Eltern haben keine bestätigte Adresse oder melden sich ohne Brief an. Bitte informieren Sie die Eltern selbst.'
+                ? 'Es wurde keine E-Mail ausgelöst: Der Versand an die Eltern ist nicht möglich. Die Gründe stehen bei den Namen. Bitte informieren Sie die Eltern selbst.'
                 : 'Es wurde keine E-Mail ausgelöst: Die Eltern haben eben oder heute schon mehrmals eine E-Mail erhalten. Bitte versuchen Sie es später wieder.']);
         }
         if ($teacher !== null) {

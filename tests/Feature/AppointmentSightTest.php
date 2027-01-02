@@ -369,6 +369,15 @@ final class AppointmentSightTest extends TestCase
         $this->assertSight($this->mother, true);
     }
 
+    public function test_faellt_die_vereinbarte_person_weg_rueckt_niemand_nach(): void
+    {
+        $this->protect();
+        $appointment = app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(8), null, 0, agreedWith: $this->father->id);
+        $this->father->delete();
+        app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(9), null, $appointment->refresh()->lock_version, known: $appointment->id);
+        $this->assertSight($this->mother, false);
+    }
+
     public function test_offene_terminplanung_traegt_eine_ersetzte_person_nicht_wieder_ein(): void
     {
         $appointment = app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(8), null, 0, agreedWith: $this->father->id);
@@ -418,7 +427,11 @@ final class AppointmentSightTest extends TestCase
         ProcessFields::applyForm($form, ['preliminary_talk_with' => null]);
         $this->assertNull($form->preliminary_talk_guardian_id);
         $this->father->delete();
+        $form->forceFill(['preliminary_talk_guardian_id' => $this->father->id])->syncOriginal();
         ProcessFields::applyForm($form, []);
+        // niemand rückt nach; erst ein neues Datum gilt als mit der einzigen Person vereinbart
+        $this->assertNull($form->preliminary_talk_guardian_id);
+        ProcessFields::applyForm($form, ['preliminary_talk_planned_on' => now()->addDays(6)->toDateString()]);
         $this->assertSame([$this->mother->id, false], [$form->preliminary_talk_guardian_id, $form->preliminary_talk_restricted]);
         $this->protect();
         ProcessFields::applyForm($form, []);

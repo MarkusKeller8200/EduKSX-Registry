@@ -323,9 +323,10 @@ final class ConversationAppointments
      */
     private static function persons(ConversationAppointment $appointment, TransitionStudent $student, string|false|null $agreedWith): array
     {
-        // bei einer einzigen Person mit elterlicher Sorge ist klar, mit wem, auch ohne das Feld (Verschieben im Kalender)
+        // bei einer einzigen Person mit elterlicher Sorge ist klar, mit wem, auch ohne das Feld. Nur bei einem neuen Termin: Fällt
+        // die vereinbarte Person weg, rückt niemand nach
         $parents = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental());
-        if ($agreedWith === false && $appointment->agreed_with_guardian_id === null && $parents->count() === 1) {
+        if ($agreedWith === false && ! $appointment->exists && $parents->count() === 1) {
             $agreedWith = $parents->firstOrFail()->id;
         }
 

@@ -11,6 +11,7 @@ use App\Support\Organization;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\ImageConsent;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,10 @@ class GuardianDeliveryController extends Controller
         if (($guardian->no_delivery_at !== null) === $set) {
             return back();
         }
-        DB::transaction(fn (): bool => $guardian->forceFill(['no_delivery_at' => $set ? now() : null])->save());
+        DB::transaction(function () use ($guardian, $set): void {
+            AppointmentSight::lockForProtection($guardian->transition_student_id);
+            $guardian->forceFill(['no_delivery_at' => $set ? now() : null])->save();
+        });
         SecurityLog::record('guardian.no_delivery', Organization::id(), [
             'student_id' => $student->id,
             'guardian_id' => $guardian->id,

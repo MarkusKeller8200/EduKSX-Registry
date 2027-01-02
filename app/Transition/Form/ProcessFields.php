@@ -85,10 +85,12 @@ final class ProcessFields
         } elseif ($form->preliminary_talk_guardian_id !== null && ! $parents->contains('id', $form->preliminary_talk_guardian_id)) {
             $form->forceFill(['preliminary_talk_guardian_id' => null]);
         }
-        if ($form->preliminary_talk_guardian_id === null && $parents->count() === 1) {
+        // nur bei einem neuen Datum: Fällt die vereinbarte Person weg, rückt niemand nach
+        $new = $form->isDirty('preliminary_talk_planned_on');
+        if ($new && $form->preliminary_talk_guardian_id === null && $parents->count() === 1) {
             $form->forceFill(['preliminary_talk_guardian_id' => $parents->firstOrFail()->id]);
         }
-        $form->forceFill(['preliminary_talk_restricted' => $form->preliminary_talk_restricted || ContactProtection::applies($student)]);
+        $form->forceFill(['preliminary_talk_restricted' => ($form->preliminary_talk_restricted && $form->getOriginal('preliminary_talk_planned_on') !== null) || ContactProtection::applies($student)]);
     }
 
     /**

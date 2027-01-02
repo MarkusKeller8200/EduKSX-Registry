@@ -67,12 +67,20 @@ final class AppointmentSight
         (DB::getDriverName() === 'pgsql' ? $query->lock('for no key update') : $query->lockForUpdate())->value('id');
     }
 
+    /**
+     * Vor dem Schreiben eines der drei Vermerke, in derselben Transaktion: zuerst das Formular, dann das Kind, wie beim Speichern der
+     * Klassenlehrperson. So sieht ein gleichzeitig entstehender Termin den Schutz, und die beiden blockieren einander nicht.
+     */
+    public static function lockForProtection(string $studentId): void
+    {
+        TransitionForm::query()->where('transition_student_id', $studentId)->lockForUpdate()->value('id');
+        self::lockStudent($studentId);
+    }
+
     /** Der Schutz gilt jetzt: Bestehender Termin und Verzicht bleiben auch danach nur für die eine Person. Ohne neuen Stand für die Klassenlehrperson. */
     public static function restrict(string $studentId): void
     {
-        // zuerst das Formular: Das Speichern der Klassenlehrperson sperrt es ebenfalls zuerst
-        TransitionForm::query()->where('transition_student_id', $studentId)->whereNotNull('preliminary_talk_planned_on')->toBase()->update(['preliminary_talk_restricted' => true]);
-        self::lockStudent($studentId);
+        TransitionForm::query()->where('transition_student_id', $studentId)->toBase()->update(['preliminary_talk_restricted' => true]);
         ConversationAppointment::query()->where('transition_student_id', $studentId)->toBase()->update(['restricted' => true]);
         ConversationWaiver::query()->where('transition_student_id', $studentId)->toBase()->update(['restricted' => true]);
     }

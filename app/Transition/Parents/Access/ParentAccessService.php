@@ -613,6 +613,7 @@ final class ParentAccessService
         }
         DB::transaction(function () use ($access, $actor): void {
             LoginWithoutLetter::lock($access);
+            AppointmentSight::lockForProtection($access->transition_student_id);
             $access->forceFill([
                 'no_access_at' => now(),
                 'email_hash' => null,

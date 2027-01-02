@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
 use App\Transition\Parents\ContactProtection;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,10 @@ class ContactProtectionController extends Controller
         RoundLock::assertWritable($student->round, 'protected');
         $set = (bool) $data['protected'];
         if (($student->contact_protected_at !== null) !== $set) {
-            DB::transaction(fn (): bool => $student->forceFill(['contact_protected_at' => $set ? now() : null])->save());
+            DB::transaction(function () use ($student, $set): void {
+                AppointmentSight::lockForProtection($student->id);
+                $student->forceFill(['contact_protected_at' => $set ? now() : null])->save();
+            });
             SecurityLog::record('student.contact_protected', Organization::id(), ['student_id' => $student->id, 'set' => $set]);
         }
 

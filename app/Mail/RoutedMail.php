@@ -17,11 +17,18 @@ trait RoutedMail
 {
     abstract public function mailGroup(): MailGroup;
 
+    /** Darf die Mail auf eine neue Anmeldung des Versandkontos warten (#1071)? Nicht, was bis dahin abgelaufen ist. */
+    public function mayWait(): bool
+    {
+        return true;
+    }
+
     /**
      * @param  Factory|Mailer  $mailer
      */
     public function send($mailer): ?SentMessage
     {
+        MailRouting::holdForSignIn($this->mailGroup(), $this->mayWait());
         $this->mailer = MailRouting::mailerFor($this->mailGroup());
 
         return parent::send(app(Factory::class));

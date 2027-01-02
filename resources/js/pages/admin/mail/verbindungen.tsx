@@ -29,10 +29,12 @@ type SenderField = {
 export default function MailConnectionsPage({
     mail,
     sender,
+    sign_in,
     test_mode,
 }: {
     mail: MailProps;
     sender: SenderField[];
+    sign_in: { ok: boolean; text: string } | null;
     test_mode: { mailbox: boolean } | null;
 }) {
     const mailClient = useMemo(
@@ -51,6 +53,11 @@ export default function MailConnectionsPage({
                 Verbindungen für den Versand, Testmail und Absender.
             </PageBand>
             <MailTabs />
+            {sign_in !== null ? (
+                <Alert variant={sign_in.ok ? 'success' : 'warning'} announce>
+                    {sign_in.text}
+                </Alert>
+            ) : null}
             {test_mode !== null ? (
                 <Alert
                     variant="info"

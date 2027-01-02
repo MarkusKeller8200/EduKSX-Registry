@@ -257,7 +257,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
         $hash = ParentAccessToken::hash($this->token);
         if ($this->type === self::EMAIL_CONFIRM) {
-            if ($access->confirm_token_hash === null || ! hash_equals($access->confirm_token_hash, $hash)) {
+            if ($access->confirm_token_hash === null || ! hash_equals($access->confirm_token_hash, $hash) || $access->confirm_expires_at?->isPast() === true) {
                 return 'stale';
             }
 

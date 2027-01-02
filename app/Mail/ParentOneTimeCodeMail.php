@@ -39,6 +39,12 @@ final class ParentOneTimeCodeMail extends Mailable
             'schutzhinweis' => self::notice($this->minutes, $this->withoutLetter)];
     }
 
+    /** Der Code gilt nur Minuten: Die Person fordert ihn neu an. */
+    public function mayWait(): bool
+    {
+        return false;
+    }
+
     public function mailGroup(): MailGroup
     {
         return MailGroup::ParentAccess;

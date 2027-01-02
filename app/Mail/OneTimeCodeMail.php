@@ -29,6 +29,12 @@ final class OneTimeCodeMail extends Mailable
         return ['code' => $this->code, 'minuten' => (string) $this->minutes];
     }
 
+    /** Der Code gilt nur Minuten: Die Person fordert ihn neu an. */
+    public function mayWait(): bool
+    {
+        return false;
+    }
+
     public function mailGroup(): MailGroup
     {
         return MailGroup::Account;

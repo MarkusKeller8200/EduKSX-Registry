@@ -85,6 +85,8 @@ final class SitemapTest extends TestCase
         '/verwaltung/escola/kinder/{student}/probelauf', '/uebertritt/kinder/{student}/unterschrift-vor-ort/code',
         // JSON für eine Seite (E-Mail-Verbindungen in den Einstellungen)
         '/admin/einstellungen/e-mail-verbindungen',
+        // Rücksprung von Microsoft (#1071): leitet immer weiter
+        '/admin/einstellungen/e-mail-verbindungen/microsoft/rueckkehr',
         // Downloads
         '/verwaltung/einschulungen/{round}/briefe/{key}.{format}',   // #579
         '/verwaltung/kinder/{student}/schulpflege/entscheid/{guardian}.docx',   // #740

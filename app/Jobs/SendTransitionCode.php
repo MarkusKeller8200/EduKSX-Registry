@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Jobs\Middleware\InOrganization;
 use App\Mail\LeadCodeMail;
+use App\Mail\MailWaiting;
 use App\Mail\TeacherCodeMail;
 use App\Models\EmailDispatch;
 use App\Models\TransitionAssignmentProposal;
@@ -67,6 +68,8 @@ final class SendTransitionCode implements ShouldBeEncrypted, ShouldQueue
         $recipient = $this->mailable instanceof LeadCodeMail ? (string) $this->invitation()->first()?->email : $dispatch->recipient_email;
         try {
             $sent = Mail::to($recipient)->send($this->mailable);
+        } catch (MailWaiting $e) {
+            throw $e;   // wartet auf die Anmeldung des Versandkontos (#1071)
         } catch (Throwable $e) {
             $wait = self::WAIT[$this->attempts() - 1] ?? null;
             $wait === null || $this->job === null

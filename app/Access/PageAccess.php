@@ -215,7 +215,7 @@ final class PageAccess
                 'Bestätigungen' => ['read' => ['admin.bestaetigungen'], 'create' => ['admin.bestaetigungen.store'], 'delete' => ['admin.bestaetigungen.destroy']],
                 'System' => ['read' => ['admin.system'], 'update' => ['admin.system.retry']],
                 'Entwickler und Umgebungsvariablen' => ['read' => ['admin.entwickler', 'admin.entwickler.umgebung']],
-                'Mail: Verbindungen' => ['read' => ['admin.mail.verbindungen'], 'create' => ['admin.mail.store'], 'update' => ['admin.mail.update', 'admin.mail.active', 'admin.mail.default', 'admin.mail.test'], 'delete' => ['admin.mail.destroy']],
+                'Mail: Verbindungen' => ['read' => ['admin.mail.verbindungen'], 'create' => ['admin.mail.store'], 'update' => ['admin.mail.update', 'admin.mail.active', 'admin.mail.default', 'admin.mail.test', 'admin.mail.microsoft', 'admin.mail.microsoft.disconnect', 'admin.mail.microsoft.callback'], 'delete' => ['admin.mail.destroy']],
                 'Mail: Versand und Vorlagen' => ['read' => ['admin.mail.versand', 'admin.mail.vorlagen', 'admin.mail.vorlage'], 'update' => ['admin.mail.versand.update', 'admin.mail.absender.update', 'admin.mail.signatur.update', 'admin.mail.vorlage.*']],
                 'Mail: Dokumente' => ['read' => ['admin.mail.dokumente', 'admin.mail.dokument', 'admin.mail.briefpapier'], 'create' => ['admin.mail.dokument.store'], 'update' => ['admin.mail.dokument.update', 'admin.mail.dokument.angaben', 'admin.mail.dokument.entwurf', 'admin.mail.briefpapier.update'], 'delete' => ['admin.mail.dokument.destroy', 'admin.mail.dokument.fassung.destroy']],
                 'Mail: Protokoll' => ['read' => ['admin.mail.protokoll']],

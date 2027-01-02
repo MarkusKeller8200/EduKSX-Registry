@@ -1396,6 +1396,10 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
                     Route::delete('/{connection}', [MailConnectionController::class, 'destroy'])->whereUuid('connection')->name('destroy');
                     Route::post('/{connection}/default', [MailConnectionController::class, 'makeDefault'])->whereUuid('connection')->name('default');
                     Route::post('/{connection}/active', [MailConnectionController::class, 'activate'])->whereUuid('connection')->name('active');
+                    // «Mit Microsoft anmelden» (#1071): Start, Trennen und Rücksprung, alle mit frischem zweitem Faktor
+                    Route::post('/{connection}/microsoft', [MailConnectionController::class, 'microsoft'])->whereUuid('connection')->name('microsoft');
+                    Route::delete('/{connection}/microsoft', [MailConnectionController::class, 'microsoftDisconnect'])->whereUuid('connection')->name('microsoft.disconnect');
+                    Route::get('/microsoft/rueckkehr', [MailCommunicationController::class, 'microsoftCallback'])->name('microsoft.callback');
                 });
                 Route::post('/{connection}/test', [MailConnectionController::class, 'test'])->middleware(['throttle:5,1,mail-test', MailConnectionAudit::class])->whereUuid('connection')->name('test');
             });

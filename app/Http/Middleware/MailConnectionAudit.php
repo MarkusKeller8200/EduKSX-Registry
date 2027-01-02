@@ -36,7 +36,8 @@ use Throwable;
  *   Standard-Verbindung versendet trotzdem nicht.
  * - Nachher: nach jeder erfolgreichen Änderung `queue:restart` (auch nach einer erfolgreichen Testmail, die die
  *   Standard-Verbindung freischaltet), damit die Worker die Verbindungen neu übernehmen (Core übernimmt sie einmal je
- *   Prozess); eine gelöschte Verbindung fällt aus dem Versand nach Mailart.
+ *   Prozess); eine gelöschte Verbindung fällt aus dem Versand nach Mailart. Das gilt auch für «Trennen» des Versandkontos; den
+ *   Rücksprung von Microsoft behandelt `MailCommunicationController::microsoftCallback()` gleich (#1071).
  *
  * Seit eduksx/core 0.8 (#117) protokolliert Core Änderungen und Testmails selbst (`mail.connection_created`,
  * `_updated`, `_default_set`, `_activated`, `_deactivated`, `_deleted`, `_tested`, `_test_failed`; nur ID der
@@ -53,6 +54,7 @@ final class MailConnectionAudit
         'admin.mail.default' => 'default_changed',
         'admin.mail.active' => 'activation_changed',
         'admin.mail.test' => 'tested',
+        'admin.mail.microsoft.disconnect' => 'signed_out',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -91,7 +93,7 @@ final class MailConnectionAudit
             MailRoutes::forget($id, (string) $request->user()?->getAuthIdentifier());
         }
         // auch nach einer erfolgreichen Testmail: «geprüft» schaltet die Standard-Verbindung für den Versand frei
-        $this->restartWorkers();
+        self::restartWorkers();
         if ($action !== 'tested') {
             MailSettingsChangedMail::notify();
         }
@@ -166,7 +168,8 @@ final class MailConnectionAudit
      */
     private function explainTestFailure(Response $response, MailConnection $connection): Response
     {
-        if ($response->getStatusCode() !== 422 || ! $response instanceof JsonResponse) {
+        // Anbieter-API: Der Core nennt den Grund seit 0.22 selbst
+        if ($connection->provider !== 'smtp' || $response->getStatusCode() !== 422 || ! $response instanceof JsonResponse) {
             return $response;
         }
         $data = $response->getData(true);
@@ -194,7 +197,7 @@ final class MailConnectionAudit
     }
 
     /** Worker beenden sich nach dem laufenden Auftrag und starten mit den neuen Verbindungen. */
-    private function restartWorkers(): void
+    public static function restartWorkers(): void
     {
         try {
             Artisan::call('queue:restart');

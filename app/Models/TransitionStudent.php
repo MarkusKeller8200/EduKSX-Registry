@@ -57,6 +57,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $platform_id
  * @property string|null $learner_id Person der Schullaufbahn nach der Übernahme (#81)
  * @property Carbon|null $career_transferred_at
+ * @property Carbon|null $handover_informed_at Eltern wissen, was an die neue Schule geht (#1081)
+ * @property Carbon|null $handover_refused_at Nein einer gelöschten Person, ohne wer es war
+ * @property Carbon|null $handover_erased_at weitere Angaben gelöscht
  * @property Carbon|null $contact_protected_at «Kontaktangaben geschützt» (#841), ohne Grund
  * @property Carbon|null $not_entering_at tritt nicht in die Sekundarschule ein (#67, U31), ohne Grund
  * @property string|null $exit_outcome Resultat nach dem Abschluss (#324, U66), Wert von ExitOutcome
@@ -169,6 +172,9 @@ class TransitionStudent extends Model
             'escola_link_confirmed_at' => 'datetime',
             'career_transferred_at' => 'datetime',
             'contact_protected_at' => 'datetime',
+            'handover_informed_at' => 'datetime',
+            'handover_refused_at' => 'datetime',
+            'handover_erased_at' => 'datetime',
             'not_entering_at' => 'datetime',
             'exit_outcome_at' => 'datetime',
             'bista_missing_mask' => 'integer',

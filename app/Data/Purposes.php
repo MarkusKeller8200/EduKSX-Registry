@@ -238,15 +238,15 @@ final class Purposes
                 'proposal' => false,
             ],
             'access_links' => [
-                'purpose' => 'Zugang der Klassenlehrperson zu ihrer Klasse',
+                'purpose' => 'Zugang der Klassenlehrperson zu ihrer Klasse; Link, Einmalcodes, Fehlversuche und Sitzung führt der Zugang ohne Konto im Core (#440, Tabellen guest_accesses, guest_access_codes, guest_access_sessions, guest_access_steps)',
                 'legal_basis' => self::LEGAL_BASIS,
-                'retention' => '30 Tage nach Ablauf bzw. Widerruf; zurückgestellt, solange Versandprotokoll oder Unterschriftsauftrag darauf verweisen (Löschjob registry:loeschfristen (#257, täglich), Auflagen 962, 963; Entscheid Projektverantwortliche:r 28.12.2026)',
+                'retention' => '30 Tage nach Ablauf bzw. Widerruf; im Core Zugang mit dem Eintrag, widerrufene Hüllen und Sitzungen 30 Tage, Codes und Schritte 1 Tag nach Ablauf; zurückgestellt, solange Versandprotokoll oder Unterschriftsauftrag darauf verweisen (Löschjob registry:loeschfristen (#257, täglich), Auflagen 962, 963; Entscheid Projektverantwortliche:r 28.12.2026)',
                 'proposal' => true,
             ],
             'one_time_codes' => [
-                'purpose' => 'Zweiter Schritt beim Zugang (Einmalcode)',
+                'purpose' => 'Zweiter Schritt beim Zugang (Einmalcode); seit #440 leer, die Codes stehen in guest_access_codes',
                 'legal_basis' => '§ 7 IDG (Informationssicherheit)',
-                'retention' => 'Code 10 Minuten gültig, gelöscht nach 24 Stunden, spätestens mit dem Zugangslink (Löschjob registry:loeschfristen (#257, täglich), Auflage 963)',
+                'retention' => 'Seit #440 leer; früher Code 10 Minuten gültig, gelöscht nach 24 Stunden, spätestens mit dem Zugangslink (Löschjob registry:loeschfristen (#257, täglich), Auflage 963)',
                 'proposal' => true,
             ],
             'placement_decisions' => [
@@ -400,7 +400,7 @@ final class Purposes
             ],
             // Elternzugang ohne Konto (#224, Paket E1, Entscheid U55, Auflagen 730–750)
             'parent_accesses' => [
-                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Vermerk «kein Elternzugang» ohne Grund (#224); Zeitpunkt der Mail zur Klassenzuteilung (#739) und der Mail mit dem Datum des Standortgesprächs samt diesem Datum (#744); Anmeldung mit oder ohne Brief und wann die Klassenlehrperson bzw. die Verwaltung das festgelegt hat (#745)',
+                'purpose' => 'Zugang der Erziehungsberechtigten ohne Konto je Kind und Person mit Link aus der Mail (bestätigte Adresse) und Papiercode; nur Hashes und Zeitpunkte, Link, Codes, Fehlversuche und Sitzung führt der Zugang ohne Konto im Core (#440), Vermerk «kein Elternzugang» ohne Grund (#224); Zeitpunkt der Mail zur Klassenzuteilung (#739) und der Mail mit dem Datum des Standortgesprächs samt diesem Datum (#744); Anmeldung mit oder ohne Brief und wann die Klassenlehrperson bzw. die Verwaltung das festgelegt hat (#745)',
                 'legal_basis' => self::LEGAL_BASIS.' (Elternzugang und elektronische Kommunikation ZU PRÜFEN, Auflagen 732, 733)',
                 'retention' => 'mit der Person bzw. dem Kind (Einschulung); sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung (Auflage 744); spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,

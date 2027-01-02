@@ -71,16 +71,11 @@ return [
 
     /*
     | Zugang der Primar-Klassenlehrperson (U2, Konzept §3, Auflagen 4, 5, 7, 36): Link mit Token im URL-Fragment,
-    | Einmalcode per E-Mail. Werte nach Datenschutzprüfung; kürzer ist erlaubt.
+    | Einmalcode per E-Mail. Werte nach Datenschutzprüfung; kürzer ist erlaubt. Codes, Fehlversuche und Sperre: `guest_access` in config/eduksx.php (#440).
     */
     'access' => [
-        // Schlusstest: bis «Zugänge gültig bis» laut Terminplan (Versand anfangs Februar, Ende Mitte Juni)
-        'link_max_days' => 150,
-        'code_minutes' => 10,
-        'code_attempts' => 5,
-        'codes_per_day' => 10,
-        'code_resend_seconds' => 60,
-        'lock_after_failures' => 10,
+        // Schlusstest: bis «Zugänge gültig bis» laut Terminplan (höchstens 90 Tage, Grenze des Core E44)
+        'link_max_days' => 90,
         'idle_minutes' => 30,
         'absolute_minutes' => 240,
         // Rückseite (K4): frischer Code höchstens 15 Minuten alt, Sitzung höchstens 2 Stunden
@@ -291,10 +286,8 @@ return [
     | - link_days_after_appointment / link_max_days: Link bis Gesprächstermin + 7 Tage, mindestens bis zur Frist der
     |   Unterschriften, höchstens 90 Tage; ohne beides 30 Tage (F1/O1, Schlusstest)
     | - idle_minutes / absolute_minutes: Sitzung 15 Minuten Leerlauf, 1 Stunde absolut (F1/O1)
-    | - lock_after_failures: Sperre nach 10 Fehlversuchen (Entsperren nur durch die Verwaltung, O7)
     | - mails_per_day: Bestätigungs- und Zugangsmails je Person höchstens 1 je Minute und 5 je Tag
-    | - one_time_code_*: Einmalcode je Anmeldung per Mail (#322, RO21 b): gültig 10 Minuten (höchstens 10, RO21 a),
-    |   je Code 3 Versuche, je Zugang 1 je Minute und 10 je Tag
+    | Einmalcode je Anmeldung (#322, RO21 b), Fehlversuche und Sperre (O7): `guest_access` in config/eduksx.php, Zweck transition.parent (#440)
     */
     'parents' => [
         'enabled' => $switch(env('REGISTRY_PARENT_ACCESS', false), false),
@@ -304,11 +297,7 @@ return [
         'link_max_days' => 90,
         'idle_minutes' => 15,
         'absolute_minutes' => 60,
-        'lock_after_failures' => 10,
         'mails_per_day' => 5,
-        'one_time_code_minutes' => 10,
-        'one_time_code_attempts' => 3,
-        'one_time_codes_per_day' => 10,
         // Gesprächsfenster (#227, O11): Eltern buchen, buchen um oder sagen ab bis so viele Stunden vor dem Termin
         'booking_change_hours' => 48,
     ],

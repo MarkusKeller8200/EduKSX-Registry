@@ -413,6 +413,9 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   Eltern den Code vom Brief nochmals eingeben (höchstens 1 je Minute und 10 je Tag). Den Code nie am Telefon erfragen.
   Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person Link und Brief: Zugang widerrufen,
   neuen Brief drucken und neuen Link senden.
+- **Wie lange Links und Briefe gelten (#440):** Der Link der Klassenlehrperson gilt höchstens 90 Tage ab dem Versand, der Brief mit Code höchstens 90 Tage ab
+  dem Druck. Wer Anfang Februar versendet, sendet die Links Anfang Mai neu. Briefe vom Februar gelten bei der Mitteilung der Klassenzuteilung im
+  Sommer nicht mehr: vorher neue Briefe drucken («Brief fehlt» zeigt, wer einen braucht).
 - **Zugang durch die Schulverwaltung (#916):** Ist die Klassenlehrperson abwesend, lösen Sekretariat oder Administration unter «Elternzugänge › Zugang ansehen» die
   Bestätigung, den Link oder den Brief mit Code aus. Den Brief nur der Person selbst geben oder an sie adressiert senden, nie über das Kind oder die andere Person;
   die Datei nach dem Druck löschen. Wurde die E-Mail-Adresse eben erst geändert, vorher bei der Person nachfragen.

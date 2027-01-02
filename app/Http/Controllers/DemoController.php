@@ -94,7 +94,7 @@ final class DemoController extends Controller
         }
 
         // auch eine offene Sicht der Eltern endet mit der bisherigen Spielwiese (Auflage 2175)
-        $request->session()->forget(['url.intended', TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::PENDING, ParentSession::CHALLENGE]);
+        $request->session()->forget(['url.intended', TestMode::SESSION_PARENT, ParentSession::KEY, ParentSession::TOKEN, ParentSession::CHALLENGE]);
         Auth::guard('web')->login($visitor);
         $request->session()->regenerate(true);
         $request->session()->regenerateToken();

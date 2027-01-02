@@ -4,6 +4,8 @@ namespace App\Transition\Parents\Access;
 
 use App\Models\ParentAccess;
 use App\Support\Organization;
+use App\Transition\Access\GuestAccesses;
+use EduKSX\Core\Access\GuestAccess;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +87,7 @@ final class OfficeAccess
     /**
      * Einzelheiten: nur Tage und Zahlen, nie Adresse, auch nicht gekürzt (Auflagen 1740, 2310).
      *
-     * @return array{confirmed_on: string|null, confirmation_requested_on: string|null, link_sent_on: string|null, link_valid_until: string|null, code_issued_on: string|null, code_issued_by_office: bool, without_letter: bool, last_used_on: string|null, failed_attempts: int, lock_after: int, locked_on: string|null, revoked_on: string|null, blocked: array{confirm: string|null, link: string|null, letter: string|null}}
+     * @return array{confirmed_on: string|null, confirmation_requested_on: string|null, link_sent_on: string|null, link_valid_until: string|null, code_issued_on: string|null, code_valid_until: string|null, code_issued_by_office: bool, without_letter: bool, last_used_on: string|null, failed_attempts: int, lock_after: int, locked_on: string|null, revoked_on: string|null, blocked: array{confirm: string|null, link: string|null, letter: string|null}}
      */
     public static function details(ParentAccess $access): array
     {
@@ -98,11 +100,12 @@ final class OfficeAccess
             'link_sent_on' => $status['link_active'] ? self::day($access->link_sent_at) : null,
             'link_valid_until' => $status['link_valid_until'],
             'code_issued_on' => $status['code_issued_on'],
+            'code_valid_until' => $status['has_code'] ? self::day($access->code_expires_at) : null,
             'code_issued_by_office' => $status['code_by_office'],
             'without_letter' => $status['without_letter'],
             'last_used_on' => $status['last_used_on'],
             'failed_attempts' => $access->failed_attempts,
-            'lock_after' => (int) config('registry.parents.lock_after_failures', 10),
+            'lock_after' => GuestAccess::setting(GuestAccesses::PARENT, 'lock_after', 10),
             'locked_on' => self::day($access->locked_at),
             'revoked_on' => self::day($access->revoked_at),
             'blocked' => self::blocked($access),

@@ -189,7 +189,8 @@ function CodeStep({
                 required
             >
                 <Input
-                    inputMode="numeric"
+                    inputMode={mail ? undefined : 'numeric'}
+                    autoCapitalize={mail ? 'characters' : undefined}
                     autoComplete="one-time-code"
                     autoFocus={!mail}
                     value={code}

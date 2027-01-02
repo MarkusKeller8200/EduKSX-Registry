@@ -9,9 +9,11 @@ use App\Models\AccessLink;
 use App\Models\User;
 use App\Support\RegistrySettings;
 use App\Testing\TestMode;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\OneTimeCodes;
 use App\Transition\Access\TransitionSession;
+use EduKSX\Core\Access\GuestSession;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +33,8 @@ use Inertia\Response;
 class AccessController extends Controller
 {
     private const INVALID = 'Dieser Link ist nicht mehr gültig. Bitte melden Sie sich bei der Verwaltung der Sekundarschule.';
+
+    private const SESSION_ENDED = 'Ihre Sitzung ist beendet. Bitte öffnen Sie den Link aus der E-Mail erneut und fordern Sie einen Code an.';
 
     /**
      * Immer ausliefern, nie serverseitig umleiten: sonst bliebe ein Token im URL-Fragment in Adresszeile und Verlauf.
@@ -61,7 +65,7 @@ class AccessController extends Controller
             // anderer gültiger Link: laufende Sitzung beenden, neu mit Code anmelden
             TransitionSession::end($request);
         }
-        TransitionSession::pending($request, $link);
+        TransitionSession::pending($request, $link, (string) $data['token']);
 
         return redirect('/uebertritt/code');
     }
@@ -72,7 +76,7 @@ class AccessController extends Controller
         $stepUp = TransitionSession::data($request) !== null;
         $link = $this->currentOrPending($request);
         if ($link === null) {
-            return redirect('/uebertritt')->with('status', self::INVALID);
+            return redirect('/uebertritt')->with('status', $stepUp ? self::SESSION_ENDED : self::INVALID);
         }
 
         return Inertia::render('uebertritt/code', [
@@ -81,20 +85,29 @@ class AccessController extends Controller
             'schoolName' => $link->transitionClass->school->name,
             'contact' => RegistrySettings::contact(),
             'maskedEmail' => self::mask($link->teacher->email),
-            'minutes' => (int) config('registry.access.code_minutes', 10),
+            'minutes' => OneTimeCodes::minutes(),
         ]);
     }
 
     public function sendCode(Request $request, OneTimeCodes $codes): RedirectResponse|JsonResponse
     {
-        $link = $this->currentOrPending($request);
+        $session = TransitionSession::data($request);
         if (self::windowTooLate($request)) {
             return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Beilage «Fördermassnahmen» melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
+        $link = $this->currentOrPending($request);
         if ($link === null) {
-            return self::ended($request, self::INVALID);
+            return self::ended($request, $session !== null ? self::SESSION_ENDED : self::INVALID);
         }
-        $problem = match ($codes->send($link)) {
+        if ($session !== null) {
+            $result = $session['guest'] !== null ? $codes->sendStep($link, $session['guest']) : OneTimeCodes::TOO_SOON;
+        } else {
+            ['result' => $result, 'challenge' => $challenge] = $codes->send($link, (string) TransitionSession::pendingToken($request));
+            if ($challenge !== null) {
+                TransitionSession::challenge($request, $challenge);
+            }
+        }
+        $problem = match ($result) {
             OneTimeCodes::TOO_SOON => 'Ein Code ist schon unterwegs. Bitte warten Sie eine Minute, bevor Sie einen neuen anfordern.',
             OneTimeCodes::DAILY_LIMIT => 'Heute wurden zu viele Codes angefordert. Bitte versuchen Sie es morgen wieder oder melden Sie sich bei der Verwaltung.',
             default => null,
@@ -111,27 +124,32 @@ class AccessController extends Controller
     {
         $this->limit($request, 'verify', 10);
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
-        $stepUp = TransitionSession::data($request) !== null;
-        $link = $this->currentOrPending($request);
+        $session = TransitionSession::data($request);
+        $stepUp = $session !== null;
         if (self::windowTooLate($request)) {
             return self::ended($request, 'Ihre Sitzung ist abgelaufen. Für die Beilage «Fördermassnahmen» melden Sie sich bitte neu an (Link aus der E-Mail öffnen).');
         }
+        $link = $this->currentOrPending($request);
         if ($link === null) {
-            return self::ended($request, self::INVALID);
+            return self::ended($request, $session !== null ? self::SESSION_ENDED : self::INVALID);
         }
         // nur für den Zugang, den der Testmodus geöffnet hat
         $tester = $request->session()->get(TestMode::SESSION_TRANSITION) === $link->id ? TestMode::tester($request) : null;
-        $result = $tester !== null
+        $result = match (true) {
+            $tester !== null =>
             // Testmodus (KONZEPT-ADMIN AD23, Auflage 113): Bestätigung mit dem TOTP der Tester:in statt Code per Mail
-            ? (app(TwoFactor::class)->check($tester, (string) $data['code']) ? OneTimeCodes::OK : OneTimeCodes::WRONG)
-            : $codes->verify($link, (string) $data['code']);
+            app(TwoFactor::class)->check($tester, (string) $data['code']) ? OneTimeCodes::OK : OneTimeCodes::WRONG,
+            $session !== null => $codes->confirm($link, (string) $session['guest'], (string) $data['code']),
+            default => $codes->verify($link, (string) TransitionSession::pendingToken($request), (string) $data['code'], TransitionSession::pendingChallenge($request)),
+        };
         if ($result === OneTimeCodes::LOCKED) {
             TransitionSession::end($request);
 
             return self::ended($request, 'Zu viele falsche Codes. Der Zugang ist gesperrt. Bitte melden Sie sich bei der Verwaltung der Sekundarschule.');
         }
-        if ($result !== OneTimeCodes::OK) {
-            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Ziffern oder fordern Sie einen neuen Code an.']);
+        $guest = $result instanceof GuestSession ? $result : null;
+        if ($guest === null && ! ($stepUp && $result === OneTimeCodes::OK)) {
+            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Zeichen oder fordern Sie einen neuen Code an.']);
         }
         // Nur Fehlversuche zählen: Im Netz einer Schule melden sich mehrere Lehrpersonen über dieselbe IP-Adresse an
         RateLimiter::decrement(self::limitKey($request, 'verify'), 60);
@@ -143,7 +161,7 @@ class AccessController extends Controller
 
             return redirect()->intended('/uebertritt/uebersicht');
         }
-        TransitionSession::start($request, $link);
+        TransitionSession::start($request, $link, $guest);
         SecurityLog::record('login.succeeded', $link->organization_id, ['access_link_id' => $link->id, 'area' => 'transition'], null, new Actor('access_link', $link->id));
 
         return redirect('/uebertritt/uebersicht');
@@ -198,7 +216,13 @@ class AccessController extends Controller
         if ($data !== null) {
             $link = AccessLink::query()->find($data['link_id']);
 
-            return $link !== null && InvitationService::usable($link) && $link->locked_at === null ? $link : null;
+            // endet die Sitzung im Core (Leerlauf, Sperre), hilft kein neuer Code: neu anmelden
+            if ($link !== null && InvitationService::open($link) && (GuestAccesses::session($data['guest'], $link) !== null || TestMode::teacherView($request, $link))) {
+                return $link;
+            }
+            TransitionSession::end($request);
+
+            return null;
         }
 
         return TransitionSession::pendingLink($request);

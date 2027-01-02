@@ -6,6 +6,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use App\Signature\Attendance;
 use App\Signature\OnsiteSignatures;
 use App\Signature\SignedOriginals;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\GuardianAuthority;
 use App\Transition\Parents\AddressRelease;
@@ -87,6 +88,8 @@ class TransitionGuardian extends Model
             // muss sie unterschreiben, gilt ein fertiges Blatt nicht mehr (#833)
             SignedOriginals::settleAfterCommit($guardian->transition_student_id);
         });
+        // vor der Kaskade auf den Elternzugang (#440)
+        static::deleting(fn (self $guardian) => GuestAccesses::forgetMany(ParentAccess::query()->where('transition_guardian_id', $guardian->id)->get()));
         static::deleted(fn (self $guardian) => DeliveryFields::trackGuardian($guardian, true));
         static::updated(function (self $guardian): void {
             if ($guardian->wasChanged('position')) {

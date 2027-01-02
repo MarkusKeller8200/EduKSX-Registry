@@ -268,8 +268,34 @@ return [
     'auth' => [
         'local' => $switch('EDUKSX_AUTH_LOCAL'),
         'admin_paths' => ['verwaltung', 'verwaltung/*', 'admin', 'admin/*', 'notfall', 'notfall/*'],
+        // Seiten mit dem Zugangslink im Fragment: nie umleiten, sonst bliebe der Link in Adresse und Verlauf (#440)
+        'entry_paths' => ['uebertritt', 'eltern', 'eltern/adresse'],
         'login_path' => '/anmelden',
         'password_blocklist' => env('EDUKSX_PASSWORD_BLOCKLIST'),
+    ],
+
+    /*
+    | Zugang ohne Konto für Klassenlehrpersonen und Eltern (#440, Access\GuestAccess). Fest eingeschaltet: Ohne ihn gäbe es keinen Übertritt.
+    | Die Werte gelten nur innerhalb der Obergrenzen des Core. Schlüssel wie für die übrigen Prüfwerte (App\Support\HashKey, #340).
+    | `sensitive_entry` bleibt aus, bis Rechtsgrundlage und Folgenabschätzung geklärt sind (#1044, UT9).
+    */
+    'guest_access' => [
+        'enabled' => true,
+        'hash_key' => trim((string) env('REGISTRY_HASH_KEY', '')) ?: null,
+        'max_days' => 90,
+        'code_ttl' => 600,
+        'code_attempts' => 5,
+        'code_interval' => 60,
+        'codes_per_day' => 10,
+        'lock_after' => 10,
+        'session_idle' => 1800,
+        'session_max' => 14400,
+        'retention_days' => 30,
+        'step_ttl' => 900,
+        'purposes' => [
+            'transition.parent' => ['code_attempts' => 3, 'session_idle' => 900, 'session_max' => 3600],
+        ],
+        'sensitive_entry' => false,
     ],
 
     /*

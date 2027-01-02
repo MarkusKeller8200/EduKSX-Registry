@@ -103,21 +103,19 @@ final class EmailConfirmations
 
         $email = trim((string) $guardian->email);
         ['token' => $token, 'hash' => $hash] = ParentAccessToken::generate(ParentAccessToken::CONFIRM);
-        DB::transaction(function () use ($access, $student, $email, $token, $hash): void {
+        DB::transaction(function () use ($access, $student, $email, $token, $hash, $actor): void {
             LoginWithoutLetter::lock($access);
             $changed = $access->email_hash === null || ! hash_equals($access->email_hash, ParentAccessService::emailHash($email));
             $access->forceFill([
                 'email_hash' => ParentAccessService::emailHash($email),
                 // andere Adresse als bestätigt: Bestätigung und Zugangslink verfallen (E1a)
                 'email_confirmed_at' => $changed ? null : $access->email_confirmed_at,
-                'link_token_hash' => $changed ? null : $access->link_token_hash,
-                'link_expires_at' => $changed ? null : $access->link_expires_at,
                 'session_version' => $access->session_version + ($changed ? 1 : 0),
                 'confirm_token_hash' => $hash,
                 'confirm_expires_at' => now()->addHours((int) config('registry.parents.confirm_hours', 72)),
                 'confirm_sent_at' => now(),
                 // die Terminbestätigung ging an die frühere Adresse (#696)
-            ] + ($changed ? ParentOneTimeCode::CLEARED + LoginWithoutLetter::reset($access) + ['appointment_mail_at' => null, 'appointment_mail_for' => null, 'appointment_mail_key' => null] : []))->save();
+            ] + ($changed ? (LoginWithoutLetter::applies($access) ? ParentAccessService::closed($access, $actor) : ParentAccessService::withoutLink($access, $actor)) + LoginWithoutLetter::reset($access) + ['appointment_mail_at' => null, 'appointment_mail_for' => null, 'appointment_mail_key' => null] : []))->save();
             $dispatch = ParentAccessService::dispatchRecord($student, $email, SendParentMail::EMAIL_CONFIRM);
             SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::EMAIL_CONFIRM, $token)->afterCommit();
         });

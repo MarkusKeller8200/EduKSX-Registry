@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Alert, Badge, Button, Field, Input } from '@eduksx/ui';
 import type { FormEvent } from 'react';
 import { PageSection } from '@/components/page-layout';
@@ -24,6 +24,8 @@ export default function TransitionCode({
     minutes,
 }: Props) {
     const form = useForm({ code: '' });
+    // Meldungen beider Aktionen: «Weiter» und «Code per E-Mail senden»
+    const { errors } = usePage<{ errors: { code?: string } }>().props;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -79,13 +81,14 @@ export default function TransitionCode({
                 >
                     <Field
                         label="Code aus der E-Mail"
-                        error={form.errors.code}
+                        hint="8 Zeichen, zum Beispiel ABCD EFGH."
+                        error={errors.code}
                         required
                     >
                         <Input
-                            inputMode="numeric"
                             autoComplete="one-time-code"
-                            maxLength={6}
+                            autoCapitalize="characters"
+                            maxLength={12}
                             value={form.data.code}
                             onChange={(e) =>
                                 form.setData('code', e.target.value)

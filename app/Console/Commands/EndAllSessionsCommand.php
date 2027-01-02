@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Access\PasswordLinks;
 use App\Http\Controllers\Verwaltung\SubjectAccessController;
 use App\Models\RoleRequest;
+use Carbon\CarbonImmutable;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
@@ -57,10 +58,13 @@ class EndAllSessionsCommand extends Command
         $links = 0;
         $failed = [];
         try {
-            // Einmalcodes der Klassenlehrpersonen hängen nicht an der Sitzung (OneTimeCodes::verify)
-            DB::table('one_time_codes')->whereNull('consumed_at')->update(['consumed_at' => now()]);
+            // Sitzungen und offene Einmalcodes ohne Konto (#440); der Code vom Brief bleibt, er öffnet allein nichts
+            $now = CarbonImmutable::now('UTC')->format('Y-m-d H:i:s');
+            DB::table('guest_access_sessions')->whereNull('ended_at')->update(['ended_at' => $now, 'updated_at' => $now]);
+            DB::table('guest_access_codes')->where('reusable', false)->whereNull('consumed_at')->update(['consumed_at' => $now, 'updated_at' => $now]);
+            DB::table('guest_access_steps')->whereNull('consumed_at')->where('expires_at', '>', $now)->update(['expires_at' => $now, 'updated_at' => $now]);
         } catch (Throwable) {
-            $failed[] = 'one_time_codes';
+            $failed[] = 'guest_access';
         }
         try {
             $links = PasswordLinks::revokeOpen();

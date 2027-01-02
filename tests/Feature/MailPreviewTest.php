@@ -7,7 +7,6 @@ use App\Mail\ParentConfirmMail;
 use App\Mail\ParentInvitationMail;
 use App\Mail\Templates\MailPreview;
 use App\Mail\Templates\MailTemplateCatalog;
-use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Transition\Parents\Access\EmailConfirmations;
@@ -121,7 +120,7 @@ class MailPreviewTest extends TestCase
         $link = Mail::sent(ParentConfirmMail::class)->last()?->link ?? '';
         $this->assertTrue(app(EmailConfirmations::class)->confirm(substr($link, (int) strpos($link, '#t=') + 3)));
         app(ParentAccessService::class)->issueCode($guardian, false);
-        $hash = ParentAccess::query()->value('code_hash');
+        $hash = DB::table('guest_access_codes')->where('reusable', true)->value('code_hash');
         $this->assertNotNull($hash);
 
         foreach (["/uebertritt/eltern/{$guardian->id}/brief/vorschau.pdf", '/uebertritt/eltern/briefe/vorschau.pdf?neu=1'] as $url) {
@@ -129,7 +128,7 @@ class MailPreviewTest extends TestCase
             $this->assertStringStartsWith('inline', (string) $answer->headers->get('Content-Disposition'));
         }
         // der gedruckte Brief gilt weiter
-        $this->assertSame([$hash], ParentAccess::query()->pluck('code_hash')->all());
+        $this->assertSame([$hash], DB::table('guest_access_codes')->where('reusable', true)->pluck('code_hash')->all());
         $this->assertSame(2, DB::table('security_events')->where('action', 'parent_access.letters_previewed')->count());
         $this->assertStringNotContainsString('eltern.example', (string) DB::table('security_events')->where('action', 'parent_access.letters_previewed')->value('details'));
 

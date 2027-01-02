@@ -127,6 +127,8 @@ final class KeyRotationCommandTest extends TestCase
             'Models/PaperScan.php' => 'DIRECT paper_scans',
             'Models/SignedDocument.php' => 'DIRECT signed_documents',
             'Models/SignedOriginal.php' => 'DIRECT signed_originals',
+            'Transition/Access/TransitionSession.php' => 'nur Sitzung, Link bis zum Code, höchstens 15 Minuten (#440)',
+            'Transition/Parents/Access/ParentSession.php' => 'nur Sitzung, Link bis zum Code, höchstens 15 Minuten (#440)',
         ];
         $found = [];
         foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {

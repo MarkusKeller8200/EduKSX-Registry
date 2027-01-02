@@ -5,7 +5,10 @@ namespace App\Transition\Parents\Access;
 use App\Models\ParentAccess;
 use App\Models\TransitionStudent;
 use App\Testing\TestMode;
+use EduKSX\Core\Access\GuestAccess;
+use EduKSX\Core\Access\GuestSession;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 
 /**
@@ -13,85 +16,75 @@ use Inertia\Inertia;
  * Verwaltung und vom Zugang der KLP, an genau einen Zugang gebunden (ein Kind, eine Person). 15 Minuten Leerlauf,
  * 1 Stunde absolut; `session_version` des Zugangs beendet laufende Sitzungen sofort (Widerruf, Sperre, neuer Code).
  *
- * Vor der Anmeldung hält die Sitzung nur den Hash des Link-Tokens (nicht das Token, nicht den Zugang): Die Code-Seite
- * sieht für gültige und ungültige Links gleich aus (Auflage 735).
+ * Dazu gehört die Sitzung des Core (#440, `guest`); ohne sie gilt nur die Sicht aus dem Testmodus.
  *
- * Zwischen Schritt 1 (Link und Papiercode) und Schritt 2 (Einmalcode, #322) hält die Sitzung die Bestätigung im
- * Klartext (nur hier, in der Datenbank nur ihr Hash), den Zeitpunkt und die gekürzte Adresse, höchstens so lange, wie der
- * Einmalcode gilt (Auflage 8).
+ * Vor der Anmeldung hält die Sitzung den Link verschlüsselt, ungeprüft und höchstens {@see TOKEN_MINUTES} Minuten seit dem letzten Schritt:
+ * Die Code-Seite sieht für gültige und ungültige Links gleich aus (Auflage 735). Dazu kommt zwischen Schritt 1 und 2 die Bestätigung des Core
+ * mit der gekürzten Adresse, höchstens so lange, wie der Einmalcode gilt (Auflage 8).
  *
  * Für E2–E5: `ParentSession::access($request)` und `ParentSession::student($request)` liefern nach der Middleware
  * EnsureParentSession den Zugang bzw. das Kind; nie eine Kind-ID aus der Adresse verwenden.
  */
 final class ParentSession
 {
-    public const PENDING = 'parents.pending_link_hash';
-
     public const KEY = 'parents.access';
 
     public const ATTRIBUTE = 'parent_access';
 
     public const CHALLENGE = 'parents.one_time_challenge';
 
-    /** So viele frühere Bestätigungen passen in die Gültigkeit eines Einmalcodes */
-    private const KEPT = 8;
+    public const TOKEN = 'parents.pending_token';
 
-    /** Link aus dem URL-Fragment merken (nur der Hash, ungeprüft). */
-    public static function pending(Request $request, string $token): void
+    /** So lange nach dem letzten Schritt bleibt der Link in der Sitzung */
+    private const TOKEN_MINUTES = 15;
+
+    /** Link aus dem URL-Fragment merken: ungeprüft und verschlüsselt, der Core braucht ihn bis zum Einmalcode im Klartext. */
+    public static function pending(Request $request, #[\SensitiveParameter] string $token): void
     {
-        $hash = ParentAccessToken::hash($token);
         // derselbe Link nochmals geöffnet: Der eben gesendete Einmalcode bleibt einlösbar
-        if (self::pendingHash($request) !== $hash) {
+        if (self::pendingToken($request) !== $token) {
             $request->session()->forget(self::CHALLENGE);
         }
-        $request->session()->put(self::PENDING, $hash);
+        $request->session()->put(self::TOKEN, ['token' => Crypt::encryptString($token), 'at' => now()->getTimestamp()]);
     }
 
-    public static function pendingHash(Request $request): ?string
+    public static function pendingToken(Request $request): ?string
     {
-        $hash = $request->session()->get(self::PENDING);
+        $data = $request->session()->get(self::TOKEN);
+        if (! is_array($data) || ! is_string($data['token'] ?? null)) {
+            return null;
+        }
+        if (now()->getTimestamp() - (int) ($data['at'] ?? 0) > 60 * self::TOKEN_MINUTES) {
+            $request->session()->forget([self::TOKEN, self::CHALLENGE]);
 
-        return is_string($hash) && strlen($hash) === 64 ? $hash : null;
-    }
-
-    /**
-     * Nach Schritt 1: Bestätigung für Schritt 2 merken (ersetzt eine frühere). $keep behält die früheren: Auf Anforderung (#745) erfährt
-     * die Sitzung nicht, ob die Drossel einen neuen Code verhinderte; dann gilt der bisherige weiter.
-     */
-    public static function challenge(Request $request, #[\SensitiveParameter] string $challenge, string $maskedEmail, bool $keep = false): void
-    {
-        $previous = $keep ? self::challenges($request) : [];
-        $request->session()->put(self::CHALLENGE, ['challenge' => $challenge, 'at' => now()->getTimestamp(), 'masked' => $maskedEmail,
-            'previous' => array_slice($previous, 0, self::KEPT)]);
-    }
-
-    /** @return list<string> gültige Bestätigungen dieser Sitzung, neueste zuerst; welche noch einen Code hat, weiss der Zugang */
-    public static function challenges(Request $request): array
-    {
-        $current = self::pendingChallenge($request);
-        if ($current === null) {
-            return [];
+            return null;
         }
 
-        return [$current['challenge'], ...array_values(array_filter((array) $request->session()->get(self::CHALLENGE.'.previous', []), is_string(...)))];
-    }
-
-    /** Liegt die letzte Bestätigung erst so kurz zurück? Dann gibt es noch keinen neuen Einmalcode (#745), entschieden nur nach der Sitzung. */
-    public static function challengedWithin(Request $request, int $seconds): bool
-    {
-        return self::pendingChallenge($request) !== null
-            && now()->getTimestamp() - (int) $request->session()->get(self::CHALLENGE.'.at') < $seconds;
+        return Crypt::decryptString($data['token']);
     }
 
     /**
-     * Gültige Bestätigung aus Schritt 1 oder null (fehlt, abgelaufen oder ohne Link).
+     * Nach Schritt 1 bzw. der Anforderung: Bestätigung für Schritt 2 merken. null = kein neuer Code ging hinaus: Eine frühere Bestätigung gilt
+     * weiter, sonst steht hier ein wertloser Platzhalter, damit die Seite für jeden Link gleich aussieht (#745).
+     */
+    public static function challenge(Request $request, #[\SensitiveParameter] ?string $challenge, string $maskedEmail): void
+    {
+        if ($challenge === null && self::pendingChallenge($request) !== null) {
+            return;
+        }
+        $request->session()->put(self::CHALLENGE, ['challenge' => $challenge ?? '', 'at' => now()->getTimestamp(), 'masked' => $maskedEmail]);
+        $request->session()->put(self::TOKEN.'.at', now()->getTimestamp());
+    }
+
+    /**
+     * Bestätigung aus Schritt 1 oder null (fehlt, abgelaufen oder ohne Link); leer = Platzhalter.
      *
      * @return array{challenge: string, masked: string}|null
      */
     public static function pendingChallenge(Request $request): ?array
     {
         $data = $request->session()->get(self::CHALLENGE);
-        if (! is_array($data) || ! is_string($data['challenge'] ?? null) || self::pendingHash($request) === null) {
+        if (! is_array($data) || ! is_string($data['challenge'] ?? null) || self::pendingToken($request) === null) {
             return null;
         }
         if (now()->getTimestamp() - (int) ($data['at'] ?? 0) > 60 * ParentOneTimeCode::minutes()) {
@@ -103,19 +96,15 @@ final class ParentSession
         return ['challenge' => $data['challenge'], 'masked' => (string) ($data['masked'] ?? '')];
     }
 
-    public static function forgetChallenge(Request $request): void
-    {
-        $request->session()->forget(self::CHALLENGE);
-    }
-
-    /** Nach Link, Papiercode und Einmalcode: neue Sitzungs-ID, Sitzung an den Zugang binden. */
-    public static function start(Request $request, ParentAccess $access): void
+    /** Nach Link, Zugangscode und Einmalcode: neue Sitzungs-ID, Sitzung an den Zugang binden. Ohne Sitzung des Core nur für den Testmodus. */
+    public static function start(Request $request, ParentAccess $access, ?GuestSession $guest): void
     {
         $now = now()->getTimestamp();
-        $request->session()->forget([self::PENDING, self::CHALLENGE, TestMode::SESSION_PARENT]);
+        $request->session()->forget([self::TOKEN, self::CHALLENGE, TestMode::SESSION_PARENT]);
         $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2175)
         $request->session()->put(self::KEY, [
             'access_id' => $access->id,
+            'guest' => $guest?->id,
             'version' => $access->session_version,
             'started_at' => $now,
             'seen_at' => $now,
@@ -124,13 +113,17 @@ final class ParentSession
 
     public static function end(Request $request): void
     {
-        $request->session()->forget([self::KEY, self::PENDING, self::CHALLENGE, TestMode::SESSION_PARENT]);
+        $guest = self::data($request)['guest'] ?? null;
+        if ($guest !== null) {
+            GuestAccess::end($guest);
+        }
+        $request->session()->forget([self::KEY, self::TOKEN, self::CHALLENGE, TestMode::SESSION_PARENT]);
         $request->session()->regenerate(true);   // der bisherige Datensatz gilt nicht weiter (Auflage 2175)
         // Browser-Historie der Elternseiten (verschlüsselt) beim nächsten Seitenaufruf leeren (Auflage 736)
         Inertia::clearHistory();
     }
 
-    /** @return array{access_id: string, version: int, started_at: int, seen_at: int}|null */
+    /** @return array{access_id: string, guest: string|null, version: int, started_at: int, seen_at: int}|null */
     public static function data(Request $request): ?array
     {
         $data = $request->session()->get(self::KEY);
@@ -140,6 +133,7 @@ final class ParentSession
 
         return [
             'access_id' => $data['access_id'],
+            'guest' => is_string($data['guest'] ?? null) ? $data['guest'] : null,
             'version' => (int) ($data['version'] ?? -1),
             'started_at' => (int) ($data['started_at'] ?? 0),
             'seen_at' => (int) ($data['seen_at'] ?? 0),
@@ -149,7 +143,7 @@ final class ParentSession
     /**
      * Leerlauf oder absolute Dauer überschritten?
      *
-     * @param  array{access_id: string, version: int, started_at: int, seen_at: int}  $data
+     * @param  array{access_id: string, guest: string|null, version: int, started_at: int, seen_at: int}  $data
      */
     public static function expired(array $data): bool
     {

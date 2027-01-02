@@ -14,6 +14,7 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Transition\Access\InvitationService;
 use App\Transition\Access\OneTimeCodes;
+use EduKSX\Core\Access\GuestSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -44,7 +45,7 @@ final class TransitionAccessTest extends TestCase
         Mail::assertSent(InvitationMail::class, function (InvitationMail $mail): bool {
             $this->assertTrue($mail->hasTo('klp.6a@example.org'));
             $this->assertStringContainsString('6a', $mail->envelope()->subject ?? '');
-            $mail->assertSeeInText('/uebertritt#t=registry_inv_');
+            $mail->assertSeeInText('/uebertritt#t=eduksx_ga_');
             $mail->assertDontSeeInText('Bärtschi');
             $mail->assertDontSeeInText('Zoë');
             $mail->assertDontSeeInText('Testerin');
@@ -109,9 +110,9 @@ final class TransitionAccessTest extends TestCase
 
             return true;
         });
-        $this->assertNotSame($plain, DB::table('one_time_codes')->value('code_hash'));
+        $this->assertNotSame($plain, DB::table('guest_access_codes')->value('code_hash'));
 
-        $this->post('/uebertritt/code', ['code' => $plain === '000000' ? '111111' : '000000'])->assertSessionHasErrors('code');
+        $this->post('/uebertritt/code', ['code' => $plain === 'AAAAAAAA' ? 'BBBBBBBB' : 'AAAAAAAA'])->assertSessionHasErrors('code');
         $this->post('/uebertritt/code', ['code' => $plain])->assertRedirect('/uebertritt/uebersicht');
 
         $this->get('/uebertritt/uebersicht')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -126,12 +127,12 @@ final class TransitionAccessTest extends TestCase
         $token = $this->inviteTeacher();
         $this->post('/uebertritt/einladung', ['token' => $token]);
         for ($i = 0; $i < 9; $i++) {
-            $this->post('/uebertritt/code', ['code' => '999999']);
+            $this->post('/uebertritt/code', ['code' => 'ZZZZZZZZ']);
         }
         // zehnter Versuch richtig: zählt nicht, der nächste Fehlversuch ist noch der zehnte
         $this->post('/uebertritt/code', ['code' => $this->requestCode()])->assertRedirect('/uebertritt/uebersicht');
-        $this->post('/uebertritt/code', ['code' => '999999'])->assertSessionHasErrors(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Ziffern oder fordern Sie einen neuen Code an.']);
-        $this->post('/uebertritt/code', ['code' => '999999'])->assertSessionHasErrors(['code' => 'Zu viele Versuche. Bitte warten Sie eine Minute.']);
+        $this->post('/uebertritt/code', ['code' => 'ZZZZZZZZ'])->assertSessionHasErrors(['code' => 'Der Code stimmt nicht oder ist abgelaufen. Prüfen Sie die Zeichen oder fordern Sie einen neuen Code an.']);
+        $this->post('/uebertritt/code', ['code' => 'ZZZZZZZZ'])->assertSessionHasErrors(['code' => 'Zu viele Versuche. Bitte warten Sie eine Minute.']);
     }
 
     public function test_nur_die_eigene_klasse(): void
@@ -204,7 +205,7 @@ final class TransitionAccessTest extends TestCase
         $token = $this->inviteTeacher();
         $message = 'Dieser Link ist nicht mehr gültig. Bitte melden Sie sich bei der Verwaltung der Sekundarschule.';
 
-        $this->post('/uebertritt/einladung', ['token' => 'registry_inv_'.str_repeat('x', 43)])->assertSessionHasErrors(['token' => $message]);
+        $this->post('/uebertritt/einladung', ['token' => 'eduksx_ga_'.str_repeat('x', 43)])->assertSessionHasErrors(['token' => $message]);
         AccessLink::query()->update(['revoked_at' => now()]);
         $this->post('/uebertritt/einladung', ['token' => $token])->assertSessionHasErrors(['token' => $message]);
     }
@@ -253,7 +254,12 @@ final class TransitionAccessTest extends TestCase
         $this->post('/uebertritt/einladung', ['token' => $token]);
         for ($i = 1; $i <= 10; $i++) {
             $this->travel(7)->seconds();
-            $response = $this->post('/uebertritt/code', ['code' => '999999']);
+            if ($i % 5 === 1) {
+                // höchstens 5 Versuche je Code
+                $this->travel(61)->seconds();
+                $this->requestCode();
+            }
+            $response = $this->post('/uebertritt/code', ['code' => 'ZZZZZZZZ']);
         }
         $response->assertRedirect('/uebertritt');
         $link = AccessLink::query()->firstOrFail();
@@ -270,32 +276,42 @@ final class TransitionAccessTest extends TestCase
     /** #440, Auflage 1976: wie bei den Eltern und im Core */
     public function test_erfolg_setzt_die_fehlversuche_zurueck_und_ein_code_oeffnet_nur_eine_sitzung(): void
     {
-        $this->post('/uebertritt/einladung', ['token' => $this->inviteTeacher()]);
-        $code = $this->requestCode();
+        $token = $this->inviteTeacher();
         $codes = new OneTimeCodes;
         $stale = AccessLink::query()->firstOrFail();
         $second = AccessLink::query()->firstOrFail();
+        $send = function () use ($codes, $token): array {
+            $sent = $codes->send(AccessLink::query()->firstOrFail(), $token);
+            $this->assertSame(OneTimeCodes::SENT, $sent['result']);
+            $mail = Mail::sent(OneTimeCodeMail::class)->last();
+            $this->assertInstanceOf(OneTimeCodeMail::class, $mail);
+
+            return [$mail->code, $sent['challenge']];
+        };
+        [$code, $challenge] = $send();
         // zwei gleichzeitig gelesene Stände: kein Fehlversuch geht verloren
-        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($stale, 'falsch'));
-        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($second, 'falsch'));
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($stale, $token, 'ZZZZZZZZ', $challenge));
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($second, $token, 'ZZZZZZZZ', $challenge));
+        $this->assertSame(2, AccessLink::query()->value('failed_code_attempts'));
+        // der richtige Code ohne die Bestätigung aus der eigenen Sitzung öffnet nichts und zählt nicht
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($second, $token, $code, null));
         $this->assertSame(2, AccessLink::query()->value('failed_code_attempts'));
 
-        $this->assertSame(OneTimeCodes::OK, $codes->verify($second, $code));
+        $session = $codes->verify($second, $token, $code, $challenge);
+        $this->assertInstanceOf(GuestSession::class, $session);
+        $this->assertSame($second->refresh()->guest_access_id, $session->accessId);
         $this->assertSame(0, AccessLink::query()->value('failed_code_attempts'));
-        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($stale, $code));
-        $this->assertSame(1, AccessLink::query()->value('failed_code_attempts'));
+        $this->assertSame(OneTimeCodes::WRONG, $codes->verify($stale, $token, $code, $challenge));
 
-        // inzwischen gesperrt: Auch der richtige Code öffnet nichts
-        AccessLink::query()->firstOrFail()->forceFill(['locked_at' => now()])->save();
-        $this->assertSame(OneTimeCodes::LOCKED, $codes->verify($stale, 'falsch'));
-        $this->assertNotNull(AccessLink::query()->value('locked_at'));
+        // inzwischen gesperrt oder widerrufen: Auch der richtige Code öffnet nichts
         foreach (['locked_at', 'revoked_at'] as $column) {
             AccessLink::query()->firstOrFail()->forceFill(['locked_at' => null, 'revoked_at' => null])->save();
-            $fresh = AccessLink::query()->firstOrFail();
             $this->travel(2)->minutes();
-            $next = $this->requestCode();
+            [$next, $challenge] = $send();
+            $fresh = AccessLink::query()->firstOrFail();
             AccessLink::query()->firstOrFail()->forceFill([$column => now()])->save();
-            $this->assertSame(OneTimeCodes::LOCKED, $codes->verify($fresh, $next), $column);
+            $this->assertSame(OneTimeCodes::LOCKED, $codes->verify($fresh, $token, $next, $challenge), $column);
+            $this->assertSame(1, DB::table('guest_access_sessions')->count(), $column);
         }
     }
 

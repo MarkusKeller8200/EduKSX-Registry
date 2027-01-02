@@ -57,7 +57,7 @@ final class ParentPendingSubmissionsTest extends TestCase
 
     private function mail(): void
     {
-        $this->access()->forceFill(['login_mode' => LoginWithoutLetter::MAIL, 'login_mode_confirmed_at' => now(), 'code_hash' => null])->save();
+        $this->access()->forceFill(['login_mode' => LoginWithoutLetter::MAIL, 'login_mode_confirmed_at' => now(), 'code_expires_at' => null])->save();
     }
 
     private function access(): ParentAccess
@@ -108,7 +108,7 @@ final class ParentPendingSubmissionsTest extends TestCase
 
     public function test_grund_und_hinweis_erscheinen_auch_mit_brief_nach_dem_senden_nicht_mehr(): void
     {
-        $this->access()->forceFill(['login_mode' => LoginWithoutLetter::LETTER, 'code_hash' => str_repeat('a', 64)])->save();
+        $this->access()->forceFill(['login_mode' => LoginWithoutLetter::LETTER, 'code_expires_at' => now()->addMonth()])->save();
         $this->post('/eltern/gesuch', ['kind' => 'with_teacher', 'teacher_name' => 'Frau Beispiel', 'reason_code' => 'other', 'reason_note' => 'Geheimer Hinweis'])->assertSessionHasNoErrors();
         $this->assertSame(1, PlacementWish::query()->count());
         $props = $this->get('/eltern/gesuch')->viewData('page')['props'];

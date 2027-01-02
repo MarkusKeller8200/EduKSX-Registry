@@ -197,26 +197,25 @@ final class EndAllSessionsTest extends TestCase
             $this->markTestSkipped('PostgreSQL bricht nach dem Fehler die Transaktion des Tests ab.');
         }
         $this->addSession(null);
-        Schema::rename('one_time_codes', 'one_time_codes_weg');
+        Schema::rename('guest_access_steps', 'guest_access_steps_weg');
 
         $this->assertSame(1, $this->run_());
         $this->assertStringContainsString('Befehl wiederholen', Artisan::output());
         $this->assertSame(0, DB::table('sessions')->count());
         $event = DB::table('security_events')->where('action', 'system.sessions_ended')->sole();
-        $this->assertSame(['one_time_codes'], json_decode((string) $event->details, true)['failed']);
+        $this->assertSame(['guest_access'], json_decode((string) $event->details, true)['failed']);
     }
 
     public function test_offene_einmalcodes_gelten_nicht_mehr(): void
     {
         $this->createClassWithStudents();
-        $this->signIn('editor');
-        $this->post('/verwaltung/klassen/'.$this->class->id.'/einladungen', ['teacher_id' => $this->teacher->id])->assertRedirect();
+        $token = $this->inviteTeacher();
         $link = AccessLink::query()->firstOrFail();
-        app(OneTimeCodes::class)->send($link);
-        $this->assertTrue(DB::table('one_time_codes')->whereNull('consumed_at')->exists());
+        app(OneTimeCodes::class)->send($link, $token);
+        $this->assertTrue(DB::table('guest_access_codes')->whereNull('consumed_at')->exists());
 
         $this->assertSame(0, $this->run_());
-        $this->assertFalse(DB::table('one_time_codes')->whereNull('consumed_at')->exists());
+        $this->assertFalse(DB::table('guest_access_codes')->whereNull('consumed_at')->exists());
         $this->assertNull($link->refresh()->revoked_at, 'der Zugangslink bleibt');
     }
 

@@ -61,7 +61,7 @@ class AccessController extends Controller
         return $this->codePage($request);
     }
 
-    /** Token aus dem Fragment übernehmen: nur der Hash in die Sitzung, ungeprüft (gleich für gültig und ungültig). */
+    /** Token aus dem Fragment übernehmen: verschlüsselt in die Sitzung, ungeprüft (gleich für gültig und ungültig). */
     public function link(Request $request): RedirectResponse
     {
         $data = $request->validate(['token' => ['required', 'string', 'max:100']]);
@@ -85,47 +85,38 @@ class AccessController extends Controller
         $code = ParentCode::normalize((string) $data['code']);
         if ($code === null) {
             // Tippfehler (Länge, Zeichen, Prüfzeichen): zählt nicht als Versuch und verrät nichts über einen Zugang
-            throw ValidationException::withMessages(['code' => 'Bitte prüfen Sie den Code. Er hat 11 Zeichen, zum Beispiel ABCDE-FGHJK-M.']);
+            throw ValidationException::withMessages(['code' => 'Bitte prüfen Sie den Code. Er hat 13 Zeichen, zum Beispiel ABCDE-FGHJK-MNP.']);
         }
-        $pending = ParentSession::pendingHash($request);
-        if ($pending === null) {
+        $token = ParentSession::pendingToken($request);
+        if ($token === null) {
             throw ValidationException::withMessages(['code' => 'Bitte öffnen Sie zuerst den Link aus der E-Mail und geben Sie dann den Code ein.']);
         }
-        $access = $accesses->verify($pending, $code);
-        if ($access === null) {
+        $step = $accesses->verify($token, $code, ParentSession::pendingChallenge($request)['challenge'] ?? null);
+        if ($step === null) {
             throw ValidationException::withMessages(['code' => self::FAILED]);
         }
-        // Schritt 1 bestanden: noch keine Sitzung, erst ein Einmalcode an die bestätigte Adresse (#322, RO21 b)
-        try {
-            $challenge = $accesses->issueOneTimeCode($access);
-        } catch (ValidationException $e) {
+        if ($step['challenge'] === null) {
             // eben erst gesendet und in dieser Sitzung noch einlösbar: weiter zur Eingabe statt zurück auf Anfang
-            $issued = ParentSession::pendingChallenge($request);
-            if ($issued === null || ! ParentAccessService::awaitsOneTimeCode($access, $issued['challenge'])) {
-                throw $e;
-            }
-
             return redirect('/eltern/einmalcode')->with('status', 'Der Code ist schon unterwegs. Bitte geben Sie den Code aus der letzten E-Mail ein.');
         }
-        ParentSession::challenge($request, $challenge, ParentAccessService::maskedAddress(trim((string) $access->guardian->email)));
+        // Schritt 1 bestanden: noch keine Sitzung, erst der Einmalcode an die bestätigte Adresse (#322, RO21 b)
+        ParentSession::challenge($request, $step['challenge'], ParentAccessService::maskedAddress(trim((string) $step['access']->guardian->email)));
 
         return redirect('/eltern/einmalcode');
     }
 
     /**
-     * Code per E-Mail anfordern (#745), ohne Brief. Antwort und Aufwand sind für jeden Link gleich: Ob ein Code ausgeht, entscheidet erst
-     * der Auftrag. Eben erst angefordert: Die Bestätigung der Sitzung bleibt, damit der Code aus der letzten E-Mail noch passt.
+     * Code per E-Mail anfordern (#745), ohne Brief. Die Antwort ist für jeden Link gleich und nennt keine Adresse. Eben erst angefordert:
+     * Die Bestätigung der Sitzung bleibt, damit der Code aus der letzten E-Mail noch passt.
      */
-    public function requestCode(Request $request): RedirectResponse
+    public function requestCode(Request $request, ParentAccessService $accesses): RedirectResponse
     {
         abort_unless(LoginWithoutLetter::allowed(), 404);
-        $pending = ParentSession::pendingHash($request);
-        if ($pending === null) {
+        $token = ParentSession::pendingToken($request);
+        if ($token === null) {
             throw ValidationException::withMessages(['code' => 'Bitte öffnen Sie zuerst den Link aus der E-Mail.']);
         }
-        if (! ParentSession::challengedWithin($request, LoginWithoutLetter::KEEP_SECONDS)) {
-            ParentSession::challenge($request, LoginWithoutLetter::request($pending), '', keep: true);
-        }
+        ParentSession::challenge($request, $accesses->requestOneTimeCode($token), '');
 
         return redirect('/eltern/einmalcode')->with('status', self::REQUESTED);
     }
@@ -154,11 +145,11 @@ class AccessController extends Controller
             throw ValidationException::withMessages(['code' => 'Bitte prüfen Sie den Code. Er hat 8 Zeichen, zum Beispiel ABCD EFGH.']);
         }
         // ohne Schritt 1 dieselbe Antwort und derselbe Aufwand wie mit falschem Code (Auflage 6)
-        $access = $accesses->redeemOneTimeCode(ParentSession::pendingHash($request), ParentSession::challenges($request), $code);
-        if ($access === null) {
+        $login = $accesses->redeemOneTimeCode(ParentSession::pendingToken($request), ParentSession::pendingChallenge($request)['challenge'] ?? null, $code);
+        if ($login === null) {
             throw ValidationException::withMessages(['code' => self::ONE_TIME_FAILED]);
         }
-        ParentSession::start($request, $access);
+        ParentSession::start($request, $login['access'], $login['session']);
 
         return redirect('/eltern/uebersicht');
     }
@@ -178,7 +169,7 @@ class AccessController extends Controller
     private function codePage(Request $request): Response
     {
         return Inertia::render('eltern/code', [
-            'pending' => ParentSession::pendingHash($request) !== null,
+            'pending' => ParentSession::pendingToken($request) !== null,
             'signedIn' => ParentSession::data($request) !== null,
             // nur nach dem Systemschalter, nie nach dem Zugang (#745)
             'withoutLetter' => LoginWithoutLetter::allowed(),

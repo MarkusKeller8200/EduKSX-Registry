@@ -77,7 +77,7 @@ final class ParentInvitations
             return null;
         }
 
-        return $access->code_hash === null || $replace ? 'code' : null;
+        return ! $access->hasCode() || $replace ? 'code' : null;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Access\HouseSight;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Retention\RetentionDates;
 use App\Support\SchoolYear;
+use App\Transition\Access\GuestAccesses;
 use App\Transition\RoundStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\TransitionRoundFactory;
@@ -121,6 +122,11 @@ class TransitionRound extends Model
 
     protected static function booted(): void
     {
+        // vor den Kaskaden auf Klassen und Kinder (#440)
+        static::deleting(function (TransitionRound $round): void {
+            GuestAccesses::forgetMany(AccessLink::query()->whereIn('transition_class_id', TransitionClass::query()->where('transition_round_id', $round->id)->select('id'))->get());
+            GuestAccesses::forgetMany(ParentAccess::query()->whereIn('transition_student_id', TransitionStudent::query()->where('transition_round_id', $round->id)->select('id'))->get());
+        });
         // Ende des Zugangs beim Eröffnen festhalten: ein später verschobener Stichtag verlängert ihn nicht (Auflage 1506)
         static::saving(function (TransitionRound $round): void {
             if ($round->status !== RoundStatus::Open) {

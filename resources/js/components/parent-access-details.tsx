@@ -16,6 +16,7 @@ type Details = {
     link_sent_on: string | null;
     link_valid_until: string | null;
     code_issued_on: string | null;
+    code_valid_until: string | null;
     code_issued_by_office: boolean;
     without_letter: boolean;
     last_used_on: string | null;
@@ -253,7 +254,7 @@ function Facts({ details: d }: { details: Details }) {
             d.without_letter
                 ? 'nicht nötig, Anmeldung ohne Brief'
                 : d.code_issued_on
-                  ? `gedruckt am ${formatDate(d.code_issued_on)}${d.code_issued_by_office ? ', durch die Verwaltung' : ''}`
+                  ? `gedruckt am ${formatDate(d.code_issued_on)}${d.code_issued_by_office ? ', durch die Verwaltung' : ''}${d.code_valid_until ? `, gültig bis ${formatDate(d.code_valid_until)}` : ''}`
                   : 'nicht gedruckt',
         ],
         [

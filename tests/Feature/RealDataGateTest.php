@@ -128,7 +128,7 @@ final class RealDataGateTest extends TestCase
         }
         $this->signIn();
         $this->get(self::PAGE)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertInertia(fn (AssertableInertia $page) => $page->component('admin/vorabkontrolle')
-            ->where('saved', false)->where('values.vk_g_ahv', 'Meldung an die Schulstatistik.')->where('values.vk_f_eltern', '')
+            ->where('saved', false)->where('values.vk_g_ahv', PriorCheckFields::DATA['ahv'][1])->where('values.vk_f_eltern', '')
             ->where('problems.missing', fn ($missing): bool => collect($missing)->contains('Firma (Betriebsvertrag)') && collect($missing)->contains('Konfession')));
 
         $this->documents();

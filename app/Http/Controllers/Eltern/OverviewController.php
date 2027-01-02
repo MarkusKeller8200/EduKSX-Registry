@@ -8,7 +8,6 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
-use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentDates;
@@ -38,11 +37,9 @@ class OverviewController extends Controller
     {
         $access = ParentSession::access($request);
         $student = $access->student;
-        // ohne Brief (#745): weder Zuteilung, Gesuch, Rückmeldung und Standortgespräch noch die andere Person
-        $limited = LoginWithoutLetter::applies($access);
         // nur informationsberechtigt (#877): keine eigenen Schritte, kein Termin
         $readOnly = ! $access->guardian->parental();
-        $wishes = ! $limited && ! $readOnly && RegistrySettings::parentWishes();
+        $wishes = ! $readOnly && RegistrySettings::parentWishes();
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $access->transition_guardian_id)->exists();
         $rights = new DetailRights($access);
@@ -53,7 +50,7 @@ class OverviewController extends Controller
             'portal' => ParentPortal::header($access),
             'teachers' => ParentPortal::teachers($access),
             'person' => ['first_name' => $access->guardian->first_name],
-            'other_person' => $limited || $readOnly ? null : ['recorded' => $other],
+            'other_person' => $readOnly ? null : ['recorded' => $other],
             'appointment' => $at !== null ? [
                 'date' => $at->toDateString(),
                 'time' => $at->format('H:i'),
@@ -61,10 +58,10 @@ class OverviewController extends Controller
                 'past' => $at->isPast(),
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
-            'preliminary_talk' => $limited || $readOnly ? null : self::preliminaryTalk($student),
+            'preliminary_talk' => $readOnly ? null : self::preliminaryTalk($student),
             // Provisorische Zuteilung (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Systemschalter UND Freigabe der
             // KLP, nur Abteilung und Stufen, nie nach erfasstem ZE1
-            'provisional' => $limited ? null : ProvisionalPlacements::forParents($student),
+            'provisional' => ProvisionalPlacements::forParents($student),
             // Stand je Bereich für «nächster Schritt» (#225–#228); nur eigene Angaben dieses Zugangs
             'sections' => [
                 'details' => [
@@ -79,13 +76,13 @@ class OverviewController extends Controller
                     'free_slots' => $appointment === null ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
                 // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
-                'response' => $limited || $readOnly ? null : [
-                    'given' => ParentPreinformation::responseOf($access) !== null,
+                'response' => $readOnly ? null : [
+                    'given' => ParentPreinformation::stateOf($access)['response'] !== null,
                     'editable' => ParentPreinformation::editable($student),
                 ],
                 // Einteilungsgesuch (#746): nur die eigenen Gesuche dieser Person; null ohne Systemschalter
                 'wishes' => $wishes ? [
-                    'count' => ParentWishes::visible($access)->count(),
+                    'count' => ParentWishes::visible($access)->count() + ParentWishes::pending($access)->count(),
                     'open' => ParentWishes::open($student),
                 ] : null,
             ],

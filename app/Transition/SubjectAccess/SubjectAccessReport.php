@@ -22,6 +22,7 @@ use App\Models\OutboxEvent;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
 use App\Models\ParentMailRequest;
+use App\Models\ParentPendingSubmission;
 use App\Models\ParentPersonInvitation;
 use App\Models\ParentPreliminaryResponse;
 use App\Models\ParentReportItem;
@@ -55,7 +56,10 @@ use App\Transition\MeasureType;
 use App\Transition\ParentConsent;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\ImageConsent;
+use App\Transition\Parents\Pending\PendingInbox;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Wishes\ParentWishes;
 use App\Transition\Process\AppealOutcome;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\EffectivePlacement;
@@ -210,7 +214,7 @@ final class SubjectAccessReport
     /** @var list<string> Kategorien, die bei «nicht eintretend» sofort gelöscht werden (U31) */
     private const DELETED_ON_NOT_ENTERING = ['personal', 'languages', 'origins', 'details', 'ahv', 'special_details', 'guardians', 'special_needs',
         'appointment', 'second_talk', 'second_talk_request', 'hearing', 'parent_mail', 'signatures', 'onsite_signatures',
-        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'preliminary', 'provisional', 'waiver',
+        'signed_documents', 'scans', 'wishes', 'class_assignment', 'parent_access', 'parent_reports', 'parent_pending', 'preliminary', 'provisional', 'waiver',
         'attendance'];
 
     /**
@@ -232,6 +236,7 @@ final class SubjectAccessReport
         'parent_access' => ['personal', true],
         'parent_reports' => ['personal', true],
         'preliminary' => ['personal', true],
+        'parent_pending' => ['personal', true],
         'provisional' => ['personal', true],
         'waiver' => ['personal', true],
         // K4: kein Rekurs-Halt (U14, Auflage 902); ein beim Signaturdienst zurückgestellter Auftrag erscheint unter «signatures»
@@ -1016,6 +1021,18 @@ final class SubjectAccessReport
             return $entries;
         });
 
+        // ohne Brief gesendet, noch nicht bestätigt (#1046): die andere erziehungsberechtigte Person erfährt davon nichts (RO21 c)
+        if ($this->isStudentRequest()) {
+            $categories[] = $this->category('parent_pending', 'Eingaben der Eltern ohne Brief, noch nicht bestätigt', 'placement_decisions.read_sensitive', fn (): array => ParentPendingSubmission::query()
+                ->where('transition_student_id', $s->id)->orderBy('received_at')->get()->map(fn (ParentPendingSubmission $p): array => $this->fields(['Eingabe' => self::RECORDED]))->values()->all());
+        } else {
+            // eigene Eingaben der gesuchstellenden Person; jene der anderen stehen nie in der Datei
+            $categories[] = $this->category('parent_pending', 'Eigene Eingaben ohne Brief, noch nicht bestätigt', 'placement_decisions.read_sensitive', fn (): array => ParentPendingSubmission::query()
+                ->with('access.guardian:id,position')->where('transition_student_id', $s->id)->orderBy('received_at')->get()
+                ->reject(fn (ParentPendingSubmission $p): bool => $this->isOtherGuardian($p->access->guardian->position))
+                ->map(fn (ParentPendingSubmission $p): array => $this->pendingFields($p))->values()->all());
+        }
+
         // Provisorische Zuteilung der Klassenlehrperson (#288, Auflage 1106), solange sie besteht
         $categories[] = $this->category('provisional', 'Provisorische Zuteilung der Klassenlehrperson', 'placement_decisions.read_sensitive', fn (): array => ProvisionalPlacement::query()
             ->where('transition_student_id', $s->id)->get()
@@ -1198,6 +1215,11 @@ final class SubjectAccessReport
                 ->map(fn (ParentPreliminaryResponse $r): array => $this->fields(['Vorinformation' => self::preliminaryLabel($r->response), 'Erfasst am' => self::date($r->created_at)]))
                 ->values()->all();
         });
+
+        $categories[] = $this->category('parent_pending', 'Eigene Eingaben ohne Brief, noch nicht bestätigt', 'placement_decisions.read_sensitive', fn (): array => ParentPendingSubmission::query()
+            ->whereIn('parent_access_id', ParentAccess::query()->where('transition_guardian_id', $guardian->id)->select('id'))->orderBy('received_at')->get()
+            ->map(fn (ParentPendingSubmission $p): array => $this->pendingFields($p))
+            ->values()->all());
 
         $categories[] = $this->category('parent_mail', 'Vermerk «Eltern wünschen Mail»', 'placement_decisions.read_sensitive', fn (): array => $this->parentMail());
 
@@ -1704,6 +1726,36 @@ final class SubjectAccessReport
                 'Gewünscht am' => self::date($r->requested_at),
                 'Zuletzt gesendet am' => self::date($r->last_sent_at),
             ]))->all());
+    }
+
+    /**
+     * Unbestätigte Eingabe der gesuchstellenden Person; Gesuche mit denselben Regeln wie {@see wishes()}: nie der Name des anderen Kindes.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private function pendingFields(ParentPendingSubmission $pending): array
+    {
+        $base = ['Eingabe' => PendingSubmissions::LABELS[$pending->kind]];
+        $received = ['Eingegangen am' => self::date($pending->received_at)];
+        if (! in_array($pending->kind, PendingSubmissions::WISHES, true)) {
+            return $this->fields($base + ['Inhalt' => implode('; ', PendingInbox::lines($pending))] + $received);
+        }
+        $kind = WishKind::tryFrom($pending->subject);
+        $wish = ParentWishes::filled($pending->kind === ParentPendingSubmission::WISH ? $pending->payload : []);
+        $child = $kind?->needsStudent() === true;
+
+        return $this->fields($base + [
+            'Art' => $kind?->label() ?? $pending->subject,
+            'Sek-Schulhaus' => $wish->house?->name,
+            'Kind' => $child ? 'ein anderes Kind' : null,
+            'Lehrperson' => $wish->teacher_name,
+            'Grund des Gesuchs' => WishReason::tryFrom((string) $wish->reason_code)?->label(),
+            'Hinweis zum Grund' => match (true) {
+                $wish->reason_note === null => null,
+                $child => 'Hinweis vorhanden, vor der Übergabe prüfen',
+                default => $this->free($wish->reason_note),
+            },
+        ] + $received);
     }
 
     /**

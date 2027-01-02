@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendParentMail;
 use App\Models\ConversationSlot;
+use App\Models\ParentPendingSubmission;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
 use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Parents\Slots\ConversationSlots;
@@ -16,6 +18,7 @@ use App\Transition\Process\ConversationAppointments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,7 +31,7 @@ use Inertia\Response;
 class BookingController extends Controller
 {
     /** Erlaubte Props der Seite (zusätzlich zu den gemeinsamen Angaben); geprüft im Test */
-    public const PROPS = ['portal', 'teachers', 'appointment', 'booking', 'slots', 'change_hours', 'writable', 'waived', 'session'];
+    public const PROPS = ['portal', 'teachers', 'appointment', 'booking', 'slots', 'change_hours', 'writable', 'waived', 'waiver_pending', 'session'];
 
     public function show(Request $request): Response
     {
@@ -63,6 +66,8 @@ class BookingController extends Controller
             'writable' => $writable,
             // Verzicht auf einen Termin (#294 L8): nur ja/nein
             'waived' => ConversationWaivers::waived($student),
+            // ohne Brief gesendet, noch nicht bestätigt (#1046)
+            'waiver_pending' => PendingSubmissions::pendingWaiver($access),
             'session' => ParentSession::remaining($request),
         ]);
     }
@@ -95,9 +100,13 @@ class BookingController extends Controller
         /** @var ConversationSlot|null $slot */
         $slot = ConversationSlot::query()->whereKey($data['slot'])->where('transition_class_id', $student->transition_class_id)->first();
         abort_if($slot === null, 404);
-        $appointments->book($student, $slot, $data['shown']);
-        // eine Buchung hebt einen Verzicht auf (#294)
-        ConversationWaivers::withdraw($student, ParentSession::access($request));
+        DB::transaction(function () use ($appointments, $student, $slot, $data, $request): void {
+            $appointments->book($student, $slot, $data['shown']);
+            // eine Buchung hebt einen Verzicht auf (#294), auch ohne Brief und samt unbestätigten (#1046). Diese zuerst: Ein eben
+            // bestätigter Verzicht bliebe sonst neben dem Termin bestehen
+            PendingSubmissions::forgetWaivers($student);
+            ConversationWaivers::liftByBooking($student, ParentSession::access($request));
+        });
         ConversationSlots::notifyParents($student->refresh(), SendParentMail::BOOKED);
 
         return redirect('/eltern/termin')->with('status', 'Der Termin ist gebucht. Sie erhalten eine Bestätigung per E-Mail.');
@@ -107,7 +116,14 @@ class BookingController extends Controller
     public function waive(Request $request, ConversationWaivers $waivers): RedirectResponse
     {
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Bitte bestätigen Sie den Verzicht.']);
-        $waivers->waive(ParentSession::student($request), ParentSession::access($request));
+        $access = ParentSession::access($request);
+        if (PendingSubmissions::needed($access)) {
+            ConversationWaivers::assertPossible($access->student);
+            PendingSubmissions::submit($access, ParentPendingSubmission::WAIVER);
+
+            return redirect('/eltern/termin')->with('status', PendingSubmissions::RECEIVED);
+        }
+        $waivers->waive($access->student, $access);
 
         return redirect('/eltern/termin')->with('status', 'Sie verzichten auf einen Gesprächstermin. Die Klassenlehrperson sieht dies in ihrer Terminplanung.');
     }
@@ -119,7 +135,19 @@ class BookingController extends Controller
         if (! ConversationAppointments::writable($student)) {
             throw ValidationException::withMessages(['waiver' => 'Die Frist ist abgelaufen. Bitte wenden Sie sich an die Klassenlehrperson.']);
         }
-        ConversationWaivers::withdraw($student, ParentSession::access($request));
+        $access = ParentSession::access($request);
+        if (PendingSubmissions::needed($access)) {
+            // ein eigener, noch nicht bestätigter Verzicht ist sofort weg; nur ein geltender braucht die Bestätigung
+            PendingSubmissions::of($access, ParentPendingSubmission::WAIVER)->delete();
+            if (ConversationWaivers::waived($student)) {
+                PendingSubmissions::submit($access, ParentPendingSubmission::WAIVER_WITHDRAWAL);
+
+                return redirect('/eltern/termin')->with('status', PendingSubmissions::RECEIVED);
+            }
+
+            return redirect('/eltern/termin')->with('status', 'Der Verzicht ist zurückgenommen.');
+        }
+        ConversationWaivers::withdraw($student, $access);
 
         return redirect('/eltern/termin')->with('status', 'Der Verzicht ist zurückgenommen.');
     }

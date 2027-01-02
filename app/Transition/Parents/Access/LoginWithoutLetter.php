@@ -7,6 +7,8 @@ use App\Models\ParentAccess;
 use App\Models\TransitionGuardian;
 use App\Support\Organization;
 use App\Support\RegistrySettings;
+use App\Transition\Parents\ContactProtection;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\RoundLock;
 use Closure;
 use EduKSX\Core\Data\Actor;
@@ -20,7 +22,9 @@ use Illuminate\Validation\ValidationException;
  *
  * - Nur mit dem Systemschalter (Vorgabe aus) und je Person einzeln durch die Klassenlehrperson, die bestätigt, was die Person ihr
  *   selbst gesagt hat. Ausschalten wirkt sofort, auch auf laufende Sitzungen ({@see holds()} in ParentAccessService::usable()).
- * - Nur ein Faktor, das Postfach: Darum sieht die Person weniger ({@see ROUTES}, {@see FIELDS}).
+ * - Die Person sieht dasselbe wie mit Brief (RO21 c, #1046). Weil nur das Postfach ausweist, gelten Gesuche, Rückzüge und Erklärungen
+ *   erst nach der Bestätigung durch die Schule ({@see PendingSubmissions}); Adresse, Telefon und E-Mail lassen sich hier nicht melden.
+ * - Nie bei gleicher Adresse einer anderen Person, «kein Elternzugang», «keine Zustellung» oder Schutzvermerk; höchstens {@see MAX_DAYS} Tage.
  * - Der Knopf antwortet immer gleich; erst der Auftrag prüft den Zugang, drosselt und sendet.
  */
 final class LoginWithoutLetter
@@ -31,20 +35,26 @@ final class LoginWithoutLetter
 
     public const BLOCKED = 'Die Anmeldung ohne Brief ist für diese Person zurzeit nicht möglich. Bitte zuerst auf Brief umstellen.';
 
+    public const UNAVAILABLE = 'Für diese Person ist die Anmeldung ohne Brief nicht möglich. Bitte verwenden Sie den Brief.';
+
     /** Was die Klassenlehrperson bestätigt */
-    public const STATEMENT = 'Die Person hat mir diese Adresse selbst genannt, wünscht die Anmeldung ohne Brief und sagt, dass nur sie das Postfach liest.';
+    public const STATEMENT = 'Die Person hat mir diese Adresse selbst genannt, wünscht die Anmeldung ohne Brief und sagt, dass nur sie das Postfach liest. Wunsch und Adresse hat sie mir persönlich oder über eine bereits bekannte Telefonnummer bestätigt, nicht per E-Mail oder im Elternzugang. Ich habe sie informiert: Wer das Postfach öffnen kann, sieht auch die Zuteilung und die Gesuche. Sie kann jederzeit ohne Nachteil wieder den Brief verwenden.';
 
-    /** Einzige Seiten und Aktionen ohne Brief; alles andere und alles Neue gibt 404 */
+    /** Höchstdauer ab der Bestätigung, danach bestätigt die Klassenlehrperson neu (RO21 b) */
+    public const MAX_DAYS = 90;
+
+    /**
+     * Seiten und Aktionen, die für die Anmeldung ohne Brief geprüft sind (RO21 c); alles andere und alles Neue gibt 404. Bewusst nicht
+     * dabei: zweite Person melden oder einladen und Adresse vorschlagen (Angaben Dritter bzw. Kontaktangaben bei nur einem Faktor).
+     */
     public const ROUTES = [
-        'eltern.overview', 'eltern.class', 'eltern.details', 'eltern.details.confirm', 'eltern.details.report',
+        'eltern.overview', 'eltern.class', 'eltern.details', 'eltern.details.confirm', 'eltern.details.report', 'eltern.details.share', 'eltern.details.images',
         'eltern.booking', 'eltern.booking.calendar', 'eltern.booking.store', 'eltern.booking.destroy', 'eltern.booking.waive', 'eltern.booking.waive.withdraw',
+        'eltern.response', 'eltern.response.update', 'eltern.wishes', 'eltern.wishes.store', 'eltern.wishes.destroy',
     ];
 
-    /** Einzige Felder unter «Angaben» ohne Brief, nach Ziel der Meldung */
-    public const FIELDS = [
-        'student' => ['family_name', 'given_name'],
-        'guardian' => ['last_name', 'first_name', 'email', 'mobile_phone'],
-    ];
+    /** Kontaktangaben der Person: sichtbar, aber ohne Brief nicht meldbar, sonst liesse sich das Postfach darüber austauschen */
+    public const FIXED = ['email', 'work_email', 'phone', 'mobile_phone', 'work_phone', 'street_address', 'postal_code', 'locality', 'care_of', 'address_type'];
 
     /** So lange (Sekunden) bleibt eine angeforderte Bestätigung in der Sitzung: etwas mehr als die Drossel von 1 Minute */
     public const KEEP_SECONDS = 75;
@@ -54,7 +64,7 @@ final class LoginWithoutLetter
         return RegistrySettings::parentLoginWithoutLetter();
     }
 
-    /** Meldet sich diese Person ohne Brief an (und sieht darum weniger)? */
+    /** Meldet sich diese Person ohne Brief an (und gelten ihre Eingaben darum erst nach Bestätigung)? */
     public static function applies(ParentAccess $access): bool
     {
         return $access->login_mode === self::MAIL;
@@ -66,8 +76,15 @@ final class LoginWithoutLetter
         return self::applies($access)
             && $access->login_mode_confirmed_at !== null
             && self::allowed()
+            && ! self::expired($access)
             && ! $guardian->blocked()
-            && ! self::sharesAddress($guardian);
+            && ! self::sharesAddress($guardian)
+            && ! ContactProtection::applies($guardian->student);
+    }
+
+    public static function expired(ParentAccess $access): bool
+    {
+        return $access->login_mode_confirmed_at?->copy()->addDays(self::MAX_DAYS)->isPast() ?? true;
     }
 
     /** Ohne Brief eingerichtet, aber zurzeit nicht möglich: Ein Link würde nicht hineinführen. */
@@ -84,14 +101,13 @@ final class LoginWithoutLetter
     }
 
     /**
-     * Zurück auf Brief (auch bei neuer Adresse, Widerruf, «kein Elternzugang»). «Angaben stimmen» galt nur für die gezeigten Felder, darum
-     * bestätigt die Person mit Brief nochmals.
+     * Zurück auf Brief (auch bei neuer Adresse, Widerruf, «kein Elternzugang»). Unbestätigte Eingaben löscht {@see ParentAccess} dabei.
      *
      * @return array<string, mixed>
      */
     public static function reset(ParentAccess $access): array
     {
-        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null, 'contact_shared_at' => null] + (self::applies($access) ? ['personal_data_confirmed_at' => null, 'confirmed_areas' => null] : []);
+        return ['login_mode' => self::LETTER, 'login_mode_confirmed_at' => null, 'contact_shared_at' => null];
     }
 
     /** Warum sich die Anmeldung ohne Brief nicht einrichten lässt; null = möglich. */
@@ -104,7 +120,8 @@ final class LoginWithoutLetter
             $access->no_access_at !== null => 'Für diese Person ist «kein Elternzugang» vermerkt.',
             $access->revoked_at !== null => ParentAccessService::REVOKED,
             $access->locked_at !== null => 'Der Zugang ist gesperrt. Entsperren kann nur die Verwaltung der Sekundarschule.',
-            self::sharesAddress($guardian) => 'Die andere erziehungsberechtigte Person hat dieselbe E-Mail-Adresse. Ohne Brief wäre nicht klar, wer sich anmeldet.',
+            // gleiche Adresse und Schutz mit demselben Text: Der Schutz ist auch für die Klassenlehrperson nicht erkennbar (Auflage 2214)
+            self::sharesAddress($guardian), ContactProtection::applies($guardian->student) => self::UNAVAILABLE,
             default => null,
         };
     }
@@ -119,7 +136,7 @@ final class LoginWithoutLetter
         $accesses->assertWritable($guardian->student);
         $access = ParentAccessService::find($guardian);
         self::assertPossible($access, $guardian);
-        if ($access === null || self::applies($access)) {
+        if ($access === null || (self::applies($access) && ! self::expired($access))) {
             return;
         }
         $reset = $access->login_mode_reset_at !== null;
@@ -127,9 +144,13 @@ final class LoginWithoutLetter
             throw ValidationException::withMessages(['parent_access' => 'Die Verwaltung hat diese Person auf Brief zurückgestellt. Bitte klären Sie das zuerst mit ihr.']);
         }
         $this->change($access, ['login_mode' => self::MAIL, 'login_mode_confirmed_at' => now(), 'login_mode_reset_at' => null,
-            // ohne Brief liesse sich die Freigabe nicht widerrufen (Auflage 2216)
+            // eine Freigabe mit Brief gilt nicht weiter (Auflage 2216)
             'contact_shared_at' => null],
-            fn () => self::assertPossible($access, $guardian->refresh()));
+            function () use ($access, $guardian): void {
+                self::assertPossible($access, $guardian->refresh());
+                // erneuert nach Ablauf: Früheres lebt nicht wieder auf
+                PendingSubmissions::forget($access);
+            });
         SecurityLog::record('parent_access.login_without_letter', Organization::id(), [
             'parent_access_id' => $access->id, 'student_id' => $access->transition_student_id, 'after_reset' => $reset,
         ], null, $actor);
@@ -161,14 +182,6 @@ final class LoginWithoutLetter
         SendParentLoginCode::dispatch(Organization::id(), $linkHash, $hash);
 
         return $challenge;
-    }
-
-    /** Telefonnummer gekürzt: nur die letzten zwei Ziffern. */
-    public static function maskedPhone(?string $phone): ?string
-    {
-        $digits = (string) preg_replace('/\D/', '', (string) $phone);
-
-        return $digits === '' ? null : '… '.substr($digits, -2);
     }
 
     /** Hat eine andere erziehungsberechtigte Person des Kindes dieselbe Adresse, bestätigt oder nicht? */

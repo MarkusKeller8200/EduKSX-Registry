@@ -134,7 +134,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 return;
             }
         }
-        // ohne Brief (#745): Hinweis auf den Code auf Anforderung, kein eigener Text der Klassenlehrperson, keine Zuteilung
+        // ohne Brief (#745): Hinweis auf den Code auf Anforderung, kein eigener Text der Klassenlehrperson
         $withoutLetter = LoginWithoutLetter::applies($access);
         $validUntil = $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '';
         $mail = match ($this->type) {
@@ -153,7 +153,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
                 (string) AppointmentConfirmations::ics($access, neutral: $withoutLetter), $withoutLetter),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes(), $withoutLetter),
-            self::CLASS_ANNOUNCEMENT => new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
+            // ohne Brief nennt die Mail weder Klasse noch Zuteilung (#1046, RO21 c)
+            self::CLASS_ANNOUNCEMENT => $withoutLetter ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, true) : new ParentClassMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil),
             self::TALK_DATE => new ParentTalkDateMail($access->guardian->first_name, TalkDateMails::label($this->variant)),
             default => new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter),
         };
@@ -252,7 +253,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
                 return 'revoked';
             }
             if ($this->type === self::CLASS_ANNOUNCEMENT
-                && (LoginWithoutLetter::applies($access) || ! ClassAnnouncement::open($access->student->round) || ClassAnnouncement::forParents($access->student) === null)) {
+                && (! ClassAnnouncement::open($access->student->round) || ClassAnnouncement::forParents($access->student) === null)) {
                 return 'stale';
             }
 

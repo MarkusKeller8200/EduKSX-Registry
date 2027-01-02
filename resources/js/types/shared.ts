@@ -106,8 +106,10 @@ export type SharedProps = {
     parentWishes?: boolean;
     /** «Ansicht der Eltern» in der Verwaltung (#913): Elternseite mit erfundener Familie */
     parentPreview?: boolean;
-    /** Elternzugang ohne Brief: weniger Seiten (#745) */
+    /** Elternzugang ohne Brief: Eingaben gelten erst nach der Bestätigung durch die Schule (#1046) */
     parentLimited?: boolean;
+    /** was davon noch auf die Bestätigung wartet, ohne Inhalt */
+    parentPending?: { label: string; received_on: string }[];
     /** nur informationsberechtigt: Übersicht und Angaben, nur lesen (#877) */
     parentReadOnly?: boolean;
     /** freigegebene Sprachen des Elternzugangs (#842), nur auf dessen Seiten */

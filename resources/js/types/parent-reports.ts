@@ -23,6 +23,8 @@ export type ParentMessage = {
     reveals: boolean;
     /** zweite Person hat ihre Angaben mit Link und Code selbst eingetragen (#846) */
     invited: boolean;
+    /** ohne Brief gesendet (#1046) */
+    without_letter: boolean;
     changes: {
         field: string;
         label: string;

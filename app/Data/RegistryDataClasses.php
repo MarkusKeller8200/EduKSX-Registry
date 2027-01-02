@@ -1062,6 +1062,16 @@ final class RegistryDataClasses
                 'response' => self::S,
                 'lock_version' => self::I,
             ],
+            // Eingaben ohne Brief bis zur Bestätigung (#1046): Inhalt verschlüsselt (S), ohne Historie
+            'parent_pending_submissions' => $standard + [
+                'transition_round_id' => self::I,
+                'transition_student_id' => self::I,
+                'parent_access_id' => self::I,
+                'kind' => self::P,
+                'subject' => self::P,
+                'payload' => self::S,
+                'received_at' => self::P,
+            ],
             // Provisorische Zuteilung der KLP (#288, Paket L2, Auflage 1101): Abteilung und Stufen verschlüsselt (S, Historie
             // nur «changed»)
             'provisional_placements' => $standard + [
@@ -1110,6 +1120,7 @@ final class RegistryDataClasses
                 'target' => self::I,
                 'field' => self::I,
                 'new_value' => self::S,
+                'without_letter' => self::I,
                 'status' => self::I,
                 'decided_at' => self::P,
                 'decided_by_id' => self::I,

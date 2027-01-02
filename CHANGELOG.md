@@ -31,6 +31,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   der Anzahl Einträge.
 - Auskunft nach § 20 IDG: Übergabe mit Datum und Weg bestätigen (#1023). Die Seite zeigt, welche Übergaben noch offen sind.
 
+- **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
+  mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
+  gilt sofort, ebenso Termine und das Beenden der Freigabe. Grund und Hinweis eines Gesuchs erscheinen nach dem Senden nicht mehr. Der Schalter ist ab Werk aus.
+  **Beim Update:** eine Migration; bestehende Anmeldungen ohne Brief gehen zurück auf Brief und sind neu einzurichten.
 - **Übertritt über EduKSX-Ident: Austritt und Fristen (#1045):** Die Leitung einer abgebenden Schulgemeinde meldet den Austritt einer Lehrperson unter «Klassen».
   Allfällige Zugänge sind sofort gesperrt; die Antwort verrät nicht, ob es einen gab. Die Schulverwaltung wählt je Schulgemeinde deren Organisation aus einer Liste
   von EduKSX-Ident. Ohne diese Wahl gilt ein Zugang höchstens 90 Tage, und 14 Tage vor dem Ende kommt eine Erinnerung per E-Mail. Erneuert wird er in EduKSX-Ident; die Registry übernimmt das neue Ende. Alles ist ab Werk aus. Die Vorlagen

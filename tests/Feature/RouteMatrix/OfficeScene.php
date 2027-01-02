@@ -11,6 +11,7 @@ use App\Models\LegalBasis;
 use App\Models\MunicipalityDelivery;
 use App\Models\PaperScan;
 use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\ParentReportItem;
 use App\Models\PlacementDecision;
 use App\Models\PlacementWish;
@@ -64,6 +65,9 @@ trait OfficeScene
         $item = (new ParentReportItem)->forceFill(['transition_round_id' => $round, 'transition_student_id' => $student->id, 'transition_guardian_id' => $guardian->id, 'parent_access_id' => $access->id,
             'target' => 'guardian', 'field' => 'mobile_phone', 'new_value' => '+41 79 000 00 03', 'status' => 'open']);
         $item->save();
+        $pending = (new ParentPendingSubmission)->forceFill(['transition_round_id' => $round, 'transition_student_id' => $student->id, 'parent_access_id' => $access->id,
+            'kind' => ParentPendingSubmission::SHARE, 'subject' => '', 'payload' => [], 'received_at' => now()]);
+        $pending->save();
 
         // uneinig bis zur Schulpflege, mit Gespräch, Anhörung und Anfrage
         PlacementDecision::query()->where('transition_student_id', $student->id)->firstOrFail()->forceFill(['parent_consent' => 'disagreed'])->save();
@@ -103,7 +107,7 @@ trait OfficeScene
 
         $this->values = [
             'round' => $round, 'class' => $this->primaryClass->id, 'student' => $student->id, 'teacher' => $teacher->id, 'link' => $link->id, 'municipality' => $municipality,
-            'guardian' => $guardian->id, 'access' => $access->id, 'item' => $item->id, 'secondTalkRequest' => $request->id, 'talkTeacher' => $talkTeacher->id, 'wish' => $wish->id,
+            'guardian' => $guardian->id, 'access' => $access->id, 'item' => $item->id, 'pending' => $pending->id, 'secondTalkRequest' => $request->id, 'talkTeacher' => $talkTeacher->id, 'wish' => $wish->id,
             'run' => $run->id, 'row' => $row->id, 'delivery' => $delivery->id, 'variant' => $variant->id, 'original' => $original->id, 'basis' => $basis->id, 'release' => $release->id,
             'position' => '1', 'house' => $this->houseA->id, 'secondaryClass' => $this->class1a->id, 'school' => $this->primaryClass->sending_school_id,
         ];

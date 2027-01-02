@@ -145,6 +145,7 @@ final class RoundRoutesTest extends RouteMatrixCase
             'POST /verwaltung/elternzugaenge/{access}/entsperren', 'POST /verwaltung/elternzugaenge/{access}/link', 'GET /verwaltung/elternzugaenge/{access}/verlauf', 'POST /verwaltung/elternzugaenge/{access}/vermerk-entfernen',
             'POST /verwaltung/elternzugaenge/{access}/widerruf-aufheben', 'POST /verwaltung/elternzugaenge/{access}/widerrufen',
             'GET /verwaltung/einschulungen/{round}/elternmeldungen', 'POST /verwaltung/elternmeldungen/{item}/uebernehmen', 'POST /verwaltung/elternmeldungen/{item}/verwerfen',
+            'POST /verwaltung/elternmeldungen/unbestaetigt/{pending}/bestaetigen', 'POST /verwaltung/elternmeldungen/unbestaetigt/{pending}/verwerfen',
         ], as: 'Sekretariat', tooLow: ['Bearbeiten', 'Schulleitung'], foreign: 'Sekretariat, andere Schule');
 
         return $matrix;

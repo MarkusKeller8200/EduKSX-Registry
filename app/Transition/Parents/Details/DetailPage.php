@@ -6,7 +6,6 @@ use App\Models\ParentAccess;
 use App\Models\ParentReportItem;
 use App\Models\TransitionTeacher;
 use App\Support\RegistrySettings;
-use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Reports\ParentReports;
 use Illuminate\Support\Carbon;
 
@@ -46,10 +45,7 @@ final class DetailPage
     {
         $areas = [];
         foreach (DetailFields::AREAS as $key => $title) {
-            if ($this->rights->limited && ! in_array($key, [DetailFields::CHILD, DetailFields::GUARDIANS], true)) {
-                continue;
-            }
-            $hidden = ! $this->rights->limited && ! $this->rights->home && in_array($key, [DetailFields::CONTACT, DetailFields::EMERGENCY], true)
+            $hidden = ! $this->rights->home && in_array($key, [DetailFields::CONTACT, DetailFields::EMERGENCY], true)
                 && ! ($key === DetailFields::CONTACT && ($this->rights->address || $this->rights->released));
             $areas[] = ['key' => $key, 'title' => $title, 'status' => $hidden ? self::HIDDEN : $this->status($key), 'rows' => $hidden ? [] : $this->rows($key)];
         }
@@ -61,7 +57,6 @@ final class DetailPage
     public static function confirmable(DetailRights $rights): array
     {
         return $rights->readOnly ? [] : array_values(array_filter(array_keys(DetailFields::AREAS), fn (string $area): bool => match (true) {
-            $rights->limited => in_array($area, [DetailFields::CHILD, DetailFields::GUARDIANS], true),
             $area === DetailFields::SCHOOL => false,
             in_array($area, [DetailFields::CONTACT, DetailFields::EMERGENCY], true) => $rights->home,
             default => true,
@@ -104,7 +99,7 @@ final class DetailPage
         foreach (DetailFields::inArea($target, $area) as $field) {
             $number = $field === DetailFields::SOCIAL_SECURITY_NUMBER;
             $allowed = $this->rights->allows($target, $field);
-            if (! $this->rights->shows($target, $field) && ! ($number && ! $this->rights->limited)) {
+            if (! $this->rights->shows($target, $field) && ! $number) {
                 continue;
             }
             $open = $this->open($target, $field);
@@ -123,13 +118,12 @@ final class DetailPage
                 // die AHV-Nummer verlässt den Server nie (Auflagen 737, 2213)
                 'value' => match (true) {
                     $number => $value === null ? null : 'Erfasst (hier nicht angezeigt)',
-                    $this->masked($field) => LoginWithoutLetter::maskedPhone($value),
                     default => DetailFields::display($target, $field, $value),
                 },
                 'type' => DetailFields::type($target, $field),
                 'correctable' => $allowed,
                 'pending' => $open !== null,
-                'reported' => $open === null ? null : ($this->masked($field) ? LoginWithoutLetter::maskedPhone($open['value']) : $open['value']),
+                'reported' => $open['value'] ?? null,
             ];
         }
 
@@ -177,11 +171,6 @@ final class DetailPage
     {
         return ['target' => DetailFields::STUDENT, 'field' => '', 'label' => $label, 'value' => $value === '' ? null : $value, 'type' => 'text',
             'correctable' => false, 'pending' => false, 'reported' => null];
-    }
-
-    private function masked(string $field): bool
-    {
-        return $this->rights->limited && $field === 'mobile_phone';
     }
 
     /** @return Report|null */

@@ -5,6 +5,7 @@ namespace App\Transition\SubjectAccess;
 use App\Career\TransitionTakeover;
 use App\Retention\RestrictionHold;
 use App\Retention\RetentionDates;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use Carbon\CarbonImmutable;
 
 /**
@@ -120,6 +121,8 @@ final class SubjectAccessTexts
             'parent_access' => ['Zugang der Erziehungsberechtigten zu den Angaben des Kindes', $law, false, "Beim Abschluss des Übertritts, {$closing}", false],
             'parent_reports' => ['Korrekturen, die Eltern zu den Personalien melden, bis das Sekretariat sie geprüft hat', $law, false,
                 "30 Tage nach dem Entscheid oder beim Abschluss des Übertritts, {$closing}", false],
+            'parent_pending' => ['Eingaben einer Person, die sich ohne Brief anmeldet, bis die Schule sie mit ihr bestätigt hat; sie gelten noch nicht', $law, false,
+                PendingSubmissions::KEEP_DAYS." Tage nach dem Eingang, früher beim Bestätigen oder Verwerfen, spätestens beim Abschluss des Übertritts, {$closing}", false],
             'preliminary' => ['Vorbereitung der Klassenlehrperson auf das Zuteilungsgespräch; ohne rechtliche Wirkung', $law, false,
                 "Sobald der Zuteilungsentscheid mit der Erklärung der Eltern erfasst ist, oder beim Abschluss des Übertritts, {$closing}", false],
             'provisional' => ['Vorschlag der Klassenlehrperson zur Vorbereitung des Zuteilungsgesprächs; ohne rechtliche Wirkung', $law, false,

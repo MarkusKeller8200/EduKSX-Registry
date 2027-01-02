@@ -191,11 +191,10 @@ final class ClassAnnouncement
         $moved = $student->classAssignment?->changed_after_completion_at;
         [$state, $label] = match (true) {
             $status['no_delivery'] => [self::NONE, 'keine Zustellung'],
-            in_array($status['state'], ['no_access', 'locked', 'revoked'], true) || ! $status['confirmed'] => [self::NONE, $status['label']],
-            // ohne Brief zeigt der Elternzugang die Klasse nicht (#745)
-            $status['without_letter'], $protected => [self::NONE, 'per Brief'],
+            in_array($status['state'], ['no_access', 'locked', 'revoked', 'blocked'], true) || ! $status['confirmed'] => [self::NONE, $status['label']],
+            $protected => [self::NONE, 'per Brief'],
             // auch mit Link kein Zugang: Die Anmeldung verlangt den Code vom Brief
-            ! $status['has_code'] => [self::NONE, 'Brief mit Code fehlt'],
+            ! $status['has_code'] && ! $status['without_letter'] => [self::NONE, 'Brief mit Code fehlt'],
             // ohne gültigen Link (Widerruf, neue Adresse) nützt die frühere Mail nichts mehr
             $announced === null || $from === null || $announced->lessThan($from) || ! $status['link_active'] => [self::OPEN, 'noch nicht benachrichtigt'],
             $moved !== null && $moved->greaterThan($announced) => [self::AGAIN, 'umgeteilt, neu benachrichtigen'],

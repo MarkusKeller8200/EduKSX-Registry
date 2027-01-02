@@ -8,6 +8,7 @@ use App\Models\ParentAccess;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\RoundLock;
 use EduKSX\Core\Data\DataChanges;
@@ -35,16 +36,29 @@ final class ConversationWaivers
         return ConversationWaiver::query()->where('transition_student_id', $student->id)->exists();
     }
 
-    /** @throws ValidationException */
-    public function waive(TransitionStudent $student, ParentAccess $access): void
+    /** Beim Einreichen. @throws ValidationException */
+    public static function assertPossible(TransitionStudent $student): void
     {
         if (! ConversationAppointments::writable($student)) {
             throw ValidationException::withMessages(['waiver' => 'Die Frist ist abgelaufen. Bitte wenden Sie sich an die Klassenlehrperson.']);
         }
-        DB::transaction(function () use ($student): void {
+        if (ConversationAppointment::query()->where('transition_student_id', $student->id)->exists()) {
+            throw ValidationException::withMessages(['waiver' => 'Es ist bereits ein Termin geplant. Bitte sagen Sie zuerst den Termin ab oder wenden Sie sich an die Klassenlehrperson.']);
+        }
+    }
+
+    /**
+     * `$confirmed`: ohne Brief eingereicht und jetzt bestätigt (#1046). Die Frist zählte beim Eingang,
+     * einen Termin prüft {@see PendingSubmissions}.
+     *
+     * @throws ValidationException
+     */
+    public function waive(TransitionStudent $student, ParentAccess $access, bool $confirmed = false): void
+    {
+        DB::transaction(function () use ($student, $confirmed): void {
             RoundLock::assertAccessible($student->transition_round_id, 'waiver');
-            if (ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->exists()) {
-                throw ValidationException::withMessages(['waiver' => 'Es ist bereits ein Termin geplant. Bitte sagen Sie zuerst den Termin ab oder wenden Sie sich an die Klassenlehrperson.']);
+            if (! $confirmed) {
+                self::assertPossible($student);
             }
             if (! ConversationWaiver::query()->where('transition_student_id', $student->id)->exists()) {
                 // über das Modell (Historie); gleichzeitiges Erfassen verhindert der Unique-Index
@@ -53,6 +67,14 @@ final class ConversationWaivers
             }
         });
         SecurityLog::record('conversation.waived', Organization::id(), ['parent_access_id' => $access->id]);
+    }
+
+    /** Eine Buchung im Elternzugang hebt den Verzicht des Kindes auf; das Protokoll nennt den Auslöser und die Art der Anmeldung. */
+    public static function liftByBooking(TransitionStudent $student, ParentAccess $access): void
+    {
+        if (self::withdraw($student)) {
+            SecurityLog::record('conversation.waiver_withdrawn', Organization::id(), ['parent_access_id' => $access->id, 'by' => 'booking', 'login' => $access->login_mode]);
+        }
     }
 
     /** Verzicht zurücknehmen (Eltern) bzw. aufheben (Buchung); true, wenn einer bestand. */

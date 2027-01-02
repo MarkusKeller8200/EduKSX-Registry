@@ -16,6 +16,13 @@ final class ContactProtection
 {
     public static function applies(TransitionStudent $student): bool
     {
+        // Listen haben alles schon geladen (keine Abfragen je Person)
+        if ($student->relationLoaded('guardians') && $student->relationLoaded('parentAccesses')) {
+            return $student->contact_protected_at !== null
+                || $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->no_delivery_at !== null)
+                || $student->parentAccesses->contains(fn (ParentAccess $a): bool => $a->no_access_at !== null);
+        }
+
         return TransitionStudent::query()->whereKey($student->id)->whereNotNull('contact_protected_at')->exists()
             || TransitionGuardian::query()->where('transition_student_id', $student->id)->whereNotNull('no_delivery_at')->exists()
             || ParentAccess::query()->where('transition_student_id', $student->id)->whereNotNull('no_access_at')->exists();

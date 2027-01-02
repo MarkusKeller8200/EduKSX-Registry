@@ -3,10 +3,14 @@
 namespace App\Transition\Parents;
 
 use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
+use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\Pending\PendingSubmissions;
+use App\Transition\RoundLock;
 use EduKSX\Core\Data\DataChanges;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Security\SecurityLog;
@@ -32,7 +36,52 @@ final class ImageConsent
 
     private const LABELS = [self::YES => 'Ja', self::NO => 'Nein', self::OPEN => 'nicht beantwortet'];
 
+    /** In einer Transaktion und mit neu gelesener Person: Bestätigt die Schule gleichzeitig ein früheres Ja, darf das Nein nicht verloren gehen. */
     public static function answer(ParentAccess $access, bool $recording, bool $sharing): void
+    {
+        DB::transaction(function () use ($access, $recording, $sharing): void {
+            RoundLock::assertAccessible($access->student->transition_round_id, 'recording');
+            LoginWithoutLetter::lock($access);
+            self::store($access, self::lockGuardian($access), $recording, $sharing);
+        }, PendingSubmissions::ATTEMPTS);
+    }
+
+    /** Reihenfolge der Sperren überall gleich: Einschulung, Zugang, Person, unbestätigte Eingabe. */
+    private static function lockGuardian(ParentAccess $access): TransitionGuardian
+    {
+        $guardian = TransitionGuardian::query()->whereKey($access->transition_guardian_id)->lockForUpdate()->firstOrFail();
+        $access->setRelation('guardian', $guardian);
+
+        return $guardian;
+    }
+
+    private static function store(ParentAccess $access, TransitionGuardian $guardian, bool $recording, bool $sharing): void
+    {
+        PendingSubmissions::forgetImages($guardian->id);
+        // ohne Brief gilt ein Nein sofort, ein neues Ja erst nach der Bestätigung durch die Schule (#1046, RO21 c)
+        if (PendingSubmissions::needed($access)) {
+            $known = $guardian->image_answered_at !== null;
+            $new = ['recording' => $recording && ! ($known && $guardian->image_recording === true), 'sharing' => $sharing && ! ($known && $guardian->image_sharing === true)];
+            if (! $recording || ! $sharing) {
+                self::record($access, $recording ? $guardian->image_recording : false, $sharing ? $guardian->image_sharing : false);
+            }
+            if (in_array(true, $new, true)) {
+                PendingSubmissions::submit($access, ParentPendingSubmission::IMAGES_YES, $new);
+            }
+
+            return;
+        }
+        self::record($access, $recording, $sharing);
+    }
+
+    /** Das Ja einer Person ohne Brief ist bestätigt: Es gilt nur für die Fragen, die sie mit Ja beantwortet hat. */
+    public static function confirmYes(ParentAccess $access, bool $recording, bool $sharing): void
+    {
+        $guardian = self::lockGuardian($access);
+        self::record($access, $recording ? true : $guardian->image_recording, $sharing ? true : $guardian->image_sharing);
+    }
+
+    private static function record(ParentAccess $access, ?bool $recording, ?bool $sharing): void
     {
         $guardian = $access->guardian;
         // ohne Zeitpunkt stammt das Nein von der früheren Person
@@ -59,6 +108,7 @@ final class ImageConsent
     /** Gesperrt neu gelesen: Eine eben erst geänderte Antwort zu den Aufnahmen darf nicht zurückkommen (#946). */
     private static function recordWithdrawal(TransitionGuardian $guardian, bool $all): void
     {
+        PendingSubmissions::forgetImages($guardian->id);
         $recording = $all ? false : $guardian->image_recording;
         // ohne Zeitpunkt stammt das Nein von der früheren Person: Der Widerruf dieser Person wird trotzdem festgehalten
         if ($guardian->image_answered_at !== null && $guardian->image_recording === $recording && $guardian->image_sharing === false) {
@@ -71,7 +121,7 @@ final class ImageConsent
     }
 
     /** Direkt geschrieben: Eine Antwort der Eltern soll niemandem das Speichern der Personalien verwehren (lock_version). */
-    private static function write(TransitionGuardian $guardian, ?bool $recording, bool $sharing): void
+    private static function write(TransitionGuardian $guardian, ?bool $recording, ?bool $sharing): void
     {
         TransitionGuardian::query()->whereKey($guardian->id)->update([
             'image_recording' => $recording, 'image_sharing' => $sharing, 'image_answered_at' => now(),

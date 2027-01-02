@@ -59,10 +59,24 @@ export function LoginWithoutLetter({
                         auf der Seite per E-Mail anfordert.
                     </li>
                     <li>Das ist freiwillig, ein Brief bleibt möglich.</li>
-                    <li>Wer ihr Postfach lesen kann, kann sich anmelden.</li>
                     <li>
-                        Sie sieht weniger: Namen, eigene Kontaktangaben und den
-                        Gesprächstermin.
+                        Wer ihr Postfach lesen kann, kann sich anmelden und
+                        sieht alles, auch die Zuteilung und die Gesuche.
+                    </li>
+                    <li>
+                        Was sie sendet, gilt erst, wenn die Schule es mit ihr
+                        persönlich oder am Telefon bestätigt hat. Sofort gelten
+                        ein Nein zu Aufnahmen, das Beenden der Freigabe ihrer
+                        Kontaktangaben sowie Buchen, Umbuchen und Absagen des
+                        Gesprächs. Eine Buchung hebt einen Verzicht auf.
+                    </li>
+                    <li>
+                        Adresse, Telefon, E-Mail und Notfallkontakte ändert sie
+                        direkt bei der Schule.
+                    </li>
+                    <li>
+                        Nach 90 Tagen bestätigen Sie die Anmeldung neu. Auf
+                        Brief umstellen geht jederzeit und ohne Nachteil.
                     </li>
                 </ul>
             </div>

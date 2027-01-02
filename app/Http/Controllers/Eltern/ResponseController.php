@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Eltern;
 use App\Http\Controllers\Controller;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,8 +37,8 @@ class ResponseController extends Controller
     {
         $access = ParentSession::access($request);
         $response = $request->validate(['response' => ['required', 'string']], ['response.required' => 'Bitte wählen Sie eine Antwort.'])['response'];
-        $preinfo->save($access, (string) $response);
+        $preinfo->submit($access, (string) $response);
 
-        return redirect('/eltern/rueckmeldung')->with('status', 'Vielen Dank. Ihre Rückmeldung ist bei der Klassenlehrperson.');
+        return redirect('/eltern/rueckmeldung')->with('status', PendingSubmissions::needed($access) ? PendingSubmissions::RECEIVED : 'Vielen Dank. Ihre Rückmeldung ist bei der Klassenlehrperson.');
     }
 }

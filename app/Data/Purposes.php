@@ -446,6 +446,13 @@ final class Purposes
                 'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
+            // Eingaben ohne Brief bis zur Bestätigung (#1046, RO21 c)
+            'parent_pending_submissions' => [
+                'purpose' => 'Gesuch, Rückzug, Rückmeldung, Verzicht, Bestätigung der Angaben, Ja zu Bildern oder Freigabe der Kontaktangaben einer Person, die sich ohne Brief anmeldet, bis die Schule sie bei der Person bestätigt hat (#1046); verschlüsselt, getrennt von den geltenden Angaben, nie in Listen, Export, Druck oder Übergabe',
+                'legal_basis' => self::LEGAL_BASIS.' (Elternzugang ZU PRÜFEN, Auflagen 732, 733)',
+                'retention' => 'bis zum Bestätigen oder Verwerfen, höchstens 30 Tage (registry:elternmeldungen-aufraeumen, täglich); beim Umstellen auf Brief, mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'proposal' => true,
+            ],
             // Einladung einer zweiten erziehungsberechtigten Person (#846, U122, Auflagen 2217–2221)
             'parent_person_invitations' => [
                 'purpose' => 'Eine erziehungsberechtigte Person lädt im Elternzugang eine zweite ein, damit diese ihre eigenen Angaben einträgt (#846). Vorname, Name und E-Mail-Adresse der eingeladenen Person sowie der Code stehen verschlüsselt und nur, solange die Einladung offen ist; vom Link nur ein Hash.',

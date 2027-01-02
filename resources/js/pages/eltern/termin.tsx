@@ -50,7 +50,7 @@ type Slot = {
 
 type Props = {
     portal: PortalHeader;
-    teachers: PortalTeacher[] | null;
+    teachers: PortalTeacher[];
     appointment: (PortalAppointment & { duration: number | null }) | null;
     booking: { online: boolean; changeable: boolean };
     slots: Slot[];
@@ -58,6 +58,8 @@ type Props = {
     writable: boolean;
     /** Eltern verzichten auf einen Termin (#294) */
     waived: boolean;
+    /** ohne Brief gesendet, noch nicht bestätigt (#1046) */
+    waiver_pending: 'waiver' | 'waiver_withdrawal' | null;
     session: ParentSessionTime;
 };
 
@@ -100,11 +102,16 @@ export default function ParentBooking({
     change_hours: changeHours,
     writable,
     waived,
+    waiver_pending: waiverPending,
     session,
 }: Props) {
     const { t, ts } = useParentText();
     const { path } = useParentPreview();
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const { errors, parentLimited: limited } = usePage<{
+        errors: Record<string, string>;
+        parentLimited?: boolean;
+    }>().props;
+    const canWaive = writable && waiverPending !== 'waiver';
     const [cancel, setCancel] = useState(false);
     const [waive, setWaive] = useState(false);
     const [changing, setChanging] = useState(false);
@@ -186,7 +193,9 @@ export default function ParentBooking({
                         ) : null}
                     </div>
                 ) : null}
-                {writable && state === 'waived' ? (
+                {writable &&
+                (waiverPending === 'waiver' ||
+                    (state === 'waived' && waiverPending === null)) ? (
                     <Button
                         variant="outline"
                         size="lg"
@@ -200,7 +209,7 @@ export default function ParentBooking({
                         {t('Verzicht zurücknehmen')}
                     </Button>
                 ) : null}
-                {writable && state === 'none' ? (
+                {canWaive && state === 'none' ? (
                     <WaiveButton onClick={() => setWaive(true)} />
                 ) : null}
                 {errors.waiver ? (
@@ -216,7 +225,7 @@ export default function ParentBooking({
                     onBooked={() => setChanging(false)}
                 />
             ) : null}
-            {writable && state === 'available' ? (
+            {canWaive && state === 'available' ? (
                 <WaiveButton onClick={() => setWaive(true)} />
             ) : null}
             {state === 'none' || state === 'available' || state === 'booked' ? (
@@ -234,9 +243,15 @@ export default function ParentBooking({
                 open={waive}
                 onOpenChange={setWaive}
                 title={t('Auf einen Termin verzichten?')}
-                description={t(
-                    'Die Klassenlehrperson sieht, dass Sie kein Gespräch wünschen. Sie kann trotzdem einen Termin vorschlagen. Den Verzicht können Sie bis zur Frist zurücknehmen.',
-                )}
+                description={
+                    limited
+                        ? t(
+                              'Ihr Verzicht gilt erst, wenn die Klassenlehrperson ihn mit Ihnen bestätigt hat. Sie kann trotzdem einen Termin vorschlagen. Den Verzicht können Sie bis zur Frist zurücknehmen.',
+                          )
+                        : t(
+                              'Die Klassenlehrperson sieht, dass Sie kein Gespräch wünschen. Sie kann trotzdem einen Termin vorschlagen. Den Verzicht können Sie bis zur Frist zurücknehmen.',
+                          )
+                }
                 confirmLabel={t('Verzichten')}
                 onConfirm={() => {
                     router.post(
@@ -283,7 +298,7 @@ function AppointmentDetails({
     teachers,
 }: {
     appointment: NonNullable<Props['appointment']>;
-    teachers: PortalTeacher[] | null;
+    teachers: PortalTeacher[];
 }) {
     const { locale, t } = useParentText();
     const rows: { icon: LucideIcon; label: string; value: string }[] = [

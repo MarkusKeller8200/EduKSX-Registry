@@ -436,8 +436,10 @@ Gilt erst, wenn `REGISTRY_PARENT_ACCESS=true` gesetzt ist (§ 3).
   bleibt es, bis alle Punkte der Auflage 2184 erledigt sind (Datenschutz-Folgenabschätzung samt Vorabkontrolle, Rechtsgrundlage, Sorgerecht,
   Protokolle, Wortlaut, Vertrag mit dem Mailanbieter). Danach stellt die Klassenlehrperson einzelne Personen um, die
   das wünschen: Sie vergleicht die Adresse mit der Person, sagt ihr, dass sich anmelden kann, wer ihr Postfach liest, und sendet den Link neu.
-  Die Person fordert den Code auf der Seite an und sieht weniger als mit Brief. Zuteilung, Klasse und Datum des Standortgesprächs erfährt sie
-  von der Schule direkt. Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person den Link: neuen Link senden; liest
+  Die Person fordert den Code auf der Seite an und sieht dasselbe wie mit Brief, auch Zuteilung und Gesuche. Das Datum des Standortgesprächs erfährt
+  sie von der Schule direkt. Was sie sendet, gilt erst nach der Bestätigung: Das Sekretariat (unter «Rückmeldungen der Eltern») oder die
+  Klassenlehrperson (unter «Eltern») fragt sie persönlich oder über eine bereits bekannte Telefonnummer, nie per E-Mail. Unbestätigtes löscht die
+  Registry nach 30 Tagen. Nach 90 Tagen bestätigt die Klassenlehrperson die Anmeldung neu. Meldet jemand einen Code, den er nicht angefordert hat, kennt eine fremde Person den Link: neuen Link senden; liest
   jemand im Postfach mit, auf Brief umstellen. Kommt gar kein Code an, zuerst prüfen, ob der Dienst `worker` läuft.
 - **Sammelbrief der Klasse** (PDF mit allen Codes): ausdrucken, die Datei danach sofort löschen (auch aus
   «Downloads» und dem Papierkorb), nicht ablegen, nicht weiterleiten und nicht auf Netzlaufwerke speichern

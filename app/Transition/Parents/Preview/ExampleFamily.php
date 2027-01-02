@@ -109,6 +109,7 @@ final class ExampleFamily
             'change_hours' => ConversationAppointments::changeHours(),
             'writable' => true,
             'waived' => false,
+            'waiver_pending' => null,
             'session' => self::session(),
         ];
     }

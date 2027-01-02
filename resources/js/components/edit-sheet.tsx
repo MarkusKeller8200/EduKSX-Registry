@@ -18,6 +18,7 @@ export function EditSheet({
     loading,
     onSave,
     onSaveMore,
+    saveLabel = 'Speichern',
     children,
 }: {
     open: boolean;
@@ -29,6 +30,8 @@ export function EditSheet({
     onSave: () => void;
     /** «Speichern und weitere erfassen»: speichert und lässt das Fenster offen (#724) */
     onSaveMore?: () => void;
+    /** Beschriftung des Hauptknopfs, wenn nicht gespeichert, sondern entschieden wird */
+    saveLabel?: string;
     children: ReactNode;
 }) {
     const formId = useId();
@@ -72,7 +75,9 @@ export function EditSheet({
                             form={formId}
                             changed={changed}
                             loading={loading}
-                        />
+                        >
+                            {saveLabel}
+                        </SaveButton>
                     </>
                 }
             >

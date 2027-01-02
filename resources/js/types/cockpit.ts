@@ -45,6 +45,8 @@ export type CockpitPage = {
         contact: string;
         contact_email: string;
         submitted: boolean;
+        /** Führt die Schule die AHV-Nummer und sieht dieser Zugang ihren Stand? */
+        number_tracked: boolean;
         unsigned: number;
     };
     figures: {

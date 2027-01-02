@@ -4,12 +4,19 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\RealDataLock;
 use App\Models\DocumentCode;
+use App\Models\ImportRow;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
+use App\Retention\RestrictionHold;
+use App\Support\Organization;
 use App\Transition\ClassStatus;
+use App\Transition\Import\ExistingStudentFiller;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\SocialSecurityNumberNotes;
+use App\Transition\SocialSecurityNumbers;
+use EduKSX\Core\Access\ProcessingRestrictionLifted;
+use EduKSX\Core\Access\ProcessingRestrictions;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -162,7 +169,7 @@ final class SocialSecurityNumberCheckTest extends TestCase
 
         // gesperrt
         $student->forceFill(['social_security_number_note' => null, 'social_security_number_noted_at' => null])->save();
-        $this->restrictStudent($student);
+        $restriction = $this->restrictStudent($student);
         $this->state('missing', true, false);
         $this->assertTrue($this->missingInClass());
         $this->postJson($this->url.'/ahv-nummer/anzeigen')->assertNotFound();
@@ -172,10 +179,63 @@ final class SocialSecurityNumberCheckTest extends TestCase
         $student->refresh();
         $this->assertSame([$before, 'supplement_ignored'], [$student->social_security_number, $student->social_security_number_note]);
 
-        // geprüft: Der Stand bleibt, sonst erschiene die gesperrte Nummer wieder als fehlend
+        // geprüft: erfasst wie bei allen anderen, nie wieder fehlend
         SocialSecurityNumberNotes::settle($student);
         $this->assertNull($student->refresh()->social_security_number_note);
-        $this->state('received', false, false);
+        $this->state('recorded', false, false);
+        $this->assertFalse($this->missingInClass());
+
+        // Sperre aufgehoben: wieder anzeigbar
+        DB::table(ProcessingRestrictions::TABLE)->where('id', $restriction)->delete();
+        event(new ProcessingRestrictionLifted(Organization::id(), $restriction, RestrictionHold::STUDENTS, $student->id));
+        $this->state('recorded', false, true);
+    }
+
+    /** Was Schulgemeinde, Eltern oder eine Liste liefern, zeigt der Klassenlehrperson keinen anderen Stand als bei einem leeren Feld. */
+    public function test_lieferung_zu_einer_gesperrten_nummer_faellt_der_klassenlehrperson_nicht_auf(): void
+    {
+        $this->restrictStudent($this->student);
+        SocialSecurityNumberNotes::deliveryIgnored($this->student, null);
+        $this->signInTeacher();
+        $this->state('recorded', false, false);
+        $this->assertFalse($this->missingInClass());
+
+        // gelöscht: fehlt für alle, auch wenn die Sperre bleibt
+        $this->signIn('secretariat');
+        $this->put('/verwaltung/kinder/'.$this->student->id.'/ahv-nummer', ['social_security_number' => '', 'version' => $this->student->refresh()->lock_version])->assertSessionHasNoErrors();
+        $this->assertNull($this->student->refresh()->social_security_number_noted_at);
+        $this->signInTeacher();
+        $this->state('missing', true, false);
+    }
+
+    /** Ohne Klasse bleibt die Prüfliste erreichbar. */
+    public function test_pruefliste_mit_vermerk_bei_einem_kind_ohne_klasse(): void
+    {
+        SocialSecurityNumberNotes::mismatch($this->student, null);
+        $this->student->forceFill(['transition_class_id' => null])->save();
+        $this->signIn('secretariat');
+        $this->get('/verwaltung/einschulungen/'.$this->round->id.'/pruefliste')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('number_notes.0.class', TransitionStudent::WITHOUT_CLASS));
+    }
+
+    public function test_erneuter_import_fuellt_leer_und_gesperrt_gleich(): void
+    {
+        $before = (string) $this->student->social_security_number;
+        $row = new ImportRow;
+        $row->forceFill(['existing_student_id' => $this->student->id, 'values' => ['family_name' => $this->student->family_name, 'given_name' => $this->student->given_name,
+            'born_on' => $this->student->born_on->toDateString(), 'social_security_number' => self::NUMBER]]);
+        $this->student->forceFill(['social_security_number' => null])->save();
+        $this->assertTrue(ExistingStudentFiller::fill($row));
+        $this->assertSame(self::NUMBER, $this->student->refresh()->social_security_number);
+        $this->assertFalse(ExistingStudentFiller::fill($row));
+
+        $this->student->forceFill(['social_security_number' => $before])->save();
+        $this->restrictStudent($this->student);
+        $this->assertTrue(ExistingStudentFiller::fill($row));
+        $student = $this->student->refresh();
+        $this->assertSame([$before, 'delivery_ignored'], [$student->social_security_number, $student->social_security_number_note]);
+        $this->assertTrue(SocialSecurityNumbers::answered($student));
+        $this->assertFalse(ExistingStudentFiller::fill($row));
     }
 
     public function test_korrektur_des_sekretariats_erledigt_den_vermerk(): void
@@ -220,7 +280,9 @@ final class SocialSecurityNumberCheckTest extends TestCase
         $this->assertFalse(self::shows((string) $this->get($office.'?person=1&ahv=1')->getContent(), $number));
         $this->student->forceFill(['contact_protected_at' => null])->save();
         $this->restrictStudent($this->student);
+        $reads = $this->events('read');
         $this->assertFalse(self::shows((string) $this->get($office.'?ahv=1')->assertOk()->getContent(), $number));
+        $this->assertSame($reads, $this->events('read'), 'nichts gedruckt, nichts protokolliert');
 
         $this->signInTeacher();
         $this->get($sheet.'?ahv=1')->assertNotFound();
@@ -228,6 +290,10 @@ final class SocialSecurityNumberCheckTest extends TestCase
 
     public function test_vermerk_faellt_mit_der_nummer_bei_nicht_eintretend(): void
     {
+        SocialSecurityNumberNotes::mismatch($this->student, null);
+        app(NotEnteringService::class)->mark($this->student);
+        $student = $this->student->refresh();
+        $this->assertSame([null, null, null], [$student->social_security_number, $student->social_security_number_note, $student->social_security_number_noted_at]);
         foreach (['social_security_number', 'social_security_number_note', 'social_security_number_noted_at'] as $column) {
             $this->assertContains($column, NotEnteringService::STUDENT_COLUMNS);
             $this->assertArrayNotHasKey($column, TransitionStudent::query()->findOrFail($this->student->id)->toArray());

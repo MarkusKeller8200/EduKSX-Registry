@@ -37,7 +37,7 @@ final class PriorCheckFields
 
     /** @var array<string, array{0: string, 1: string}> Angabe => [Beschriftung, Vorschlag der Begründung] */
     public const DATA = [
-        'ahv' => ['AHV-Nummer', 'Meldung an die Schulstatistik.'],
+        'ahv' => ['AHV-Nummer', 'Schulstatistik, Übergabe an die Schulverwaltungssoftware (CMI, Escola), Kontrolle der Richtigkeit durch Klassenlehrperson und Erziehungsberechtigte, auch auf Papier.'],
         'nationalitaet' => ['Nationalität', 'Pflichtangabe der Schulstatistik.'],
         'erstsprache' => ['Erstsprache', 'Pflichtangabe der Schulstatistik, Sprachförderung, Übersetzung bei Elterngesprächen.'],
         'sonderschulung' => ['Integrierte Sonderschulung', 'Pflichtangabe der Schulstatistik, Planung der Förderung.'],

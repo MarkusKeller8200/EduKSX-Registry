@@ -67,12 +67,18 @@ export type StudentView = {
     } | null;
 };
 
-export type NumberNoteKind = 'supplement' | 'supplement_ignored' | 'mismatch';
+export type NumberNoteKind =
+    | 'supplement'
+    | 'supplement_ignored'
+    | 'delivery_ignored'
+    | 'mismatch';
 
 export type SocialSecurityNumberProps = {
     editable: boolean;
     /** Die Schule führt die AHV-Nummer noch nicht: eine früher erfasste lässt sich nur löschen (#1081) */
     deletable: boolean;
+    /** Steht sie auf dem Blatt «Personaldaten»? Nicht bei einer Sperre */
+    printable: boolean;
     /** Stand des Kindes beim Laden, gegen Überschreiben */
     version: number;
     /** Nachtrag oder gemeldete Abweichung zum Prüfen, nur Sekretariat (#1081) */

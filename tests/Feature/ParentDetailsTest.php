@@ -320,7 +320,7 @@ final class ParentDetailsTest extends TestCase
         $this->secretariat();
         $this->post('/verwaltung/elternmeldungen/'.$item->id.'/uebernehmen')->assertSessionHasNoErrors();
         $student = $this->student->refresh();
-        $this->assertSame([$number, 'supplement_ignored'], [$student->social_security_number, $student->social_security_number_note]);
+        $this->assertSame([$number, 'delivery_ignored'], [$student->social_security_number, $student->social_security_number_note]);
         $this->flushSession();
         Inertia::flushShared();   // gemeinsame Angaben der vorigen Anfrage bleiben im Test sonst stehen
         $this->signInParentAgain();

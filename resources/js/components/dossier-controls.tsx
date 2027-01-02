@@ -370,6 +370,11 @@ export const NUMBER_NOTES: Record<
         short: 'Nachtrag nicht gespeichert',
         text: 'Es war schon eine Nummer erfasst, darum wurde der Nachtrag nicht gespeichert. Wer ihn gemacht hat, erfährt das nicht. Bitte die erfasste Nummer prüfen.',
     },
+    delivery_ignored: {
+        title: 'Gelieferte AHV-Nummer nicht gespeichert',
+        short: 'Lieferung nicht gespeichert',
+        text: 'Die Schulgemeinde, die Eltern oder eine Liste haben eine Nummer geliefert. Die erfasste ist gesperrt, darum wurde nichts gespeichert. Ausserhalb des Sekretariats erfährt das niemand. Bitte die erfasste Nummer prüfen.',
+    },
     mismatch: {
         title: 'AHV-Nummer als falsch gemeldet',
         short: 'als falsch gemeldet',
@@ -390,6 +395,7 @@ export function SocialSecurityNumberEditor({
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [settling, setSettling] = useState(false);
+    const [settleError, setSettleError] = useState<string | null>(null);
     const form = useForm({ social_security_number: current ?? '' });
     const save = (remove = false) =>
         new Promise<void>((resolve) => {
@@ -437,7 +443,15 @@ export function SocialSecurityNumberEditor({
                                     {
                                         preserveScroll: true,
                                         preserveState: true,
-                                        onStart: () => setSettling(true),
+                                        onStart: () => {
+                                            setSettling(true);
+                                            setSettleError(null);
+                                        },
+                                        onError: (errors) =>
+                                            setSettleError(
+                                                errors.social_security_number ??
+                                                    'Das hat nicht geklappt. Bitte die Seite neu laden.',
+                                            ),
                                         onFinish: () => setSettling(false),
                                     },
                                 )
@@ -445,6 +459,11 @@ export function SocialSecurityNumberEditor({
                         >
                             Geprüft, Nummer stimmt
                         </Button>
+                    ) : null}
+                    {settleError !== null ? (
+                        <p role="alert" className="mt-2 font-medium">
+                            {settleError}
+                        </p>
                     ) : null}
                 </Alert>
             ) : null}

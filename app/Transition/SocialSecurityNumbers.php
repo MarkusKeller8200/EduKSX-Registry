@@ -82,7 +82,12 @@ final class SocialSecurityNumbers
     /** Ausserhalb des Sekretariats: erfasst und nicht gesperrt? Gesperrt und leer sehen gleich aus (Auflage 2754). */
     public static function recorded(TransitionStudent $student): bool
     {
-        return trim((string) $student->social_security_number) !== '' && ! self::withheld($student);
+        return self::stored($student) && ! self::withheld($student);
+    }
+
+    private static function stored(TransitionStudent $student): bool
+    {
+        return trim((string) $student->social_security_number) !== '';
     }
 
     /**
@@ -91,7 +96,7 @@ final class SocialSecurityNumbers
      */
     public static function answered(TransitionStudent $student): bool
     {
-        return self::recorded($student) || $student->social_security_number_noted_at !== null;
+        return self::recorded($student) || ($student->social_security_number_noted_at !== null && self::stored($student));
     }
 
     /** Wert für Dateien; null bei ausgeschaltetem Feld und bei einer Sperre */
@@ -111,7 +116,7 @@ final class SocialSecurityNumbers
 
         return Bista::missing(match (true) {
             ! self::enabled() || ! self::withheld($student) => $mask,
-            $student->social_security_number_noted_at !== null => $mask & ~Bista::BITS[self::FIELD],
+            self::answered($student) => $mask & ~Bista::BITS[self::FIELD],
             default => $mask | Bista::BITS[self::FIELD],
         });
     }
@@ -139,7 +144,7 @@ final class SocialSecurityNumbers
             }
             $q->where(fn (Builder $open) => $open->whereNotIn('transition_students.id', $withheld)->whereRaw('(bista_missing_mask & ?) <> 0', [self::counted()]))
                 ->orWhere(fn (Builder $closed) => $closed->whereIn('transition_students.id', $withheld)
-                    ->where(fn (Builder $gap) => $gap->whereNull('social_security_number_noted_at')
+                    ->where(fn (Builder $gap) => $gap->whereNull('social_security_number_noted_at')->orWhereNull('social_security_number')
                         ->orWhereRaw('(bista_missing_mask & ?) <> 0', [self::counted() & ~Bista::BITS[self::FIELD]])));
         });
     }

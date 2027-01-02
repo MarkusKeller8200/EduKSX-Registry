@@ -10,7 +10,9 @@ use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Form\FormReviewService;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumberNotes;
 use App\Transition\SocialSecurityNumbers;
+use EduKSX\Core\Data\SocialSecurityNumber;
 
 /**
  * Erneuter Import (Schlusstest): füllt bei einem schon erfassten Kind die leeren Angaben aus der Liste, zum Beispiel
@@ -50,6 +52,12 @@ final class ExistingStudentFiller
         }
         if ($new !== []) {
             $student->forceFill($new)->save();
+            $changed = true;
+        }
+        // gesperrte Nummer: nie überschreiben, aber gleich gezählt und danach gleich dargestellt wie ein gefülltes leeres Feld (#1081, Auflage 2754)
+        if (isset($v['social_security_number']) && ! SocialSecurityNumbers::answered($student) && self::filled($student->social_security_number)
+            && SocialSecurityNumber::problem($v['social_security_number']) === null && ! DeliveryFields::blocked($student, 'social_security_number')) {
+            SocialSecurityNumberNotes::deliveryIgnored($student, null);
             $changed = true;
         }
 

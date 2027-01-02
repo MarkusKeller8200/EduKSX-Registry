@@ -26,7 +26,10 @@ final class SocialSecurityNumberNotes
 
     public const MISMATCH = 'mismatch';
 
-    public const KINDS = [self::SUPPLEMENT, self::SUPPLEMENT_IGNORED, self::MISMATCH];
+    /** Nummer aus einer Lieferung oder Liste wegen einer Sperre nicht übernommen; die Klassenlehrperson erfährt davon nichts */
+    public const DELIVERY_IGNORED = 'delivery_ignored';
+
+    public const KINDS = [self::SUPPLEMENT, self::SUPPLEMENT_IGNORED, self::MISMATCH, self::DELIVERY_IGNORED];
 
     /** Antwort an alle, die nachtragen: verrät nicht, ob schon eine Nummer da war */
     public const RECEIVED = 'Der Nachtrag ist eingegangen. Die Schulverwaltung prüft ihn.';
@@ -42,6 +45,22 @@ final class SocialSecurityNumberNotes
             ['student_id' => $student->id], actor: $actor);
     }
 
+    /**
+     * Schulgemeinde oder Liste bringt eine Nummer zu einem Kind mit gesperrter Nummer: nicht überschreiben. Der Stand danach ist für alle
+     * ausserhalb des Sekretariats derselbe wie bei einem leeren Feld, auch für die Klassenlehrperson (Auflagen 2753, 2754).
+     */
+    public static function deliveryIgnored(TransitionStudent $student, ?Actor $actor): void
+    {
+        self::note($student, self::DELIVERY_IGNORED);
+        SecurityLog::record('social_security_numbers.supplement_ignored', $student->organization_id, ['student_id' => $student->id], actor: $actor);
+    }
+
+    /** Wartet etwas, das die Klassenlehrperson selbst gemeldet hat, auf die Prüfung? */
+    public static function pending(TransitionStudent $student): bool
+    {
+        return in_array($student->social_security_number_note, [self::SUPPLEMENT, self::SUPPLEMENT_IGNORED, self::MISMATCH], true);
+    }
+
     public static function mismatch(TransitionStudent $student, ?Actor $actor): void
     {
         self::note($student, self::MISMATCH);
@@ -49,13 +68,16 @@ final class SocialSecurityNumberNotes
     }
 
     /**
-     * Das Sekretariat hat geprüft. Bei einer gesperrten Nummer bleibt der Zeitpunkt stehen: Sonst erschiene sie nach dem Nachtrag wieder als
+     * Das Sekretariat hat geprüft. Bei einer gesperrten Nummer bleibt ein Zeitpunkt stehen: Sonst erschiene sie nach dem Nachtrag wieder als
      * fehlend und verriete die Sperre.
      */
     public static function settle(TransitionStudent $student): void
     {
-        $student->forceFill(['social_security_number_note' => null]
-            + (SocialSecurityNumbers::withheld($student) ? [] : ['social_security_number_noted_at' => null]))->save();
+        $keep = SocialSecurityNumbers::withheld($student) && trim((string) $student->social_security_number) !== '';
+        $student->forceFill([
+            'social_security_number_note' => null,
+            'social_security_number_noted_at' => $keep ? $student->social_security_number_noted_at ?? now() : null,
+        ])->save();
     }
 
     /** @return Collection<int, TransitionStudent> Kinder mit offenem Vermerk, nur für das Sekretariat */
@@ -67,9 +89,10 @@ final class SocialSecurityNumberNotes
 
     private static function note(TransitionStudent $student, string $kind): void
     {
-        // eine gemeldete Abweichung bleibt bestehen, bis das Sekretariat sie geprüft hat
+        // eine gemeldete Abweichung bleibt bestehen, bis das Sekretariat sie geprüft hat; eine Lieferung verdrängt nichts
+        $keep = $student->social_security_number_note === self::MISMATCH || ($kind === self::DELIVERY_IGNORED && self::pending($student));
         $student->forceFill([
-            'social_security_number_note' => $student->social_security_number_note === self::MISMATCH ? self::MISMATCH : $kind,
+            'social_security_number_note' => $keep ? $student->social_security_number_note : $kind,
             'social_security_number_noted_at' => now(),
         ])->save();
     }

@@ -60,6 +60,8 @@ class ClassController extends Controller
                 'contact' => RegistrySettings::contact(),
                 'contact_email' => RegistrySettings::schoolContact()['email'],
                 'submitted' => $submitted,
+                // mit Ident oder ausgeschaltetem Feld kein Punkt zur AHV-Nummer (#1081)
+                'number_tracked' => $protected && SocialSecurityNumbers::enabled(),
                 // Kinder ohne vollständige Unterschrift, gleich auf welchem Weg (nur die Anzahl)
                 'unsigned' => $cockpit->signatures()['missing'],
             ],

@@ -689,7 +689,7 @@ final class ParentReports
                 }
                 // gesperrt: nicht überschreiben, für die Eltern gilt der Nachtrag als erledigt (#1081, Auflage 2754)
                 if (SocialSecurityNumbers::withheld($student)) {
-                    SocialSecurityNumberNotes::supplement($student, $value, $user === null ? null : new Actor('user', $user->id));
+                    SocialSecurityNumberNotes::deliveryIgnored($student, $user === null ? null : new Actor('user', $user->id));
 
                     return;
                 }

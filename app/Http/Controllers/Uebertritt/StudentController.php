@@ -167,7 +167,7 @@ class StudentController extends Controller
                 'reviewed' => $student->personal_data_reviewed_at !== null,
             ],
             'origin_visible' => $origin,
-            // AHV-Nummer (DB-Standard RS11, Auflage 1423): nur ob sie fehlt, nie der Wert
+            // AHV-Nummer (DB-Standard RS11, Auflage 2755): nur ihr Stand, nie der Wert; ihn zeigt showSocialSecurityNumber()
             'social_security_number' => ! $protected || ! SocialSecurityNumbers::enabled() ? null : self::socialSecurityNumber(TransitionSession::access($request), $student),
             // Schritt «Daten prüfen» (#193): Vermerk «Mit den Eltern geprüft», nur Zeitpunkt (Auflage 602)
             'data_checked' => $form?->data_checked_at !== null,
@@ -346,10 +346,9 @@ class StudentController extends Controller
     }
 
     /**
-     * Fehlende AHV-Nummer nachtragen (DB-Standard RS11, Auflage 1423): eigene Klasse, nur in ein leeres Feld, bis zum Abschluss der
-     * Klasse. Antwort, Meldung und Protokoll nennen weder den Wert noch, ob er schon bei einem anderen Kind steht.
+     * Fehlende AHV-Nummer nachtragen (DB-Standard RS11, #1081, Auflage 2753): eigene Klasse, bis zum Abschluss der Klasse. Überschreibt nie;
+     * Antwort, Meldung und Protokoll nennen weder den Wert noch, ob schon eine Nummer erfasst ist oder bei einem anderen Kind steht.
      */
-    /** Fehlende Nummer nachtragen: überschreibt nie, und die Antwort ist immer gleich (#1081, Auflage 2753). */
     public function recordSocialSecurityNumber(Request $request, TransitionStudent $student): RedirectResponse
     {
         $this->authorizeStudent($request, $student);
@@ -378,7 +377,13 @@ class StudentController extends Controller
     {
         $this->authorizeStudent($request, $student);
         abort_unless(self::socialSecurityNumberShown(TransitionSession::access($request), $student), 404);
-        $this->onSocialSecurityNumber($request, $student, fn (TransitionStudent $fresh, Actor $actor) => SocialSecurityNumberNotes::mismatch($fresh, $actor));
+        $this->onSocialSecurityNumber($request, $student, function (TransitionStudent $fresh, Actor $actor) use ($request): void {
+            // inzwischen gelöscht, gesperrt oder schon gemeldet
+            if (! self::socialSecurityNumberShown(TransitionSession::access($request), $fresh)) {
+                throw ValidationException::withMessages(['social_security_number' => 'Die Angaben des Kindes wurden inzwischen geändert. Bitte die Seite neu laden.']);
+            }
+            SocialSecurityNumberNotes::mismatch($fresh, $actor);
+        });
 
         return back()->with('status', 'Gemeldet. Die Schulverwaltung prüft die AHV-Nummer.');
     }
@@ -398,7 +403,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Stand der AHV-Nummer, nie der Wert. «received»: nachgetragen und noch nicht geprüft, auch bei einer gesperrten Nummer.
+     * Stand der AHV-Nummer, nie der Wert. «received»: selbst nachgetragen und noch nicht geprüft, auch bei einer gesperrten Nummer; danach «recorded».
      *
      * @return array{state: 'missing'|'recorded'|'received'|'mismatch', editable: bool, viewable: bool}
      */
@@ -406,8 +411,8 @@ class StudentController extends Controller
     {
         $state = match (true) {
             $student->social_security_number_note === SocialSecurityNumberNotes::MISMATCH => 'mismatch',
-            $student->social_security_number_noted_at !== null => 'received',
-            SocialSecurityNumbers::recorded($student) => 'recorded',
+            SocialSecurityNumberNotes::pending($student) => 'received',
+            SocialSecurityNumbers::answered($student) => 'recorded',
             default => 'missing',
         };
 
@@ -422,7 +427,7 @@ class StudentController extends Controller
     private static function socialSecurityNumberShown(TeacherAccess $access, TransitionStudent $student): bool
     {
         return $access->readsSocialSecurityNumber() && SocialSecurityNumbers::enabled() && SocialSecurityNumbers::recorded($student)
-            && $student->social_security_number_noted_at === null && self::socialSecurityNumberOpen($student);
+            && ! SocialSecurityNumberNotes::pending($student) && self::socialSecurityNumberOpen($student);
     }
 
     private static function socialSecurityNumberOpen(TransitionStudent $student): bool
@@ -502,7 +507,9 @@ class StudentController extends Controller
         $number = $request->boolean('ahv');
         if ($number) {
             abort_unless($output === Output::Document && self::socialSecurityNumberShown(TransitionSession::access($request), $student), 404);
-            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+            if (FormsV8::printsSocialSecurityNumber($student, $guardian)) {
+                ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+            }
         }
         ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
 

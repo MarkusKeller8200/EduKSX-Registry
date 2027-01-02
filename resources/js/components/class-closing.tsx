@@ -88,35 +88,39 @@ export function ClassClosing({
                                 </>
                             )}
                         </Check>
-                        <Check
-                            state={withoutSsn.length === 0 ? 'done' : 'open'}
-                            title="Fehlende AHV-Nummern ergänzen"
-                        >
-                            {withoutSsn.length === 0 ? (
-                                'Alle AHV-Nummern sind erfasst.'
-                            ) : (
-                                <>
-                                    Nach dem Abschluss oder nach Ablauf der
-                                    Frist ergänzt sie die Schulverwaltung. Es
-                                    fehlen:
-                                    <ul className="flex flex-wrap gap-x-4">
-                                        {withoutSsn.map((s) => (
-                                            <li key={s.id}>
-                                                {s.ssn_editable ? (
-                                                    <TextLink
-                                                        href={`/uebertritt/kinder/${s.id}#schritt=daten`}
-                                                    >
-                                                        {s.name}
-                                                    </TextLink>
-                                                ) : (
-                                                    s.name
-                                                )}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </>
-                            )}
-                        </Check>
+                        {klass.number_tracked ? (
+                            <Check
+                                state={
+                                    withoutSsn.length === 0 ? 'done' : 'open'
+                                }
+                                title="Fehlende AHV-Nummern ergänzen"
+                            >
+                                {withoutSsn.length === 0 ? (
+                                    'Alle AHV-Nummern sind erfasst.'
+                                ) : (
+                                    <>
+                                        Nach dem Abschluss oder nach Ablauf der
+                                        Frist ergänzt sie die Schulverwaltung.
+                                        Es fehlen:
+                                        <ul className="flex flex-wrap gap-x-4">
+                                            {withoutSsn.map((s) => (
+                                                <li key={s.id}>
+                                                    {s.ssn_editable ? (
+                                                        <TextLink
+                                                            href={`/uebertritt/kinder/${s.id}#schritt=daten`}
+                                                        >
+                                                            {s.name}
+                                                        </TextLink>
+                                                    ) : (
+                                                        s.name
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                )}
+                            </Check>
+                        ) : null}
                         <Check
                             state={klass.unsigned === 0 ? 'done' : 'open'}
                             title="Unterschriften liegen vor"

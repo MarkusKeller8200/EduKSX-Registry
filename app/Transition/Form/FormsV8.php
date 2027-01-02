@@ -583,9 +583,20 @@ final class FormsV8
     private static function socialSecurityNumber(TransitionStudent $student, string $document, FormView $view): array
     {
         $printed = $view->socialSecurityNumber && $view->personal && $document === DocumentCodes::PERSONAL_DATA && $view->output === Output::Document
-            && ! ($view->guardian !== null && ContactProtection::applies($student));
+            && ! self::withholdsForGuardian($student, $view->guardian);
 
         return $printed ? ['social_security_number' => SocialSecurityNumbers::output($student)] : [];
+    }
+
+    /** Steht auf dem verlangten Blatt «Personaldaten» wirklich eine Nummer? Nur dann gehört der Abruf ins Leseprotokoll. */
+    public static function printsSocialSecurityNumber(TransitionStudent $student, ?int $guardian): bool
+    {
+        return SocialSecurityNumbers::output($student) !== null && ! self::withholdsForGuardian($student, $guardian);
+    }
+
+    private static function withholdsForGuardian(TransitionStudent $student, ?int $guardian): bool
+    {
+        return $guardian !== null && ContactProtection::applies($student);
     }
 
     /**

@@ -164,7 +164,7 @@ final class PrimaryDeliverySightTest extends TestCase
         $this->assertTrue($missing());
         $this->put($this->url('/kinder/'.$student->id.'/bista'), ['social_security_number' => '756.9217.0769.85'])->assertSessionHasNoErrors();
         $this->assertFalse($missing());
-        $this->assertSame([$ahv, 'supplement_ignored'], [$student->refresh()->social_security_number, $student->social_security_number_note]);
+        $this->assertSame([$ahv, 'delivery_ignored'], [$student->refresh()->social_security_number, $student->social_security_number_note]);
     }
 
     public function test_person_und_kontakt_von_der_sek_bleiben_unsichtbar_und_erhalten(): void

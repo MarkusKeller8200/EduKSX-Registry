@@ -35,6 +35,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\FormReopener;
 use App\Transition\Form\FormReviewQueue;
 use App\Transition\Form\FormReviewService;
+use App\Transition\Form\FormsV8;
 use App\Transition\Form\FormView;
 use App\Transition\Form\Output;
 use App\Transition\Form\ReviewState;
@@ -717,7 +718,9 @@ class TransitionClassController extends Controller
             abort_unless($output === Output::Document && SocialSecurityNumbers::enabled(), 404);
             abort_unless(HouseScope::has($user, $student, 'transition_students.read_ahv_sensitive'), 403);
             AccountRights::grantedOrFail($user, 'transition_students.read_ahv_sensitive', [$student->id]);
-            ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+            if (FormsV8::printsSocialSecurityNumber($student, $guardian)) {
+                ReadLog::socialSecurityNumbers('pdf', [$student->id], $student->transition_round_id);
+            }
         }
         ReadLog::personalData('pdf', [$student->id], $student->transition_round_id);
 

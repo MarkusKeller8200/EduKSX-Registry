@@ -86,7 +86,7 @@ class ClassReviewController extends Controller
             // Nachträge und gemeldete Abweichungen zur AHV-Nummer (#1081, Auflage 2757): nur Sekretariat
             'number_notes' => SocialSecurityNumbers::enabled() && ! $closed && AccountRights::granted($user, 'transition_students.write_ahv_sensitive', 'transition_students.read_personal')
                 ? SocialSecurityNumberNotes::open($round)->map(fn (TransitionStudent $s): array => [
-                    'id' => $s->id, 'name' => $s->family_name.' '.$s->given_name, 'class' => $s->transitionClass->name,
+                    'id' => $s->id, 'name' => $s->family_name.' '.$s->given_name, 'class' => $s->className(),
                     'kind' => $s->social_security_number_note, 'at' => $s->social_security_number_noted_at?->toIso8601String(),
                 ])->values()->all()
                 : [],

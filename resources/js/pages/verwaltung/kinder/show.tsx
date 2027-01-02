@@ -1254,7 +1254,8 @@ function StudentPage(props: DossierProps) {
                                             name: `${g.first_name ?? ''} ${g.last_name}`.trim(),
                                             no_delivery: g.no_delivery,
                                         })),
-                                        Boolean(student.social_security_number),
+                                        props.social_security_number.printable,
+                                        props.contact_protected === true,
                                     )
                                   : []),
                               ...(props.decisions && props.school_form

@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * AHV-Nummer eines Kindes durch die Schulverwaltung für Lernende erfassen, korrigieren oder löschen (DB-Standard RS11, Auflage
- * 1438). Die Klassenlehrperson trägt nur eine fehlende nach und sieht sie nie; Korrekturen und Dubletten liegen darum hier.
+ * 1438). Die Klassenlehrperson kontrolliert sie und trägt eine fehlende nach, ändert sie aber nie; Korrekturen und Dubletten liegen darum hier.
  * Meldungen und Protokoll nennen den Wert nie.
  */
 class SocialSecurityNumberController extends Controller
@@ -99,7 +99,7 @@ class SocialSecurityNumberController extends Controller
      * Für die Seite des Kindes: Schreibrecht, Fehler der Nummer und andere Kinder derselben Einschulung mit derselben Nummer. Die
      * Hinweise stehen nur da, wenn StudentView::forUser() die Nummer zeigt und den Zugriff festgehalten hat.
      *
-     * @return array{editable: bool, deletable: bool, version: int, note: array{kind: string, at: string|null}|null, problem: string|null, duplicates: list<array{id: string, name: string}>}
+     * @return array{editable: bool, deletable: bool, printable: bool, version: int, note: array{kind: string, at: string|null}|null, problem: string|null, duplicates: list<array{id: string, name: string}>}
      */
     public static function props(User $user, TransitionStudent $student, bool $visible): array
     {
@@ -112,6 +112,7 @@ class SocialSecurityNumberController extends Controller
             // Feld ausgeschaltet (Auflage 2748): eine früher erfasste Nummer lässt sich nur noch löschen
             'deletable' => ! SocialSecurityNumbers::enabled() && $value !== '' && $student->not_entering_at === null && ! $student->round->isClosed()
                 && AccountRights::has($user, 'transition_students.write_ahv_sensitive'),
+            'printable' => $readable && SocialSecurityNumbers::output($student) !== null,
             'version' => $student->lock_version,
             // Nachtrag oder Abweichung (#1081, Auflage 2757): nur mit dem Recht des Sekretariats
             'note' => SocialSecurityNumbers::enabled() && $student->social_security_number_note !== null && AccountRights::has($user, 'transition_students.write_ahv_sensitive')

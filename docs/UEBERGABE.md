@@ -43,7 +43,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Core 0.21.0 (Vorarbeit zu #440), neun Migrationen; vor dem Update DEPLOY.md «Update auf `eduksx/core` 0.21.0» | Im Test |
 | PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; gelöst mit Core 0.22.0. Erst nach dem Release 0.11.0 mit einer eigenen Migration entfernen, sonst scheitert der Rückweg auf ein Image mit Core 0.21.0 | Offen |
 | #1044, Schritt 1: Beilage «Fördermassnahmen» im Zugang ohne Konto mit echten Daten gesperrt (`TeacherAccess::specialNeeds()`, Auflagen 2709, 2720), keine Migration | Im Test |
-| #1081, AHV-Nummer (U191, Auflagen 2748–2759, Migration `2027_01_02_260000`): einzige Stelle für Schalter und Sperre ist `SocialSecurityNumbers` | Im Test |
+| #1081, AHV-Nummer (U191, Auflagen 2748–2759, 2763, Migration `2027_01_02_260000`): einzige Stelle für Schalter und Sperre ist `SocialSecurityNumbers` | Im Test |
 | #1081, Übertritt ohne Einwilligung (UT13): wartet auf die Entscheide zu Nationalität, Erstsprache und Fördermassnahmen; noch nichts gebaut | Offen |
 | #1081, Unterschrift auf dem Blatt «Personaldaten» mit AHV-Nummer (Papier, Deepsign): wartet auf den Entscheid; bis dahin nur Ausdruck zur Kontrolle | Offen |
 | Auskunftssperre beim Kind erfassen (#1089, `triage`); bis dahin gilt die eingeschränkte Bearbeitung als Sperre der AHV-Nummer | Offen |

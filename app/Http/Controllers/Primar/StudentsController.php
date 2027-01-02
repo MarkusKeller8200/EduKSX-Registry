@@ -264,7 +264,7 @@ class StudentsController extends Controller
             $own = $plain;
             if (isset($plain['social_security_number']) && SocialSecurityNumbers::withheld($student)) {
                 // gesperrt: nie überschreiben, der Stand danach ist für die Schulgemeinde derselbe (#1081, Auflage 2754)
-                SocialSecurityNumberNotes::supplement($student, $plain['social_security_number'], new Actor('user', $user->id));
+                SocialSecurityNumberNotes::deliveryIgnored($student, new Actor('user', $user->id));
                 unset($own['social_security_number']);
             }
             $student->forceFill($own);

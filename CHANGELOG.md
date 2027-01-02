@@ -65,7 +65,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Klassenlisten aus Escola (#1058):** Besondere Angaben wie Gesundheit, Konfession und Bemerkungen kommen nur noch mit, wenn man sie ausdrücklich wählt.
 - **AHV-Nummer nur noch fürs Sekretariat (#1081):** Die Administration sieht sie nicht mehr, weder in der Liste der Lernenden noch in den Importdateien für CMI und Escola. Die
   Importdatei mit Nummer lädt das Sekretariat unter «Unterschriebene Entscheide». Die Excel-Datei der Lernenden enthält sie nicht mehr. Mit echten Daten führt die Registry
-  die Nummer erst, wenn die Schule das unter «Vorgaben» bestätigt hat. **Beim Update:** eine Migration; das Manifest der Rollen ist neu freizugeben (siehe `DEPLOY.md`).
+  die Nummer erst, wenn die Schule das in den Einstellungen unter «Bestätigungen» bestätigt hat. **Beim Update:** eine Migration; das Manifest der Rollen ist neu freizugeben (siehe `DEPLOY.md`).
 - **Beilage «Fördermassnahmen» ohne Konto gesperrt (#1044):** Mit echten Daten fehlt die Beilage im Zugang der Klassenlehrperson ganz, auch als Stand oder PDF. Ein
   Hinweis nennt die Sekundarschule als Ansprechstelle. Der neue Weg mit Freigabe durch zwei Personen und Code am Telefon folgt. Test und Entwicklung bleiben, wie sie sind;
   in der Demo fehlt sie. Eine nicht ausgefüllte Beilage geht nie an den Unterschriftsdienst.

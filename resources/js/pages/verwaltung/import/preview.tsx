@@ -88,6 +88,7 @@ type Props = {
         row_count: number;
         file_encoding: string;
         denied_groups: string[];
+        number_off: boolean;
     };
     summary: {
         rows: number;
@@ -471,7 +472,10 @@ export default function ImportPreview({
                     {recheckError}
                 </Alert>
             ) : null}
-            <DeniedGroups groups={run.denied_groups} />
+            <DeniedGroups
+                groups={run.denied_groups}
+                numberOff={run.number_off}
+            />
             <WizardCard
                 number={1}
                 title="Daten prüfen"

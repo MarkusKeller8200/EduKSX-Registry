@@ -30,7 +30,7 @@ return new class extends Migration
         StrictSchema::addColumns('transition_students', function (Blueprint $t): void {
             $t->string('social_security_number_note', 20)->nullable();
             $t->timestamp('social_security_number_noted_at')->nullable();
-        }, ['social_security_number_note' => ['transition_students_ssn_note_check', '"social_security_number_note" in (\'supplement\', \'supplement_ignored\', \'mismatch\')']]);
+        }, ['social_security_number_note' => ['transition_students_ssn_note_check', '"social_security_number_note" in (\'supplement\', \'supplement_ignored\', \'mismatch\', \'delivery_ignored\')']]);
     }
 
     public function down(): void

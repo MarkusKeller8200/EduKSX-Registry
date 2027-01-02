@@ -143,18 +143,37 @@ export function WizardCard({
 }
 
 /** Feldgruppen, die diese Rolle nicht importieren darf (RS8). */
-export function DeniedGroups({ groups }: { groups: string[] }) {
-    return groups.length > 0 ? (
-        <Alert variant="warning">
-            Mit deiner Rolle lassen sich diese Angaben nicht importieren:{' '}
-            {groups.join(', ')}. Diese Spalten und Spalten mit unklarem Namen
-            wurden nicht gespeichert. Fehlt eine andere Spalte, sie in der Datei
-            eindeutig benennen und die Liste neu hochladen. Sollen auch die
-            genannten Angaben mitkommen, diesen Import verwerfen und die Liste
-            von einer Person mit diesem Recht hochladen lassen: Bei schon
-            erfassten Kindern trägt ein Import nichts nach.
-        </Alert>
-    ) : null;
+export function DeniedGroups({
+    groups,
+    numberOff,
+}: {
+    groups: string[];
+    /** Die Schule hat die Verwendung der AHV-Nummer noch nicht bestätigt (#1081) */
+    numberOff: boolean;
+}) {
+    return (
+        <>
+            {numberOff ? (
+                <Alert variant="warning">
+                    Die AHV-Nummern wurden nicht gespeichert: Die Schule hat
+                    ihre Verwendung noch nicht bestätigt. Das geht in den
+                    Einstellungen unter «Bestätigungen».
+                </Alert>
+            ) : null}
+            {groups.length > 0 ? (
+                <Alert variant="warning">
+                    Mit deiner Rolle lassen sich diese Angaben nicht
+                    importieren: {groups.join(', ')}. Diese Spalten und Spalten
+                    mit unklarem Namen wurden nicht gespeichert. Fehlt eine
+                    andere Spalte, sie in der Datei eindeutig benennen und die
+                    Liste neu hochladen. Sollen auch die genannten Angaben
+                    mitkommen, diesen Import verwerfen und die Liste von einer
+                    Person mit diesem Recht hochladen lassen: Bei schon
+                    erfassten Kindern trägt ein Import nichts nach.
+                </Alert>
+            ) : null}
+        </>
+    );
 }
 
 /** Zahlen eines Imports: Kacheln, im Stil «Klassisch» eine Liste. */

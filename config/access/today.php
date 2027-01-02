@@ -92,12 +92,12 @@ return [
         'system.develop' => ['scope_action' => 'admin', 'label' => 'Entwicklermodus: Bausteine der Oberfläche und Gerätevorschau zeigen (nicht in Produktion)'],
         // Export für Escola (#116, Plan P4): Personalien K1 mit massgebender Abteilung, nur admin; zusätzlich
         // placement_decisions.read_sensitive und frischer zweiter Faktor (Route). Abteilung im Export: Auflage 274 ZU PRÜFEN.
-        // Importdateien für CMI und Escola (#142): alle Angaben inkl. AHV und K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780)
-        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit AHV und besonderen Angaben) herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
+        // Importdateien für CMI und Escola (#142): alle Angaben inkl. K5 (Entscheid Markus 11.12.2026, Abweichung U15, Auflage 780), ohne AHV-Nummer (#1081)
+        'transition_students.export' => ['scope_action' => 'admin', 'label' => 'Eingeteilte Lernende einer Einschulung als CSV exportieren (mit Abteilung) und Importdateien für CMI und Escola (mit besonderen Angaben, ohne AHV-Nummer) herunterladen; nur Administration (Rolle admin, Auflage 854)', 'sensitive' => true],
         // Unterschriebene Entscheide je Klasse (#732, Auflage 1990, Entscheid Projektverantwortliche:r 28.12.2026): Administration, Schulleitung und
         // Sekretariat; öffnet dem Sekretariat weder die Originale einzeln noch placement_decisions.read_sensitive
         'signed_decisions.export' => ['scope_action' => 'admin', 'label' => 'Unterschriebene Entscheide je Klasse für das Schülerdossier herunterladen', 'sensitive' => true],
-        // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), dieselbe Rolle wie der Export
+        // AHV-Nummer in den Importdateien: eigenes Recht (DB-Standard SE1, #322), nur Sekretariat (#1081)
         'transition_students.export_ahv_sensitive' => ['scope_action' => 'admin', 'label' => 'Importdateien für CMI und Escola mit der AHV-Nummer herunterladen', 'sensitive' => true],
         // dazu die besonderen Angaben der Gemeindeliste und die Felder mit erhöhtem Schutz (Auflage 1351)
         'transition_students.export_special_details' => ['scope_action' => 'admin', 'label' => 'Besondere Angaben der Gemeindeliste in den Importdateien für CMI und Escola weitergeben (K5)', 'sensitive' => true],

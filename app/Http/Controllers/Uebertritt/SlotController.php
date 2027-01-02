@@ -71,7 +71,7 @@ class SlotController extends Controller
             'class' => ['name' => $class->name, 'school' => $class->school->name, 'round' => $class->round->name],
             // Kinder, die noch einen Termin brauchen: ohne Gespräch und ohne Verzicht der Eltern
             'needed' => $class->students()->entering()->whereDoesntHave('conversationAppointment')
-                ->whereNotIn('id', ConversationWaiver::query()->select('transition_student_id'))->count(),
+                ->whereNotIn('id', ConversationWaiver::query()->whereNull('lifted_at')->select('transition_student_id'))->count(),
             'slots' => [
                 'items' => ConversationSlots::forClass($class),
                 'locked' => $class->round->isClosed() || Deadline::passed(Deadline::forClass($class)),

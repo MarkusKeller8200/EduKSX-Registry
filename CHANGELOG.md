@@ -36,6 +36,12 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   Sprache, besondere Angaben und Excel-Dateien gibt die Sekundarschule zu zweit für einzelne Konten und eine Lieferung frei; jeder Abruf davon verlangt eine neue
   Bestätigung mit dem zweiten Faktor. Jeder Abruf wird protokolliert. Beide Schalter sind ab Werk aus. **Beim Update:** zwei Migrationen. Das Recht der
   Schulverwaltung heisst neu auch «ansehen»: Das Manifest der Rollen ist neu freizugeben.
+- **Gesprächstermin bei geschützten Kontaktangaben (#1074):** Hat eine Person online gebucht, erfährt nur sie vom Termin, im Elternzugang wie in Mails, Brief und Kalender.
+  Bei Terminen der Klassenlehrperson gilt das für die Person, mit der er vereinbart ist; dafür gibt es in der Terminplanung das Feld «Termin vereinbart mit». Jede Person
+  sieht nur ihren eigenen Verzicht. Steht ein Verzicht neben einem Termin, zeigt die Terminplanung «Verzicht klären». Ohne Schutz bleibt alles wie bisher. **Beim Update:**
+  eine Migration. Bestehende Termine geschützter Kinder sieht online niemand, bis die Klassenlehrperson die Person einträgt.
+- **Standortgespräch bei geschützten Kontaktangaben (#1080):** Die Klassenlehrperson gibt an, mit wem das Datum vereinbart ist. Sind Kontaktangaben geschützt, sieht nur
+  diese Person das freigegebene Datum im Elternzugang und erhält die E-Mail. Ohne Schutz bleibt alles wie bisher. **Beim Update:** eine Migration.
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
   gilt sofort, ebenso Termine und das Beenden der Freigabe. Hebt eine Buchung einen Verzicht auf, steht das im Elternzugang, in der Mail und in
@@ -54,6 +60,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 ### Geändert
 
 - **Klassenlisten aus Escola (#1058):** Besondere Angaben wie Gesundheit, Konfession und Bemerkungen kommen nur noch mit, wenn man sie ausdrücklich wählt.
+- **Beilage «Fördermassnahmen» ohne Konto gesperrt (#1044):** Mit echten Daten fehlt die Beilage im Zugang der Klassenlehrperson ganz, auch als Stand oder PDF. Ein
+  Hinweis nennt die Sekundarschule als Ansprechstelle. Der neue Weg mit Freigabe durch zwei Personen und Code am Telefon folgt. Test und Entwicklung bleiben, wie sie sind;
+  in der Demo fehlt sie. Eine nicht ausgefüllte Beilage geht nie an den Unterschriftsdienst.
 - **Gemeinsamer Kern auf Stand 0.21.0 (#440):** Geschützte Konten entsperrt oder zurücksetzt nur, wer angibt, wie die Anfrage geprüft wurde (persönlich oder mit
   Rückruf). Das gilt auch für eine neue E-Mail-Adresse, eine neue Einladung und für das Passwort einer weiteren Administration der Schulgemeinde (#1048). Nach einer Sperre wegen eines Vorfalls öffnet eine andere Person als jene, die gesperrt hat. Heikle Befehle auf dem Server verlangen ein Kürzel und
   meist eine zweite Person. Auf dev und test gehen Mails nur noch an erlaubte Adressen. **Vor dem Update:** Werte in der `.env` nach DEPLOY.md setzen.

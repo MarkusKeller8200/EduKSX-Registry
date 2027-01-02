@@ -24,6 +24,7 @@ use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Info\ClassParentInfos;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Process\TalkDateMails;
@@ -89,6 +90,9 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     public int $tries = 5;
 
+    /** Absage (#1074): Diese Person hatte gebucht oder ihn vereinbart. Der Termin ist beim Versand schon gelöscht. Nicht im Konstruktor, damit bereits eingereihte Aufträge gelten. */
+    public bool $own = false;
+
     public function __construct(
         public readonly string $dispatchId,
         public readonly string $organizationId,
@@ -97,7 +101,10 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         #[\SensitiveParameter]
         public readonly string $token,
         public readonly string $variant = '',
-    ) {}
+        bool $own = false,
+    ) {
+        $this->own = $own;
+    }
 
     /** @return list<object> */
     public function middleware(): array
@@ -134,21 +141,23 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         // ohne Brief (#745): Hinweis auf den Code auf Anforderung, kein eigener Text der Klassenlehrperson
         $withoutLetter = LoginWithoutLetter::applies($access);
         $validUntil = $access->link_expires_at?->copy()->setTimezone('Europe/Zurich')->format('d.m.Y') ?? '';
+        // ein Termin, von dem diese Person nichts erfahren soll (#1074): wie ohne freie Termine
+        $hidden = AppointmentSight::hidden($access->student, $access->guardian);
         $mail = match ($this->type) {
             self::EMAIL_CONFIRM => new ParentConfirmMail($access->guardian->first_name, url('/eltern/adresse').'#t='.$this->token, (int) config('registry.parents.confirm_hours', 72)),
-            self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
+            self::BOOKING => new ParentBookingMail($access->guardian->first_name, ParentInvitations::appointmentText($access->student, $access->guardian, false), $this->variant === self::CANCELLED, ConversationAppointments::changeHours(),
                 $this->variant === self::CANCELLED ? null : AppointmentConfirmations::ics($access, withPlace: false, neutral: $withoutLetter), $withoutLetter,
-                (bool) $access->student->conversationAppointment?->waiver_lifted),
+                self::waiverLifted($access)),
             self::INVITATION => ! $access->guardian->parental()
                 // nur der Link: Termin und Wahl des Termins sind für Erziehungsberechtigte (#877)
                 ? new ParentAccessMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, $withoutLetter)
-                : new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, false), $this->variant === ParentInvitations::CHANGED,
+                : new ParentInvitationMail($access->guardian->first_name, url('/eltern').'#t='.$this->token, $validUntil, ParentInvitations::appointmentText($access->student, $access->guardian, false), $this->variant === ParentInvitations::CHANGED && ! $hidden,
                     // ohne Termin: «online wählen» nur, wenn freie Fenster freigegeben sind (sonst neutral)
-                    ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
+                    ! $hidden && ! LoginWithoutLetter::bookingLocked($access) && ConversationSlots::freeCount($access->student->transition_class_id, $this->organizationId) > 0,
                     // Betreff und Einleitung der KLP (#291 L5) frisch beim Senden; Hinweis auf die Zuteilung nur mit Freigabe (#294)
                     $withoutLetter ? ['subject' => null, 'intro' => null] : ClassParentInfos::texts($access->student->transition_class_id),
                     ! $withoutLetter && ClassParentInfos::provisionalReleasedFor($access->student), $withoutLetter),
-            self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, true),
+            self::APPOINTMENT => new ParentAppointmentMail($access->guardian->first_name, (string) ParentInvitations::appointmentText($access->student, $access->guardian, true),
                 (string) AppointmentConfirmations::ics($access, neutral: $withoutLetter), $withoutLetter),
             self::ONE_TIME_CODE => new ParentOneTimeCodeMail($access->guardian->first_name, ParentOneTimeCode::format($code), ParentOneTimeCode::minutes(), $withoutLetter),
             // ohne Brief nennt die Mail weder Klasse noch Zuteilung (#1046, RO21 c)
@@ -181,6 +190,14 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
     }
 
+    /** Hinweis auf einen aufgehobenen Verzicht; bei geschützten Kontaktangaben erfährt davon nur die Klassenlehrperson (#1074) */
+    private static function waiverLifted(ParentAccess $access): bool
+    {
+        $appointment = $access->student->conversationAppointment;
+
+        return $appointment !== null && $appointment->waiver_lifted && ! AppointmentSight::limited($appointment, $access->student);
+    }
+
     /** Grund, warum nicht (mehr) gesendet werden darf; null = senden. */
     private function skipReason(?ParentAccess $access): ?string
     {
@@ -203,7 +220,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
         if ($this->type === self::APPOINTMENT) {
             // nur der Termin, für den die Bestätigung ausgelöst wurde; geändert oder gelöscht = nichts senden
-            $current = $access->student->conversationAppointment;
+            $current = AppointmentSight::of($access->student, $access->guardian);
             if ($current === null || $access->appointment_mail_key === null || ! hash_equals($access->appointment_mail_key, AppointmentConfirmations::key($current))) {
                 return 'stale';
             }
@@ -211,7 +228,8 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::TALK_DATE) {
-            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant) {
+            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant
+                || $access->student->form === null || ! AppointmentSight::seesTalk($access->student->form, $access->guardian, $access->student)) {
                 return 'stale';
             }
 
@@ -219,7 +237,11 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
         }
         if ($this->type === self::BOOKING) {
             // nie bei einer Sperre (RO21 c), auch wenn sie erst nach dem Einreihen kam
-            if ($access->locked_at !== null || ($this->variant !== self::CANCELLED && $access->student->conversationAppointment === null)) {
+            if ($access->locked_at !== null || ($this->variant !== self::CANCELLED && AppointmentSight::of($access->student, $access->guardian) === null)) {
+                return 'stale';
+            }
+            // Schutz nach der Absage gesetzt: nur an die Person, die gebucht hatte (#1074)
+            if ($this->variant === self::CANCELLED && ! $this->own && ContactProtection::applies($access->student)) {
                 return 'stale';
             }
 

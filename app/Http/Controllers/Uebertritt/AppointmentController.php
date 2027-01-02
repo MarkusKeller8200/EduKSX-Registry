@@ -16,6 +16,8 @@ use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Slots\AppointmentConfirmations;
+use App\Transition\Parents\Slots\AppointmentSight;
+use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\Process\SecondTalkPlanning;
 use App\Transition\ReadLog;
@@ -24,7 +26,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,12 +44,12 @@ class AppointmentController extends Controller
     public function index(Request $request): Response
     {
         $class = TransitionSession::access($request)->transitionClass();
-        $students = $class->students()->entering()->with(['conversationAppointment.booking.slot', 'placementDecisions', 'round', 'guardians'])
+        $students = $class->students()->entering()->with(['conversationAppointment.booking.slot', 'placementDecisions', 'round', 'guardians', 'parentAccesses'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         $parents = ParentAccessService::enabled();
         // Elternzugang (#292, #294): Stand der Bestätigung und Verzicht je Kind, nur Zahlen bzw. ja/nein
         $accesses = $parents ? ParentAccess::query()->whereIn('transition_student_id', $students->pluck('id'))->get()->keyBy('transition_guardian_id') : collect();
-        $waived = $parents ? ConversationWaiver::query()->whereIn('transition_student_id', $students->pluck('id'))->pluck('transition_student_id')->flip() : collect();
+        $waived = $parents ? ConversationWaiver::query()->with('guardian')->whereIn('transition_student_id', $students->pluck('id'))->get()->groupBy('transition_student_id') : collect();
         $calendar = TeacherCalendar::for($class);
         [$second, $first] = collect($calendar['conversations'])->partition(fn (array $c): bool => $c['second']);
         $conflicts = $first->pluck('conflicts', 'student_id');
@@ -65,6 +69,8 @@ class AppointmentController extends Controller
             'holidays' => ScheduleView::holidays($class->round),
             'students' => $students->map(function (TransitionStudent $student) use ($parents, $accesses, $waived, $conflicts): array {
                 $appointment = $student->conversationAppointment;
+                // Anzahl Mails und Briefe: nur Personen, die den Termin sehen (#1074)
+                $informed = $student->guardians->filter(fn (TransitionGuardian $g): bool => $appointment === null || AppointmentSight::sees($appointment, $g, $student));
 
                 return [
                     'id' => $student->id,
@@ -79,13 +85,18 @@ class AppointmentController extends Controller
                     'waiver_lifted' => $appointment !== null && $appointment->waiver_lifted,
                     // Termin liegt in einem Gesprächsfenster (#684)
                     'in_slot' => $appointment?->booking !== null,
-                    // Eltern verzichten auf einen Termin (#294 L8)
-                    'waived' => $waived->has($student->id),
+                    // Eltern verzichten auf einen Termin (#294 L8); zu klärende Verzichte mit Namen (#1074, RO21 d)
+                    ...ConversationWaivers::forTeacher($waived->get($student->id) ?? new Collection, $appointment),
+                    // mit wem der Termin vereinbart ist (#1074), bei einer Online-Buchung fest; immer gezeigt, damit der Schutz nicht erkennbar ist
+                    'persons' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental())
+                        ->map(fn (TransitionGuardian $g): array => ['id' => $g->id, 'name' => trim($g->first_name.' '.$g->last_name)])->values()->all() : [],
+                    'agreed_with' => $appointment?->knownTo(),
+                    'agreed_fixed' => $appointment?->booked_by_guardian_id !== null,
                     // Terminbestätigung mit ICS (#292 L6): none, open, sent, changed; Personen mit bestätigter Adresse
                     'confirmation' => $parents ? AppointmentConfirmations::state($student, $accesses) : null,
-                    'mailable' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($accesses->get($g->id), $g))->count() : 0,
+                    'mailable' => $parents ? $informed->filter(fn (TransitionGuardian $g): bool => $g->parental() && ParentInvitations::mailable($accesses->get($g->id), $g))->count() : 0,
                     // Personen, die nur ein Brief erreicht (#684), nur die Anzahl; nie bei «keine Zustellung» (#327)
-                    'letters' => $parents ? $student->guardians->filter(fn (TransitionGuardian $g): bool => ParentInvitations::needsLetter($accesses->get($g->id), $g))->count() : 0,
+                    'letters' => $parents ? $informed->filter(fn (TransitionGuardian $g): bool => ParentInvitations::needsLetter($accesses->get($g->id), $g))->count() : 0,
                 ] + self::appointmentProps($appointment);
             })->values()->all(),
         ]);
@@ -105,7 +116,10 @@ class AppointmentController extends Controller
             'time' => ['required_without:slot', 'nullable', 'date_format:H:i'],
             'duration' => ['nullable', 'integer', 'between:5,240'],
             'place' => ['nullable', 'string', 'max:200'],
+            // Person mit elterlicher Sorge dieses Kindes (#1074); fehlt das Feld, bleibt die Angabe
+            'agreed_with' => ['sometimes', 'nullable', 'uuid', Rule::in($student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental())->pluck('id')->all())],
         ], [
+            'agreed_with.*' => 'Diese Person ist beim Kind nicht mehr erfasst. Bitte die Seite neu laden.',
             'date.required_without' => 'Bitte das Datum eintragen.',
             'date.after_or_equal' => 'Bitte ein Datum im laufenden Schuljahr eintragen.',
             'date.before_or_equal' => 'Bitte ein Datum im laufenden Schuljahr eintragen.',
@@ -115,12 +129,13 @@ class AppointmentController extends Controller
         ]);
         $place = (string) ($data['place'] ?? '');
         $place = $place !== '' ? $place : null;
+        $agreedWith = array_key_exists('agreed_with', $data) ? $data['agreed_with'] : false;
         if (isset($data['slot'])) {
             abort_unless(ParentAccessService::enabled(), 404);
             // gelöschte und fremde Fenster gleich melden, das verrät nichts über andere Klassen (Auflage 1871)
             $slot = ConversationSlot::query()->whereKey($data['slot'])->where('transition_class_id', $student->transition_class_id)->first()
                 ?? throw ValidationException::withMessages(['slot' => ConversationAppointments::SLOT_GONE]);
-            $appointments->planInSlot($student, $slot, $place, (int) $data['lock_version'], $data['appointment_id'] ?? null);
+            $appointments->planInSlot($student, $slot, $place, (int) $data['lock_version'], $data['appointment_id'] ?? null, $agreedWith);
 
             return back()->with('status', 'Termin gespeichert. Das Terminfenster ist vergeben.');
         }
@@ -130,7 +145,7 @@ class AppointmentController extends Controller
             throw ValidationException::withMessages(['date' => 'Bitte ein gültiges Datum und eine gültige Zeit eintragen.']);
         }
         $appointments->save($student, $scheduledAt, $place, (int) $data['lock_version'],
-            isset($data['duration']) ? (int) $data['duration'] : null, $data['appointment_id'] ?? null);
+            isset($data['duration']) ? (int) $data['duration'] : null, $data['appointment_id'] ?? null, $agreedWith);
 
         return back()->with('status', 'Termin gespeichert.');
     }

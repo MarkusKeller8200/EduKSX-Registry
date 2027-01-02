@@ -154,7 +154,7 @@ class OverviewController extends Controller
     {
         ReadLog::placementDecisions('list', $class->students()->entering()->pluck('id')->values()->all(), $class->transition_round_id);
 
-        return TeacherStatistics::for($class, $forms, TransitionSession::access($request)->protectedData());
+        return TeacherStatistics::for($class, $forms, false);
     }
 
     private function class(Request $request): TransitionClass

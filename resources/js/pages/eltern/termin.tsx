@@ -244,8 +244,11 @@ export default function ParentBooking({
                 <PortalNote>
                     <p>
                         {t(
-                            'Online gebuchte Termine können Sie bis {0} Stunden vorher ändern oder absagen. Der Termin gilt für beide Erziehungsberechtigten.',
+                            'Online gebuchte Termine können Sie bis {0} Stunden vorher ändern oder absagen.',
                             changeHours,
+                        )}{' '}
+                        {t(
+                            'Fragen? Bitte wenden Sie sich an die Klassenlehrperson.',
                         )}
                     </p>
                 </PortalNote>

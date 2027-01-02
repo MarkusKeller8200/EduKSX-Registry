@@ -17,6 +17,7 @@ use App\Transition\Deadline;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Support\Carbon;
@@ -72,10 +73,11 @@ final class TalkDateMails
             return null;
         }
         $accesses = self::accesses($student);
+        $form = $student->form;
 
         return [
             'date' => self::date($student),
-            'parents' => ! ParentAccessService::enabled() ? [] : array_values($student->guardians->sortBy('position')->map(function (TransitionGuardian $g) use ($accesses): array {
+            'parents' => ! ParentAccessService::enabled() ? [] : array_values($student->guardians->sortBy('position')->map(function (TransitionGuardian $g) use ($accesses, $form, $student): array {
                 $access = $accesses->get($g->id);
 
                 return [
@@ -86,6 +88,8 @@ final class TalkDateMails
                         ! ParentInvitations::mailable($access, $g) => ParentAccessService::status($access, $g)['label'],
                         // ohne Brief weist nur das Postfach aus (#745, Auflage 2187)
                         $access !== null && LoginWithoutLetter::applies($access) => 'ohne Brief, bitte selbst informieren',
+                        // geschützte Kontaktangaben (#1080): nur an die Person, mit der es vereinbart ist
+                        $form !== null && ! AppointmentSight::seesTalk($form, $g, $student) => 'bitte selbst informieren',
                         default => null,
                     },
                     'sent_on' => self::day($access?->talk_mail_at),
@@ -125,7 +129,7 @@ final class TalkDateMails
         [$count, $later] = $parents ? $this->sendParents($student, $date) : [0, []];
         if ($count === 0 && $teacher === null) {
             throw ValidationException::withMessages(['talk_mail' => $later === []
-                ? 'Es wurde keine E-Mail ausgelöst: Die Eltern haben keine bestätigte Adresse oder melden sich ohne Brief an. Bitte informieren Sie die Eltern selbst.'
+                ? 'Es wurde keine E-Mail ausgelöst: Der Versand an die Eltern ist nicht möglich. Die Gründe stehen bei den Namen. Bitte informieren Sie die Eltern selbst.'
                 : 'Es wurde keine E-Mail ausgelöst: Die Eltern haben eben oder heute schon mehrmals eine E-Mail erhalten. Bitte versuchen Sie es später wieder.']);
         }
         if ($teacher !== null) {
@@ -151,7 +155,8 @@ final class TalkDateMails
         $accesses = self::accesses($student);
         foreach ($student->guardians as $guardian) {
             $access = $accesses->get($guardian->id);
-            if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || LoginWithoutLetter::applies($access)) {
+            if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || LoginWithoutLetter::applies($access)
+                || $student->form === null || ! AppointmentSight::seesTalk($student->form, $guardian, $student)) {
                 continue;
             }
             try {

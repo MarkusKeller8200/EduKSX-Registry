@@ -13,6 +13,7 @@ use App\Support\Organization;
 use App\Testing\TestMode;
 use App\Transition\Access\GuestAccesses;
 use App\Transition\GuardianAuthority;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\RoundLock;
 use EduKSX\Core\Access\GuestAccess;
 use EduKSX\Core\Access\GuestSession;
@@ -249,7 +250,7 @@ final class ParentAccessService
         self::assertMailable($access, $guardian);
         self::throttleMail($access);
 
-        $expires ??= self::linkExpiry($student);
+        $expires ??= self::linkExpiry($student, $guardian);
         DB::transaction(function () use ($access, $student, $guardian, $expires, $type, $fill, $variant, $actor): void {
             RoundLock::assertAccessible($student->transition_round_id, 'parent_access');
             // nach der Sperre neu gelesen: zwei gleichzeitige Aufträge beginnen nicht zwei Zugänge
@@ -288,7 +289,7 @@ final class ParentAccessService
         if ($existing && ! $replace) {
             throw ValidationException::withMessages(['parent_access' => 'Für diese Person ist bereits ein Brief mit Code gedruckt. Mit «Neuer Code» entsteht ein neuer Brief; der bisherige gilt dann nicht mehr.']);
         }
-        $need = self::linkExpiry($student)->min(now()->addDays(self::LETTER_MIN_DAYS));
+        $need = self::linkExpiry($student, $guardian)->min(now()->addDays(self::LETTER_MIN_DAYS));
         $code = DB::transaction(function () use ($access, $guardian, $need, $existing, $byOffice, $actor): string {
             RoundLock::assertAccessible($guardian->student->transition_round_id, 'parent_access');
             // eben erst auf «ohne Brief» gestellt (#745)?
@@ -612,6 +613,7 @@ final class ParentAccessService
         }
         DB::transaction(function () use ($access, $actor): void {
             LoginWithoutLetter::lock($access);
+            AppointmentSight::lockForProtection($access->transition_student_id);
             $access->forceFill([
                 'no_access_at' => now(),
                 'email_hash' => null,
@@ -659,12 +661,12 @@ final class ParentAccessService
     /**
      * Gültigkeit des Links: bis Gesprächstermin + 7 Tage, mindestens bis zur Frist der Unterschriften laut Terminplan
      * (Schlusstest: sonst endet der Zugang vor Gespräch und Unterschrift), höchstens 90 Tage, mindestens 1 Tag. Ohne Termin
-     * und ohne Frist 30 Tage (F1).
+     * und ohne Frist 30 Tage (F1). Nur ein Termin, den die Person sieht: Sonst verriete ihn das Datum (#1074).
      */
-    public static function linkExpiry(TransitionStudent $student): Carbon
+    public static function linkExpiry(TransitionStudent $student, TransitionGuardian $guardian): Carbon
     {
         $dates = array_filter([
-            $student->conversationAppointment?->scheduled_at->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7)),
+            AppointmentSight::of($student, $guardian)?->scheduled_at->copy()->addDays((int) config('registry.parents.link_days_after_appointment', 7)),
             $student->round->signatures_due_on?->copy()->endOfDay(),
             // Vergangenes zählt nicht: sonst gälte ein später gesendeter Link nur einen Tag
         ], fn (?Carbon $date): bool => $date !== null && $date->isFuture());

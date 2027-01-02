@@ -9,6 +9,7 @@ use App\Models\TransitionStudent;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\Slots\AppointmentSight;
 use EduKSX\Core\Data\Actor;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -90,10 +91,8 @@ final class ParentInvitations
     {
         $invited = $student->guardians->map(fn (TransitionGuardian $g): ?ParentAccess => $accesses->get($g->id))
             ->filter(fn (?ParentAccess $a): bool => $a?->invited_at !== null);
-        $current = $student->conversationAppointment?->scheduled_at;
         // ein geänderter Termin betrifft nur Erziehungsberechtigte (#877)
-        $parental = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental())->pluck('id');
-        $changed = $invited->filter(fn (?ParentAccess $a): bool => $parental->contains($a?->transition_guardian_id))->contains(fn (ParentAccess $a): bool => ! self::sameMoment($a->invited_for, $current));
+        $changed = $student->guardians->contains(fn (TransitionGuardian $g): bool => $g->parental() && ($a = $accesses->get($g->id)) !== null && self::changed($student, $g, $a));
         /** @var Carbon|null $last */
         $last = $invited->max(fn (ParentAccess $a): ?Carbon => $a->invited_at);
 
@@ -164,10 +163,17 @@ final class ParentInvitations
         return ['mails' => $mails, 'skipped' => $skipped];
     }
 
-    /** Termin des Zuteilungsgesprächs als Text, mit Ort nur für den Brief (die Mail nennt keinen Ort). */
-    public static function appointmentText(TransitionStudent $student, bool $withPlace): ?string
+    /** Hat sich der Termin seit der Einladung für diese Person geändert? Einer, von dem sie nichts erfahren soll, zählt nicht (#1074). */
+    public static function changed(TransitionStudent $student, TransitionGuardian $guardian, ParentAccess $access): bool
     {
-        $appointment = $student->conversationAppointment;
+        return $access->invited_at !== null && ! AppointmentSight::hidden($student, $guardian)
+            && ! self::sameMoment($access->invited_for, AppointmentSight::of($student, $guardian)?->scheduled_at);
+    }
+
+    /** Termin des Zuteilungsgesprächs als Text, wie ihn diese Person sehen darf; mit Ort nur für den Brief (die Mail nennt keinen Ort). */
+    public static function appointmentText(TransitionStudent $student, TransitionGuardian $guardian, bool $withPlace): ?string
+    {
+        $appointment = AppointmentSight::of($student, $guardian);
         if ($appointment === null) {
             return null;
         }
@@ -183,8 +189,8 @@ final class ParentInvitations
     private function send(TransitionStudent $student, TransitionGuardian $guardian, ParentAccess $access, ?Actor $actor): void
     {
         $guardian->setRelation('student', $student);
-        $current = $student->conversationAppointment?->scheduled_at;
-        $changed = $access->invited_at !== null && ! self::sameMoment($access->invited_for, $current);
+        $current = AppointmentSight::of($student, $guardian)?->scheduled_at;
+        $changed = self::changed($student, $guardian, $access);
         $this->accesses->mailLink($guardian, SendParentMail::INVITATION, [
             'invited_at' => now(),
             'invited_for' => $current,

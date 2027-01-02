@@ -42,6 +42,8 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | --- | --- |
 | Core 0.21.0 (Vorarbeit zu #440), neun Migrationen; vor dem Update DEPLOY.md «Update auf `eduksx/core` 0.21.0» | Im Test |
 | PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; gelöst mit Core 0.22.0. Erst nach dem Release 0.11.0 mit einer eigenen Migration entfernen, sonst scheitert der Rückweg auf ein Image mit Core 0.21.0 | Offen |
+| #1044, Schritt 1: Beilage «Fördermassnahmen» im Zugang ohne Konto mit echten Daten gesperrt (`TeacherAccess::specialNeeds()`, Auflagen 2709, 2720), keine Migration | Im Test |
+| #1044, Schritt 2: Freigabe durch zwei Personen, Code am Telefon, getrennte Angaben je Lehrperson, Druck; danach Unterschrift vor Ort und digital (UT9 n bis q) | Offen |
 | Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |
 | Besondere Angaben aus Escola nur mit ausdrücklicher Wahl (#1058), Auflagen 2281, 2653 | Im Test |
 | Eigenes Recht der Primar-Verwaltung für besondere Angaben (CP6, 2653) | Offen |
@@ -50,13 +52,14 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Entscheide per Kachel am 02.01.2027: #1044 Lehrperson druckt die Rückseite weiterhin, Lehrpersonen derselben Klasse sehen gegenseitig ihre Angaben, auch das Sekretariat erhält das unterschriebene Blatt (Text in UT9); #1046 Nein zu Bildern gilt sofort, Ja erst bestätigt; #1031 Kopie bleibt auch bei «nicht eintretend» bis zum Abschluss | Offen |
 | Eltern ohne Brief mit voller Sicht, Eingaben erst nach Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693, zwei Migrationen), samt Sperre der Online-Buchung bei geschützten Kontaktangaben und Hinweis auf den aufgehobenen Verzicht (EduKSX-Architektur #538). Schalter bleibt aus bis 2184. Neue Eingabe im Elternzugang: `PendingSubmissions::needed()` prüfen | Im Test |
 | Nein zu Bildern nach der Übertragung an Escola melden (#1073) | Offen |
-| Terminmails bei geschützten Kontaktangaben des Kindes: an wen, und ohne den Schutz zu verraten (#1074) | Offen |
 | Link, Codes, Sperre und Sitzung ohne Konto über `GuestAccess` im Core (#440, Auflagen 2743–2746, vier Migrationen). Beim Update enden alle bisherigen Links und Briefe. Regeln der Registry vor jedem Schritt: `InvitationService::open()`, `ParentAccessService::usable()` | Im Test |
 | Links der Klassenlehrpersonen höchstens 90 statt 150 Tage (#440, Core E44): bestätigt per Kachel am 02.01.2027 | Im Test |
 | Leere Spalten `code_hash`, `otp_*` und Tabelle `one_time_codes` entfernen, in der Version nach 0.11.0 | Offen |
 | Listen der Primarschulgemeinde mit geschützten Angaben und Excel-Dateien (#1031, U188, Auflagen 2698–2707, 2723–2733, zwei Migrationen). Schalter `REGISTRY_DELIVERY_LISTS` und `REGISTRY_DELIVERY_LISTS_PROTECTED` bleiben aus bis #22 und #45 (2707, 2733) | Im Test |
+| Gesprächstermin bei geschützten Kontaktangaben nur für die buchende oder vereinbarte Person (#1074, U189, Auflagen 2734–2742, eine Migration). Restrisiko in die Folgenabschätzung aufnehmen (2741, #45) | Im Test |
+| Standortgespräch bei geschützten Kontaktangaben nur für die vereinbarte Person (#1080, U190, Auflage 2742, eine Migration) | Im Test |
 | Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt. Die Grundzuweisung braucht dafür Übertritt und Schulgemeinde als Geltungsbereich, die Seite des Core setzt nur einen; die Registry legt sie selbst an und beendet die Zusatzrolle beim Abschluss der Lieferung | Offen |
-| #1057 wartet auf Core #676 | Offen |
+| #1057 (amtliche Listen) zurückgestellt, Entscheid Projektverantwortliche:r 02.01.2027. Auslöser: Ein Modul braucht die Listen wirklich, am ehesten Connect. Die eigenen Listen für Länder und Sprachen (#965) genügen heute | Offen (zurückgestellt) |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)
 

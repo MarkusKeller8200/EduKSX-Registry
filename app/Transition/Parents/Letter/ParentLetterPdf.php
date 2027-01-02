@@ -178,7 +178,7 @@ class ParentLetterPdf
         $y = $this->text($pdf, $y, 'Dieser Brief betrifft den Übertritt von '.$child.' in die Sekundarstufe.', 11, '', 6);
 
         // nur informationsberechtigt (#877): kein Termin, keine Korrekturen
-        $appointment = $guardian->parental() ? self::appointment($student) : null;
+        $appointment = $guardian->parental() ? self::appointment($student, $guardian) : null;
         if ($appointment !== null) {
             $y = $this->text($pdf, $y, 'Gesprächstermin', 12, 'B', 2);
             $y = $this->text($pdf, $y, $appointment, 11, '', 6);
@@ -219,10 +219,10 @@ class ParentLetterPdf
         return $name !== '' ? 'Guten Tag '.$name : 'Guten Tag';
     }
 
-    /** Termin des Zuteilungsgesprächs (Z3) als Text mit Ort oder null. */
-    public static function appointment(TransitionStudent $student): ?string
+    /** Termin des Zuteilungsgesprächs (Z3) als Text mit Ort oder null, wie ihn diese Person sehen darf (#1074). */
+    public static function appointment(TransitionStudent $student, TransitionGuardian $guardian): ?string
     {
-        return ParentInvitations::appointmentText($student, true);
+        return ParentInvitations::appointmentText($student, $guardian, true);
     }
 
     private static function validity(?ParentAccess $access): string

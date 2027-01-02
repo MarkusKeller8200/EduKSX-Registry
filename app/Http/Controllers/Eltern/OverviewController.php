@@ -15,6 +15,7 @@ use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentPortal;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Parents\Slots\ConversationSlots;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Parents\Wishes\ParentWishes;
@@ -44,7 +45,7 @@ class OverviewController extends Controller
         $other = TransitionGuardian::query()->where('transition_student_id', $student->id)
             ->where('id', '!=', $access->transition_guardian_id)->exists();
         $rights = new DetailRights($access);
-        $appointment = $readOnly ? null : $student->conversationAppointment;
+        $appointment = $readOnly ? null : AppointmentSight::of($student, $access->guardian);
         $at = $appointment?->scheduled_at->copy()->setTimezone('Europe/Zurich');
 
         return Inertia::render('eltern/uebersicht', [
@@ -59,7 +60,7 @@ class OverviewController extends Controller
                 'past' => $at->isPast(),
             ] : null,
             // Standortgespräch (#744, U103): nur das Datum, nur mit Freigabe der KLP und bis zum Tag des Gesprächs
-            'preliminary_talk' => $readOnly ? null : self::preliminaryTalk($student),
+            'preliminary_talk' => $readOnly ? null : self::preliminaryTalk($student, $access->guardian),
             // Provisorische Zuteilung (#294 L8, Entscheid F1, Auflagen 1110–1112): nur mit Systemschalter UND Freigabe der
             // KLP, nur Abteilung und Stufen, nie nach erfasstem ZE1
             'provisional' => ProvisionalPlacements::forParents($student),
@@ -72,14 +73,14 @@ class OverviewController extends Controller
                         ->filter(fn (ParentReportItem $i): bool => $i->target === ParentReports::SECOND_GUARDIAN || $rights->shows($i->target, $i->field))->count(),
                 ],
                 'booking' => $readOnly ? null : [
-                    'online' => ConversationSlots::bookingOf($student) !== null,
-                    'waived' => ConversationWaivers::waived($student),
-                    'free_slots' => $appointment === null && ! LoginWithoutLetter::bookingLocked($access) ? count(ConversationSlots::freeFor($student)) : 0,
+                    'online' => $appointment !== null && ConversationSlots::bookingOf($student) !== null,
+                    'waived' => ConversationWaivers::shownTo($access, $student),
+                    'free_slots' => $student->conversationAppointment === null && ! LoginWithoutLetter::bookingLocked($access) ? count(ConversationSlots::freeFor($student)) : 0,
                 ],
                 // nur die eigene Antwort ja/nein, nie die der anderen Person (#228)
                 'response' => $readOnly ? null : [
                     'given' => ParentPreinformation::stateOf($access)['response'] !== null,
-                    'editable' => ParentPreinformation::editable($student),
+                    'editable' => ParentPreinformation::editable($access),
                 ],
                 // Einteilungsgesuch (#746): nur die eigenen Gesuche dieser Person; null ohne Systemschalter
                 'wishes' => $wishes ? [
@@ -94,12 +95,16 @@ class OverviewController extends Controller
         ]);
     }
 
-    private static function preliminaryTalk(TransitionStudent $student): ?string
+    private static function preliminaryTalk(TransitionStudent $student, TransitionGuardian $guardian): ?string
     {
         $form = $student->form;
-        $date = $form?->preliminary_talk_planned_on?->toDateString();
+        // geschützte Kontaktangaben (#1080): nur die Person, mit der es vereinbart ist
+        if ($form === null || ! AppointmentSight::seesTalk($form, $guardian, $student)) {
+            return null;
+        }
+        $date = $form->preliminary_talk_planned_on?->toDateString();
 
-        return $form?->preliminary_talk_shared_at !== null && $date >= now()->toDateString() ? $date : null;
+        return $form->preliminary_talk_shared_at !== null && $date >= now()->toDateString() ? $date : null;
     }
 
     /**

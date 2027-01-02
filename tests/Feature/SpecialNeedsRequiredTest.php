@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\RealDataLock;
 use App\Models\DocumentCode;
 use App\Models\PlacementDecision;
 use App\Models\SignatureRequest;
@@ -20,6 +21,7 @@ use App\Transition\Form\FormPdf;
 use App\Transition\Form\TransitionFormService;
 use App\Transition\SchoolModel;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
@@ -167,6 +169,117 @@ final class SpecialNeedsRequiredTest extends TestCase
         $this->assertArrayHasKey(DocumentCodes::SPECIAL_NEEDS, OnsiteSignatures::documents($student));
         $this->post($this->url('/unterschrift'))->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing(['form', 'special_needs'], SignatureRequest::query()->pluck('document_kind')->all());
+    }
+
+    /** #1044, Auflage 2720: Mit echten Daten genügt der Code per E-Mail nicht; die Beilage fehlt im Zugang ohne Konto ganz. */
+    public function test_mit_echten_daten_fehlt_die_beilage_im_zugang_ohne_konto(): void
+    {
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->completeSpecialNeeds();
+        $before = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->getAttributes();
+
+        // auch ein unbekannter Name gilt als Umgebung mit echten Daten
+        foreach (['production', 'unbekannt'] as $environment) {
+            $this->app['env'] = $environment;
+            try {
+                $this->get($this->url('/rueckseite'))->assertNotFound();
+                $this->get($this->url('/rueckseite.pdf'))->assertNotFound();
+                $this->get($this->url())->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+                    ->where('special_needs_page', false)
+                    ->where('special_needs_required', false)
+                    ->where('special_needs_has_data', false)
+                    ->where('student.special_needs_completed', false)
+                    ->where('progress.sonderpaedagogik', false)
+                    ->where('protected_elsewhere', 'special_needs')
+                    ->has('social_security_number.recorded')
+                    ->missing('missing.special_needs')
+                    ->where('onsite.documents', fn ($documents): bool => collect($documents)->pluck('document')->doesntContain('rueckseite'))
+                    ->where('signature.documents', fn ($documents): bool => collect($documents)->pluck('kind')->doesntContain('special_needs')));
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        }
+        $after = TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->getAttributes();
+        $this->assertSame($before, $after);
+        $this->assertSame(1, TransitionMeasure::query()->count());
+    }
+
+    /** #1044: Ein leerer Wert schaltet nichts aus und fragt nicht nach vorhandenen Angaben; eine offene Beilage verrät sich nicht. */
+    public function test_gesperrte_beilage_laesst_sich_weder_abfragen_noch_ausschalten(): void
+    {
+        // nur die Regel der Beilage prüfen, nicht die Sperre vor echten Daten (#1070)
+        $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $required = fn (): bool => TransitionForm::query()->where('transition_student_id', $this->student->id)->firstOrFail()->special_needs_required;
+        $production = function (callable $step): void {
+            $this->app['env'] = 'production';
+            try {
+                $step();
+            } finally {
+                $this->app['env'] = 'testing';
+            }
+        };
+        $send = function (mixed $value): void {
+            $this->put($this->url(), $this->payload(['special_needs_required' => $value]))->assertSessionHasNoErrors();
+        };
+        foreach ([null, ''] as $empty) {
+            $production(fn () => $send($empty));
+            $this->assertTrue($required());
+        }
+        $production(fn () => $this->put($this->url(), $this->payload(['special_needs_required' => false]))->assertSessionHasErrors('special_needs_required'));
+        $this->completeSpecialNeeds();
+        $production(fn () => $send(null));
+        $this->assertTrue($required());
+        $this->assertSame(1, TransitionMeasure::query()->count());
+
+        // offen und gesperrt: abschliessen wie bei jedem anderen Kind
+        TransitionForm::query()->where('transition_student_id', $this->student->id)->toBase()->update(['special_needs_completed_at' => null]);
+        $production(function (): void {
+            $this->assertSame([], $this->get($this->url())->assertOk()->inertiaProps('missing'));
+            $this->post($this->url('/abschliessen'), ['lock_version' => $this->version()])->assertSessionHasNoErrors();
+        });
+        $this->assertNotNull($this->fresh()->form?->submitted_at);
+
+        // eine offene Beilage geht auch durch die Verwaltung nie an Deepsign
+        $this->signIn('special_needs');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasErrors();
+        $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'special_needs')->count());
+    }
+
+    /** #1044, Auflage 2710: Speichern, Code, Unterschrift vor Ort und digital sind für die Beilage mit echten Daten gesperrt. */
+    public function test_schreibende_wege_der_beilage_sind_mit_echten_daten_gesperrt(): void
+    {
+        $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->completeSpecialNeeds();
+        $this->post($this->url('/abschliessen'), ['lock_version' => $this->version()])->assertSessionHasNoErrors();
+        $this->app['env'] = 'production';
+        try {
+            $this->put($this->url('/rueckseite'), ['lock_version' => $this->version(), 'measures' => []])->assertNotFound();
+            $this->post($this->url('/unterschrift-vor-ort'), ['document' => 'rueckseite', 'role' => 'teacher',
+                'method' => 'typed', 'typed_name' => 'Erfunden Muster'])->assertNotFound();
+            $this->get($this->url('/unterschrift-vor-ort/code?document=rueckseite'))->assertNotFound();
+            $this->post($this->url('/unterschrift'))->assertSessionHasNoErrors();
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+        $this->assertSame(['form'], SignatureRequest::query()->pluck('document_kind')->all());
+        $this->assertSame(1, TransitionMeasure::query()->count());
+    }
+
+    /** #1044, Auflage 2709: Übersicht, Checkliste und Zahlen der Klasse verraten nie, dass einem Kind die Beilage fehlt. */
+    public function test_uebersicht_der_klasse_nennt_die_beilage_nie(): void
+    {
+        $this->signInTeacher();
+        $form = fn (): mixed => collect($this->get('/uebertritt/uebersicht')->assertOk()->inertiaProps('students'))->firstWhere('id', $this->student->id)['checklist'];
+        $this->put($this->url(), $this->payload())->assertSessionHasNoErrors();
+        $without = $form();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->assertSame($without, $form());
+        $this->assertTrue($without['form']);
     }
 
     /** Auflage 632: «erforderlich» nur für die KLP der eigenen Klasse und mit dem Recht für die Rückseite. */

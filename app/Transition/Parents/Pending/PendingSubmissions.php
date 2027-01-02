@@ -17,6 +17,7 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
+use App\Transition\Parents\Slots\AppointmentSight;
 use App\Transition\Parents\Slots\ConversationWaivers;
 use App\Transition\Parents\Wishes\ParentWishes;
 use App\Transition\RoundLock;
@@ -240,7 +241,9 @@ final class PendingSubmissions
     /** @throws ValidationException */
     private function waiver(ParentAccess $access): void
     {
-        if (ConversationAppointment::query()->where('transition_student_id', $access->transition_student_id)->lockForUpdate()->exists()) {
+        $appointment = ConversationAppointment::query()->where('transition_student_id', $access->transition_student_id)->lockForUpdate()->first();
+        // von einem Termin, der nicht für sie bestimmt ist, weiss die Person nichts: Ihr Verzicht gilt, die Klassenlehrperson klärt ihn (RO21 d)
+        if ($appointment !== null && AppointmentSight::sees($appointment, $access->guardian, $access->student)) {
             throw ValidationException::withMessages(['submission' => 'Es ist bereits ein Termin geplant. Der Verzicht lässt sich nicht bestätigen. Bitte verwerfen Sie ihn, oder sagen Sie zuerst den Termin ab.']);
         }
         $this->waivers->waive($access->student, $access, confirmed: true);
@@ -249,7 +252,7 @@ final class PendingSubmissions
     /** @throws ValidationException */
     private function response(ParentAccess $access, string $response): void
     {
-        if (! ParentPreinformation::editable($access->student)) {
+        if (! ParentPreinformation::editable($access)) {
             throw ValidationException::withMessages(['submission' => 'Das Gespräch ist vorbei, oder der Entscheid ist erfasst. Die Rückmeldung lässt sich nicht mehr bestätigen. Bitte verwerfen Sie sie.']);
         }
         $this->preinfo->save($access, $response);
@@ -306,10 +309,10 @@ final class PendingSubmissions
             ->whereIn('parent_access_id', ParentAccess::query()->where('transition_guardian_id', $guardianId)->select('id'))->delete();
     }
 
-    /** Eine Buchung hebt den Verzicht des Kindes auf, darum auch unbestätigte Verzichte und Rücknahmen, von wem auch immer. */
-    public static function forgetWaivers(TransitionStudent $student): void
+    /** Eine Buchung hebt den Verzicht des Kindes auf, darum auch unbestätigte Verzichte und Rücknahmen, von wem auch immer; mit `$only` nur die eigenen. */
+    public static function forgetWaivers(TransitionStudent $student, ?ParentAccess $only = null): void
     {
-        Pending::query()->where('transition_student_id', $student->id)->whereIn('kind', [Pending::WAIVER, Pending::WAIVER_WITHDRAWAL])->delete();
+        Pending::query()->where('transition_student_id', $student->id)->when($only !== null, fn ($q) => $q->where('parent_access_id', $only?->id))->whereIn('kind', [Pending::WAIVER, Pending::WAIVER_WITHDRAWAL])->delete();
     }
 
     /** Eigener unbestätigter Verzicht oder eigene Rücknahme: «waiver», «waiver_withdrawal» oder null. */

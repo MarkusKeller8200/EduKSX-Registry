@@ -18,6 +18,8 @@ type Props = SubjectAccessProps & {
         not_entering: boolean;
         /** Schutzvermerk am Kind oder bei einer Person (#841) */
         contact_protected: boolean;
+        /** Termin oder Verzicht ist nur für eine Person bestimmt (#1074) */
+        appointment_restricted: boolean;
     };
     guardians: { position: number; label: string }[];
     /** Übersicht je betroffene Person: `student`, `guardian_1`, `guardian_2` */
@@ -82,13 +84,16 @@ export default function SubjectAccess({
                 }}
                 firstNote="Die andere erziehungsberechtigte Person erscheint nur als «erfasst». Eine Auskunft über Eltern enthält keine Daten des Kindes."
                 warning={
-                    student.contact_protected ? (
+                    student.contact_protected ||
+                    student.appointment_restricted ? (
                         <Alert variant="warning">
                             Für dieses Kind oder eine erziehungsberechtigte
-                            Person gilt ein Schutzvermerk. Die Datei enthält
-                            auch Adresse und Kontakte. Bitte vor der Abgabe
-                            klären, was die gesuchstellende Person erhalten
-                            darf.
+                            Person gilt oder galt ein Schutzvermerk. Die Datei
+                            enthält auch Adresse und Kontakte, Gesprächstermin
+                            mit Ort und Buchungsweg, Datum des
+                            Standortgesprächs, Verzicht und das Ablaufdatum des
+                            Links. Bitte vor der Abgabe klären, was die
+                            gesuchstellende Person erhalten darf.
                         </Alert>
                     ) : undefined
                 }

@@ -214,7 +214,7 @@ final class Purposes
                 'proposal' => true,
             ],
             'transition_forms' => [
-                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Beilage «Fördermassnahmen» (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Prüfstand der Verwaltung mit Anlass der erneuten Prüfung (#691); Anmeldung Sportschule (#324, U67); geplantes Datum des Standortgesprächs, mit Freigabe im Elternzugang (#744, U103)',
+                'purpose' => 'Formular der Sekundarschule: Gymnasium/Privatschule, Bemerkungen, Beilage «Fördermassnahmen» (U14); Vermerk «Mit den Eltern geprüft» nur als Zeitpunkt (#193, Auflage 602); Prüfstand der Verwaltung mit Anlass der erneuten Prüfung (#691); Anmeldung Sportschule (#324, U67); geplantes Datum des Standortgesprächs, mit Freigabe im Elternzugang (#744, U103), und mit welcher erziehungsberechtigten Person es vereinbart ist, nur damit bei geschützten Kontaktangaben allein sie es sieht (#1080, Auflage 2742)',
                 'legal_basis' => self::LEGAL_BASIS.', VSM (ZU PRÜFEN)',
                 'retention' => 'Beilage «Fördermassnahmen» (K4), «erforderlich», Papierbestätigung und Grund des Wiederöffnens (reopen_reason_category, #86) am 31.10. des ersten Sek-Jahres (U14; Löschjob registry:loeschfristen (#22, täglich)); Prüfstand (reviewed_at/by, review_cause) und geplantes Datum des Standortgesprächs (sonst leer, sobald das Gespräch stattgefunden hat) Stichtag + 30 Tage (Entscheid Projektverantwortliche:r 28.12.2026); übrige Angaben mit dem Kind; Beilage «Fördermassnahmen», Bemerkungen, Grund des Wiederöffnens und Gespräch voraussichtliche Zuteilung (geplant und durchgeführt) sofort bei «nicht eintretend» (#67, U31)',
                 'proposal' => true,
@@ -379,7 +379,7 @@ final class Purposes
             ],
             // Gespräche planen (#198, Paket Z3, Auflage 603); Rechtsgrundlage wie Auflage 260 (ZU PRÜFEN, #45)
             'conversation_appointments' => [
-                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198); ob eine Buchung der Eltern einen Verzicht aufgehoben hat, ohne Person (#1046)',
+                'purpose' => 'Planung des Zuteilungsgesprächs (ZE1) mit Eltern und Kind durch die Klassenlehrperson der eigenen Klasse (Datum, Zeit, Dauer, Ort); die Verwaltung Sek sieht nur die Anzahl (#198); ob eine Buchung der Eltern einen Verzicht aufgehoben hat (#1046); welche erziehungsberechtigte Person gebucht hat bzw. mit welcher der Termin vereinbart ist, nur damit bei geschützten Kontaktangaben allein sie ihn sieht (#1074, Auflagen 2734, 2735)',
                 'legal_basis' => self::LEGAL_BASIS.' (ZU PRÜFEN, Auflage 260)',
                 'retention' => 'Stichtag + 30 Tage, Rekurs-Sperre (Löschjob registry:loeschfristen (#22, täglich); Entscheid Projektverantwortliche:r 28.12.2026); sofort bei «nicht eintretend» (U31)',
                 'proposal' => true,
@@ -434,7 +434,7 @@ final class Purposes
             ],
             // Verzicht auf einen Gesprächstermin (#294 L8, Auflage 1132)
             'conversation_waivers' => [
-                'purpose' => 'Die Eltern teilen mit, dass sie auf einen Gesprächstermin verzichten, damit die Klassenlehrperson das Kind nicht mehr einplanen muss bzw. Kontakt aufnehmen kann (#294); nur der Zeitpunkt, keine Person, kein Grund',
+                'purpose' => 'Die Eltern teilen mit, dass sie auf einen Gesprächstermin verzichten, damit die Klassenlehrperson das Kind nicht mehr einplanen muss bzw. Kontakt aufnehmen kann (#294); nur der Zeitpunkt und die Person, damit bei geschützten Kontaktangaben jede nur ihren eigenen Verzicht sieht und die Klassenlehrperson ihn klären kann (#1074, Auflage 2738), kein Grund',
                 'legal_basis' => self::LEGAL_BASIS.' (Pflicht zum Gespräch ZU PRÜFEN, Auflage 1132)',
                 'retention' => 'sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; mit Kind und Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,

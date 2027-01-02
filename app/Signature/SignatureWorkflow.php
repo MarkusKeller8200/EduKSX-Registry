@@ -209,6 +209,10 @@ final class SignatureWorkflow
             if ($student->form?->submitted_at === null) {
                 $problems[] = 'Das Formular ist noch nicht abgeschlossen.';
             }
+            // #1044: im gesperrten Zugang lässt sich das Formular mit offener Beilage abschliessen
+            if ($kind === SignatureRequest::KIND_SPECIAL_NEEDS && $student->form?->special_needs_completed_at === null) {
+                $problems[] = 'Die Beilage «Fördermassnahmen» ist noch nicht ausgefüllt.';
+            }
             if ($teacher === null) {
                 $problems[] = 'Keine Klassenlehrperson zugeordnet.';
             } else {
@@ -345,8 +349,9 @@ final class SignatureWorkflow
         }
         // Formular der Sekundarschule oder VSA-Zuteilungsentscheide (#124, M6, Entscheid A); eingefrorene Kopie der Einschulung
         $schoolForm = SchoolModel::schoolFormFor($student);
-        if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS && ! SchoolModel::specialNeedsRequiredFor($student)) {
-            $this->fail($request, 'internal_error');   // Auflage 338: keine Rückseite ohne Rückseite in der Einschulung bzw. ohne «erforderlich» (Z7)
+        if ($request->document_kind === SignatureRequest::KIND_SPECIAL_NEEDS
+            && (! SchoolModel::specialNeedsRequiredFor($student) || $student->form?->special_needs_completed_at === null)) {
+            $this->fail($request, 'internal_error');   // Auflage 338: keine Rückseite ohne Rückseite in der Einschulung bzw. ohne «erforderlich» (Z7); nie eine offene (#1044)
 
             return;
         }

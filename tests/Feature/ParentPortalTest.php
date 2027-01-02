@@ -42,7 +42,8 @@ final class ParentPortalTest extends TestCase
     {
         $slot = new ConversationSlot;
         $slot->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addHours($hours)->startOfMinute(), 'duration_minutes' => 30, 'place' => 'Schulzimmer 12', 'released_at' => now()])->save();
-        app(ConversationAppointments::class)->book($this->student->refresh(), $slot, ConversationSlots::shownAs($slot));
+        app(ConversationAppointments::class)->book($this->student->refresh(), $slot, ConversationSlots::shownAs($slot),
+            ParentAccess::query()->where('transition_guardian_id', $this->mother->id)->first());
 
         return $slot;
     }
@@ -99,7 +100,7 @@ final class ParentPortalTest extends TestCase
         $slot = $this->book();
         $free = new ConversationSlot;
         $free->forceFill(['transition_class_id' => $this->class->id, 'starts_at' => now()->addHours(200)->startOfMinute(), 'duration_minutes' => 30, 'place' => 'Schulzimmer 12', 'released_at' => now()])->save();
-        $this->assertStringContainsString('Schulzimmer 12', (string) ParentInvitations::appointmentText($this->student->refresh(), true));
+        $this->assertStringContainsString('Schulzimmer 12', (string) ParentInvitations::appointmentText($this->student->refresh(), $this->student->guardians()->firstOrFail(), true));
         $this->student->refresh()->forceFill(['contact_protected_at' => now()])->save();
         foreach (['uebersicht', 'termin', 'angaben'] as $page) {
             $json = (string) json_encode($this->get('/eltern/'.$page)->assertOk()->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
@@ -110,7 +111,7 @@ final class ParentPortalTest extends TestCase
         $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->where('teachers', [])->has('slots', 1)
             ->where('appointment.date', $slot->starts_at->copy()->setTimezone('Europe/Zurich')->toDateString())->where('appointment.place', null)->where('slots.0.place', null));
         $this->assertStringNotContainsString('LOCATION', (string) $this->get('/eltern/termin/kalender')->assertOk()->getContent());
-        $this->assertStringNotContainsString('Schulzimmer', (string) ParentInvitations::appointmentText($this->student->refresh(), true));
+        $this->assertStringNotContainsString('Schulzimmer', (string) ParentInvitations::appointmentText($this->student->refresh(), $this->student->guardians()->firstOrFail(), true));
     }
 
     public function test_ohne_brief_mit_kontakt_und_neutraler_kalenderdatei(): void

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Transition\Parents\Slots\AppointmentSight;
 use Database\Factories\ConversationAppointmentFactory;
 use EduKSX\Core\Data\RecordsDataChanges;
 use EduKSX\Core\Eloquent\OptimisticLocking;
@@ -25,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $place
  * @property int|null $duration_minutes Dauer (#676); ohne Angabe siehe {@see minutes()}
  * @property bool $waiver_lifted eine Buchung der Eltern hat einen geltenden Verzicht des Kindes aufgehoben (#1046)
+ * @property string|null $booked_by_guardian_id Person, die online gebucht hat (#1074), auch nach einer Verschiebung durch die Klassenlehrperson
+ * @property string|null $agreed_with_guardian_id Person, mit der ihn die Klassenlehrperson vereinbart hat (#1074)
+ * @property bool $restricted nur für diese Person bestimmt, siehe {@see AppointmentSight}
  * @property int $lock_version
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -43,7 +47,7 @@ class ConversationAppointment extends Model
     protected $fillable = ['transition_student_id', 'scheduled_at', 'duration_minutes', 'place'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['lock_version' => 0, 'waiver_lifted' => false];
+    protected $attributes = ['lock_version' => 0, 'waiver_lifted' => false, 'restricted' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -52,8 +56,15 @@ class ConversationAppointment extends Model
             'scheduled_at' => 'datetime',
             'duration_minutes' => 'integer',
             'waiver_lifted' => 'boolean',
+            'restricted' => 'boolean',
             'lock_version' => 'integer',
         ];
+    }
+
+    /** Person, für die der Termin bei geschützten Kontaktangaben bestimmt ist (#1074); null = unbekannt */
+    public function knownTo(): ?string
+    {
+        return $this->booked_by_guardian_id ?? $this->agreed_with_guardian_id;
     }
 
     /** Dauer in Minuten: eigene Angabe, sonst die des gebuchten Fensters, sonst die Vorgabe. */
@@ -72,6 +83,18 @@ class ConversationAppointment extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(TransitionStudent::class, 'transition_student_id');
+    }
+
+    /** @return BelongsTo<TransitionGuardian, $this> */
+    public function bookedBy(): BelongsTo
+    {
+        return $this->belongsTo(TransitionGuardian::class, 'booked_by_guardian_id');
+    }
+
+    /** @return BelongsTo<TransitionGuardian, $this> */
+    public function agreedWith(): BelongsTo
+    {
+        return $this->belongsTo(TransitionGuardian::class, 'agreed_with_guardian_id');
     }
 
     /** @return HasOne<ConversationSlotBooking, $this> */

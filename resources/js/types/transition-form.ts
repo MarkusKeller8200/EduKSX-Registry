@@ -66,6 +66,8 @@ export type TransitionFormData = {
     /** Standortgespräch (#744): geplantes Datum und Freigabe für den Elternzugang */
     preliminary_talk_planned_on: string;
     preliminary_talk_shared: boolean;
+    /** Mit wem es vereinbart ist (#1080): Platz der Person oder leer */
+    preliminary_talk_with: '' | '1' | '2';
     ze1: Decision & {
         /** in_person oder correspondence (#66, U35) */
         conversation_mode: string;
@@ -104,8 +106,8 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
     /** null: mit einem Zugang über EduKSX-Ident nie sichtbar (#510, Auflage 1540) */
     social_security_number: { recorded: boolean; editable: boolean } | null;
-    /** Zugang über EduKSX-Ident: Rückseite und AHV-Nummer erfasst die Sekundarschule */
-    protected_elsewhere: boolean;
+    /** all: Zugang über EduKSX-Ident, ohne Rückseite und AHV-Nummer; special_needs: mit echten Daten ohne Konto, nur ohne Rückseite (#1044) */
+    protected_elsewhere: 'all' | 'special_needs' | null;
     /** ohne Formular der Sekundarschule null (#124, M6) */
     remarks: TransitionFormData['remarks'] | null;
     /** Datum des Vermerks «Mit den Eltern geprüft» (Y-m-d, Europe/Zurich), sonst null */

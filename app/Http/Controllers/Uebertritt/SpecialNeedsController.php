@@ -140,7 +140,7 @@ class SpecialNeedsController extends Controller
         // Rückseite K4 nur, wenn die Einschulung sie verwendet (#124, M6, Entscheid B) und sie für dieses Kind erforderlich
         // ist (Zusatzformular, Z7, #202); 404 ohne Hinweis (Auflage 332)
         // und nie mit einem Zugang über EduKSX-Ident (Auflage 1540)
-        abort_unless(TransitionSession::access($request)->protectedData() && SchoolModel::specialNeedsRequiredFor($student), 404);
+        abort_unless(TransitionSession::access($request)->specialNeeds() && SchoolModel::specialNeedsRequiredFor($student), 404);
         if ($student->form?->submitted_at !== null) {
             return redirect('/uebertritt/kinder/'.$student->id)
                 ->with('status', 'Das Formular ist abgeschlossen. Die Beilage «Fördermassnahmen» ist nicht mehr einsehbar.');

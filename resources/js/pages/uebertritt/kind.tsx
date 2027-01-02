@@ -264,6 +264,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
         preliminary_talk_on: props.preliminary_talk_on,
         preliminary_talk_planned_on: props.preliminary_talk_planned_on,
         preliminary_talk_shared: props.preliminary_talk_shared,
+        preliminary_talk_with: props.preliminary_talk_with,
         ze1: props.ze1,
         ze2: props.ze2,
         remarks: props.remarks ?? EMPTY_REMARKS,
@@ -467,10 +468,15 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                 special_needs_required: required,
                 personal: { nationality_code: nationality, ...personal },
                 schooling,
+                preliminary_talk_with: talkWith,
                 ...rest
             }) => {
                 const data = {
                     ...rest,
+                    // nur geändert (#1080): eine offene Seite trägt keine inzwischen ersetzte Person ein
+                    ...(talkWith === props.preliminary_talk_with
+                        ? {}
+                        : { preliminary_talk_with: talkWith || null }),
                     // nur Geändertes: eine offene Seite löscht nicht, was ein Import inzwischen ergänzt hat
                     schooling: Object.fromEntries(
                         Object.entries(schooling).filter(
@@ -527,13 +533,15 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                     preliminary_talk_planned_on:
                         stored.preliminary_talk_planned_on,
                     preliminary_talk_shared: stored.preliminary_talk_shared,
+                    preliminary_talk_with: stored.preliminary_talk_with,
                 };
                 form.setDefaults(talk);
                 form.setData((data) =>
                     data.preliminary_talk_planned_on ===
                         sent.preliminary_talk_planned_on &&
                     data.preliminary_talk_shared ===
-                        sent.preliminary_talk_shared
+                        sent.preliminary_talk_shared &&
+                    data.preliminary_talk_with === sent.preliminary_talk_with
                         ? { ...data, ...talk }
                         : data,
                 );
@@ -603,6 +611,14 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                 failed: resolve,
             });
         });
+    /** Personen mit elterlicher Sorge zur Wahl, mit wem das Standortgespräch vereinbart ist (#1080). */
+    const guardianName = (place: '1' | '2') =>
+        `${form.data.guardians[place].first_name} ${form.data.guardians[place].last_name}`.trim();
+    const parental = (['1', '2'] as const).filter(
+        (place) =>
+            guardianName(place) !== '' &&
+            form.data.guardians[place].authority === 'parental',
+    );
     // was am Speichern hängt, steht in der Rückfrage
     const saveEffects = [
         ze2Visible && props.ze1.parent_consent !== 'disagreed'
@@ -613,7 +629,7 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
         (!props.preliminary_talk_shared ||
             form.data.preliminary_talk_planned_on !==
                 props.preliminary_talk_planned_on)
-            ? 'Die Eltern sehen das Datum des Standortgesprächs im Elternzugang.'
+            ? 'Das Datum des Standortgesprächs wird im Elternzugang freigegeben.'
             : '',
         discard
             ? 'Die Angaben der Beilage «Fördermassnahmen» werden gelöscht.'
@@ -1077,7 +1093,9 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                 tone="amber"
                             >
                                 <p className="text-sm">
-                                    AHV-Nummer und sonderpädagogische Massnahmen
+                                    {props.protected_elsewhere === 'all'
+                                        ? 'AHV-Nummer und sonderpädagogische Massnahmen'
+                                        : 'Sonderpädagogische Massnahmen'}{' '}
                                     erfassen Sie hier nicht. Hat ein Kind
                                     Massnahmen, einen Nachteilsausgleich oder
                                     braucht es ein besonderes Augenmerk, melden
@@ -1541,6 +1559,56 @@ export default function TransitionStudentForm(props: TransitionFormProps) {
                                                         }}
                                                     />
                                                 </Field>
+                                                {props.parent_preinfo !==
+                                                    null &&
+                                                parental.length > 0 ? (
+                                                    <Field
+                                                        label="Vereinbart mit"
+                                                        hint="Sind Kontaktangaben geschützt, sieht nur diese Person das Datum online und erhält die E-Mail. Ohne Angabe sieht es dann niemand."
+                                                        error={
+                                                            errors.preliminary_talk_with
+                                                        }
+                                                    >
+                                                        <NativeSelect
+                                                            value={
+                                                                form.data
+                                                                    .preliminary_talk_with
+                                                            }
+                                                            disabled={
+                                                                form.data
+                                                                    .preliminary_talk_planned_on ===
+                                                                ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                form.setData(
+                                                                    'preliminary_talk_with',
+                                                                    e.target
+                                                                        .value as TransitionFormProps['preliminary_talk_with'],
+                                                                )
+                                                            }
+                                                        >
+                                                            <option value="">
+                                                                Keine Angabe
+                                                            </option>
+                                                            {parental.map(
+                                                                (place) => (
+                                                                    <option
+                                                                        key={
+                                                                            place
+                                                                        }
+                                                                        value={
+                                                                            place
+                                                                        }
+                                                                    >
+                                                                        {guardianName(
+                                                                            place,
+                                                                        )}
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </NativeSelect>
+                                                    </Field>
+                                                ) : null}
                                             </div>
                                             {props.parent_preinfo !== null ? (
                                                 <Checkbox

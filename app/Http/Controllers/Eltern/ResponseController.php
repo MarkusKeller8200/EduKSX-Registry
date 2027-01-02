@@ -28,7 +28,7 @@ class ResponseController extends Controller
         return Inertia::render('eltern/rueckmeldung', [
             'portal' => ParentPortal::header($access),
             ...ParentPreinformation::stateOf($access),
-            'editable' => ParentPreinformation::editable($access->student),
+            'editable' => ParentPreinformation::editable($access),
             'session' => ParentSession::remaining($request),
         ]);
     }

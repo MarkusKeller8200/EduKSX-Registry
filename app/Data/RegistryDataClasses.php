@@ -607,6 +607,9 @@ final class RegistryDataClasses
                 // geplantes Datum des Standortgesprächs (#744, U103) und Freigabe für den Elternzugang
                 'preliminary_talk_planned_on' => self::S,
                 'preliminary_talk_shared_at' => self::P,
+                // mit wem es vereinbart ist, und Schutz (#1080)
+                'preliminary_talk_guardian_id' => self::S,
+                'preliminary_talk_restricted' => self::S,
                 // Mail mit dem Datum an die Sek (#744): nur wann und für welches Datum, nie an wen
                 'talk_notice_at' => self::P,
                 'talk_notice_for' => self::S,
@@ -968,6 +971,10 @@ final class RegistryDataClasses
                 'duration_minutes' => self::P,
                 'place' => self::P,
                 'waiver_lifted' => self::P,
+                // wer gebucht bzw. vereinbart hat (#1074): bei geschützten Kontaktangaben entscheidend, Historie nur «changed»
+                'booked_by_guardian_id' => self::S,
+                'agreed_with_guardian_id' => self::S,
+                'restricted' => self::S,
                 'lock_version' => self::I,
             ],
             // Anhörung vor der Schulpflege (#203, U45): der Termin verrät das Verfahren vor der Schulpflege (S),
@@ -1116,11 +1123,14 @@ final class RegistryDataClasses
                 'provisional_released_at' => self::I,
                 'lock_version' => self::I,
             ],
-            // Verzicht der Eltern auf einen Gesprächstermin (#294 L8, Auflage 1132): nur der Zeitpunkt
+            // Verzicht der Eltern auf einen Gesprächstermin (#294 L8, Auflage 1132): Zeitpunkt und Person (#1074)
             'conversation_waivers' => $standard + [
                 'transition_round_id' => self::I,
                 'transition_student_id' => self::I,
                 'waived_at' => self::P,
+                'transition_guardian_id' => self::S,
+                'restricted' => self::S,
+                'lifted_at' => self::P,
             ],
             // Einladung einer zweiten Person (#846): Person, Link-Hash und Code S (Historie nur «changed»), Zähler und Verweise intern
             'parent_person_invitations' => $standard + [

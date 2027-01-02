@@ -402,18 +402,20 @@ final class TransitionFormService
      * Abschliessen: danach nur noch lesen; Rückseite für die Klassenlehrperson nicht mehr sichtbar. Die Pflichtangaben
      * werden nach der Sperre am aktuellen Stand geprüft; fehlt etwas, bleibt alles unverändert.
      *
+     * @param  bool  $specialNeeds  false = Zugang ohne Beilage «Fördermassnahmen»: Eine offene Beilage verhindert den Abschluss nicht (#1044)
+     *
      * @throws ValidationException fehlende Angaben (Feld → Meldung)
      * @throws FormConflict veralteter Stand
      */
-    public function submit(TransitionStudent $student, int $version): void
+    public function submit(TransitionStudent $student, int $version, bool $specialNeeds = true): void
     {
-        DB::transaction(function () use ($student, $version): void {
+        DB::transaction(function () use ($student, $version, $specialNeeds): void {
             RoundLock::assertAccessible($student->transition_round_id);
             $form = $this->claim($student, $version);
             $student->refresh();
             $student->setRelation('form', $form);
             $student->load('placementDecisions');
-            $missing = $this->missing($student);
+            $missing = array_diff_key($this->missing($student), $specialNeeds ? [] : ['special_needs' => true]);
             if ($missing !== []) {
                 throw ValidationException::withMessages($missing);
             }

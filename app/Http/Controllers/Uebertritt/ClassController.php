@@ -95,7 +95,7 @@ class ClassController extends Controller
                     ...$base,
                     'note' => null,
                     'locked' => $student->form?->submitted_at === null && Deadline::studentLocked($student),
-                    'checklist' => TeacherChecklist::of($student, $forms, $protected),
+                    'checklist' => TeacherChecklist::of($student, $forms, false),
                     // «nicht einzuteilen» braucht keine Unterschrift (Auflage 1240); nie weshalb (Auflage 1233)
                     'signature_needed' => ! $student->isNotPlaced(),
                     // Vermerk «Mit den Eltern geprüft» (#193, Auflage 601)
@@ -124,7 +124,7 @@ class ClassController extends Controller
             // Blätter der ganzen Klasse in einem PDF (#723)
             'sheets' => $cockpit->toPrint()->count(),
             // ohne Zugang zur Rückseite kein Hinweis darauf (#510, Auflage 1540)
-            'special_needs_page' => $class->round->special_needs_page && TransitionSession::access($request)->protectedData(),
+            'special_needs_page' => $class->round->special_needs_page && TransitionSession::access($request)->specialNeeds(),
         ]);
     }
 
@@ -132,7 +132,7 @@ class ClassController extends Controller
     public function signatureSheets(Request $request, TransitionFormService $forms, FormPdf $pdf): HttpResponse
     {
         $class = TransitionSession::access($request)->transitionClass();
-        $ids = array_values((new TeacherCockpit($class, $forms, TransitionSession::access($request)->protectedData()))->toPrint()->pluck('id')->all());
+        $ids = array_values((new TeacherCockpit($class, $forms, false))->toPrint()->pluck('id')->all());
         abort_if($ids === [], 404);
         // frisch laden: Die Übersicht kennt die Erziehungsberechtigten nicht, das Blatt und sein Dokumentcode brauchen sie
         $students = $class->students()->whereKey($ids)
@@ -146,7 +146,7 @@ class ClassController extends Controller
     /** Stände inkl. Elternerklärung: Leseprotokoll (Auflage 14); Kinder «nicht eintretend» ohne Stand (#67). */
     private static function cockpit(Request $request, TransitionClass $class, TransitionFormService $forms): TeacherCockpit
     {
-        $cockpit = new TeacherCockpit($class, $forms, TransitionSession::access($request)->protectedData());
+        $cockpit = new TeacherCockpit($class, $forms, false);
         ReadLog::placementDecisions('list', $cockpit->studentIds(), $class->transition_round_id);
 
         return $cockpit;

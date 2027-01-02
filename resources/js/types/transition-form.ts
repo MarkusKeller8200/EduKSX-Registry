@@ -106,7 +106,7 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
     /** null: mit einem Zugang über EduKSX-Ident nie sichtbar (#510, Auflage 1540) */
     social_security_number: { recorded: boolean; editable: boolean } | null;
-    /** Zugang über EduKSX-Ident: Rückseite und AHV-Nummer erfasst die Sekundarschule */
+    /** all: Zugang über EduKSX-Ident, ohne Rückseite und AHV-Nummer; special_needs: mit echten Daten ohne Konto, nur ohne Rückseite (#1044) */
     protected_elsewhere: 'all' | 'special_needs' | null;
     /** ohne Formular der Sekundarschule null (#124, M6) */
     remarks: TransitionFormData['remarks'] | null;

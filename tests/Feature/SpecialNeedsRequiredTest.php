@@ -241,6 +241,33 @@ final class SpecialNeedsRequiredTest extends TestCase
             $this->post($this->url('/abschliessen'), ['lock_version' => $this->version()])->assertSessionHasNoErrors();
         });
         $this->assertNotNull($this->fresh()->form?->submitted_at);
+
+        // eine offene Beilage geht auch durch die Verwaltung nie an Deepsign
+        $this->signIn('special_needs');
+        $this->post('/verwaltung/kinder/'.$this->student->id.'/unterschrift/rueckseite/erneut-senden')->assertSessionHasErrors();
+        $this->assertSame(0, SignatureRequest::query()->where('document_kind', 'special_needs')->count());
+    }
+
+    /** #1044, Auflage 2710: Speichern, Code, Unterschrift vor Ort und digital sind für die Beilage mit echten Daten gesperrt. */
+    public function test_schreibende_wege_der_beilage_sind_mit_echten_daten_gesperrt(): void
+    {
+        $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
+        $this->signInTeacher();
+        $this->put($this->url(), $this->payload(['special_needs_required' => true]))->assertSessionHasNoErrors();
+        $this->completeSpecialNeeds();
+        $this->post($this->url('/abschliessen'), ['lock_version' => $this->version()])->assertSessionHasNoErrors();
+        $this->app['env'] = 'production';
+        try {
+            $this->put($this->url('/rueckseite'), ['lock_version' => $this->version(), 'measures' => []])->assertNotFound();
+            $this->post($this->url('/unterschrift-vor-ort'), ['document' => 'rueckseite', 'role' => 'teacher',
+                'method' => 'typed', 'typed_name' => 'Erfunden Muster'])->assertNotFound();
+            $this->get($this->url('/unterschrift-vor-ort/code?document=rueckseite'))->assertNotFound();
+            $this->post($this->url('/unterschrift'))->assertSessionHasNoErrors();
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+        $this->assertSame(['form'], SignatureRequest::query()->pluck('document_kind')->all());
+        $this->assertSame(1, TransitionMeasure::query()->count());
     }
 
     /** #1044, Auflage 2709: Übersicht, Checkliste und Zahlen der Klasse verraten nie, dass einem Kind die Beilage fehlt. */

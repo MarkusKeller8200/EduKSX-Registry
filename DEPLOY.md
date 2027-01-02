@@ -441,7 +441,8 @@ Keine Migration, keine neuen Werte in der `.env`. Wer noch nicht auf 0.21.0 ist,
   dazu gibt es noch nicht (#1084). Solche Anträge vor dem Update genehmigen oder danach neu stellen.
 
 Mit diesem Update ist die Beilage «Fördermassnahmen» im Zugang der Klassenlehrperson mit echten Daten gesperrt (#1044). **Vor dem Update:** laufende
-Aufträge bei Deepsign zur Beilage in der Verwaltung auf der Seite des Kindes prüfen und zurückziehen.
+Aufträge bei Deepsign zur Beilage in der Verwaltung auf der Seite des Kindes prüfen und zurückziehen. Kinder mit begonnener, aber nicht
+ausgefüllter Beilage vor dem Update mit der Klassenlehrperson klären: Danach kann sie niemand fertigstellen, bis der neue Weg gebaut ist.
 
 ## Update auf `eduksx/core` 0.21.0 (#440)
 

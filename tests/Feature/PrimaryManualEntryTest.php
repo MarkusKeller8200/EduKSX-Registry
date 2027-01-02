@@ -472,6 +472,8 @@ final class PrimaryManualEntryTest extends TestCase
     /** #350, Auflage 755: Eine Person mit Vermerk «kein Elternzugang» bleibt, wie sie ist; aufheben kann ihn nur die Sek. */
     public function test_person_mit_vermerk_kein_elternzugang_ist_fuer_die_primar_gesperrt(): void
     {
+        // mit den Listen (#1031) gelten die Kontakte bei Schutz wie fremde Angaben: DeliveryListTest
+        config(['registry.features.delivery_lists' => false]);
         $this->post($this->url('/kinder'), $this->child(['guardians' => [
             ['relationship' => 'mother', 'last_name' => 'Sonnenberg', 'first_name' => 'Eva'],
             ['relationship' => 'father', 'last_name' => 'Sonnenberg', 'first_name' => 'Max'],

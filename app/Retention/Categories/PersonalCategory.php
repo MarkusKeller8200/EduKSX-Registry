@@ -6,6 +6,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Retention\Holds;
 use App\Retention\RetentionDates;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Process\TransitionDataEraser;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +34,7 @@ final class PersonalCategory extends StudentCategory
             foreach (TransitionDataEraser::STUDENT_COLUMNS as $column) {
                 $q->orWhereNotNull($column);
             }
-            foreach (['transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_person_invitations', 'parent_preliminary_responses', 'parent_pending_submissions', 'provisional_placements', 'conversation_waivers'] as $table) {
+            foreach (['transition_guardians', 'transition_student_details', 'parent_accesses', 'parent_report_items', 'parent_person_invitations', 'parent_preliminary_responses', 'parent_pending_submissions', 'delivered_students', 'provisional_placements', 'conversation_waivers'] as $table) {
                 $q->orWhereIn('id', DB::table($table)->select('transition_student_id'));
             }
         });
@@ -47,5 +48,7 @@ final class PersonalCategory extends StudentCategory
     protected function erase(TransitionStudent $student, CarbonImmutable $asOf): void
     {
         TransitionDataEraser::forgetPersonal($student);
+        // bleibt bei «nicht eintretend» bis zum Ende der Lieferung, darum nur hier (#1031)
+        DeliveredState::forgetStudent($student);
     }
 }

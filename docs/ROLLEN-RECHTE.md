@@ -30,7 +30,7 @@
 | `placement_decisions.read_form_sensitive` | Abteilung und Elternerklärung auf dem Formular lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  | ✓ |  |  |  | – |
 | `placement_decisions.read_sensitive` | Zuteilung, Elternerklärung und Bemerkungen lesen | `registry:placement_decisions.read` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
 | `placement_wishes.write` | Ein- und Umteilungswünsche der Eltern erfassen, ändern und löschen | `registry:placement_wishes.write` | normal |  |  | ✓ | ✓ |  | ✓ |  |  |  | ✓ |
-| `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ |  | ✓ |
+| `primary_deliveries.write` | Liste der eigenen Primarschulgemeinde hochladen, von Hand erfassen und bis zum Abschluss ansehen | `registry:primary_deliveries.write` | normal |  |  |  |  |  |  | ✓ | ✓ |  | ✓ |
 | `primary_leads.invite` | Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen | `registry:primary_leads.write` | normal |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `primary_offices.invite` | Schulverwaltung einer Primarschulgemeinde einladen und erinnern | `registry:primary_offices.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `primary_staff.manage` | Personen der eigenen Primarschulgemeinde erfassen, bearbeiten und Passwort zurücksetzen | `registry:primary_staff.write` | normal |  |  |  |  |  |  |  | ✓ |  | ✓ |

@@ -172,6 +172,7 @@ Ablauf je Kind: offen → Antrag erfasst → einverstanden (ZE1) **oder** nicht 
 | U185 | Liste aller Personen als Einstieg in die Auskunft (#1024, ergänzt U60) | Vorname, Name und Datensatzart. Nur mit der Zusatzrolle «Auskunft», auch für die Administration; je Art zusätzlich die Leserechte ihrer Auskunft. Erziehungsberechtigte als eigene Art, ohne das Kind zu nennen | Entscheide Projektverantwortliche:r 2026-12-31 (Kacheln); umgesetzt, Im Test |
 | U186 | Auskunft zu Personen ohne Konto (#1025, ergänzt U60, 944) | Lehrpersonen und Schulleitungen der Primarschule, Lehrpersonen für Zweitgespräche: Gesuch, dann Seite zum Ausdrucken wie bei der Auskunft zum Konto (#486). Gleiche Adresse und gleicher Name = dieselbe Person, über alle Einschulungen | Entscheid Projektverantwortliche:r 2026-12-31 (Kachel); umgesetzt, Im Test |
 | U187 | Lernende und Personal je Schulgemeinde als Tabelle (#1029, Ausnahme zu U15, U42) | Zwei Register auf der Seite der Schulgemeinde im Stil einer Tabellenkalkulation, standardmässig nur die wichtigsten Spalten. Sekretariat und Administration sehen alle Angaben, auch AHV-Nummer und besondere Angaben; diese erst per Knopf und nach neuer Bestätigung mit dem zweiten Faktor. Excel-Export für beide, protokolliert, je Datei mit neuer Bestätigung. «Bearbeiten» sieht die Liste ohne geschützte Angaben und ohne Export. Teil Primarschule: alle Angaben bis zum Abschluss der Lieferung, Umsetzung OFFEN (weicht von RS9 ab, zuerst EduKSX-Architektur) | Entscheide Projektverantwortliche:r 2026-12-31; umgesetzt, Im Test |
+| U188 | Listen der Primarschulgemeinde bis zum Abschluss der Lieferung (#1031, EduKSX-Architektur RS12, ergänzt U42) | Schalter, Vorgabe aus. Auf der Seite «Schulgemeinde» zwei Register «Lernende» und «Personal», nur ansehen. «Lernende» zeigt allein, was die Gemeinde seit dem Öffnen der Lieferung selbst erfasst oder hochgeladen hat, aus einer getrennten Kopie. Arbeit der Sekundarschule, auch «nicht eintretend», ist nicht erkennbar. Die Kopie endet mit der Lieferung. Geschützte Angaben und Excel-Datei folgen in einer zweiten Etappe mit eigenem Recht | BESCHLOSSEN 02.01.2027 (Projektverantwortliche:r, Auftrag und Kachel zu «nicht eintretend»); Auflagen 2698–2707; Einteilung in Etappen und Leeren bei Schutz OFFEN (Kacheln vom 02.01.2027) |
 | U178 | Auskunft nach § 20 IDG in vier Bereichen (#1021–#1023, ergänzt U60–U64) | Personen, Gesuch und Prüfung, Inhalt, Datei; jeder Bereich zeigt zusammengeklappt seinen Stand. «Klassisch» zeigt dieselben Bereiche offen untereinander. Vorschau und Download erst nach vollständiger Prüfung; vorher nur Kategorien mit Anzahl. Übergabe mit Datum und Weg im Sicherheitsprotokoll. Gleich für Kind und Schullaufbahn | Auftrag und Entscheide Projektverantwortliche:r 2026-12-31 (Kacheln); umgesetzt, Im Test |
 
 Nummerierung: Der Architekturplan vom 2026-12-05 nannte die Formular-Technik «U22», der Entwurf des product-owner die
@@ -683,6 +684,7 @@ Freigabe Markus 2026-12-10 («Freigeben wie empfohlen», Entscheide F1–F13 in 
 - 2026-12-31: U187 Lernende und Personal je Schulgemeinde (#1029); Datenschutz-Auflagen 2630–2643.
 - 2026-12-31: U178 Auskunft nach § 20 IDG in vier Bereichen (#1021–#1023); Datenschutz-Auflagen 2590–2593.
 - 2027-01-02: U113 mit voller Sicht und Bestätigung durch die Schule (#1046); U76, U102, U105 ergänzt; Datenschutz-Auflagen 2184–2189, 2210, 2216 und 2217 nachgeführt, 2687–2693.
+- 2027-01-02: U188 Listen der Primarschulgemeinde bis zum Abschluss der Lieferung (#1031, erste Etappe); Datenschutz-Auflagen 2698–2707.
 
 ## Datenschutz-Erweiterung
 
@@ -1308,6 +1310,9 @@ DATENSCHUTZ.md § 8. E2–E5 (#225–#228): siehe «Umsetzungsnotizen Elternfunk
   «Rückmeldungen der Eltern», Gesuche nur mit `placement_wishes.write` und `placement_decisions.read_sensitive`; die Klassenlehrperson bestätigt Rückmeldung
   und Verzicht ihrer Klasse unter «Eltern». Neue Eingabe im Elternzugang: `PendingSubmissions::needed()` prüfen, Art im Modell, im CHECK und in `apply()` ergänzen.
   Sperren immer in der Reihenfolge Einschulung, Zugang, Person, Eingabe.
+- **Gelieferter Stand (#1031, U188):** `Delivery\DeliveredState` führt die Kopie in `delivered_students` (Migration `2027_01_02_220000`, `payload`
+  verschlüsselt), nur während `DeliveryFields::record()` und nur aus Eingabewerten. Neue Eingabe der Gemeinde über `ManualEntry::write`: Kopie mitführen
+  (`created`, `changed`, `guardian`, `placed`). Neues Ende einer Lieferung: `DeliveredState::forget()`. Ausgabe nur über `DeliveredLists` (Protokoll zuerst).
 - **Offen:** 731 (Nachtrag Nichtziel im Blueprint-Block), 732, 733, 739 (Sorgerecht, mit 755), 745 (Webserver-Logs;
   das Sicherheitsprotokoll von eduksx/core speichert keine IP), 746 (Wortlaut mit der Schule), 750, 751, strenge CSP aus
   734; Bildschirmfotos `registry/elternzugang/`.

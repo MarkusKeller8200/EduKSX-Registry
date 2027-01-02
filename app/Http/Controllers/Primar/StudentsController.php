@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Support\HashKey;
 use App\Transition\Access\TransitionCodes;
 use App\Transition\Bista;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Delivery\PrimaryDeliveryState;
@@ -166,9 +167,11 @@ class StudentsController extends Controller
                 abort(404);
             }
             $class = $this->targetClass($data, $delivery, $round);
+            $delivered = self::delivered($delivery);
             foreach ($students as $student) {
                 $student->transition_class_id = $class->id;
                 $student->save();
+                $delivered?->placed($student, $class);
             }
 
             return [$class, $students];
@@ -258,6 +261,7 @@ class StudentsController extends Controller
             $plain = array_diff_key($studentValues, array_flip(['gender', 'isr']));
             $student->forceFill($plain);
             // die AHV-Nummer steht nicht auf dem Formular (RS11)
+            self::delivered($delivery)?->changed($student, $plain + $details);
             $onForm = array_diff(array_keys($student->getDirty()), ['social_security_number']) !== [];
             // speichert auch ohne geänderte Spalte, damit die Ampel neu berechnet wird
             $student->isDirty() ? $student->save() : Bista::refresh($student->id);
@@ -298,6 +302,8 @@ class StudentsController extends Controller
                 'transition_class_id' => $classId,
             ] + $input['student']);
             $student->save();
+            $place = DeliveredState::place($classId === null ? null : TransitionClass::query()->with('school')->find($classId));
+            self::delivered($delivery)?->created($student, $input['student'] + $place);
             $this->saveGuardians($student, $input['guardians'], new Actor('user', $user->id));
 
             return $student;
@@ -355,6 +361,12 @@ class StudentsController extends Controller
             $fresh->fill($values + ['transition_class_id' => $classId]);
             $fields = array_keys($fresh->getDirty());
             $fresh->save();
+            // Werte, die das Formular unverändert zurückgibt, hat nicht sie eingegeben (Auflage 2700)
+            $delivered = self::delivered($delivery);
+            $delivered?->changed($fresh, array_intersect_key($values, array_flip($fields)));
+            if (in_array('transition_class_id', $fields, true)) {
+                $delivered?->placed($fresh, $classId === null ? null : TransitionClass::query()->with('school')->find($classId));
+            }
             if ($this->saveGuardians($fresh, $input['guardians'], new Actor('user', $user->id))) {
                 $fields[] = 'guardians';
             }
@@ -523,6 +535,7 @@ class StudentsController extends Controller
     {
         $changed = false;
         $touched = [];
+        $delivered = DeliveredState::recording($student->transition_round_id, $student->sending_municipality_id);
         $unseen = array_intersect(DeliveryFields::hidden($student), DetailRights::ADDRESS) !== [];
         $existing = $student->guardians()->get()->keyBy('position');
         // ohne Lücke: die zweite Person rückt auf Position 1, wenn die erste fehlt
@@ -563,6 +576,7 @@ class StudentsController extends Controller
             if ($values === null) {
                 if ($current !== null) {
                     $current->delete();
+                    $delivered?->guardian($student, $position, null, same: false);
                     $changed = true;
                 }
 
@@ -581,6 +595,7 @@ class StudentsController extends Controller
             if ($current !== null && $same($current, $values)) {
                 $current->fill(array_diff_key($attributes, array_flip(DeliveryFields::hidden($current))));
                 if ($current->isDirty()) {
+                    $delivered?->guardian($student, $position, self::entered(array_intersect_key($attributes, $current->getDirty())), same: true);
                     $current->save();
                     $changed = true;
                 }
@@ -601,6 +616,7 @@ class StudentsController extends Controller
                 $created->forceFill($no)->save();
             }
             AddressRelease::set($created, $released, $actor);
+            $delivered?->guardian($student, $position, self::entered($attributes), same: false);
             $changed = true;
             $touched[] = $created->id;
         }
@@ -608,6 +624,24 @@ class StudentsController extends Controller
         GuardianTwins::assertNone($student->id, $touched, 'student', ownOnly: true);
 
         return $changed;
+    }
+
+    private static function delivered(MunicipalityDelivery $delivery): ?DeliveredState
+    {
+        return DeliveredState::recording($delivery->transition_round_id, $delivery->sending_municipality_id);
+    }
+
+    /**
+     * Angaben zur Person mit den Schlüsseln der Liste, ohne Berechtigung (#1031).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private static function entered(array $attributes): array
+    {
+        $values = array_diff_key($attributes, ['authority' => true, 'relationship_type' => true]);
+
+        return $values + (isset($attributes['relationship_type']) ? ['relationship' => $attributes['relationship_type']] : []);
     }
 
     public function complete(Request $request, TransitionRound $round, MunicipalityDeliveries $deliveries): RedirectResponse

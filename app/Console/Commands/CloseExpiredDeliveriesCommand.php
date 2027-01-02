@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use Illuminate\Console\Command;
 
@@ -18,6 +19,7 @@ class CloseExpiredDeliveriesCommand extends Command
     public function handle(MunicipalityDeliveries $deliveries): int
     {
         $this->info('Geschlossene Lieferungen: '.$deliveries->closeExpired().'.');
+        $this->info('Gelöschte Kopien des gelieferten Stands: '.DeliveredState::sweep().'.');
 
         return self::SUCCESS;
     }

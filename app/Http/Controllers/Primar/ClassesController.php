@@ -16,6 +16,7 @@ use App\Transition\Access\TransitionCodes;
 use App\Transition\Access\TransitionDepartures;
 use App\Transition\Access\TransitionProposals;
 use App\Transition\ClassStatus;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Manual\MunicipalityPeople;
 use App\Transition\NameKey;
@@ -140,7 +141,9 @@ class ClassesController extends Controller
                 throw ValidationException::withMessages(['name' => 'Das Schulhaus gehört auch zu einer anderen Einschulung. Den Namen ändert dort die Sekundarschule.']);
             }
             $this->assertSchoolNameFree($delivery, $name, $target->id);
+            $before = $target->name;
             ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Schulgemeinde schon.', fn () => $target->fill(['name' => $name])->save());
+            self::delivered($delivery)?->renamedSchool($before, $target);
         });
         ManualEntry::log('school_updated', $user, $delivery, ['school_id' => $target->id, 'fields' => ['name']]);
 
@@ -198,9 +201,13 @@ class ClassesController extends Controller
             }
             $school = $this->ownSchool($delivery, $schoolId);
             $this->assertClassNameFree($delivery, $school, $name, $fresh->id);
+            $before = DeliveredState::place($fresh);
             $fresh->fill(['name' => $name, 'sending_school_id' => $school->id]);
             $fields = array_values(array_intersect(array_keys($fresh->getDirty()), ['name', 'sending_school_id']));
             ManualEntry::unique('name', 'Diese Klasse gibt es im Schulhaus schon.', fn () => $fresh->save());
+            if ($fields !== []) {
+                self::delivered($delivery)?->renamedClass($before, DeliveredState::place($fresh->setRelation('school', $school)));
+            }
 
             return $fields;
         });
@@ -223,6 +230,7 @@ class ClassesController extends Controller
                 throw ValidationException::withMessages(['class' => $locked]);
             }
             $students = $fresh->students()->count();
+            self::delivered($delivery)?->renamedClass(DeliveredState::place($fresh), DeliveredState::place(null));
             $fresh->delete();
 
             return $students;
@@ -510,5 +518,10 @@ class ClassesController extends Controller
                 'detachable' => ! $fixed && ($neutral ? ! $own || $teacher->departed_at === null : ! $classLinks->contains(fn (AccessLink $l): bool => $l->revoked_at === null)),
             ];
         })->values()->all();
+    }
+
+    private static function delivered(MunicipalityDelivery $delivery): ?DeliveredState
+    {
+        return DeliveredState::recording($delivery->transition_round_id, $delivery->sending_municipality_id);
     }
 }

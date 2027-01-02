@@ -446,6 +446,13 @@ final class Purposes
                 'retention' => 'bis der ZE1 mit der Erklärung der Eltern erfasst ist; mit Zugang und Kind (Einschulung), sofort bei «nicht eintretend» (U31) und beim Abschluss der Einschulung; spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
                 'proposal' => true,
             ],
+            // Gelieferter Stand der Primarschulgemeinde (#1031, RS12)
+            'delivered_students' => [
+                'purpose' => 'Liste der Lernenden, wie die Primarschulgemeinde sie geliefert hat, damit sie ihre Lieferung vollständig prüfen kann (#1031, DB-Standard RS12); getrennte, verschlüsselte Kopie ohne AHV-Nummer, Herkunft, Sprache und besondere Angaben, nie in Export, Auswertung oder Übergabe',
+                'legal_basis' => self::LEGAL_BASIS.' (Sammelliste ZU PRÜFEN, #22, #45, Auflage 2707)',
+                'retention' => 'bis zum Abschluss der Lieferung, spätestens 30 Tage nach dem Liefertermin oder am Stichtag (registry:lieferungen-abschliessen, täglich); mit dem Kind, bei Wechsel der Gemeinde und beim Abschluss der Einschulung; bei «nicht eintretend» erst mit der Lieferung (Entscheid Projektverantwortliche:r 02.01.2027); spätestens Stichtag + 3 Monate mit K2 (Löschjob registry:loeschfristen (#22, täglich))',
+                'proposal' => true,
+            ],
             // Eingaben ohne Brief bis zur Bestätigung (#1046, RO21 c)
             'parent_pending_submissions' => [
                 'purpose' => 'Gesuch, Rückzug, Rückmeldung, Verzicht, Bestätigung der Angaben, Ja zu Bildern oder Freigabe der Kontaktangaben einer Person, die sich ohne Brief anmeldet, bis die Schule sie bei der Person bestätigt hat (#1046); verschlüsselt, getrennt von den geltenden Angaben, nie in Listen, Export, Druck oder Übergabe',

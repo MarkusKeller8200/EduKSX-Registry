@@ -207,6 +207,7 @@ final class MunicipalityDeliveries
             return false;
         }
         DeliveryFields::forget($delivery);
+        DeliveredState::forget($delivery);
         if (! $ended && $delivery->completed_at !== null && ! $delivery->completed_automatically) {
             return false;
         }
@@ -265,7 +266,10 @@ final class MunicipalityDeliveries
     public static function endRound(TransitionRound $round): int
     {
         $deliveries = MunicipalityDelivery::query()->where('transition_round_id', $round->id)->whereNull('ended_at')->lockForUpdate()->get();
-        $deliveries->each(fn (MunicipalityDelivery $delivery) => $delivery->forceFill(['ended_at' => now()])->save());
+        $deliveries->each(function (MunicipalityDelivery $delivery): void {
+            $delivery->forceFill(['ended_at' => now()])->save();
+            DeliveredState::forget($delivery);
+        });
 
         return $deliveries->count();
     }
@@ -349,6 +353,7 @@ final class MunicipalityDeliveries
                 ->lockForUpdate()->first();
             if ($delivery instanceof MunicipalityDelivery && ! $delivery->isExpired()) {
                 $delivery->forceFill(['completed_at' => null, 'completed_by_id' => null])->save();
+                DeliveredState::forget($delivery);
                 SecurityLog::record('delivery.reopened', $delivery->organization_id, [
                     'delivery_id' => $delivery->id, 'import_run_id' => $run->id,
                 ], actor: new Actor('user', $user->id));
@@ -427,6 +432,7 @@ final class MunicipalityDeliveries
     {
         $locked->forceFill(['completed_at' => now(), 'completed_by_id' => $user?->id, 'completed_automatically' => $user === null])->save();
         DeliveryFields::forget($locked);
+        DeliveredState::forget($locked);
         SecurityLog::record('delivery.completed', $locked->organization_id, [
             'delivery_id' => $locked->id, 'round_id' => $locked->transition_round_id,
             'municipality_id' => $locked->sending_municipality_id, 'automatic' => $user === null,

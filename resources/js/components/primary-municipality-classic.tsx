@@ -12,8 +12,14 @@ import {
     TableHeader,
     TableRow,
 } from '@eduksx/ui';
+import { useState } from 'react';
 import { LogoFields } from '@/components/logo-fields';
 import { PageSection, TablePanel } from '@/components/page-layout';
+import {
+    LIST_TITLES,
+    PrimaryDeliveryList,
+    type ListKind,
+} from '@/components/primary-delivery-lists';
 import { PrimaryBand } from '@/components/primary-band';
 import {
     ChangeHistoryPanel,
@@ -33,6 +39,7 @@ export function MunicipalityClassic({
     municipality,
     people,
     rounds,
+    lists,
     canManage,
     pendingDays,
     history,
@@ -277,10 +284,23 @@ export function MunicipalityClassic({
                     classic
                 />
             </PageSection>
+            {lists
+                ? (['lernende', 'personal'] as const).map((kind, index) => (
+                      <PageSection
+                          key={kind}
+                          id={kind}
+                          number={7 + index}
+                          title={LIST_TITLES[kind]}
+                          columns={1}
+                      >
+                          <OnDemandList kind={kind} rounds={lists} />
+                      </PageSection>
+                  ))
+                : null}
             {canManage ? (
                 <PageSection
                     id="verlauf"
-                    number={7}
+                    number={lists ? 9 : 7}
                     title="Verlauf der Änderungen"
                     columns={1}
                 >
@@ -292,5 +312,24 @@ export function MunicipalityClassic({
                 {LOGGED}
             </p>
         </>
+    );
+}
+
+/** Auf der langen Seite nur auf Knopfdruck: Jeder Abruf steht im Protokoll. */
+function OnDemandList({
+    kind,
+    rounds,
+}: {
+    kind: ListKind;
+    rounds: NonNullable<MunicipalityView['lists']>;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return open ? (
+        <PrimaryDeliveryList kind={kind} rounds={rounds} />
+    ) : (
+        <Button variant="outline" onClick={() => setOpen(true)}>
+            {LIST_TITLES[kind]} anzeigen
+        </Button>
     );
 }

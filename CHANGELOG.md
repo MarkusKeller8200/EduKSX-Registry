@@ -31,6 +31,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   der Anzahl Einträge.
 - Auskunft nach § 20 IDG: Übergabe mit Datum und Weg bestätigen (#1023). Die Seite zeigt, welche Übergaben noch offen sind.
 
+- **Listen der Primarschulgemeinde (#1031):** Die Schulverwaltung einer Primarschulgemeinde sieht bis zum Abschluss ihrer Lieferung alle gelieferten Kinder und ihr
+  Personal als Tabelle. Die Liste zeigt nur, was die Gemeinde selbst erfasst oder hochgeladen hat; Änderungen der Sekundarschule erscheinen nicht. AHV-Nummer, Herkunft,
+  Sprache und besondere Angaben stehen nie darin. Jeder Abruf wird protokolliert. Der Schalter ist ab Werk aus. **Beim Update:** eine Migration. Das Recht der
+  Schulverwaltung heisst neu auch «ansehen»: Das Manifest der Rollen ist neu freizugeben.
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen
   gilt sofort, ebenso Termine und das Beenden der Freigabe. Hebt eine Buchung einen Verzicht auf, steht das im Elternzugang, in der Mail und in

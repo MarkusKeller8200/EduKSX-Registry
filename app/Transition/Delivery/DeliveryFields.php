@@ -5,7 +5,9 @@ namespace App\Transition\Delivery;
 use App\Models\MunicipalityDelivery;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
+use App\Support\Features;
 use App\Transition\GuardianAuthority;
+use App\Transition\Parents\ContactProtection;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,6 +27,9 @@ final class DeliveryFields
     public const STUDENT = ['external_ref', 'nationality_code', 'first_language_code', 'street_address', 'postal_code', 'locality', 'phone'];
 
     public const GUARDIAN = ['authority', 'relationship_type', 'last_name', 'first_name', 'email', 'mobile_phone'];
+
+    /** Kontaktangaben beider Listen */
+    private const CONTACT = ['street_address', 'postal_code', 'locality', 'phone', 'email', 'mobile_phone'];
 
     /** Fehlt eine dieser Angaben, verlangt sie die Liste; die Seite zeigt darum wie sie, dass sie fehlt. */
     private const REQUESTED = ['nationality_code', 'first_language_code'];
@@ -48,6 +53,12 @@ final class DeliveryFields
         } finally {
             self::$recording = $before;
         }
+    }
+
+    /** Läuft gerade eine Eingabe der Primarverwaltung? */
+    public static function recording(): bool
+    {
+        return self::$recording;
     }
 
     /** Vermerk vor dem Speichern nachführen (Ereignis `saving` der beiden Modelle). */
@@ -153,6 +164,10 @@ final class DeliveryFields
         $visible = $student->career_transferred_at === null ? ($model->delivery_fields ?? []) : [];
 
         $withheld = $student->not_entering_at !== null ? $tracked : ($model->delivery_withheld ?? []);
+        // mit den Listen (#1031) verriete der Vergleich mit dieser Seite einen Schutz der Kontaktangaben (Auflage 2698)
+        if (Features::deliveryLists() && ContactProtection::applies($student)) {
+            $withheld = [...$withheld, ...self::CONTACT];
+        }
 
         return array_values(array_filter($tracked, fn (string $field): bool => in_array($field, $withheld, true)
             || (self::filled($model, $field) && ! in_array($field, $visible, true))));

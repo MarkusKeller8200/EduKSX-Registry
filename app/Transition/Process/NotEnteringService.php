@@ -24,6 +24,7 @@ use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\ClassAssignment\ClassAssignmentService;
 use App\Transition\ClassAssignment\ClassAssignmentVariants;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Scan\PaperScans;
 use EduKSX\Core\Eloquent\StaleModel;
@@ -145,6 +146,8 @@ final class NotEnteringService
             $signedOriginals = SignedOriginals::forget($fresh);
             // K2/K3/K5 mit Elternzugängen, Meldungen und Vorinformation (#22: gemeinsamer Baustein, Verhalten gleich);
             // Spalten des Kindes speichert der Schluss unten mit not_entering_at
+            // die Kopie für die Primarschule bleibt bis zum Abschluss der Lieferung (#1031), ihr Schutz auch
+            DeliveredState::keepProtection($fresh->id);
             $personal = TransitionDataEraser::forgetPersonal($fresh, save: false);
             ['guardians' => $guardians, 'details' => $details, 'parent_accesses' => $parentAccesses,
                 'parent_reports' => $parentReports, 'parent_preinfo' => $parentPreinfo] = $personal;

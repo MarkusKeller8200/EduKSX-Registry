@@ -55,6 +55,7 @@ use App\Http\Controllers\MailPreviewController;
 use App\Http\Controllers\OwnRightsController;
 use App\Http\Controllers\Primar\ClassesController as PrimaryClassesController;
 use App\Http\Controllers\Primar\DeliveryImportController;
+use App\Http\Controllers\Primar\DeliveryListController as PrimaryDeliveryListController;
 use App\Http\Controllers\Primar\DepartureController as PrimaryDepartureController;
 use App\Http\Controllers\Primar\EscolaListController;
 use App\Http\Controllers\Primar\HomeController as PrimaryHomeController;
@@ -446,6 +447,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/kinder', [PrimaryStudentsController::class, 'store'])->name('kinder.store');
             Route::put('/kinder/{student}', [PrimaryStudentsController::class, 'update'])->whereUuid('student')->name('kinder.update');
             Route::delete('/kinder/{student}', [PrimaryStudentsController::class, 'destroy'])->whereUuid('student')->name('kinder.destroy');
+        });
+        // Listen «Lernende» und «Personal» bis zum Abschluss der Lieferung (#1031, RS12): nur auf Abruf, ab Werk aus
+        Route::middleware([EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS, 'throttle:60,1'])->prefix('einschulungen/{round}/listen')->whereUuid('round')->name('listen.')->group(function (): void {
+            Route::post('/lernende', [PrimaryDeliveryListController::class, 'students'])->name('lernende');
+            Route::post('/personal', [PrimaryDeliveryListController::class, 'staff'])->name('personal');
         });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');

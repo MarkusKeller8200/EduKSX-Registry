@@ -251,6 +251,7 @@ final class PageAccess
                 'Zugang für Lehrpersonen vorschlagen' => ['read' => ['primar.klassen.lehrpersonen.vorschlag'], 'create' => ['primar.klassen.lehrpersonen.vorschlag'], 'sub' => true],
                 'Klassenlisten importieren' => ['read' => ['primar.import.create'], 'create' => ['primar.import.store', 'primar.import.apply'], 'update' => ['primar.import.decide', 'primar.import.correct', 'primar.import.mapping.save'], 'delete' => ['primar.import.discard']],
                 'Klassenlisten aus Escola laden' => ['read' => ['primar.escola.load'], 'create' => ['primar.escola.*'], 'sub' => true],
+                'Listen «Lernende» und «Personal»' => ['read' => ['primar.listen.*'], 'sub' => true],
                 'Schulgemeinde' => ['read' => ['primar.gemeinde'], 'create' => ['primar.gemeinde.store'], 'update' => ['primar.gemeinde.update', 'primar.gemeinde.password', 'primar.gemeinde.signature', 'primar.gemeinde.talk_waiver', 'primar.gemeinde.logo.update'], 'delete' => ['primar.gemeinde.logo.destroy']],
             ],
         ],
@@ -400,6 +401,7 @@ final class PageAccess
             str_starts_with($name, 'verwaltung.uebertritt-zugaenge.') => ! TransitionHandovers::visible(),
             // WishController::assertEnabled()
             str_starts_with($name, 'eltern.wishes') && ! RegistrySettings::parentWishes() => true,
+            str_starts_with($name, 'primar.listen.') => ! Features::deliveryLists(),
             str_starts_with($name, 'primar.escola.') => ! Features::enabled(Features::ESCOLA_LISTS),
             default => array_any($route->gatherMiddleware(), fn (mixed $middleware): bool => is_string($middleware) && self::blocks($middleware)),
         });

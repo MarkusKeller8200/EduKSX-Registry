@@ -6,6 +6,7 @@ import {
     Building2,
     ChevronRight,
     Globe,
+    GraduationCap,
     History,
     IdCard,
     Image as ImageIcon,
@@ -27,6 +28,11 @@ import { LogoFields } from '@/components/logo-fields';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { PictureHero } from '@/components/picture-hero';
 import {
+    LIST_TITLES,
+    PrimaryDeliveryList,
+    type ListKind,
+} from '@/components/primary-delivery-lists';
+import {
     ChangeHistoryPanel,
     LOGGED,
     ONLY_ADMIN,
@@ -42,6 +48,7 @@ import {
 import { FOCUS_RING } from '@/lib/focus';
 
 const TABS = ['personen', 'einstellungen'];
+const LISTS: ListKind[] = ['lernende', 'personal'];
 
 /** Farbe und Symbol zum Stand; der Text steht immer dabei */
 const STATUS_LOOK: Record<Person['status'], WorkStatus> = {
@@ -55,9 +62,12 @@ const STATUS_LOOK: Record<Person['status'], WorkStatus> = {
 
 /** Seite «Schulgemeinde» der Primar in «Campus» (#907): Personen und Einstellungen je in einem Register. */
 export function MunicipalityCampus(view: MunicipalityView) {
-    const [tab, selectTab] = usePageTab(
-        view.canManage ? [...TABS, 'verlauf'] : TABS,
-    );
+    const { lists } = view;
+    const [tab, selectTab] = usePageTab([
+        ...TABS,
+        ...(lists ? LISTS : []),
+        ...(view.canManage ? ['verlauf'] : []),
+    ]);
 
     return (
         <>
@@ -79,6 +89,29 @@ export function MunicipalityCampus(view: MunicipalityView) {
                         icon: <Users className="size-5" />,
                         content: <PeopleTab {...view} />,
                     },
+                    ...(lists
+                        ? LISTS.map((kind) => ({
+                              id: kind,
+                              title: LIST_TITLES[kind],
+                              icon:
+                                  kind === 'lernende' ? (
+                                      <GraduationCap className="size-5" />
+                                  ) : (
+                                      <IdCard className="size-5" />
+                                  ),
+                              // alle Register sind eingehängt: erst beim Öffnen laden
+                              content: (
+                                  <div className="pt-2">
+                                      {tab === kind ? (
+                                          <PrimaryDeliveryList
+                                              kind={kind}
+                                              rounds={lists}
+                                          />
+                                      ) : null}
+                                  </div>
+                              ),
+                          }))
+                        : []),
                     {
                         id: 'einstellungen',
                         title: 'Einstellungen',

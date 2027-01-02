@@ -16,7 +16,7 @@ final class PrivacyNotice
      * erste Zahl bei neuem Zweck, neuen Angaben oder Empfängern, sonst die zweite. PublicPagesTest erinnert daran.
      * Eigene Löschfristen einer Instanz (Konfiguration) ändern die Fassung nicht.
      */
-    public const VERSION = '2.1';
+    public const VERSION = '3.0';
 
     /** Letzte Änderung des Inhalts */
     public const UPDATED = '2027-01-02';
@@ -25,7 +25,7 @@ final class PrivacyNotice
     public const GROUPS = [
         'Angaben zum Kind' => [
             'master' => 'Name, Geburtsdatum, Klasse und Schulhaus', 'personal' => 'Adresse und Kontakt', 'languages' => 'Sprachen', 'origins' => 'Heimatort und Staatsangehörigkeit',
-            'details' => 'Weitere Angaben, zum Beispiel Geschlecht', 'ahv' => 'AHV-Nummer', 'special_details' => 'Besondere Angaben', 'special_needs' => 'Sonderpädagogische Massnahmen',
+            'details' => 'Weitere Angaben, zum Beispiel Geschlecht', 'ahv' => 'AHV-Nummer', 'special_details' => 'Besondere Angaben', 'special_needs' => 'Sonderpädagogische Massnahmen', 'delivered' => 'Liste der Primarschule über ihre Lieferung',
         ],
         'Angaben zu den Eltern' => [
             'guardians' => 'Name, Adresse und Kontakt', 'parent_access' => 'Elternzugang', 'parent_reports' => 'Gemeldete Korrekturen', 'parent_pending' => 'Noch nicht bestätigte Eingaben', 'waiver' => 'Verzicht auf einen Termin',

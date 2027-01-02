@@ -15,6 +15,7 @@ use App\Models\ClassAssignmentVariant;
 use App\Models\ClassAssignmentVariantPlace;
 use App\Models\ConversationAppointment;
 use App\Models\ConversationWaiver;
+use App\Models\DeliveredStudent;
 use App\Models\EscolaTransfer;
 use App\Models\Learner;
 use App\Models\OnsiteSignature;
@@ -50,11 +51,14 @@ use App\Signature\SignatureWorkflow;
 use App\Signature\SignedOriginals;
 use App\Support\Organization;
 use App\Transition\Access\GuestAccesses;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\ExitOutcome;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Import\ImportFields;
 use App\Transition\MeasureType;
+use App\Transition\NameKey;
 use App\Transition\ParentConsent;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Details\DetailFields;
 use App\Transition\Parents\ImageConsent;
 use App\Transition\Parents\Pending\PendingInbox;
@@ -73,6 +77,7 @@ use App\Transition\Process\WishReason;
 use App\Transition\ReadLog;
 use App\Transition\Recommendation;
 use App\Transition\RecordsAccessStatus;
+use App\Transition\RelationshipType;
 use App\Transition\ReopenReason;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
@@ -662,6 +667,9 @@ final class SubjectAccessReport
         $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
             ->map(fn (TransitionGuardian $g): array => $this->guardianEntry($g))->values()->all());
 
+        $categories[] = $this->category('delivered', 'Gelieferter Stand der Primarschule', 'transition_students.read_personal', fn (): array => DeliveredStudent::query()
+            ->where('transition_student_id', $s->id)->get()->map(fn (DeliveredStudent $d): array => $this->deliveredEntry($d, $s))->values()->all());
+
         $categories[] = $this->category('form', 'Übertrittsformular (ohne Beilage «Fördermassnahmen»)', 'placement_decisions.read_sensitive', function () use ($s): array {
             $f = $s->form;
             if ($f === null) {
@@ -1198,6 +1206,11 @@ final class SubjectAccessReport
             ...$this->detailFields($guardian->details ?? [], false, 'guardian'.$guardian->position.'_'),
         ]]);
 
+        $categories[] = $this->category('delivered', 'Eigene Angaben im gelieferten Stand der Primarschule', 'transition_students.read_personal', fn (): array => DeliveredStudent::query()
+            ->where('transition_student_id', $s->id)->get()->map(fn (DeliveredStudent $d): array => DeliveredState::visible($d, false))
+            ->filter(fn (array $values): bool => self::deliveredAs($guardian, $values))
+            ->map(fn (array $values): array => $this->deliveredGuardian($guardian, $values))->values()->all());
+
         $categories[] = $this->category('parent_access', 'Elternzugang', 'transition_students.read_personal', function () use ($s, $guardian): array {
             $access = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->first();
 
@@ -1612,6 +1625,63 @@ final class SubjectAccessReport
             ]),
             ...($contacts ? ($g->details !== null && $g->details !== [] ? $this->fields(['Weitere Angaben' => self::RECORDED]) : []) : $this->detailFields($g->details ?? [], false, 'guardian'.$g->position.'_')),
         ];
+    }
+
+    /**
+     * Kopie für die Liste der Primarschule (#1031, Auflage 2706): eine Person sieht nur ihre eigenen Angaben, und nur wenn auf ihrem Platz
+     * noch dieselbe Person steht; bei Schutz der Kontaktangaben fehlen die des Kindes im Gesuch einer erziehungsberechtigten Person (2214).
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private function deliveredEntry(DeliveredStudent $delivered, TransitionStudent $s): array
+    {
+        $values = DeliveredState::visible($delivered, ! $this->isStudentRequest() && ContactProtection::applies($s));
+        $entry = $this->fields([
+            'Name' => $values['family_name'] ?? null, 'Vorname' => $values['given_name'] ?? null, 'Klasse' => $values['class'] ?? null, 'Schulhaus' => $values['school'] ?? null,
+            'Geschlecht' => match ($values['gender'] ?? null) {
+                'female' => 'weiblich', 'male' => 'männlich', 'diverse' => 'divers', default => null
+            },
+        ]);
+        array_push($entry, ...$this->detailFields(array_filter($values, fn (string $key): bool => preg_match('/^(guardian|family_name$|given_name$|class$|school$|gender$)/', $key) !== 1, ARRAY_FILTER_USE_KEY)));
+        foreach ([1, 2] as $position) {
+            $own = array_filter($values, fn (?string $value, string $key): bool => $value !== null && str_starts_with($key, "guardian{$position}_"), ARRAY_FILTER_USE_BOTH);
+            if ($own === []) {
+                continue;
+            }
+            $guardian = $s->guardians->firstWhere('position', $position);
+            if ($this->isStudentRequest() || $this->isOtherGuardian($position) || $guardian === null || ! self::deliveredAs($guardian, $values)) {
+                array_push($entry, ...$this->fields([$this->guardianLabel($position) => self::RECORDED]));
+            } else {
+                array_push($entry, ...$this->deliveredGuardian($guardian, $values));
+            }
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Steht im gelieferten Stand auf dem Platz dieser Person noch dieselbe Person?
+     *
+     * @param  array<string, string|null>  $values
+     */
+    private static function deliveredAs(TransitionGuardian $g, array $values): bool
+    {
+        $name = fn (?string $last, ?string $first): string => NameKey::normalize($last.$first);
+
+        return $name($g->last_name, $g->first_name) === $name($values["guardian{$g->position}_last_name"] ?? null, $values["guardian{$g->position}_first_name"] ?? null);
+    }
+
+    /**
+     * @param  array<string, string|null>  $values
+     * @return list<array{label: string, value: string}>
+     */
+    private function deliveredGuardian(TransitionGuardian $g, array $values): array
+    {
+        $prefix = "guardian{$g->position}_";
+        $own = array_filter($values, fn (string $key): bool => str_starts_with($key, $prefix), ARRAY_FILTER_USE_KEY);
+        $own[$prefix.'relationship'] = RelationshipType::tryFrom($own[$prefix.'relationship'] ?? '')?->label();
+
+        return $this->detailFields($own);
     }
 
     private static function yesNo(?bool $value): ?string

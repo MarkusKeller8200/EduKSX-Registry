@@ -30,6 +30,7 @@ final class RegistrySwitchesTest extends TestCase
             'Schullaufbahn' => ['REGISTRY_CAREER', 'features.career', false],
             'Escola-Übertragung' => ['REGISTRY_ESCOLA_TRANSFER', 'features.escola_transfer', false],
             'Klassenlisten aus Escola' => ['REGISTRY_ESCOLA_LISTS', 'features.escola_lists', false],
+            'Listen der Primarschulgemeinde' => ['REGISTRY_DELIVERY_LISTS', 'features.delivery_lists', false],
             'Deepsign' => ['REGISTRY_SIGNATURE_DEEPSIGN', 'features.deepsign', false],
             'Unterschrift vor Ort' => ['REGISTRY_SIGNATURE_ONSITE', 'features.onsite_signature', false],
             'Demo' => ['REGISTRY_DEMO', 'demo.enabled', true],

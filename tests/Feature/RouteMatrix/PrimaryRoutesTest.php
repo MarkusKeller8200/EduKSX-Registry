@@ -50,7 +50,7 @@ final class PrimaryRoutesTest extends RouteMatrixCase
             'POST /primar/einschulungen/{round}/abschliessen',
             'GET|POST /primar/einschulungen/{round}/kinder', 'POST /primar/einschulungen/{round}/kinder/klasse', 'GET /primar/einschulungen/{round}/kinder/neu',
             'GET|POST /primar/einschulungen/{round}/klassen', 'POST /primar/einschulungen/{round}/schulhaeuser', 'POST /primar/einschulungen/{round}/schulleitungen' => $head,
-            'GET|POST /primar/einschulungen/{round}/liste',
+            'GET|POST /primar/einschulungen/{round}/liste', 'POST /primar/einschulungen/{round}/listen/lernende', 'POST /primar/einschulungen/{round}/listen/personal',
             'POST /primar/einschulungen/{round}/liste/escola/anmelden', 'POST /primar/einschulungen/{round}/liste/escola/methode', 'POST /primar/einschulungen/{round}/liste/escola/code',
             'POST /primar/einschulungen/{round}/liste/escola/code/erneut', 'POST /primar/einschulungen/{round}/liste/escola/laden', 'POST /primar/einschulungen/{round}/liste/escola/excel',
         ], as: 'Schulverwaltung', tooLow: $tooLow, foreign: 'Gemeinde ohne Auftrag');

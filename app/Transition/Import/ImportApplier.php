@@ -11,6 +11,7 @@ use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
+use App\Transition\Delivery\DeliveredState;
 use App\Transition\ImportStatus;
 use App\Transition\NameKey;
 use App\Transition\RelationshipType;
@@ -39,12 +40,18 @@ final class ImportApplier
             // Bestand jetzt neu lesen (nicht dem Stand der Vorschau trauen); neu Angelegtes kommt dazu
             $matcher = new ImportMatcher($run->transition_round_id, $run->sending_municipality_id);
 
+            // Listen der Primarschulgemeinde (#1031): nur bei ihrem eigenen Import
+            $delivered = DeliveredState::recording($run->transition_round_id, $run->sending_municipality_id);
+
             $lines = [];
-            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $acceptedSuggestions, $matcher, &$counts, &$lines): void {
+            $run->rows()->orderBy('line_number')->each(function (ImportRow $row) use ($run, $acceptedSuggestions, $matcher, $delivered, &$counts, &$lines): void {
                 $include = $row->willImport();
                 $lines[] = ImportReport::line($row, $include);
                 if (! $include) {
                     $counts['skipped']++;
+                    if ($delivered !== null && $row->duplicate_kind === 'existing' && ! $row->hasErrors() && ($known = ExistingStudentFiller::known($row)) !== null) {
+                        $delivered->repeated($known, $row->values);
+                    }
                     if ($row->duplicate_kind === 'existing' && ! $row->hasErrors() && ExistingStudentFiller::fill($row)) {
                         $counts['completed']++;
                         $lines[array_key_last($lines)][1] = 'completed';
@@ -140,6 +147,7 @@ final class ImportApplier
                     'phone' => $nullable('phone'),
                     'external_ref' => $nullable('external_ref'),
                 ]);
+                $delivered?->created($student, $row->values);
                 $counts['students']++;
                 if ($classId === null) {
                     $counts['unassigned']++;

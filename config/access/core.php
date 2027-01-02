@@ -61,7 +61,7 @@ return [
         'second_talk_teachers.write' => $right('Lehrpersonen der Sekundarschule für Zweitgespräche melden'),
         // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage.
         // Aus EduKSX-Ident nur zusammen mit dem Übertritt, den die Zuweisung nennt (UT8, App\Transition\TransitionTokens)
-        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen oder von Hand erfassen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
+        'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen, von Hand erfassen und bis zum Abschluss ansehen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
 
         // Erhöhter Schutz (E77, DB-Standard B2b RS7, DB-E36): je Zweck ein Recht, nur Schulverwaltung für Lernende
         // Der Core verlangt je Ressource ein Grundrecht (E77 h); allein zeigt es nichts

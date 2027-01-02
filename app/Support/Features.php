@@ -17,6 +17,8 @@ namespace App\Support;
  *   CSV-Dateien für CMI und Escola bleiben.
  * - escola_lists (`REGISTRY_ESCOLA_LISTS`, #896): Klassenlisten aus der Escola der Primarschule laden. Auch in der Demo aus,
  *   damit dort niemand sein echtes Escola-Passwort eingibt.
+ * - delivery_lists (`REGISTRY_DELIVERY_LISTS`, #1031): Listen «Lernende» und «Personal» der Primarschulgemeinde. Aus, bis Rechtsgrundlage und
+ *   Folgenabschätzung geklärt sind (#22, #45, Auflage 2707); ausgeschaltet löscht der tägliche Lauf den gelieferten Stand.
  *
  * Wege der Unterschrift (#347, Entscheid 1): Die Unterschrift auf Papier (Dokumentcode und Scan) gilt immer und lässt
  * sich nicht abschalten. Die beiden anderen Wege sind Optionen, einzeln einstellbar, Vorgabe aus:
@@ -34,6 +36,8 @@ final class Features
     public const ESCOLA_TRANSFER = 'escola_transfer';
 
     public const ESCOLA_LISTS = 'escola_lists';
+
+    public const DELIVERY_LISTS = 'delivery_lists';
 
     public const DEEPSIGN = 'deepsign';
 
@@ -68,6 +72,11 @@ final class Features
     public static function escolaTransfer(): bool
     {
         return self::enabled(self::ESCOLA_TRANSFER);
+    }
+
+    public static function deliveryLists(): bool
+    {
+        return self::enabled(self::DELIVERY_LISTS);
     }
 
     public static function deepsign(): bool

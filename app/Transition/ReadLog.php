@@ -2,8 +2,13 @@
 
 namespace App\Transition;
 
+use App\Models\MunicipalityDelivery;
+use App\Models\User;
 use App\Support\Organization;
+use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Security\SecurityLog;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Leseprotokoll (DB B11, Datenschutz-Auflagen 14 und 47): jeder Lesezugriff auf Zuteilungsentscheide, AHV-Nummern (K3),
@@ -26,6 +31,9 @@ final class ReadLog
 
     /** Lernende einer Schulgemeinde als Tabelle oder Excel-Datei (#1029, Auflage 2632) */
     public const ACTION_MUNICIPALITY_STUDENTS = 'student_lists.read';
+
+    /** Gelieferter Stand in der Liste der Primarschulgemeinde (#1031, Auflage 2702), mit den IDs der Kinder */
+    public const ACTION_DELIVERED_STUDENTS = 'delivery_lists.students_read';
 
     /** Namenslisten der Klasseneinteilung (#31, Auflage 529): wer welche Kinder mit Schulhaus und Klasse gesehen hat */
     public const ACTION_CLASS_ASSIGNMENTS = 'class_assignments.read';
@@ -102,6 +110,27 @@ final class ReadLog
     public static function municipalityStudents(string $context, array $studentIds, string $roundId, string $municipalityId, array $groups): string
     {
         return self::record(self::ACTION_MUNICIPALITY_STUDENTS, $context, $studentIds, $roundId, ['municipality_id' => $municipalityId, 'groups' => $groups]);
+    }
+
+    /**
+     * Liste der Lernenden der eigenen Primarschulgemeinde: Die betroffenen Kinder müssen sich bestimmen lassen (RS12 f). Blöcke zu 100 mit
+     * gemeinsamer Kennung, gemeinsam geschrieben oder gar nicht.
+     *
+     * @param  list<string>  $studentIds
+     */
+    public static function deliveredStudents(array $studentIds, MunicipalityDelivery $delivery, User $user): void
+    {
+        $read = (string) Str::uuid7();
+        $blocks = array_chunk($studentIds, 100) ?: [[]];
+        DB::transaction(function () use ($studentIds, $delivery, $user, $read, $blocks): void {
+            foreach ($blocks as $index => $ids) {
+                SecurityLog::record(self::ACTION_DELIVERED_STUDENTS, $delivery->organization_id, [
+                    'read_id' => $read, 'block' => $index + 1, 'blocks' => count($blocks), 'count' => count($studentIds),
+                    'delivery_id' => $delivery->id, 'municipality_id' => $delivery->sending_municipality_id, 'round_id' => $delivery->transition_round_id,
+                    'groups' => ['personal'], 'student_ids' => $ids,
+                ], actor: new Actor('user', $user->id));
+            }
+        });
     }
 
     /**

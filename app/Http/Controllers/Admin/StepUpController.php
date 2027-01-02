@@ -6,6 +6,7 @@ use App\Access\AccountRights;
 use App\Access\Ident\IdentRoles;
 use App\Auth\PurposeConfirmation;
 use App\Auth\TwoFactor;
+use App\Auth\WaitMessage;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\User;
@@ -77,7 +78,7 @@ class StepUpController extends Controller
         if (RateLimiter::tooManyAttempts($key, self::ATTEMPTS)) {
             LocalLogin::log('login.locked', $user->organization_id, new Actor('user', $user->id), ['step' => 'step_up']);
 
-            throw ValidationException::withMessages(['code' => 'Zu viele Versuche. Bitte in '.RateLimiter::availableIn($key).' Sekunden nochmals.']);
+            throw ValidationException::withMessages(['code' => WaitMessage::for(RateLimiter::availableIn($key))]);
         }
         // Testmodus (KONZEPT-ADMIN AD23, nur dev): eine Testperson bestätigt mit dem Code der echten Tester:in
         $tester = TestMode::isPersona($user) ? TestMode::tester($request) : null;

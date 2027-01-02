@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
 import type { DeliveryRound } from '@/components/primary-delivery-lists';
 import { MailPreview } from '@/components/mail-preview';
+import { CHECK_MISSING, RequestCheck } from '@/components/request-check';
 import { PrimaryBand } from '@/components/primary-band';
 import { MunicipalityCampus } from '@/components/primary-municipality-campus';
 import { MunicipalityClassic } from '@/components/primary-municipality-classic';
@@ -16,6 +17,7 @@ import type {
 } from '@/components/primary-municipality-parts';
 import PrimaryLayout from '@/layouts/primary-layout';
 import { hasChanges } from '@/lib/form-changes';
+import type { AccountAccess } from '@/types/accounts';
 import type { SharedProps } from '@/types/shared';
 
 const NOTE_HINT =
@@ -55,6 +57,7 @@ export default function PrimaryMunicipality({
     rounds,
     lists,
     can_manage: canManage,
+    checks,
     pending_days: pendingDays,
     history,
 }: {
@@ -63,6 +66,7 @@ export default function PrimaryMunicipality({
     rounds: Round[];
     lists: DeliveryRound[] | null;
     can_manage: boolean;
+    checks: AccountAccess['checks'];
     pending_days: number;
     /** erst auf Abruf und nur für Admin (#918) */
     history?: ChangeHistory | null;
@@ -72,6 +76,8 @@ export default function PrimaryMunicipality({
     >().props;
     const [editing, setEditing] = useState<Person | 'new' | null>(null);
     const [resetting, setResetting] = useState<Person | null>(null);
+    const [check, setCheck] = useState('');
+    const [checkMissing, setCheckMissing] = useState(false);
     const form = useForm({ ...EMPTY });
     const View =
         useStil() === 'klassisch' ? MunicipalityClassic : MunicipalityCampus;
@@ -129,12 +135,16 @@ export default function PrimaryMunicipality({
                     history={history}
                     accountError={
                         resetting === null && editing === null
-                            ? errors.account
+                            ? (errors.account ?? errors.check)
                             : undefined
                     }
                     onNew={startNew}
                     onEdit={startEdit}
-                    onReset={setResetting}
+                    onReset={(person) => {
+                        setCheck('');
+                        setCheckMissing(false);
+                        setResetting(person);
+                    }}
                 />
             )}
 
@@ -256,10 +266,14 @@ export default function PrimaryMunicipality({
                 description={`${resetting?.name ?? ''} erhält per E-Mail einen Link zum Setzen eines neuen Passworts. Das bisherige Passwort gilt nicht mehr, laufende Sitzungen enden. Der zweite Faktor bleibt.`}
                 confirmLabel="Zurücksetzen"
                 onConfirm={() => {
+                    if (resetting?.check_required && check === '') {
+                        setCheckMissing(true);
+                        return;
+                    }
                     if (resetting !== null) {
                         router.post(
                             `/primar/gemeinde/personen/${resetting.id}/passwort`,
-                            {},
+                            resetting.check_required ? { check } : {},
                             {
                                 preserveScroll: true,
                                 onFinish: () => setResetting(null),
@@ -268,6 +282,17 @@ export default function PrimaryMunicipality({
                     }
                 }}
             >
+                {resetting?.check_required ? (
+                    <RequestCheck
+                        checks={checks}
+                        value={check}
+                        onChange={(value) => {
+                            setCheck(value);
+                            setCheckMissing(false);
+                        }}
+                        error={checkMissing ? CHECK_MISSING : undefined}
+                    />
+                ) : null}
                 <MailPreview
                     mails={[
                         {

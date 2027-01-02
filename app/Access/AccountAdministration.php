@@ -276,9 +276,14 @@ final class AccountAdministration
         return $domain;
     }
 
-    /** Einladung erneut senden: nur solange sich die Person noch nie angemeldet hat, nicht bei geschützten Konten. */
-    public function resendInvitation(User $actor, User $target): void
+    /**
+     * Einladung erneut senden: nur solange sich die Person noch nie angemeldet hat, nicht bei geschützten Konten.
+     *
+     * @param  RequestCheck|null  $check  wie die Anfrage geprüft wurde ({@see requestChecked()})
+     */
+    public function resendInvitation(Request $request, User $target, ?RequestCheck $check = null): void
     {
+        $actor = self::acting($request);
         $this->denyTestMode($actor, $target, 'invitation');
         $this->denySelf($actor, $target);
         $this->denyIdentOnly($target, 'invitation');
@@ -290,6 +295,7 @@ final class AccountAdministration
         if ($target->last_login_on !== null) {
             $this->deny('invitation', 'Die Person hat sich schon angemeldet; die Einladung lässt sich nicht erneut senden.');
         }
+        $this->requestChecked($request, $target, $check);
         // ersetzt ein Startpasswort: Der Link belegt die Adresse ebenso
         $target->forceFill(['password' => self::unusablePassword(), 'email_unconfirmed_since' => null])->save();
         AccountLog::log('password.reset', $target->organization_id, self::actor($actor), ['user_id' => $target->id, 'via' => 'invitation']);
@@ -320,9 +326,14 @@ final class AccountAdministration
         }
     }
 
-    /** Name und E-Mail. E-Mail nicht bei geschützten Konten und nicht beim eigenen Konto. */
-    public function update(User $actor, User $target, string $name, string $email): void
+    /**
+     * Name und E-Mail. E-Mail nicht bei geschützten Konten und nicht beim eigenen Konto.
+     *
+     * @param  RequestCheck|null  $check  wie die Anfrage zu einer neuen Adresse geprüft wurde ({@see requestChecked()})
+     */
+    public function update(Request $request, User $target, string $name, string $email, ?RequestCheck $check = null): void
     {
+        $actor = self::acting($request);
         $email = Str::lower(trim($email));
         $previous = $target->email;
         $this->denyTestMode($actor, $target, $email !== $previous ? 'email' : 'change', $email);
@@ -344,6 +355,7 @@ final class AccountAdministration
             } else {
                 $this->denyForeignDomain($email);
             }
+            $this->requestChecked($request, $target, $check);
         }
         // das Speichern löst auch die Verknüpfung mit Ident: alles oder nichts (EduKSX-Architektur VK14)
         // Die neue Adresse muss bestätigt werden (#593, Auflage 1643): Bis dahin ist das Konto zu und das bisherige Passwort ungültig.
@@ -659,6 +671,27 @@ final class AccountAdministration
         if ($target->isUnconfirmed() || $target->email_changed_at?->gt(now()->subDays(self::EMAIL_CHANGE_DAYS)) === true) {
             $this->deny('account', 'Die E-Mail-Adresse wurde erst vor kurzem geändert. Der zweite Faktor lässt sich erst '.self::EMAIL_CHANGE_DAYS.' Tage danach und nur zu zweit zurücksetzen, und nur, wenn die Person die Adresse bestätigt hat. Bis dahin helfen ihre Wiederherstellungscodes.');
         }
+    }
+
+    /**
+     * Vor einer neuen Adresse oder einem neuen Passwort durch die Kontoverwaltung (ZF11, #1048): Ab Rang 2 hält der Core fest, wie die
+     * Anfrage geprüft wurde. Geschützte Konten kommen gar nicht so weit; es geht um Konten wie jene der Sachbearbeitung.
+     */
+    private function requestChecked(Request $request, User $target, ?RequestCheck $check): void
+    {
+        if (! RegistryAccounts::needsRequestCheck($target)) {
+            return;
+        }
+        if (AccountRank::of($target) >= AccountRank::PROTECTED) {
+            $this->core($request)->requestChecked($request, $target->id, $check);
+
+            return;
+        }
+        // Rang 1, aber nach dem Rückweg von Ident oder mit einer neuen Adresse: Der Core verlangt hier nichts
+        if ($check === null) {
+            $this->deny('check', 'Bitte angeben, wie Sie die Anfrage geprüft haben.');
+        }
+        AccountLog::record('accounts.request_checked', $target->organization_id, ['user_id' => $target->id, 'check' => $check->value], actor: self::actor(self::acting($request)));
     }
 
     /** Der Core prüft Recht und frische Bestätigung selbst; ihren Zeitpunkt kennt die Sitzung der Registry. */

@@ -48,6 +48,8 @@ export type Person = {
         | 'paused'
         | 'pending';
     self: boolean;
+    /** Geschütztes Konto: vor dem Zurücksetzen angeben, wie die Anfrage geprüft wurde (ZF11) */
+    check_required: boolean;
 };
 
 export type Municipality = {

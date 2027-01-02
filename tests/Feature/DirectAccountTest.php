@@ -163,7 +163,7 @@ final class DirectAccountTest extends TestCase
         $user = User::factory()->role('editor')->withTwoFactor()->create(['email' => 'alt@example.org']);
         $user->forceFill(['last_login_on' => today()])->save();
 
-        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => self::EMAIL])->assertSessionHasNoErrors();
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => self::EMAIL, 'check' => 'in_person'])->assertSessionHasNoErrors();
         $this->assertTrue($user->refresh()->isUnconfirmed());
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->hasTo('alt@example.org'));
         auth()->logout();
@@ -265,7 +265,7 @@ final class DirectAccountTest extends TestCase
         $first = $this->signIn('admin');
         $without = User::factory()->role('editor')->create();
         $without->forceFill(['last_login_on' => today()])->save();
-        $this->put('/admin/benutzer/'.$without->id, ['name' => $without->name, 'email' => 'fremd@example.org'])->assertSessionHasErrors('email');
+        $this->put('/admin/benutzer/'.$without->id, ['name' => $without->name, 'email' => 'fremd@example.org', 'check' => 'in_person'])->assertSessionHasErrors('email');
 
         $user = $this->changed();
         $this->post('/admin/benutzer/'.$user->id.'/zwei-faktor-zuruecksetzen')->assertSessionHasErrors('account');
@@ -305,7 +305,7 @@ final class DirectAccountTest extends TestCase
         $this->signIn('admin');
         $user = $this->changed();
         Mail::fake();
-        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'dritte@example.org'])->assertSessionHasNoErrors();
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => 'dritte@example.org', 'check' => 'in_person'])->assertSessionHasNoErrors();
         $this->post('/admin/benutzer/'.$user->id.'/sperren', ['reason' => 'left'])->assertSessionHasNoErrors();
         Mail::assertQueued(AccountNoticeMail::class, 2);
         Mail::assertQueued(AccountNoticeMail::class, fn (AccountNoticeMail $mail): bool => $mail->hasTo('alt@example.org'));
@@ -351,7 +351,7 @@ final class DirectAccountTest extends TestCase
     {
         $user = User::factory()->role('editor')->withTwoFactor()->create(['email' => 'alt@example.org']);
         $user->forceFill(['last_login_on' => today()])->save();
-        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => self::EMAIL])->assertSessionHasNoErrors();
+        $this->put('/admin/benutzer/'.$user->id, ['name' => $user->name, 'email' => self::EMAIL, 'check' => 'in_person'])->assertSessionHasNoErrors();
 
         return $user->refresh();
     }

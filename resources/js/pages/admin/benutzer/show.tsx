@@ -106,7 +106,11 @@ export default function UserShow({
     const [confirm, setConfirm] = useState<Confirm>(null);
     const [check, setCheck] = useState('');
     const [checkMissing, setCheckMissing] = useState(false);
-    const details = useForm({ name: account.name, email: account.email });
+    const details = useForm({
+        name: account.name,
+        email: account.email,
+        check: '',
+    });
     const role = useForm({ role: account.role });
     const requestable = escalatingRoles.filter(
         (r) => account.role_dormant || r.value !== account.role,
@@ -123,6 +127,10 @@ export default function UserShow({
     const base = `/admin/benutzer/${account.id}`;
     const emailLocked =
         account.is_self || account.is_protected || account.ident_only;
+    // neue Adresse eines geschützten Kontos: wie die Anfrage geprüft wurde (ZF11)
+    const emailCheck =
+        access.check_required &&
+        details.data.email.trim().toLowerCase() !== account.email;
     const escalating = escalatingRoles.some((r) => r.value === account.role);
 
     const identNote = ident?.linked_at
@@ -137,6 +145,7 @@ export default function UserShow({
             ? 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr. Von Hand geht es nur noch nach einer Prüfung durch zwei Personen auf, und nur, wenn die Schule es vor dem Ende der letzten Frist gesperrt hatte. Sonst lässt es sich nur noch löschen. Die Person erhält eine Mitteilung.'
             : 'Danach öffnet auch EduKSX-Ident das Konto nicht mehr, nur noch die Administration. Die Person erhält eine Mitteilung.';
 
+    const invitationCheck = confirm === 'invitation' && access.check_required;
     const post = (path: string, data: Record<string, boolean | string> = {}) =>
         router.post(`${base}/${path}`, data, { preserveScroll: true });
     const lastReopening =
@@ -185,13 +194,15 @@ export default function UserShow({
             errors.code ||
             errors.invitation ||
             errors.request ||
-            errors.deletion ? (
+            errors.deletion ||
+            (errors.check && confirm === null && !emailCheck) ? (
                 <Alert variant="destructive">
                     {errors.account ??
                         errors.code ??
                         errors.invitation ??
                         errors.request ??
-                        errors.deletion}
+                        errors.deletion ??
+                        errors.check}
                 </Alert>
             ) : null}
             {account.role === 'test_all' ? (
@@ -344,9 +355,19 @@ export default function UserShow({
                     className="flex max-w-xl flex-col gap-4"
                     onSubmit={(e) => {
                         e.preventDefault();
+                        if (emailCheck && details.data.check === '') {
+                            details.setError('check', CHECK_MISSING);
+                            return;
+                        }
+                        const saved = afterSave(details);
                         details.put(base, {
                             preserveScroll: true,
-                            onSuccess: afterSave(details),
+                            onSuccess: (page) => {
+                                saved(page);
+                                // die nächste Änderung braucht eine neue Angabe
+                                details.setDefaults('check', '');
+                                details.setData('check', '');
+                            },
                         });
                     }}
                 >
@@ -377,6 +398,17 @@ export default function UserShow({
                             }
                         />
                     </Field>
+                    {emailCheck ? (
+                        <RequestCheck
+                            checks={access.checks}
+                            value={details.data.check}
+                            onChange={(value) => {
+                                details.setData('check', value);
+                                details.clearErrors('check');
+                            }}
+                            error={details.errors.check}
+                        />
+                    ) : null}
                     <div>
                         <SaveButton
                             changed={details.isDirty}
@@ -697,7 +729,11 @@ export default function UserShow({
                     account.never_signed_in ? (
                         <Button
                             variant="outline"
-                            onClick={() => setConfirm('invitation')}
+                            onClick={() => {
+                                setCheck('');
+                                setCheckMissing(false);
+                                setConfirm('invitation');
+                            }}
                         >
                             {account.unconfirmed
                                 ? 'Stattdessen einladen'
@@ -806,11 +842,16 @@ export default function UserShow({
                         confirm === 'confirmation'
                             ? 'bestaetigung'
                             : 'einladung';
+                    if (invitationCheck && check === '') {
+                        setCheckMissing(true);
+                        return;
+                    }
                     setConfirm(null);
-                    post(path);
+                    post(path, invitationCheck ? { check } : {});
                 }}
             >
-                {confirm === 'enable' && access?.check_required ? (
+                {(confirm === 'enable' && access?.check_required) ||
+                invitationCheck ? (
                     <RequestCheck
                         checks={access.checks}
                         value={check}

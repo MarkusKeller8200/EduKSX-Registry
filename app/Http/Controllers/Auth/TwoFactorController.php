@@ -7,6 +7,7 @@ use App\Access\Ident\IdentReturn;
 use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
 use App\Auth\TwoFactorThrottle;
+use App\Auth\WaitMessage;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\HomeRoute;
@@ -125,7 +126,7 @@ class TwoFactorController extends Controller
         if ($wait > 0) {
             LocalLogin::log('login.locked', $user->organization_id, new Actor('user', $user->id), ['step' => 'totp']);
 
-            throw ValidationException::withMessages(['code' => "Zu viele Versuche. Bitte in {$wait} Sekunden nochmals."]);
+            throw ValidationException::withMessages(['code' => WaitMessage::for($wait)]);
         }
     }
 

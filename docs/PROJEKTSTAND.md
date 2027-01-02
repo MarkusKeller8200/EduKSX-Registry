@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2027-01-02: Core 0.21.0 vollständig übernommen (#1048): Prüfweg, Rang, Rückweg von Ident, Seite «Schulpräsidium», Systemprüfungen. AD124, Auflagen 2695–2697. Migration `2027_01_02_120000` aus dem Core. Status: Im Test.
+>
 > 2027-01-02: Elternzugang ohne Brief mit voller Sicht; was die Person sendet, gilt erst nach der Bestätigung durch die Schule (#1046, U113, Auflagen 2687–2693). Bei geschützten Kontaktangaben ist die Online-Buchung ohne Brief gesperrt; hebt eine Buchung einen Verzicht auf, steht das in Elternzugang, Mail und Terminplanung. Zwei Migrationen, Schalter aus. Status: Im Test.
 > 2027-01-02: Listen «Lernende» und «Personal» der Primarschulgemeinde bis zum Abschluss der Lieferung, mit geschützten Angaben und Excel-Dateien nach Freigabe zu zweit (#1031, U188, Auflagen 2698–2707, 2723–2733). Zwei Migrationen, zwei Schalter aus. Status: Im Test.
 

@@ -8,6 +8,7 @@ use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Access\PlatformAssignments;
 use EduKSX\Core\Access\RoleMapping;
 use EduKSX\Core\Access\RoleMappings;
+use EduKSX\Core\Accounts\AccountRank as CoreAccountRank;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  * das bisherige Rollenmodell gilt. Es zählt der höchste Rang der letzten DAYS Tage, im Zweifel der höhere: beantragte,
  * künftige, gesperrte, ruhende und in dieser Zeit beendete Zuweisungen zählen mit. Der Rang gibt nie ein Recht und steht nie
  * in einer Meldung.
+ *
+ * Grundlage ist der Rang des Core ({@see CoreAccountRank}, #1048); die Registry kennt dazu die bisherigen Rollen und stuft nur höher ein, nie tiefer.
  */
 final class AccountRank
 {
@@ -54,7 +57,7 @@ final class AccountRank
             return self::ADMINISTRATION;
         }
 
-        return max(self::ofRole($user), self::ofAssignments($user), $user->hasProtectedRights() ? self::PROTECTED : self::BASIC);
+        return max(CoreAccountRank::of($user->id), self::ofRole($user), self::ofAssignments($user), $user->hasProtectedRights() ? self::PROTECTED : self::BASIC);
     }
 
     private static function ofRole(User $user): int

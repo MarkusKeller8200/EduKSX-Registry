@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Access\Ident\IdentLogin;
 use App\Access\Ident\IdentRoles;
 use App\Auth\TwoFactor;
+use App\Auth\WaitMessage;
 use App\Escola\EscolaSession;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -61,7 +62,7 @@ class LoginController extends Controller
         if ($wait > 0) {
             LocalLogin::log('login.locked', Organization::id(), null, ['wait_seconds' => $wait]);
 
-            throw ValidationException::withMessages(['email' => "Zu viele Versuche. Bitte in {$wait} Sekunden nochmals."]);
+            throw ValidationException::withMessages(['email' => WaitMessage::for($wait)]);
         }
 
         $user = User::query()->where('email', $email)->first();

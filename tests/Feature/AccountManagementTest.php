@@ -9,6 +9,8 @@ use App\Access\RegistryAccounts;
 use App\Auth\TwoFactor;
 use App\Models\SendingMunicipality;
 use App\Models\User;
+use App\Support\Organization;
+use EduKSX\Core\Access\IdentTransitions;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Accounts\AccountManagementMail;
 use EduKSX\Core\Accounts\FactorReset;
@@ -266,6 +268,55 @@ final class AccountManagementTest extends TestCase
 
         $plain = $this->settled();
         $this->get("/admin/benutzer/{$plain->id}")->assertInertia(fn (AssertableInertia $page) => $page->where('access.check_required', false));
+    }
+
+    /** ZF11 (#1048): Auch eine neue Adresse und eine neue Einladung für ein Konto ab Rang 2, hier die Sachbearbeitung. */
+    public function test_neue_adresse_und_einladung_nur_mit_pruefweg(): void
+    {
+        $this->signIn();
+        $editor = $this->settled('editor');
+        $url = "/admin/benutzer/{$editor->id}";
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('access.check_required', true)->where('account.is_protected', false));
+        $this->put($url, ['name' => 'Anderer Name', 'email' => $editor->email])->assertSessionHasNoErrors();   // der Name allein braucht keine Prüfung
+        $this->put($url, ['name' => 'Anderer Name', 'email' => 'neu@example.org'])->assertSessionHasErrors('check');
+        $this->put($url, ['name' => 'Anderer Name', 'email' => 'neu@example.org', 'check' => 'anruf'])->assertSessionHasErrors('check');
+        $this->assertNotSame('neu@example.org', $editor->refresh()->email);
+        $this->put($url, ['name' => 'Anderer Name', 'email' => 'neu@example.org', 'check' => 'call_back'])->assertSessionHasNoErrors();
+        $this->assertSame('neu@example.org', $editor->refresh()->email);
+
+        $invited = User::factory()->role('editor')->create();
+        $before = $invited->password;
+        $this->post("/admin/benutzer/{$invited->id}/einladung")->assertSessionHasErrors('check');
+        $this->assertSame($before, $invited->refresh()->password);
+        $this->post("/admin/benutzer/{$invited->id}/einladung", self::CHECKED)->assertSessionHasNoErrors();
+        $this->assertNotSame($before, $invited->refresh()->password);
+
+        $events = DB::table('security_events')->where('action', 'accounts.request_checked')->pluck('details')->implode(' ');
+        $this->assertStringContainsString('"check":"call_back"', $events);
+        $this->assertStringContainsString('"check":"in_person"', $events);
+        $this->assertStringNotContainsString('@', $events);
+
+        // ein Konto ohne erweiterte Rechte braucht die Angabe nicht
+        $reader = $this->settled();
+        $this->put("/admin/benutzer/{$reader->id}", ['name' => $reader->name, 'email' => 'lesen-neu@example.org'])->assertSessionHasNoErrors();
+        $this->assertSame('lesen-neu@example.org', $reader->refresh()->email);
+    }
+
+    /** AU4 (#1048): Nach dem Rückweg von Ident gilt der Prüfweg für jedes Konto, und ein eigenes Passwort zählt als Anmeldung. */
+    public function test_nach_dem_rueckweg_von_ident_prueft_jede_anfrage(): void
+    {
+        $this->signIn();
+        $reader = $this->settled();
+        $this->assertFalse(RegistryAccounts::needsRequestCheck($reader));
+        DB::table(IdentTransitions::TABLE)->insert(['id' => (string) Str::uuid7(), 'organization_id' => Organization::id(), 'started_at' => now()->subYear(), 'ended_at' => now()->subDay(), 'returned_at' => now()->subDay(), 'reconciled_at' => now()->subDay()]);
+        $url = "/admin/benutzer/{$reader->id}";
+        $data = ['name' => $reader->name, 'email' => 'lesen-neu@example.org'];
+        $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('access.check_required', true));
+        $this->put($url, $data)->assertSessionHasErrors('check');
+        $this->assertNotSame('lesen-neu@example.org', $reader->refresh()->email);
+        $this->put($url, $data + ['check' => 'call_back'])->assertSessionHasNoErrors();
+        $this->assertSame('lesen-neu@example.org', $reader->refresh()->email);
+        $this->assertStringContainsString('"check":"call_back"', (string) DB::table('security_events')->where('action', 'accounts.request_checked')->value('details'));
     }
 
     public function test_antrag_ablehnen_und_konten_der_verwaltung_nur_auf_dem_server(): void

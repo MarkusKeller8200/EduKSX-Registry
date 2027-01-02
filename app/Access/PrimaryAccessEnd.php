@@ -12,13 +12,8 @@ use App\Retention\RetentionDates;
 use App\Support\Organization;
 use App\Transition\Access\TransitionCodes;
 use Carbon\CarbonImmutable;
-use EduKSX\Core\Access\AccessState;
-use EduKSX\Core\Access\Assignment;
-use EduKSX\Core\Access\Assignments;
 use EduKSX\Core\Accounts\AccountManagement;
-use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Federation\IdentityLinks;
-use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -181,7 +176,7 @@ final class PrimaryAccessEnd
     public static function pause(User $user): void
     {
         IdentityLinks::forgetAccount($user->id);
-        self::endAssignments($user);
+        SystemRevocation::ofAccount($user->id, 'retention');
         AccountManagement::forgetAccount($user->id);   // der Faktor entsteht mit der nächsten Einladung neu (#532)
         $user->forceFill([
             'name' => Str::limit('Schulverwaltung '.$user->municipality?->name, 100, ''),
@@ -198,28 +193,5 @@ final class PrimaryAccessEnd
         ])->save();
         $user->primaryProfile?->forceFill(array_fill_keys(PrimaryOfficeProfile::EDITABLE, null))->save();
         AccountLog::record('account.disabled', $user->organization_id, ['user_id' => $user->id, 'via' => 'retention', 'paused' => true]);
-    }
-
-    /**
-     * Offene Zuweisungen im neuen Rollenmodell beenden (#616), wie der Core eine ruhende beendet. Kein Entzug durch eine Person:
-     * Der Grund ist die abgelaufene Frist, darum handelt das System.
-     */
-    private static function endAssignments(User $user): void
-    {
-        $rows = DB::table('access_assignments')->where('actor', Assignment::PERSON)->where('subject', $user->id)
-            ->whereIn('state', [Assignments::REQUESTED, Assignments::ACTIVE, Assignments::SUSPENDED])->orderBy('id')->lockForUpdate()->get(['id', 'organization_id', 'state']);
-        $now = now()->utc()->startOfSecond();
-        foreach ($rows as $row) {
-            $open = $row->state === Assignments::REQUESTED;
-            DB::table('access_assignments')->where('id', $row->id)->update([
-                ...($open ? ['state' => Assignments::REJECTED, 'decided_by_id' => 'system', 'decided_at' => $now] : ['state' => Assignments::REVOKED, 'ended_by_id' => 'system', 'ended_at' => $now]),
-                'updated_at' => $now, 'updated_by_id' => 'system', 'lock_version' => DB::raw('lock_version + 1'),
-            ]);
-            if (AccessState::enabled() && AccessState::local()) {
-                AccessState::record((string) $row->organization_id, AccessState::ASSIGNMENT, 'revoked', (string) $row->id);
-            }
-            SecurityLog::step($open ? 'access.assignment.rejected' : 'access.assignment.revoked', ['type' => 'assignment', 'id' => (string) $row->id], 'ok',
-                (string) $row->organization_id, ['via' => 'retention'], null, Actor::system());
-        }
     }
 }

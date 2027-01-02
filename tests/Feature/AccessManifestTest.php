@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Access\AccessFunctions;
 use App\Access\EmergencyAccounts;
 use EduKSX\Core\Access\Abilities;
 use EduKSX\Core\Access\AccessManifest;
@@ -28,6 +29,9 @@ final class AccessManifestTest extends TestCase
 
     /** Nicht im Manifest: abgeleitet (M3). */
     private const DROPPED = ['administration.access'];
+
+    /** Rechte der Zusatzrolle «Prüfung der eigenen Lieferung» (#1031, Core E133); das erste ist das Grundrecht */
+    private const DELIVERY = ['delivery_lists.read', 'delivery_lists.read_ahv_sensitive', 'delivery_lists.read_special_details', 'delivery_lists.read_origins_protected', 'delivery_lists.read_languages_protected', 'delivery_lists.export'];
 
     /** @return array{abilities: array<string, array<string, mixed>>, roles: array<string, list<string>>, function_roles: array<string, list<string>>} */
     private function manifest(): array
@@ -67,11 +71,11 @@ final class AccessManifestTest extends TestCase
     public function test_heutige_und_neue_rechte_stimmen_ueberein(): void
     {
         $today = array_values(array_diff(array_keys(Abilities::all()), self::DROPPED));
-        $this->assertEqualsCanonicalizing([...$today, EmergencyAccounts::ABILITY], array_keys($this->manifest()['abilities']));   // nur neu für die Notfallkonten
-        // was heute besonders schützenswert ist, bleibt es; dazu kommen zwei
+        $this->assertEqualsCanonicalizing([...$today, EmergencyAccounts::ABILITY, ...self::DELIVERY], array_keys($this->manifest()['abilities']));   // nur neu für die Notfallkonten und die Zusatzrolle
+        // was heute besonders schützenswert ist, bleibt es; dazu kommen zwei und die Rechte der Zusatzrolle
         $sensitive = fn (array $abilities): array => array_keys(array_filter($abilities, fn (array $a): bool => ($a['sensitive'] ?? false) === true));
         $this->assertEqualsCanonicalizing(
-            [...$sensitive(Abilities::all()), 'escola_transfers.write', 'placement_decisions.board_write'],
+            [...$sensitive(Abilities::all()), 'escola_transfers.write', 'placement_decisions.board_write', 'delivery_lists.read_ahv_sensitive', 'delivery_lists.read_special_details', 'delivery_lists.export'],
             $sensitive($this->manifest()['abilities']),
         );
     }
@@ -145,6 +149,19 @@ final class AccessManifestTest extends TestCase
         $this->assertSame(['account_manager'], $with('transition_assignments.grant'));
     }
 
+    /** Core E133, F152: nur über die Zusatzrolle, nie nach einer Zuordnung der Schule. */
+    public function test_rechte_der_zusatzrolle(): void
+    {
+        ['abilities' => $abilities, 'roles' => $roles, 'function_roles' => $functions] = $this->manifest();
+        $this->assertSame(self::DELIVERY, $roles['delivery_reviewer']);
+        $this->assertSame(['transition.delivery_reviewer'], array_keys(array_filter($functions, fn (array $granted): bool => in_array('delivery_reviewer', $granted, true))));
+        foreach (self::DELIVERY as $ability) {
+            $this->assertSame(['delivery_reviewer'], array_keys(array_filter($roles, fn (array $granted): bool => in_array($ability, $granted, true))), $ability);
+            $this->assertSame(['organization', 'transition', 'sending_organization'], $abilities[$ability]['scope_types'], $ability);
+        }
+        $this->assertNotNull(AccessFunctions::mappingProblem('transition.administration', ['primary_office', 'delivery_reviewer']));
+    }
+
     public function test_vorlage_der_zuordnung(): void
     {
         $this->assertSame([
@@ -163,6 +180,7 @@ final class AccessManifestTest extends TestCase
             'governance.subject_access' => ['subject_access'],
             'transition.administration' => ['primary_office'],
             'transition.administration_head' => ['primary_office', 'primary_staff_manager', 'primary_proposer'],
+            'transition.delivery_reviewer' => ['delivery_reviewer'],
             'transition.teacher' => ['transition_teacher'],
         ], $this->manifest()['function_roles']);
     }
@@ -179,12 +197,13 @@ final class AccessManifestTest extends TestCase
             'transition_students.read_ahv_sensitive', 'transition_students.write_ahv_sensitive', 'transition_students.read_special_needs', 'transition_students.read_special_details', 'transition_students.write_special_details',
             'signature_requests.write_special_needs', 'career_events.read_sensitive', 'career_measures.read', 'career_measures.write',
             'class_assignments.write', 'class_assignments.manage_houses', 'placement_decisions.board_write',
+            'delivery_lists.read', 'delivery_lists.read_ahv_sensitive', 'delivery_lists.read_special_details',
         ], $where('protection', 'normal'));
-        $elevated = ['student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected'];
+        $elevated = ['delivery_lists.read_origins_protected', 'delivery_lists.read_languages_protected', 'student_languages.read_protected', 'student_origins.read_protected', 'transition_students.read_protected', 'student_languages.write_protected', 'student_origins.write_protected', 'student_languages.export_protected', 'student_origins.export_protected'];
         $this->assertSame($elevated, $where('elevated', true));
-        $this->assertSame(['primary_deliveries.write', 'primary_staff.manage', 'transition_proposals.write', 'transition_classes.write_own'], $where('expiry_required', true));
+        $this->assertEqualsCanonicalizing(['primary_deliveries.write', 'primary_staff.manage', 'transition_proposals.write', 'transition_classes.write_own', ...self::DELIVERY], $where('expiry_required', true));
         $this->assertSame(['subject_access.export'], $where('category', 'governance'));
-        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', ...$elevated, EmergencyAccounts::ABILITY], $where('audit', true));
+        $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'parent_reports.write', 'delivery_lists.read', ...$elevated, EmergencyAccounts::ABILITY], $where('audit', true));
         // die Benutzerverwaltung und die Genehmigung vergibt auch niemand allein (1325, 1368)
         $this->assertEqualsCanonicalizing([...$where('sensitive', true), 'users.manage', 'roles.confirm', 'accounts.view', 'accounts.lock', 'accounts.reset_factor', 'transition_assignments.grant'], $where('approval', true));
     }
@@ -196,7 +215,7 @@ final class AccessManifestTest extends TestCase
             $this->assertFalse($ability['inheritable'], $name);
             $this->assertFalse($ability['delegable'], $name);
             // frische Bestätigung prüft die Route (M5); beim Export mit erhöhtem Schutz und im Kontext der Plattform verlangt der Core sie auch im Manifest
-            $this->assertSame(in_array($name, ['student_languages.export_protected', 'student_origins.export_protected', EmergencyAccounts::ABILITY], true), $ability['step_up'], $name);
+            $this->assertSame(in_array($name, ['student_languages.export_protected', 'student_origins.export_protected', EmergencyAccounts::ABILITY, ...array_slice(self::DELIVERY, 1)], true), $ability['step_up'], $name);
             $this->assertArrayNotHasKey('scope_action', $ability, $name.': kein Zugriff durch Dienste (#438)');
         }
     }

@@ -17,6 +17,8 @@ import type { SharedProps } from '@/types/shared';
 
 type Props = {
     municipality: { id: string; name: string };
+    /** zur Schulgemeinde oder, ohne Recht darauf, zu den Benutzern */
+    back: { href: string; label: string };
     groups: { value: string; label: string }[];
     deliveries: {
         id: string;
@@ -26,17 +28,19 @@ type Props = {
     }[];
     grants: DeliveryReviewRow[];
     request_days: number;
-    role_model: boolean;
+    /** Grund, weshalb sich zurzeit nichts freigeben lässt */
+    unavailable: string | null;
 };
 
 /** Schulgemeinde › Freigaben (#1031): geschützte Angaben in den Listen der Gemeinde je Konto beantragen und beenden. */
 export default function DeliveryReviews({
     municipality,
+    back,
     groups,
     deliveries,
     grants,
     request_days,
-    role_model,
+    unavailable,
 }: Props) {
     const base = `/verwaltung/schulen/${municipality.id}/freigaben`;
     const { errors: pageErrors } = usePage<
@@ -58,13 +62,7 @@ export default function DeliveryReviews({
     return (
         <AdminLayout>
             <Head title={`${municipality.name} – Freigaben für die Listen`} />
-            <PageBand
-                title="Freigaben für die Listen"
-                back={{
-                    href: `/verwaltung/schulen/${municipality.id}`,
-                    label: municipality.name,
-                }}
-            />
+            <PageBand title="Freigaben für die Listen" back={back} />
             {pageErrors.request ? (
                 <Alert variant="destructive">{pageErrors.request}</Alert>
             ) : null}
@@ -86,11 +84,8 @@ export default function DeliveryReviews({
                 description={`Eine zweite berechtigte Person bestätigt den Antrag innert ${request_days} Tagen unter Administration › Rollenanträge. Die Freigabe endet mit der Lieferung und mit jeder Änderung am Konto.`}
                 columns={1}
             >
-                {role_model ? (
-                    <Alert>
-                        Mit den Funktionen aus dem Rollenmodell ist diese
-                        Freigabe noch nicht möglich.
-                    </Alert>
+                {unavailable !== null ? (
+                    <Alert>{unavailable}</Alert>
                 ) : deliveries.length === 0 ? (
                     <Alert>
                         Zurzeit ist keine Lieferung offen. Freigaben gelten nur

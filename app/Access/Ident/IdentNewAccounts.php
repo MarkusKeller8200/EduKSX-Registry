@@ -37,7 +37,7 @@ final class IdentNewAccounts
     public const DEVELOPER = 'developer';
 
     /** Personen einer Primarschulgemeinde brauchen eine Gemeinde und eine Bestätigung (#433). */
-    public const EXCLUDED = ['primary_office', 'primary_staff_manager', 'primary_proposer', 'transition_teacher'];
+    public const EXCLUDED = ['primary_office', 'primary_staff_manager', 'primary_proposer', 'transition_teacher', 'delivery_reviewer'];
 
     /** Angaben für ein neues Konto: der Anzeigename, wie ihn die Registry speichert, und die Adresse. */
     public const CLAIMS = ['email', 'name'];

@@ -155,6 +155,8 @@ class UserController extends Controller
                     : null,
             ],
             'access' => $this->accessProps($request, $user, $actor),
+            'deliveryReviews' => Features::deliveryListsProtected() && $user->isPrimaryOffice() && $user->sending_municipality_id !== null
+                ? route('verwaltung.schulen.freigaben.index', $user->sending_municipality_id, false) : null,
             'roleRequests' => $requests,
             'deletion' => $this->deletionProps($user, $actor),
             'reopeningReview' => $this->reopeningProps($user, $actor),

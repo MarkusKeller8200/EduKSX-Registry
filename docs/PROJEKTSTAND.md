@@ -9,6 +9,7 @@
 
 > 2027-01-02: «Mit Microsoft anmelden» für das Versandkonto (#1071): Routen, Warten bei abgelaufener Anmeldung, Warnung. AD125, Auflagen 2770–2776, `HoldMailForSignIn`, `MailSignInNotice`. Migration `2027_01_02_230000` aus dem Core. Der Knopf fehlt bis zur nächsten Version von `@eduksx/ui`; mit einem echten Microsoft-Konto nicht erprobt. Status: Im Test.
 >
+> 2027-01-02: Core 0.23.0 mit der Zusatzrolle «Prüfung der eigenen Lieferung» (#1031): Freigaben für die Listen der Primarschulgemeinde gelten auch im Rollenmodell. Auflagen 2786–2789, eine Migration. Status: Im Test.
 > 2027-01-02: Core 0.22.0 (#1048): offene Anträge auf Zuweisungen verfallen nach 30 Tagen. Neue Bausteine des Core bleiben aus. Auflagen 2760–2762, keine Migration. Status: Im Test.
 >
 > 2027-01-02: Core 0.21.0 vollständig übernommen (#1048): Prüfweg, Rang, Rückweg von Ident, Seite «Schulpräsidium», Systemprüfungen. AD124, Auflagen 2695–2697. Migration `2027_01_02_120000` aus dem Core. Status: Im Test.

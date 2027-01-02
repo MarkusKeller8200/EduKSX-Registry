@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Alert,
     AlertDialog,
@@ -7,6 +7,7 @@ import {
     Field,
     Input,
     NativeSelect,
+    buttonClasses,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { MailPreview } from '@/components/mail-preview';
@@ -67,6 +68,7 @@ type Confirm = 'enable' | 'invitation' | 'confirmation' | 'revoke' | null;
 export default function UserShow({
     account,
     access,
+    deliveryReviews,
     roleRequests,
     deletion,
     reopeningReview,
@@ -83,6 +85,8 @@ export default function UserShow({
 }: {
     account: Detail;
     access: AccountAccess;
+    /** Seite «Freigaben für die Listen» der Schulgemeinde dieses Kontos (#1031) */
+    deliveryReviews: string | null;
     roleRequests: RoleRequestRow[];
     deletion: DeletionState | null;
     reopeningReview: ReopeningReview | null;
@@ -186,6 +190,16 @@ export default function UserShow({
                             </Badge>
                         ) : null}
                     </>
+                }
+                actions={
+                    deliveryReviews !== null ? (
+                        <Link
+                            href={deliveryReviews}
+                            className={buttonClasses({ variant: 'outline' })}
+                        >
+                            Freigaben für die Listen
+                        </Link>
+                    ) : null
                 }
             />
             <UserAdminTabs />

@@ -25,6 +25,7 @@ use App\Escola\Lists\FakeEscolaListClient;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Middleware\CameraPermission;
 use App\Http\Middleware\ParentContentSecurityPolicy;
+use App\Jobs\Middleware\HoldMailForSignIn;
 use App\Models\User;
 use App\Retention\RestrictionHold;
 use App\Signature\ConnectorsSignatureService;
@@ -45,12 +46,15 @@ use App\Transition\SocialSecurityNumbers;
 use Carbon\CarbonInterface;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\RoleTakeoverSource;
+use EduKSX\Core\Accounts\AccountManagementMail;
 use EduKSX\Core\Accounts\ManagedAccounts;
 use EduKSX\Core\Backup\BackupRestore;
 use EduKSX\Core\Data\DataClasses;
 use EduKSX\Core\Erasure\ErasureRegister;
 use EduKSX\Core\Events\PlatformEventReceived;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\MicrosoftSignInExpired;
+use EduKSX\Core\Mail\TestMail;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -63,6 +67,7 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -281,6 +286,17 @@ class AppServiceProvider extends ServiceProvider
         // bis dahin bleibt der Mailer aus MAIL_* massgebend (MailRouting). Nach dem Übernehmen durch eduksx/core – vor
         // dem Testmodus unten, der mail.manager schon beim Start auflöst
         $this->callAfterResolving('mail.manager', fn () => MailRouting::enforce());
+        // Mails warten, solange sich das Versandkonto erneut bei Microsoft anmelden muss (#1071)
+        Bus::pipeThrough([HoldMailForSignIn::class]);
+        Event::listen(fn (MicrosoftSignInExpired $event) => MailRouting::trackOutage());
+        // Mails des Core haben keine Mailart (RoutedMail); für sie gilt dasselbe (#1071). Die Testmail muss immer gehen. Der Link zum
+        // zweiten Faktor gilt nur kurz und wartet darum nicht
+        Event::listen(function (MessageSending $event): void {
+            $mail = $event->data['__laravel_mailable'] ?? null;
+            if (is_string($mail) && str_starts_with($mail, 'EduKSX\\Core\\') && $mail !== TestMail::class) {
+                MailRouting::holdForSignIn(null, ! ($mail === AccountManagementMail::class && ($event->data['kind'] ?? null) === 'reset'));
+            }
+        });
 
         // Absender der Mails aus den Einstellungen (#63), nur wenn dort abweichend von MAIL_FROM_* gespeichert – und nur
         // für Mails über die Server-Einstellung (MAIL_*): Mails über eine Verbindung des E-Mail-Versands (`eduksx-<id>`,

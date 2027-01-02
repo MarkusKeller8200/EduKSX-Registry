@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Mailversand mit «Mit Microsoft anmelden» (#1071):** Ein Versandkonto bei Microsoft 365 lässt sich anmelden, statt Zugangsdaten einer App von Hand einzutragen. Die
+  Registry darf danach nur als dieses Postfach senden und nichts lesen. Die Zustimmung eines Microsoft-Admins geht im selben Ablauf. Läuft die Anmeldung ab, warten
+  E-Mails bis zu 3 Tage und die Administration sieht auf jeder Seite eine Warnung. Der bisherige Weg bleibt. **Noch ohne Knopf:** Er folgt mit der nächsten Version
+  der gemeinsamen Oberfläche. **Beim Update:** eine Migration.
 - **Vorgaben vor echten Daten (#1070):** Unter «Administration» zeigt die neue Seite «Vorgaben» in fünf Schritten, was erfüllt sein muss, bevor die Registry Angaben
   zu Lernenden und Eltern annimmt: Betriebsvertrag und Vorabkontrolle ausfüllen, Vertrag unterschreiben, Ergebnis der Datenschutzbeauftragten und Auflagen bestätigen.
   Bis dahin sind diese Angaben gesperrt, auch beim Import und beim Laden aus Escola. Gemeinden, Konten und Mitarbeitende lassen sich ohne Vertrag 14 Tage lang

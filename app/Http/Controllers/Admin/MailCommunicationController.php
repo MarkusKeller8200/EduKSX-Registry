@@ -7,6 +7,7 @@ use App\Access\AccountRights;
 use App\Auth\TwoFactor;
 use App\Documents\DocumentTemplateCatalog;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\MailConnectionAudit;
 use App\Mail\MailSettingsChangedMail;
 use App\Mail\Templates\MailMarkup;
 use App\Mail\Templates\MailPreview;
@@ -24,6 +25,8 @@ use App\Support\RegistrySettings;
 use App\Testing\TestMode;
 use App\Transition\CurrentRound;
 use EduKSX\Core\Mail\MailConnections;
+use EduKSX\Core\Mail\MicrosoftSignIn;
+use EduKSX\Core\Mail\MicrosoftSignInResult;
 use EduKSX\Core\Security\SecurityLog;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Settings\SettingSource;
@@ -103,15 +106,39 @@ class MailCommunicationController extends Controller
             ];
         }
         $testMode = TestMode::enabled();
+        $signIn = MicrosoftSignInResult::tryFrom((string) $request->query('mail_sign_in', ''));
 
         return Inertia::render('admin/mail/verbindungen', [
             'mail' => $this->mailProps($request),
             'sender' => $sender,
+            // Ergebnis von «Mit Microsoft anmelden» (#1071): fester Text aus dem Core, nie eine Meldung von Microsoft
+            'sign_in' => $signIn !== null ? ['ok' => $signIn === MicrosoftSignInResult::Connected, 'text' => $signIn->text()] : null,
             // Testmodus-Umleitung (#136): nur ob und wohin grundsätzlich, nie die Adresse
             'test_mode' => $testMode ? [
                 'mailbox' => TestMode::mailbox() !== null && TestMode::instanceMarked(),
             ] : null,
         ]);
+    }
+
+    /**
+     * Rücksprung von Microsoft (#1071): Ergebnis auswerten, nach der Zustimmung weiter zur Anmeldung, sonst zurück zu «Verbindungen».
+     * Recht und frischer zweiter Faktor wie beim Start (Auflage 280, Route).
+     */
+    public function microsoftCallback(Request $request): RedirectResponse
+    {
+        $outcome = MicrosoftSignIn::finish($request);
+        if ($outcome->result === MicrosoftSignInResult::Connected) {
+            MailRouting::refresh();
+            MailConnectionAudit::restartWorkers();
+            MailSettingsChangedMail::notify();
+        }
+        $response = $outcome->nextUrl !== null ? redirect()->away($outcome->nextUrl)
+            : redirect()->route('admin.mail.verbindungen', array_filter(['mail_sign_in' => $outcome->result->value, 'connection' => $outcome->connectionId]));
+        // `code` und `state` stehen in der Adresse: nie weitergeben, nie zwischenspeichern
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 
     /** Absender für die Server-Einstellung (Rückfall): nur solange keine geprüfte Standard-Verbindung versendet. */

@@ -437,6 +437,7 @@ final class Reminders
         foreach ($links as $link) {
             // gleiche Klasse und Lehrperson, auch über einen früheren Link (neu senden)
             $already = EmailDispatch::query()->where('message_type', $type)->where('created_at', '>=', $since)
+                ->where(fn ($query) => $query->whereNull('error_code')->orWhere('error_code', '!=', 'skipped_stale'))   // überholt, nie gesendet (#1071)
                 ->whereIn('access_link_id', AccessLink::query()->where('transition_class_id', $class->id)
                     ->where('transition_teacher_id', $link->transition_teacher_id)->select('id'))
                 ->exists();

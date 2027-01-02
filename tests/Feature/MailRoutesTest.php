@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendTransitionMail;
 use App\Mail\MailGroup;
 use App\Mail\RoutedMail;
+use App\Models\AccessLink;
 use App\Models\EmailDispatch;
 use App\Models\TransitionRound;
 use App\Support\MailHostGuard;
@@ -120,6 +121,28 @@ final class MailRoutesTest extends TestCase
         (new SendTransitionMail($dispatch->id, $dispatch->organization_id, $this->mail($group)))->handle();
 
         return $dispatch->refresh();
+    }
+
+    /** #1071: Eine Mail, die gewartet hat, geht nicht mit ungültigem Link oder an eine geänderte Adresse hinaus. */
+    public function test_ueberholte_mail_an_lehrpersonen_wird_verworfen(): void
+    {
+        $sent = $this->recordSent();
+        $link = AccessLink::factory()->create();
+        $link->transitionClass->round->forceFill(['status' => 'open'])->save();
+        $send = function (array $with) use ($link): ?string {
+            $dispatch = EmailDispatch::factory()->create(['transition_round_id' => $link->transitionClass->transition_round_id, 'access_link_id' => $link->id, 'recipient_email' => $link->teacher->email, 'status' => 'queued', 'sent_at' => null, ...$with]);
+            (new SendTransitionMail($dispatch->id, $dispatch->organization_id, $this->mail(MailGroup::Reminders)))->handle();
+
+            return $dispatch->refresh()->error_code;
+        };
+        $this->assertSame('skipped_stale', $send(['recipient_email' => 'alt@schule.example']));
+        $this->assertNull($send(['status' => 'sent']));
+        $this->assertCount(0, $sent);
+        $this->assertNull($send([]));
+        $this->assertCount(1, $sent);
+        $link->forceFill(['revoked_at' => now()])->save();
+        $this->assertSame('skipped_stale', $send([]));
+        $this->assertCount(1, $sent);
     }
 
     public function test_mitteilungen_ueber_zweitverbindung_mit_eigenem_absender_und_protokoll(): void

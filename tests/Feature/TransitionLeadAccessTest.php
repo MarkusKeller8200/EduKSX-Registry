@@ -12,6 +12,7 @@ use App\Access\RoleModel;
 use App\Jobs\SendTransitionCode;
 use App\Mail\AccountNoticeMail;
 use App\Mail\LeadCodeMail;
+use App\Mail\MailWaiting;
 use App\Models\SendingMunicipality;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionClaim;
@@ -290,6 +291,18 @@ final class TransitionLeadAccessTest extends TestCase
         $job->handle();
         Mail::assertNothingSent();
         $this->assertDatabaseHas('email_dispatches', ['status' => 'failed', 'error_code' => 'proposal_ended']);
+    }
+
+    /** #1071: Der Auftrag gilt nicht als gescheitert, solange das Versandkonto auf eine neue Anmeldung wartet. */
+    public function test_warten_auf_das_versandkonto_verwirft_den_code_nicht(): void
+    {
+        Queue::fake();
+        $this->signIn('admin');
+        $this->invite()->assertSessionHasNoErrors();
+        $job = Queue::pushed(SendTransitionCode::class)->sole();
+        Mail::shouldReceive('to->send')->andThrow(new MailWaiting);
+        $this->assertThrows(fn () => $job->handle(), MailWaiting::class);
+        $this->assertDatabaseHas('email_dispatches', ['id' => $job->dispatchId, 'status' => 'queued']);
     }
 
     public function test_seite_bleibt_nach_dem_ausschalten_bis_zum_verfall(): void

@@ -900,6 +900,9 @@ final class RegistryDataClasses
                 'signature' => self::P,
                 'signature_format' => self::I,
                 'verified_at' => self::I,
+                // Anmeldung des Versandkontos bei Microsoft (#1071): das Refresh-Token steht in `credentials`
+                'auth_method' => self::I,
+                'sign_in_required_at' => self::I,
                 'created_at' => self::I,
                 'created_by_id' => self::I,
                 'updated_at' => self::I,

@@ -135,7 +135,8 @@ jobs:
     # nicht im Entwurf; «!= 'false'»: kann «aenderungen» nichts bestimmen, läuft die Prüfung
     if: ${{ !cancelled() && needs.aenderungen.outputs.nur_doku != 'true' && needs.aenderungen.outputs.voll != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # braucht je nach Rechner 13 bis 24 Minuten
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18

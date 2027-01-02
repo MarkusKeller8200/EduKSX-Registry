@@ -31,6 +31,7 @@ final class RoleOverview
         'audit_hold' => ['sek', self::NO_LEARNERS],
         'primary_office_inviter' => ['sek', self::NO_LEARNERS],
         'transition_access_reviewer' => ['sek', self::NO_LEARNERS],
+        'delivery_reviewer' => ['primar', 'Schulgemeinde'],
     ];
 
     /** Texte der bisherigen Rollen, die der neue Zuschnitt nicht kennt oder anders fasst */
@@ -70,6 +71,7 @@ final class RoleOverview
     private const WITH = [
         'primary_office_inviter' => 'editor', 'transition_access_reviewer' => 'reader',
         'primary_staff_manager' => 'primary_office', 'primary_proposer' => 'primary_office',
+        'delivery_reviewer' => 'primary_office',
         'subject_access' => 'secretariat',
     ];
 

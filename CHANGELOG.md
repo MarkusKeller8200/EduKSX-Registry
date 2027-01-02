@@ -22,6 +22,11 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
   der Anzahl Einträge.
 - Auskunft nach § 20 IDG: Übergabe mit Datum und Weg bestätigen (#1023). Die Seite zeigt, welche Übergaben noch offen sind.
 
+- **Übertritt über EduKSX-Ident: Austritt und Fristen (#1045):** Die Leitung einer abgebenden Schulgemeinde meldet den Austritt einer Lehrperson unter «Klassen».
+  Allfällige Zugänge sind sofort gesperrt; die Antwort verrät nicht, ob es einen gab. Die Schulverwaltung wählt je Schulgemeinde deren Organisation aus einer Liste
+  von EduKSX-Ident. Ohne diese Wahl gilt ein Zugang höchstens 90 Tage, und 14 Tage vor dem Ende kommt eine Erinnerung per E-Mail. Alles ist ab Werk aus. Die Vorlagen
+  der Vereinbarung und der Einladung der Leitung nennen neu die Pflicht, Austritte zu melden. **Vor dem Update:** eine Migration; freiwillig
+  `EDUKSX_IDENT_ORGANIZATIONS_TOKEN` (siehe `DEPLOY.md`).
 - **Angriffstests (#1047):** Ein Test prüft jede Adresse der Registry ohne Anmeldung, mit fremden Datensätzen und mit zu tiefer Rolle; eine neue Adresse ohne Eintrag
   lässt ihn scheitern. Jede Woche läuft ein passiver Sicherheitsscan gegen test. Anleitung für eigene Tests: `docs/PENTEST-SELBST.md`.
 

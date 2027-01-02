@@ -81,6 +81,7 @@ export function MunicipalityClassic({
     agreement,
     agreementError,
     logos,
+    organization,
     school_classes: { schools, rounds },
     people,
     lists,
@@ -95,6 +96,8 @@ export function MunicipalityClassic({
     agreementError?: string;
     /** Logos der Schulgemeinde (#812), für sich gespeichert */
     logos: ReactNode;
+    /** Organisation in EduKSX-Ident (#1045), null ohne diese Zugänge */
+    organization: ReactNode;
     school_classes: SchoolClasses;
     people: Record<string, People> | null;
     /** Listen «Lernende» und «Personal» (#1029) mit der gewählten Einschulung */
@@ -289,6 +292,7 @@ export function MunicipalityClassic({
             <PageSection number={5} id="logos" title="Logos" columns={1}>
                 {logos}
             </PageSection>
+            {organization}
 
             <PageSection
                 number={6}

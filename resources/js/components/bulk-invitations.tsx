@@ -23,6 +23,7 @@ import type { BulkInvitations, ExclusionReason } from '@/types/class-review';
 const REASONS: Record<ExclusionReason, string> = {
     not_reviewed: 'Prüfung der Schulgemeinde fehlt oder ist veraltet',
     no_teacher: 'Lehrperson fehlt',
+    departed: 'Austritt gemeldet',
     invalid_email: 'Adresse fehlt oder ist ungültig',
     active_link: 'Hat schon einen gültigen Link',
 };

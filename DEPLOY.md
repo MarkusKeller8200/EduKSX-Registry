@@ -682,6 +682,9 @@ Status: Im Test, ab Werk ausgeschaltet, erst einschalten, wenn der Stand mit #51
    90 Tage gültig, und der Rücksprungadresse `https://<adresse der registry>/verwaltung/uebertritt-zugaenge/rueckkehr` (ohne Abfrage). Das Portal von EduKSX-Ident muss eingeschaltet sein; sonst scheitert schon das Hinterlegen.
 2. In der Umgebung setzen: `REGISTRY_IDENT_TRANSITION_ACCESS=true` und `EDUKSX_IDENT_ASSIGNMENTS_TOKEN`. Dasselbe Token wie für die Meldung lehnt die Registry
    ab. Das Token trägt Projektverantwortliche:r selbst ein. Neu starten.
+   Freiwillig dazu `EDUKSX_IDENT_ORGANIZATIONS_TOKEN` (#1045): ein drittes Dienst-Token, nur mit `ident:transitions.organizations`, nie dasselbe wie eines der
+   beiden anderen. Damit wählt die Schulverwaltung je Schulgemeinde deren Organisation (Schulgemeinde › «Organisation in EduKSX-Ident»). Ohne gelten Zugänge
+   höchstens 90 Tage.
 3. Die neuen Rechte der Registry freigeben (Seite «Freigabe»), auch in EduKSX-Ident.
 4. Administration › Einstellungen › System, Zeile «Zugänge im Übertritt»: «eingeschaltet».
 

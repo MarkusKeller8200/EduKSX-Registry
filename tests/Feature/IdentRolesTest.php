@@ -26,6 +26,7 @@ use App\Models\SecondarySchoolHouseHead;
 use App\Models\SecondTalkRequest;
 use App\Models\SendingMunicipality;
 use App\Models\SendingSchool;
+use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionClaim;
 use App\Models\TransitionClass;
@@ -34,12 +35,14 @@ use App\Models\TransitionForm;
 use App\Models\TransitionLeadBinding;
 use App\Models\TransitionRound;
 use App\Models\TransitionScope;
+use App\Models\TransitionScopeClass;
 use App\Models\TransitionScopeMunicipality;
 use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
 use App\Support\SchoolYear;
 use App\Testing\TestMode;
+use App\Transition\Access\TransitionDepartures;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Process\SecondTalkRequests;
 use App\Transition\TransitionScopes;
@@ -829,6 +832,63 @@ final class IdentRolesTest extends TestCase
             $this->get($page)->assertRedirect(route('ident.required'));
             $propose($first)->assertRedirect(route('ident.required'));
         }
+    }
+
+    /** #1045: Die Leitung meldet einen Austritt; weder Antwort noch Seite verrät, ob es einen Zugang gab (Auflage 2655). */
+    public function test_leitung_meldet_einen_austritt(): void
+    {
+        $this->rolesFromIdent();
+        $user = $this->office();
+        $round = $this->transition;
+        $this->assertNotNull($round);
+        $school = SendingSchool::factory()->create(['sending_municipality_id' => $user->sending_municipality_id]);
+        $class = TransitionClass::factory()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'name' => '6a']);
+        $teachers = array_map(fn (string $name): TransitionTeacher => $this->ownTeacher($round, $user, $class, $name.'@beispielhausen.example'), ['ohne', 'link', 'zugang']);
+        TransitionScopes::sync($round->id);
+        config(['registry.ident_transitions' => ['enabled' => true, 'access' => true, 'url' => 'https://ident.eduksx.invalid', 'token' => 'fake-token-0002', 'assign_token' => 'fake-token-0003']]);
+        AccessLink::query()->create(['transition_class_id' => $class->id, 'transition_teacher_id' => $teachers[1]->id, 'token_hash' => str_repeat('b', 64), 'expires_at' => now()->addMonth()]);
+        $binding = new TransitionAssignmentBinding;
+        $binding->forceFill(['transition_scope_class_id' => TransitionScopeClass::query()->where('transition_class_id', $class->id)->sole()->id, 'transition_class_id' => $class->id,
+            'transition_teacher_id' => $teachers[2]->id, 'assignment_id' => (string) Str::uuid(), 'ends_on' => now()->addMonth()->toDateString()])->save();
+        $url = fn (TransitionTeacher $teacher): string => "/primar/einschulungen/{$round->id}/lehrpersonen/{$teacher->id}/austritt";
+
+        $this->primaryRole($this->bound());
+        $this->viaIdent();
+        $this->post($url($teachers[0]))->assertRedirect(route('ident.required'));   // Rolle ohne Bindung
+        $this->assertNull($teachers[0]->refresh()->departed_at);
+        $lead = new TransitionLeadBinding;
+        $lead->forceFill(['transition_scope_municipality_id' => TransitionScopeMunicipality::query()->where('sending_municipality_id', $user->sending_municipality_id)->sole()->id,
+            'assignment_id' => (string) Str::uuid(), 'user_id' => $user->id, 'ends_on' => now()->addMonth()->toDateString()])->save();
+        $this->withSession([StepUp::SESSION => now()->getTimestamp()]);
+
+        // Lehrperson einer anderen Gemeinde
+        $foreign = TransitionTeacher::factory()->create(['transition_round_id' => $round->id, 'sending_municipality_id' => SendingMunicipality::factory()->create()->id]);
+        $this->post($url($foreign))->assertNotFound();
+
+        $rows = function () use ($round): array {
+            $seen = [];
+            $this->get("/primar/einschulungen/{$round->id}/klassen")->assertInertia(function (AssertableInertia $p) use (&$seen): void {
+                foreach ($p->toArray()['props']['schools'][0]['classes'][0]['teachers'] as $row) {
+                    $seen[$row['id']] = array_diff_key($row, ['id' => 0, 'name' => 0]);
+                }
+            });
+
+            return $seen;
+        };
+        $this->assertCount(1, array_unique($rows(), SORT_REGULAR));
+        foreach ($teachers as $teacher) {
+            $this->assertSame(TransitionDepartures::REPORTED, $this->post($url($teacher))->assertSessionHasNoErrors()->getSession()->get('status'));
+        }
+        $this->post($url($teachers[0]))->assertSessionHas('status', TransitionDepartures::REPORTED);   // nochmals: gleiche Antwort
+        $this->assertCount(1, array_unique($rows(), SORT_REGULAR));
+        $this->assertTrue($rows()[$teachers[2]->id]['departed']);
+        $this->assertDatabaseCount('transition_assignment_bindings', 0);
+        $this->assertSame(0, AccessLink::query()->whereNull('revoked_at')->count());
+        $log = (string) json_encode(DB::table('security_events')->where('action', 'transition_access.departure_reported')->get());
+        $this->assertStringNotContainsString('beispielhausen', $log);
+
+        MunicipalityDelivery::query()->where('transition_round_id', $round->id)->update(['delivered_at' => now(), 'completed_at' => now()]);
+        $this->post("/primar/einschulungen/{$round->id}/klassen/{$class->id}/lehrpersonen/{$teachers[0]->id}/vorschlag")->assertSessionHasErrors('proposal');
     }
 
     private function ownTeacher(TransitionRound $round, User $user, TransitionClass $class, string $email): TransitionTeacher

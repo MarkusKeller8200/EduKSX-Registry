@@ -18,7 +18,10 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Testmatrix für alle Routen, wöchentlicher Scan, `docs/PENTEST-SELBST.md` (#1047). Neue Route: Eintrag in `tests/Feature/RouteMatrix`. Der Scan ist noch nie gegen test gelaufen | Im Test |
 | Besondere Angaben aus Escola nur mit ausdrücklicher Wahl (#1058), Auflagen 2281, 2653 | Im Test |
 | Eigenes Recht der Primar-Verwaltung für besondere Angaben (CP6, 2653) | Offen |
-| #440, #1046, #1044, #1031, #1045: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
+| Austritt melden, Organisation wählen, 90 Tage ohne Organisation, Erinnerung 14 Tage davor (#1045), Auflagen 2655–2658, eine Migration | Im Test |
+| Zugang ohne Organisation erneuern (#1045): wartet auf [EduKSX-Architektur #536](https://github.com/MarkusKeller8200/EduKSX-Architektur/issues/536). Bis dahin nach dem Ende neu vorschlagen | Offen |
+| Entscheide per Kachel am 02.01.2027: #1044 Lehrperson druckt die Rückseite weiterhin (Nachtrag zu UT9 nötig, #1044 wartet); #1046 Nein zu Bildern gilt sofort, Ja erst bestätigt; #1031 Kopie bleibt auch bei «nicht eintretend» bis zum Abschluss | Offen |
+| #440, #1046, #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
 
 ## Nachtrag 2027-01-01: Benutzerverwaltung (0.11.0)
 

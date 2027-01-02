@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $organization_id
  * @property string $name
  * @property string|null $platform_id
+ * @property string|null $ident_organization_id Organisation in EduKSX-Ident, aus deren Liste gewählt (#1045), nie von Hand
  * @property array<string, string>|null $import_column_map
  * @property string|null $contact_email
  * @property string|null $domain

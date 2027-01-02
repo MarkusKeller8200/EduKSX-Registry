@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $transition_scope_id
  * @property string $claim_id
  * @property string|null $assignment_id
+ * @property bool $end_assignment nach dem Löschen auch beenden, was daraus entstand (Austritt, #1045)
  * @property int $attempts
  * @property Carbon|null $next_attempt_at
  * @property-read TransitionScope|null $scope
@@ -29,12 +30,12 @@ class TransitionClaim extends Model
     protected $guarded = ['*'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['attempts' => 0];
+    protected $attributes = ['attempts' => 0, 'end_assignment' => false];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['attempts' => 'integer', 'next_attempt_at' => 'datetime'];
+        return ['attempts' => 'integer', 'end_assignment' => 'boolean', 'next_attempt_at' => 'datetime'];
     }
 
     /** @return BelongsTo<TransitionScope, $this> */

@@ -48,7 +48,7 @@ final class MailTemplateCatalog
         'gemeinde' => ['Primarschulgemeinde', 'Primarschule Musterdorf'],
         'einschulung' => ['Bezeichnung der Einschulung', 'Einschulung 2027/28'],
         'frist' => ['Frist', '31.03.2027'],
-        'anzahl' => ['Anzahl offene Überprüfungen', '4'],
+        'anzahl' => ['Anzahl offene Überprüfungen bzw. endende Zugänge', '4'],
         'neu_gesperrt' => ['Anzahl in den letzten 7 Tagen gesperrte Konten', '2'],
         'zu_pruefen' => ['Anzahl gesperrte Konten, deren Löschung zu prüfen ist', '3'],
         'ueberfaellig' => ['Anzahl Konten aus EduKSX-Ident, deren Prüffrist von 90 Tagen abgelaufen ist', '1'],
@@ -309,6 +309,10 @@ final class MailTemplateCatalog
                 "Guten Tag {name}\n\nBis am {frist} sollen die Unterschriften der Eltern zum Übertritt vorliegen. In Ihrer Klasse {klasse} ({schulhaus}) fehlen noch Unterschriften (Anzahl Kinder: {kinder}).\n\nWelche Kinder es sind, sehen Sie in der Checkliste Ihrer Klasse: Bitte öffnen Sie den persönlichen Link aus unserer E-Mail vom {eingeladen_am} und fordern Sie einen Code an. Die Eltern können digital, vor Ort oder auf Papier unterschreiben. {papierhinweis}\n\nSind die Eltern mit dem Zuteilungsentscheid nicht mehr einverstanden, gilt das Verfahren bei Uneinigkeit (Zweitgespräch, Zuteilungsentscheid 2).\n\nBei Fragen: {kontakt}\n\nFreundliche Grüsse\n{signatur}",
             )),
             // Verwaltung Sek (#668, Auflage 1809): nur Bezeichnung und Datum
+            'zugaenge-enden' => self::entry(MailGroup::Reminders, 'Zugänge im Übertritt enden bald', 'Schulverwaltung Sek', '14 Tage vor dem Ende von Zugängen über EduKSX-Ident, die ohne Organisation der Schulgemeinde nur 90 Tage gelten; einmal je Zugang. Ohne Namen.', 'secondary', ['anzahl', 'link'], $one(
+                'Übertritt: Zugänge enden bald',
+                "Guten Tag\n\nZugänge von Lehrpersonen oder Leitungen abgebender Schulgemeinden, die in den nächsten 14 Tagen enden: {anzahl}\n\nSie gelten höchstens 90 Tage, weil für die Schulgemeinde keine Organisation aus EduKSX-Ident gewählt ist. Ohne Ihr Zutun enden sie.\n\nDie Übersicht mit dem Enddatum (mit der Rechteverwaltung): {link}\n\nBitte fragen Sie bei der Schulgemeinde nach, ob die Person noch dort arbeitet. Nennen Sie dabei nicht, ob sie einen Zugang hat.\n\nFreundliche Grüsse\n{signatur}",
+            )),
             'erinnerung-fristen' => self::entry(MailGroup::Reminders, 'Erinnerung Fristen des Terminplans', 'Verantwortliche Person Administration', 'So viele Tage vor einer Frist wie bei der Einschulung eingestellt, wenn der Schritt im Ablauf noch offen ist; einmal je Frist.', 'secondary', ['name', 'einschulung', 'fristen', 'link'], $one(
                 'Erinnerung: Nahe Fristen im Terminplan',
                 "Guten Tag {name}\n\nFür «{einschulung}» laufen bald Fristen ab, deren Schritt im Ablauf noch offen ist:\n\n{fristen}\n\nZum Terminplan (Anmeldung mit Ihrem Konto): {link}\n\nSie erhalten diese E-Mail, weil Sie bei dieser Einschulung als verantwortliche Person Administration eingetragen sind.\n\nFreundliche Grüsse\n{signatur}",

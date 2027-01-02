@@ -24,6 +24,7 @@ final class SchoolRoutesTest extends RouteMatrixCase
         $logo = ['params' => ['purpose' => 'document']];
         $this->guard($matrix, [
             'GET|PUT|DELETE /verwaltung/schulen/{municipality}', 'GET|POST|DELETE /verwaltung/schulen/{municipality}/bild',
+            'GET /verwaltung/schulen/{municipality}/ident-organisationen', 'PUT /verwaltung/schulen/{municipality}/ident-organisation' => ['data' => ['choice' => 'own', 'lock_version' => 0]],
             'PUT /verwaltung/schulen/{municipality}/import-profil', 'GET /verwaltung/schulen/{municipality}/importprofil',
             'GET|POST|DELETE /verwaltung/schulen/{municipality}/logo/{purpose}' => $logo,
             'GET /verwaltung/schulen/{municipality}/vereinbarung.{format}' => ['params' => ['format' => 'pdf']], 'POST /verwaltung/schulen/{municipality}/vereinbarung/senden',
@@ -60,6 +61,7 @@ final class SchoolRoutesTest extends RouteMatrixCase
     protected function scene(): void
     {
         $this->createOffice();
+        config(['registry.ident_transitions.access' => true, 'registry.ident_transitions.enabled' => true]);
         $municipality = SendingMunicipality::query()->findOrFail($this->values['municipality']);
         $head = SendingSchoolHead::query()->create(['transition_round_id' => $this->values['round'], 'sending_school_id' => $this->values['school'], 'given_name' => 'Hanna', 'family_name' => 'Hausleitung', 'email' => 'hanna@primar.example']);
         $account = User::factory()->role('primary_office')->withTwoFactor()->create(['name' => 'Konto der Gemeinde', 'sending_municipality_id' => $municipality->id]);

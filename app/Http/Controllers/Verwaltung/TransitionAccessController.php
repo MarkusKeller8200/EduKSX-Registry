@@ -196,6 +196,6 @@ class TransitionAccessController extends Controller
     /** @return array<string, mixed> */
     private static function access(TransitionAssignmentBinding|TransitionLeadBinding $binding, ?string $name, string $what, ?string $where): array
     {
-        return ['id' => $binding->id, 'name' => $name, 'what' => $what, 'where' => $where, 'since' => $binding->created_at->toDateString(), 'ends_on' => $binding->ends_on->toDateString(), 'held' => $binding->held_at !== null];
+        return ['id' => $binding->id, 'name' => $name, 'what' => $what, 'where' => $where, 'since' => $binding->created_at->toDateString(), 'ends_on' => $binding->ends_on->toDateString(), 'held' => $binding->held_at !== null, 'anchored' => $binding->anchored];
     }
 }

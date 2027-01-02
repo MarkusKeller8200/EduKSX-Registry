@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.eduksx.ch/spec/v2/transition-organizations.schema.json",
+  "title": "EduKSX – Wählbare Schulgemeinden im Übertritt, Antwort (Version 2)",
+  "description": "Antwort von Ident auf `GET /api/v1/transition-organizations` (KONZEPT-IDENT §3d UT17, IA17). Die Registry zeigt die Liste beim Erfassen der abgebenden Schulgemeinde und speichert nur die gewählte Kennung, nie die Liste. Enthalten sind nur Organisationen der Art Schulgemeinde, die ihrer Aufnahme zugestimmt haben, ohne die aufnehmende Organisation selbst. Je Eintrag nur Kennung und Name: keine Personen, keine Zahlen, keine Module, keine Adresse. Ident sendet `Cache-Control: no-store` und kürzt die Liste nie still.",
+  "type": "object",
+  "required": [
+    "organization_id",
+    "generated_at",
+    "organizations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "organization_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Aufnehmende Organisation, aus dem Dienst-Token abgeleitet."
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "organizations": {
+      "type": "array",
+      "maxItems": 1000,
+      "description": "Nach Name sortiert; leer, wenn keine Schulgemeinde zugestimmt hat.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "Kennung der Organisation auf der Plattform. Die Registry nennt sie in der Übergabe nach IA13 b als Bindung."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\u0000-\\u001f\\u007f@<>]+$",
+            "description": "Name der Schulgemeinde, nur zur Auswahl. Keine Adresse, keine Person."
+          }
+        }
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ use App\Models\TransitionRound;
 use App\Models\TransitionScope;
 use App\Models\TransitionScopeClass;
 use App\Models\TransitionScopeMunicipality;
+use App\Models\TransitionTeacher;
 use App\Models\User;
 use App\Support\Organization;
 use App\Transition\Delivery\MunicipalityDeliveries;
@@ -78,6 +79,9 @@ final class TransitionProposals
             if (! $locked->isClosed()) {
                 throw ValidationException::withMessages(['proposal' => 'Bitte zuerst die Lieferung abschliessen. Danach lassen sich Zugänge vorschlagen.']);
             }
+            if ($teacher->departed_at !== null) {
+                throw ValidationException::withMessages(['proposal' => 'Für diese Person haben Sie einen Austritt gemeldet.']);
+            }
             TransitionScopeMunicipality::query()->whereKey($lead->transition_scope_municipality_id)->whereNull('proposed_at')->update(['proposed_at' => now()]);
             self::store($lead, $scopeClass, $teacher->id);
             SecurityLog::record('transition_access.proposed', Organization::id(), ['class_id' => $class->id, 'teacher_id' => $teacher->id]);
@@ -134,7 +138,7 @@ final class TransitionProposals
     }
 
     /**
-     * Weshalb sich Vorschläge nicht weiterverfolgen lassen: Link oder Zugang bestehen schon (UT9).
+     * Weshalb sich Vorschläge nicht weiterverfolgen lassen: Link oder Zugang bestehen schon (UT9), oder der Austritt ist gemeldet.
      *
      * @param  list<string>  $classIds
      * @return array<string, string> Schlüssel «Klasse|Lehrperson»
@@ -149,6 +153,10 @@ final class TransitionProposals
             foreach ($query->whereIn('transition_class_id', $classIds)->toBase()->get(['transition_class_id', 'transition_teacher_id']) as $row) {
                 $blocked[$row->transition_class_id.'|'.$row->transition_teacher_id] = $text;
             }
+        }
+        $departed = TransitionClassTeacher::query()->whereIn('transition_class_id', $classIds)->whereIn('transition_teacher_id', TransitionTeacher::query()->whereNotNull('departed_at')->select('id'));
+        foreach ($departed->toBase()->get(['transition_class_id', 'transition_teacher_id']) as $row) {
+            $blocked[$row->transition_class_id.'|'.$row->transition_teacher_id] = TransitionDepartures::BLOCKED;
         }
 
         return $blocked;

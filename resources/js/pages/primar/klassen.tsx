@@ -33,6 +33,7 @@ import PrimarySchoolHeads from '@/components/primary-school-heads';
 import type { SchoolHead } from '@/components/primary-school-heads';
 import PrimaryLayout from '@/layouts/primary-layout';
 import type { SharedProps } from '@/types/shared';
+import { ensureStepUp } from '@/lib/step-up';
 import { formatDate } from '@/types/shared';
 import { SaveButton } from '@/components/save-button';
 import { hasChanges } from '@/lib/form-changes';
@@ -44,6 +45,8 @@ type ClassTeacher = {
     invited_on: string | null;
     /** offener Vorschlag für einen Zugang über EduKSX-Ident */
     proposed: boolean;
+    /** Austritt gemeldet, von der Gemeinde selbst (#1045) */
+    departed: boolean;
     detachable: boolean;
 };
 
@@ -73,6 +76,7 @@ type Teacher = {
     note: string | null;
     lock_version: number;
     invited: boolean;
+    departed_on: string | null;
     /** Adresse ändert nur noch die Sekundarschule */
     email_fixed: boolean;
     classes: string[];
@@ -154,6 +158,17 @@ export default function PrimaryClasses({
         SharedProps & { errors: Record<string, string | undefined> }
     >().props;
     const base = `/primar/einschulungen/${round.id}`;
+    const actions = editable || proposing !== null;
+    const [departing, setDeparting] = useState<Teacher | null>(null);
+    const report = async (teacher: Teacher) => {
+        if ((await ensureStepUp()) !== 'cancelled') {
+            router.post(
+                `${base}/lehrpersonen/${teacher.id}/austritt`,
+                {},
+                { preserveScroll: true },
+            );
+        }
+    };
     const [schoolEditing, setSchoolEditing] = useState<School | 'new' | null>(
         null,
     );
@@ -345,7 +360,9 @@ export default function PrimaryClasses({
                         className="flex flex-wrap items-center gap-2"
                     >
                         <span>{teacherText(t)}</span>
-                        {t.proposed ? (
+                        {t.departed ? (
+                            <Badge variant="outline">Austritt gemeldet</Badge>
+                        ) : t.proposed ? (
                             <Badge variant="outline">
                                 Zugang vorgeschlagen
                             </Badge>
@@ -449,12 +466,12 @@ export default function PrimaryClasses({
                     <TableHead>Kontakt</TableHead>
                     <TableHead>Notiz</TableHead>
                     <TableHead>Klassen</TableHead>
-                    {editable ? <TableHead>Aktionen</TableHead> : null}
+                    {actions ? <TableHead>Aktionen</TableHead> : null}
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {teachers.length === 0 ? (
-                    <TableEmpty colSpan={editable ? 5 : 4}>
+                    <TableEmpty colSpan={actions ? 5 : 4}>
                         Noch keine Lehrperson erfasst. Ordnen Sie einer Klasse
                         eine Lehrperson zu.
                     </TableEmpty>
@@ -466,6 +483,12 @@ export default function PrimaryClasses({
                                 {t.invited ? (
                                     <span className="block text-sm text-muted-foreground">
                                         eingeladen
+                                    </span>
+                                ) : null}
+                                {t.departed_on !== null ? (
+                                    <span className="block text-sm text-muted-foreground">
+                                        Austritt gemeldet am{' '}
+                                        {formatDate(t.departed_on)}
                                     </span>
                                 ) : null}
                             </TableCell>
@@ -486,17 +509,29 @@ export default function PrimaryClasses({
                                     ? t.classes.join(', ')
                                     : 'keine'}
                             </TableCell>
-                            {editable ? (
+                            {actions ? (
                                 <TableCell>
                                     <div className="flex flex-wrap gap-2">
-                                        <Button
-                                            variant="outline"
-                                            onClick={() => openTeacher(t)}
-                                            aria-label={`${t.given_name} ${t.family_name} bearbeiten`}
-                                        >
-                                            Bearbeiten …
-                                        </Button>
-                                        {t.deletable ? (
+                                        {editable ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => openTeacher(t)}
+                                                aria-label={`${t.given_name} ${t.family_name} bearbeiten`}
+                                            >
+                                                Bearbeiten …
+                                            </Button>
+                                        ) : null}
+                                        {proposing !== null &&
+                                        t.departed_on === null ? (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() => setDeparting(t)}
+                                                aria-label={`Austritt von ${t.given_name} ${t.family_name} melden`}
+                                            >
+                                                Austritt melden …
+                                            </Button>
+                                        ) : null}
+                                        {editable && t.deletable ? (
                                             <Button
                                                 variant="outline"
                                                 onClick={() =>
@@ -1150,6 +1185,20 @@ export default function PrimaryClasses({
                             onFinish: () => setConfirm(null),
                         });
                     }
+                }}
+            />
+            <AlertDialog
+                open={departing !== null}
+                onOpenChange={(o) => (o ? null : setDeparting(null))}
+                title="Austritt melden?"
+                description={`${departing?.given_name ?? ''} ${departing?.family_name ?? ''} verlässt Ihre Schulgemeinde. Allfällige Zugänge zu den Übertrittsformularen dieser Einschulung sind danach sofort gesperrt. Ein Grund wird nicht erfasst. Zurücknehmen kann die Meldung nur die Sekundarschule.`}
+                confirmLabel="Austritt melden"
+                tone="destructive"
+                onConfirm={() => {
+                    if (departing !== null) {
+                        void report(departing);
+                    }
+                    setDeparting(null);
                 }}
             />
             <AlertDialog

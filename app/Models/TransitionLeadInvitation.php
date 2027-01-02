@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $handover_nonce Einmalwert, nur während der Übergabe
  * @property Carbon|null $handover_ends_at
  * @property Carbon $expires_at
+ * @property bool $anchored mit der Organisation der Gemeinde übergeben (#1045)
  * @property string $transition_scope_municipality_id
  * @property string $email
  * @property string|null $invited_by_id
@@ -46,7 +47,7 @@ class TransitionLeadInvitation extends Model
     protected $hidden = ['email'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['codes_sent' => 0];
+    protected $attributes = ['codes_sent' => 0, 'anchored' => false];
 
     /** @return BelongsTo<TransitionClaim, $this> */
     public function claim(): BelongsTo
@@ -63,6 +64,6 @@ class TransitionLeadInvitation extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['codes_sent' => 'integer', 'mail_sent_at' => 'datetime', 'verified_at' => 'datetime', 'handover_ends_at' => 'datetime', 'expires_at' => 'datetime', 'email' => 'encrypted'];
+        return ['codes_sent' => 'integer', 'anchored' => 'boolean', 'mail_sent_at' => 'datetime', 'verified_at' => 'datetime', 'handover_ends_at' => 'datetime', 'expires_at' => 'datetime', 'email' => 'encrypted'];
     }
 }

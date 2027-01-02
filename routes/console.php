@@ -42,6 +42,7 @@ $perSchool('registry:uebertritte-melden')->everyMinute()->name('registry-transit
 $perSchool('registry:uebertritte-melden --abgleich')->dailyAt('04:21')->name('registry-transitions-reconcile')->when(TransitionReporting::allowed(...))->withoutOverlapping()->onOneServer();
 
 // Übertritte für EduKSX-Ident aufräumen (#510, Auflage 1512)
+$perSchool('registry:uebertritt-zugaenge-erinnern', true)->dailyAt('07:20')->name('registry-transition-access-reminders')->withoutOverlapping()->onOneServer();
 $perSchool('registry:uebertritte-aufraeumen')->dailyAt('03:27')->name('registry-transition-scopes-prune')->withoutOverlapping();
 
 // Entschiedene Meldungen der Eltern 30 Tage nach dem Entscheid löschen (#225, Auflage 741)

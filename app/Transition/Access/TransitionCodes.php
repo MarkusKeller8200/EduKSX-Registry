@@ -78,6 +78,12 @@ final class TransitionCodes
         return ['claim' => $claim, 'url' => $answer['redeem_url'].'#'.$code];
     }
 
+    /** Zuweisung bei Ident beenden: Der Code dazu ist verbraucht, darum eine eigene Kennung; es zählt nur der Auftrag. */
+    public static function endAssignment(TransitionScope $scope, string $assignmentId): void
+    {
+        (new TransitionClaim)->forceFill(['transition_scope_id' => $scope->id, 'claim_id' => (string) Str::uuid(), 'assignment_id' => $assignmentId])->save();
+    }
+
     /** Code nicht oder nicht mehr verwenden: keine Mail damit, und ohne Verweis beim nächsten Lauf löschen, ohne die Wartezeit. */
     public static function release(TransitionClaim $claim): void
     {
@@ -105,10 +111,10 @@ final class TransitionCodes
             if ($scope === null) {
                 continue;
             }
-            $error = $claim->assignment_id !== null ? IdentAccessClient::endAssignment($scope, $claim->assignment_id) : IdentAccessClient::deleteClaim($scope, $claim->claim_id);
+            $error = self::settle($scope, $claim);
             if ($error === null) {
                 // inzwischen kann ein Auftrag dazugekommen sein: nur löschen, was erledigt ist
-                TransitionClaim::query()->whereKey($claim->id)->where('assignment_id', $claim->assignment_id)->delete();
+                TransitionClaim::query()->whereKey($claim->id)->where('assignment_id', $claim->assignment_id)->where('end_assignment', $claim->end_assignment)->delete();
                 $result['done']++;
 
                 continue;
@@ -122,6 +128,32 @@ final class TransitionCodes
         }
 
         return $result;
+    }
+
+    /**
+     * Code löschen oder Zuweisung beenden. Nach einem Austritt (#1045) auch, was aus dem Code schon entstanden ist: Erledigt ist der Auftrag erst,
+     * wenn die Liste von Ident gelesen und dort nichts mehr davon gültig ist.
+     */
+    private static function settle(TransitionScope $scope, TransitionClaim $claim): ?string
+    {
+        if ($claim->assignment_id !== null) {
+            return IdentAccessClient::endAssignment($scope, $claim->assignment_id);
+        }
+        $error = IdentAccessClient::deleteClaim($scope, $claim->claim_id);
+        if ($error !== null || ! $claim->end_assignment) {
+            return $error;
+        }
+        $assignments = IdentAccessClient::assignments($scope);
+        if (is_string($assignments)) {
+            return $assignments;
+        }
+        foreach ($assignments as $id => $assignment) {
+            if ($assignment['claim_id'] === $claim->claim_id) {
+                $error = IdentAccessClient::endAssignment($scope, $id) ?? $error;
+            }
+        }
+
+        return $error;
     }
 
     /** Bricht der Prozess mitten im Versand ab, legt Laravel den Auftrag samt verschlüsseltem Code ab; er wird nie wiederholt (Auflage 2129). */

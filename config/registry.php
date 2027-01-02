@@ -26,6 +26,8 @@ return [
         // Zugänge für Leitungen und Lehrpersonen abgebender Schulgemeinden (#510 Paket 6, App\Transition\Access\TransitionCodes): ab Werk aus
         'access' => filter_var(env('REGISTRY_IDENT_TRANSITION_ACCESS', false), FILTER_VALIDATE_BOOL),
         'assign_token' => env('EDUKSX_IDENT_ASSIGNMENTS_TOKEN'),   // eigenes Dienst-Token nur mit Scope ident:transitions.assign
+        // Liste der Schulgemeinden zum Wählen der Organisation (#1045): eigenes Dienst-Token nur mit Scope ident:transitions.organizations
+        'organizations_token' => env('EDUKSX_IDENT_ORGANIZATIONS_TOKEN'),
     ],
 
     /*

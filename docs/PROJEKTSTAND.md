@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2027-01-02: Übertritt über EduKSX-Ident (#1045): Austritt melden, Organisation der Schulgemeinde aus der Liste von Ident, ohne sie höchstens 90 Tage, Erinnerung 14 Tage davor (Auflagen 2655–2658). Ab Werk aus. Erneuern wartet auf EduKSX-Architektur #536.
+>
 > 2027-01-02: Core 0.21.0 (#440, erster Teil), Angriffstests und Scan (#1047), besondere Angaben aus Escola nur mit Wahl (#1058, Auflagen 2653, 2654). Neun Migrationen aus dem Core. Status: Im Test.
 >
 > 2027-01-01: Auskunftsseiten in Sitemap und «Zugriff je Seite» nach den betroffenen Personen benannt (#1053). Nur Bezeichnungen, Rechte und Adressen unverändert. Keine Migration. Status: Im Test.

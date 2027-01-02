@@ -41,6 +41,10 @@ import {
     useMunicipalitySheet,
     type Municipality,
 } from '@/components/municipality-details';
+import {
+    IdentOrganizationCard,
+    type IdentOrganizationState,
+} from '@/components/ident-organization';
 import { LogoFields, type Logos } from '@/components/logo-fields';
 import { OwnPictureSheet } from '@/components/own-picture-sheet';
 import {
@@ -88,6 +92,7 @@ export default function SchoolShow({
     logos,
     has_signature: signed,
     show_details: showDetails,
+    ident_organization: identOrganization,
     agreement,
     school_classes: { schools, rounds },
     people,
@@ -101,6 +106,8 @@ export default function SchoolShow({
     agreement: Agreement;
     /** «Weitere Angaben» (Administration › Einstellungen › Primarschulgemeinden, Vorgabe aus) */
     show_details: boolean;
+    /** Organisation in EduKSX-Ident (#1045); null ohne Zugänge über EduKSX-Ident */
+    ident_organization: IdentOrganizationState | null;
     school_classes: SchoolClasses;
     /** je Einschulung; null ohne das Recht, Einladungen zu versenden */
     people: Record<string, People> | null;
@@ -365,6 +372,16 @@ export default function SchoolShow({
         </div>
     );
 
+    const organizationCard =
+        identOrganization === null ? null : (
+            <IdentOrganizationCard
+                base={base}
+                lockVersion={municipality.lock_version}
+                organization={identOrganization}
+                archived={archived}
+            />
+        );
+
     const logoFields = (
         <LogoFields
             logos={logos}
@@ -420,6 +437,7 @@ export default function SchoolShow({
                         ],
                     ]}
                 />
+                {organizationCard}
             </div>
             <section
                 aria-labelledby="logos-titel"
@@ -600,6 +618,7 @@ export default function SchoolShow({
                     agreement={agreement}
                     agreementError={errors.agreement}
                     logos={logoFields}
+                    organization={organizationCard}
                     school_classes={{ schools, rounds }}
                     people={people}
                     lists={lists}

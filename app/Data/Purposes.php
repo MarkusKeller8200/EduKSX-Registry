@@ -119,7 +119,7 @@ final class Purposes
             'transition_claims' => [
                 'purpose' => 'Codes und Zuweisungen, die EduKSX-Ident kennen kann (#510): nur Kennungen, damit dort nichts vergessen geht; der Code selbst steht nirgends',
                 'legal_basis' => self::LEGAL_BASIS.' (Bekanntgabe an EduKSX-Ident ZU PRÜFEN, KONZEPT-IDENT UT13)',
-                'retention' => 'bis EduKSX-Ident das Löschen oder den Abschluss bestätigt hat',
+                'retention' => 'bis EduKSX-Ident das Löschen oder den Abschluss bestätigt hat, nach einem Austritt auch das Ende der Zuweisung',
                 'proposal' => true,
             ],
             'transition_lead_invitations' => [

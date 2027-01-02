@@ -58,6 +58,8 @@ type Access = {
     since: string;
     ends_on: string;
     held: boolean;
+    /** mit der Organisation der Schulgemeinde übergeben (#1045) */
+    anchored: boolean;
 };
 
 type Round = {
@@ -456,6 +458,12 @@ export default function TransitionAccesses({
                                             <TableCell>
                                                 {formatDate(a.since)} bis{' '}
                                                 {formatDate(a.ends_on)}
+                                                {a.anchored ? null : (
+                                                    <span className="block text-sm text-muted-foreground">
+                                                        ohne Organisation,
+                                                        höchstens 90 Tage
+                                                    </span>
+                                                )}
                                                 {a.held ? (
                                                     <span className="block text-sm">
                                                         gesperrt seit dem

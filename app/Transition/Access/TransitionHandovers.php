@@ -4,6 +4,7 @@ namespace App\Transition\Access;
 
 use App\Access\AccessFunctions;
 use App\Access\RoleModel;
+use App\Models\SendingMunicipality;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
 use App\Models\TransitionClaim;
@@ -45,6 +46,9 @@ final class TransitionHandovers
 
     /** Die Rechteverwaltung bestätigt, dass die Leitung kein bisheriges Konto hat. */
     public const NO_ACCOUNT = 'none';
+
+    /** Ohne Organisation in Ident gilt ein Zugang höchstens so lange ab der Bestätigung (UT17). */
+    public const DAYS_WITHOUT_ORGANIZATION = 90;
 
     private const NOT_SELF = 'Den eigenen Zugang bestätigt immer eine andere Person.';
 
@@ -105,7 +109,7 @@ final class TransitionHandovers
      * Unter exklusiver Sperre der Einschulung: Vorschlag, Link, Zugang und Übertritt erneut prüfen, dann den Einmalwert speichern, bevor Ident
      * davon weiss.
      *
-     * @return array{entry: array{claim_id: string, function_role: string, scope: array<string, string>, sending_organization: string, valid_until: string}, before: array<string, mixed>}
+     * @return array{entry: array{claim_id: string, function_role: string, scope: array<string, string>, sending_organization: string, valid_until: string, anchor_organization_id?: string}, before: array<string, mixed>}
      */
     private static function prepare(User $user, TransitionAssignmentProposal $proposal, TransitionClaim $claim, string $nonce): array
     {
@@ -127,17 +131,17 @@ final class TransitionHandovers
             }
             self::assertFree($locked);
             $last = self::lastDay($round);
-            $sending = self::sendingReference($locked->transition_scope_class_id);
-            if ($sending === null || $last < today()->toDateString()) {
+            $municipality = self::sendingMunicipality($locked->transition_scope_class_id);
+            if ($municipality === null || $last < today()->toDateString()) {
                 self::deny(self::CHANGED);
             }
+            $organization = self::organizationOf($municipality);
             $before = self::running($locked);
-            $locked->forceFill(['state' => TransitionAssignmentProposal::HANDED_OVER, 'handover_nonce' => $nonce, 'handover_ends_at' => now()->addMinutes(self::MINUTES),
+            $locked->forceFill(['state' => TransitionAssignmentProposal::HANDED_OVER, 'anchored' => $organization !== null, 'handover_nonce' => $nonce, 'handover_ends_at' => now()->addMinutes(self::MINUTES),
                 'verified_by_id' => $user->id, 'verified_at' => now()])->save();
             SecurityLog::record('transition_access.teacher_handed_over', Organization::id(), ['id' => $locked->id, 'class_id' => $locked->transition_class_id, 'teacher_id' => $locked->transition_teacher_id]);
 
-            // ohne Organisation in Ident: Die Registry kennt sie nicht, darum gilt immer der Vergleich über den zweiten Weg (Auflage 2130)
-            return ['entry' => ['claim_id' => $claim->claim_id] + self::granted($locked->transition_scope_class_id) + ['sending_organization' => $sending, 'valid_until' => $last], 'before' => $before];
+            return ['entry' => ['claim_id' => $claim->claim_id] + self::granted($locked->transition_scope_class_id) + self::terms($municipality, $organization, $last), 'before' => $before];
         });
     }
 
@@ -145,7 +149,7 @@ final class TransitionHandovers
      * Wie {@see prepare()}, für die eingeladene Leitung: ganze abgebende Gemeinde, nie eine Klasse. Ihr bisheriges Konto nennt die Rechteverwaltung;
      * jenes mit der eingeladenen Adresse erkennt die Registry selbst.
      *
-     * @return array{entry: array{claim_id: string, function_role: string, scope: array<string, string>, sending_organization: string, valid_until: string}, before: array<string, mixed>}
+     * @return array{entry: array{claim_id: string, function_role: string, scope: array<string, string>, sending_organization: string, valid_until: string, anchor_organization_id?: string}, before: array<string, mixed>}
      */
     private static function prepareLead(User $user, TransitionLeadInvitation $invitation, TransitionClaim $claim, string $nonce, ?string $replaces): array
     {
@@ -175,12 +179,13 @@ final class TransitionHandovers
             if ($same !== null && $named?->id !== $same->id) {
                 self::deny('Das Konto mit der eingeladenen Adresse gehört dieser Person. Bitte dieses wählen.', 'replaces');
             }
+            $organization = self::organizationOf($locked->municipality);
             $before = self::running($locked);
-            $locked->forceFill(['state' => TransitionLeadInvitation::HANDED_OVER, 'handover_nonce' => $nonce, 'handover_ends_at' => now()->addMinutes(self::MINUTES),
+            $locked->forceFill(['state' => TransitionLeadInvitation::HANDED_OVER, 'anchored' => $organization !== null, 'handover_nonce' => $nonce, 'handover_ends_at' => now()->addMinutes(self::MINUTES),
                 'verified_by_id' => $user->id, 'verified_at' => now(), 'replaces_user_id' => $named?->id])->save();
             SecurityLog::record('transition_access.lead_handed_over', Organization::id(), ['id' => $locked->id, 'municipality_id' => $locked->municipality->sending_municipality_id, 'account_named' => $named !== null]);
 
-            return ['entry' => ['claim_id' => $claim->claim_id] + self::grantedLead($locked->municipality) + ['sending_organization' => $locked->municipality->reference, 'valid_until' => $last], 'before' => $before];
+            return ['entry' => ['claim_id' => $claim->claim_id] + self::grantedLead($locked->municipality) + self::terms($locked->municipality, $organization, $last), 'before' => $before];
         });
     }
 
@@ -192,7 +197,7 @@ final class TransitionHandovers
     private static function running(TransitionAssignmentProposal|TransitionLeadInvitation $locked): array
     {
         return $locked->handover_ends_at?->isFuture() === true
-            ? array_intersect_key($locked->getAttributes(), array_flip(['state', 'handover_nonce', 'handover_ends_at', 'verified_by_id', 'verified_at', 'replaces_user_id'])) : [];
+            ? array_intersect_key($locked->getAttributes(), array_flip(['state', 'handover_nonce', 'handover_ends_at', 'verified_by_id', 'verified_at', 'replaces_user_id', 'anchored'])) : [];
     }
 
     /**
@@ -292,7 +297,7 @@ final class TransitionHandovers
                 $binding = new TransitionAssignmentBinding;
                 $binding->forceFill([
                     'transition_scope_class_id' => $locked->transition_scope_class_id, 'transition_class_id' => $locked->transition_class_id, 'transition_teacher_id' => $locked->transition_teacher_id,
-                    'assignment_id' => $assignment['id'], 'ends_on' => min($assignment['valid_until'], self::lastDay($round)),
+                    'assignment_id' => $assignment['id'], 'anchored' => $locked->anchored, 'ends_on' => self::endsOn($locked, $assignment['valid_until'], $round),
                 ])->save();
                 $locked->delete();
                 SecurityLog::record('transition_access.teacher_started', Organization::id(), ['id' => $binding->id, 'class_id' => $binding->transition_class_id,
@@ -325,7 +330,7 @@ final class TransitionHandovers
             $municipalityId = $locked->municipality->sending_municipality_id;
             $binding = new TransitionLeadBinding;
             $binding->forceFill(['transition_scope_municipality_id' => $locked->transition_scope_municipality_id, 'assignment_id' => $assignment['id'],
-                'ends_on' => min($assignment['valid_until'], self::lastDay($round))])->save();
+                'anchored' => $locked->anchored, 'ends_on' => self::endsOn($locked, $assignment['valid_until'], $round)])->save();
             $retired = LeadAccounts::retireLocal($locked, $municipalityId);
             $claim = TransitionClaim::query()->find($locked->transition_claim_id);
             $verifiedBy = $locked->verified_by_id;
@@ -371,8 +376,7 @@ final class TransitionHandovers
                 return;   // schon beendet
             }
             if ($scope->state === TransitionScope::OPEN) {
-                // der Code selbst ist verbraucht: eigene Kennung, nur der Auftrag zum Beenden zählt
-                (new TransitionClaim)->forceFill(['transition_scope_id' => $scope->id, 'claim_id' => (string) Str::uuid(), 'assignment_id' => $locked->assignment_id])->save();
+                TransitionCodes::endAssignment($scope, $locked->assignment_id);
             }
             TransitionAccesses::endedByAdministration($locked);
         });
@@ -423,6 +427,32 @@ final class TransitionHandovers
         return TransitionTokens::endsAt($round)->subDay()->toDateString();
     }
 
+    /** Organisation der Gemeinde in Ident, wie sie die Schulverwaltung gewählt hat (UT17); null = nicht gewählt. */
+    private static function organizationOf(TransitionScopeMunicipality $municipality): ?string
+    {
+        return SendingMunicipality::query()->whereKey($municipality->sending_municipality_id)->first()?->ident_organization_id;
+    }
+
+    /**
+     * Abgebende Gemeinde und Enddatum einer Übergabe. Mit ihrer Organisation endet der Zugang in Ident, sobald die Person dort austritt; ohne gilt
+     * er höchstens 90 Tage (UT17).
+     *
+     * @return array{sending_organization: string, valid_until: string, anchor_organization_id?: string}
+     */
+    private static function terms(TransitionScopeMunicipality $municipality, ?string $organization, string $last): array
+    {
+        return ['sending_organization' => $municipality->reference] + ($organization !== null ? ['valid_until' => $last, 'anchor_organization_id' => $organization]
+            : ['valid_until' => min($last, today()->addDays(self::DAYS_WITHOUT_ORGANIZATION)->toDateString())]);
+    }
+
+    /** Ende des Zugangs: nie später als übergeben, auch wenn Ident ein späteres nennt. */
+    private static function endsOn(TransitionAssignmentProposal|TransitionLeadInvitation $proposal, string $validUntil, TransitionRound $round): string
+    {
+        $last = self::lastDay($round);
+
+        return min($validUntil, $proposal->anchored ? $last : min($last, ($proposal->verified_at ?? now())->copy()->addDays(self::DAYS_WITHOUT_ORGANIZATION)->toDateString()));
+    }
+
     /** @return array{function_role: string, scope: array{transition_class: string}} */
     private static function granted(string $scopeClassId): array
     {
@@ -435,12 +465,12 @@ final class TransitionHandovers
         return ['function_role' => AccessFunctions::LEAD, 'scope' => ['sending_organization' => $municipality->reference]];
     }
 
-    private static function sendingReference(string $scopeClassId): ?string
+    private static function sendingMunicipality(string $scopeClassId): ?TransitionScopeMunicipality
     {
         $class = TransitionScopeClass::query()->find($scopeClassId);
 
         return $class === null ? null : TransitionScopeMunicipality::query()->where('transition_scope_id', $class->transition_scope_id)
-            ->where('sending_municipality_id', $class->sending_municipality_id)->first()?->reference;
+            ->where('sending_municipality_id', $class->sending_municipality_id)->first();
     }
 
     private static function scopeOf(TransitionAssignmentProposal|TransitionLeadInvitation|TransitionAssignmentBinding|TransitionLeadBinding $row, bool $lock = false): ?TransitionScope

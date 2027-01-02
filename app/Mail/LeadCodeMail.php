@@ -35,7 +35,7 @@ final class LeadCodeMail extends Mailable
             'einschulung' => $this->roundName,
             'gueltig_bis' => $this->validUntil,
             // fest, auch in einer geänderten Vorlage: Frist, Vergleich, bisheriges Konto und Auskunft (Auflagen 1545, 2141)
-            'zugang' => "{$this->link}\n\nBitte melden Sie sich dort mit Ihrem eigenen Konto an. Der Link gilt bis {$this->validUntil} und nur einmal. Bitte leiten Sie ihn nicht weiter. EduKSX-Ident zeigt Ihnen danach ein Kennzeichen: Die Schule ruft Sie an und lässt es sich vorlesen. Per E-Mail fragt sie nie danach.\n\nHaben Sie schon ein Konto in der Registry, sperrt es die Schule mit der Bestätigung; es wird später gelöscht. Fragen, auch dazu, was über Sie gespeichert ist: ".RegistrySettings::contact(),
+            'zugang' => "{$this->link}\n\nBitte melden Sie sich dort mit Ihrem eigenen Konto an. Der Link gilt bis {$this->validUntil} und nur einmal. Bitte leiten Sie ihn nicht weiter. EduKSX-Ident zeigt Ihnen danach ein Kennzeichen: Die Schule ruft Sie an und lässt es sich vorlesen. Per E-Mail fragt sie nie danach.\n\nVerlässt eine Lehrperson mit Aufgaben im Übertritt Ihre Schulgemeinde, melden Sie das bitte spätestens an ihrem letzten Arbeitstag in der Registry unter «Klassen». Verlassen Sie selbst die Schulgemeinde, meldet es eine zweite Stelle Ihrer Schulgemeinde der Sekundarschule.\n\nHaben Sie schon ein Konto in der Registry, sperrt es die Schule mit der Bestätigung; es wird später gelöscht. Fragen, auch dazu, was über Sie gespeichert ist: ".RegistrySettings::contact(),
         ];
     }
 

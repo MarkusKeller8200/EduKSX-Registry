@@ -17,6 +17,7 @@ use App\Support\RegistrySettings;
 use App\Transition\TransitionScopes;
 use EduKSX\Core\Access\AccessState;
 use EduKSX\Core\Access\IdentTransitions;
+use EduKSX\Core\Auth\StepUp;
 use EduKSX\Core\Settings\Settings;
 use EduKSX\Core\Testing\ReleasedState;
 use EduKSX\Core\Testing\RouteMatrix;
@@ -48,6 +49,8 @@ final class IdentSessionRoutesTest extends RouteMatrixCase
         $matrix->actor('Leitung mit Passwort', fn () => $this->enterAs((string) User::query()->where('email', 'leitung@gemeinde.example')->value('id')));
 
         $this->guard($matrix, ['POST /primar/einschulungen/{round}/klassen/{class}/lehrpersonen/{teacher}/vorschlag'],
+            as: 'Leitung', tooLow: 'Schulverwaltung ohne Vorschlagsrecht', foreign: 'Leitung, andere Gemeinde');
+        $this->guard($matrix, ['POST /primar/einschulungen/{round}/lehrpersonen/{teacher}/austritt'],
             as: 'Leitung', tooLow: 'Schulverwaltung ohne Vorschlagsrecht', foreign: 'Leitung, andere Gemeinde');
         $this->guard($matrix, ['GET /uebertritt/meine-angaben'], as: 'Lehrperson 6a', tooLow: 'Leitung');
         $this->guard($matrix, ['POST /uebertritt/klasse/wechseln' => ['data' => fn (): array => ['class_id' => $this->class->id], 'json' => true]], as: 'Lehrperson 6a', foreign: 'Lehrperson 6b',
@@ -129,5 +132,6 @@ final class IdentSessionRoutesTest extends RouteMatrixCase
         $this->ident->roles = ['registry' => $this->tokens[$name]['entries']];
         $this->viaIdent()->assertRedirect(route('login.target'));
         $this->assertAuthenticated();
+        $this->withSession([StepUp::SESSION => now()->getTimestamp()]);   // zweiter Faktor eben bestätigt
     }
 }

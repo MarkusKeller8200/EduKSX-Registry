@@ -4,8 +4,10 @@ namespace App\Transition\Access;
 
 use App\Access\AccountRights;
 use App\Access\RoleModel;
+use App\Models\AccessLink;
 use App\Models\TransitionAssignmentBinding;
 use App\Models\TransitionAssignmentProposal;
+use App\Models\TransitionClaim;
 use App\Models\TransitionLeadBinding;
 use App\Models\TransitionLeadInvitation;
 use App\Models\TransitionRound;
@@ -49,6 +51,9 @@ final class TransitionAccesses
     public const REJECTED = 'rejected';
 
     public const WITHDRAWN = 'withdrawn';
+
+    /** Die abgebende Gemeinde hat den Austritt gemeldet. */
+    public const DEPARTED = 'departed';
 
     /** Die Rechteverwaltung hat den Zugang beendet. */
     public const ENDED = 'ended';
@@ -102,6 +107,9 @@ final class TransitionAccesses
     /** Warum darf für diese Lehrperson und Klasse kein Link hinaus? Unter exklusiver Sperre der Einschulung. */
     public static function linkProblem(string $classId, string $teacherId): ?string
     {
+        if (TransitionDepartures::isReported($teacherId)) {
+            return TransitionDepartures::BLOCKED;
+        }
         if (self::teacher(TransitionAssignmentBinding::query(), $teacherId, $classId)->exists()) {
             return 'Diese Person hat für die Klasse einen Zugang über EduKSX-Ident. Bitte zuerst diesen Zugang beenden.';
         }
@@ -253,6 +261,21 @@ final class TransitionAccesses
     public static function teacherDeleting(string $teacherId): void
     {
         self::endAssignments(fn (Builder $q): Builder => self::teacher($q, $teacherId), self::REMOVED);
+    }
+
+    /**
+     * Austritt (#1045): Vorschläge, Zugänge und persönliche Links dieser Lehrperson enden. Jeder Code ist auch auf eine Zuweisung zu prüfen: Eine
+     * Übergabe lässt sich in EduKSX-Ident noch bestätigen, nachdem sie hier zurückgesetzt ist.
+     */
+    public static function departed(TransitionScope $scope, string $teacherId): void
+    {
+        $claims = self::teacher(TransitionAssignmentProposal::query(), $teacherId)->whereNotNull('transition_claim_id')->select('transition_claim_id');
+        TransitionClaim::query()->whereIn('id', $claims)->update(['end_assignment' => true, 'next_attempt_at' => null]);
+        self::teacher(TransitionAssignmentBinding::query(), $teacherId)->orderBy('id')->get()
+            ->each(fn (TransitionAssignmentBinding $binding) => TransitionCodes::endAssignment($scope, $binding->assignment_id));
+        self::endAssignments(fn (Builder $q): Builder => self::teacher($q, $teacherId), self::DEPARTED);
+        self::teacher(AccessLink::query(), $teacherId)->whereNull('revoked_at')->orderBy('id')->get()
+            ->each(fn (AccessLink $link) => $link->forceFill(['revoked_at' => now()])->save());
     }
 
     /**

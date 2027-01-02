@@ -9,6 +9,7 @@ use App\Auth\TwoFactor;
 use App\Documents\MunicipalityAgreement;
 use App\Escola\Lists\EscolaLists;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Verwaltung\IdentOrganizationController;
 use App\Http\Controllers\Verwaltung\MunicipalityListController;
 use App\Http\Middleware\EnsureRecentTwoFactor;
 use App\Models\MunicipalityDelivery;
@@ -112,6 +113,8 @@ class OrganizationController extends Controller
             'logos' => SendingMunicipalityLogo::describe($municipality->id, route('verwaltung.schulen.show', $municipality, false)),
             'has_signature' => trim((string) $municipality->mail_signature) !== '',
             'show_details' => RegistrySettings::municipalityDetails(),
+            // Organisation in EduKSX-Ident (#1045)
+            'ident_organization' => IdentOrganizationController::props($municipality),
             // Kürzel für «Aus Escola laden» (#896), nur mit Schalter
             'show_escola' => Features::enabled(Features::ESCOLA_LISTS),
             // Vereinbarung aus der Vorlage (#585): was fehlt, und wann sie zuletzt versendet wurde

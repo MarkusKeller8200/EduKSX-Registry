@@ -20,7 +20,7 @@ import {
 import { ButtonRow } from '@eduksx/ui/experimental';
 import { useEffect, useState } from 'react';
 import type { Logos } from '@/components/logo-fields';
-import type { Round as ListRound } from '@/components/municipality-classes';
+import type { DeliveryRound } from '@/components/primary-delivery-lists';
 import { SaveButton } from '@/components/save-button';
 import { useStoredValues } from '@/hooks/use-stored-values';
 import { keepTyping } from '@/lib/after-save';
@@ -83,7 +83,7 @@ export type MunicipalityView = {
     people: Person[];
     rounds: Round[];
     /** Einschulungen mit offener Lieferung (#1031); null = Listen ausgeschaltet */
-    lists: ListRound[] | null;
+    lists: DeliveryRound[] | null;
     canManage: boolean;
     pendingDays: number;
     /** erst nach dem Abruf da */

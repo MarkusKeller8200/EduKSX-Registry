@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 /*
 | Gelieferter Stand für die Listen der Primarschulgemeinde (#1031, DB-Standard RS12 b): je Lieferung und Kind höchstens ein Eintrag.
-| payload: verschlüsselt (App-Schlüssel), ohne AHV-Nummer, Herkunft, Sprache und besondere Angaben. Keine Übernahme bestehender Kinder:
+| payload: verschlüsselt (App-Schlüssel), ohne AHV-Nummer, Herkunft, Sprache und besondere Angaben; diese stehen getrennt verschlüsselt in
+| protected_payload, damit der normale Abruf sie nie lädt. Keine Übernahme bestehender Kinder:
 | Der Stand in der Registry kann Änderungen der Sekundarschule enthalten. down() löscht nur diese Kopie.
 */
 return new class extends Migration
@@ -20,6 +21,7 @@ return new class extends Migration
             $t->uuid('municipality_delivery_id');
             $t->uuid('transition_student_id');
             $t->text('payload');
+            $t->text('protected_payload')->nullable();
             $t->timestamps();
             $t->unique(['organization_id', 'id'], 'delivered_students_org_id_unique');
             $t->unique(['organization_id', 'municipality_delivery_id', 'transition_student_id'], 'delivered_students_student_unique');

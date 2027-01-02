@@ -15,6 +15,7 @@ use App\Access\RegistryAccounts;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Testing\TestMode;
 use App\Transition\Access\TransitionAccesses;
+use App\Transition\Delivery\DeliveryReviews;
 use Database\Factories\UserFactory;
 use EduKSX\Core\Accounts\AccountManagement;
 use EduKSX\Core\Data\RecordsDataChanges;
@@ -370,6 +371,12 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        // Freigaben geschützter Angaben enden mit jeder Änderung am Zugang und leben nie wieder auf (#1031, Auflage 2728)
+        static::updated(function (User $user): void {
+            if ($user->wasChanged(['role', 'disabled_at', 'sending_municipality_id', 'email', 'password', 'two_factor_secret', 'two_factor_confirmed_at', 'ident_only_at'])) {
+                DeliveryReviews::endAccount($user);
+            }
+        });
         // Ohne eigenes Passwort (#432 C2, Auflage 1445): Kein Weg setzt eines nebenbei, und kein bestehendes Konto wird dazu
         static::saving(function (User $user): void {
             if ($user->exists && $user->ident_only_at !== null && ($user->getRawOriginal('ident_only_at') === null || $user->isDirty(self::OWN_CREDENTIALS))) {

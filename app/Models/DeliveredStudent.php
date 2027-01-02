@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $municipality_delivery_id
  * @property string $transition_student_id
  * @property array<string, string|bool|null> $payload
+ * @property array<string, string|null>|null $protected_payload AHV-Nummer, Herkunft, Sprache und besondere Angaben; im normalen Abruf nicht geladen
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -27,11 +28,11 @@ class DeliveredStudent extends Model
     protected $fillable = [];
 
     /** @var list<string> Inhalt nie in Ausgaben des Modells */
-    protected $hidden = ['payload'];
+    protected $hidden = ['payload', 'protected_payload'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['payload' => 'encrypted:array'];
+        return ['payload' => 'encrypted:array', 'protected_payload' => 'encrypted:array'];
     }
 }

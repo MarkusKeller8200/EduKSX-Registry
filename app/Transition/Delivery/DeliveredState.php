@@ -19,8 +19,9 @@ use Illuminate\Database\Eloquent\Builder;
  * - Er entsteht nur aus dem, was die Gemeinde selbst eingibt (Datei, Formular), nie aus den geltenden Angaben, und fliesst nie dorthin
  *   zurück. Darum bleibt unsichtbar, was die Sekundarschule ergänzt, ändert oder als «nicht eintretend» vermerkt. Ein Kind, das die
  *   Sekundarschule erfasst hat, fehlt; Klasse und Teilangaben allein legen keinen Eintrag an.
- * - Nur Felder aus {@see FIELDS} und {@see GUARDIAN}: nie AHV-Nummer, Herkunft, Sprache, besondere Angaben, Schulfelder mit Hinweis auf
- *   Förderung und nie die Berechtigung der Eltern.
+ * - Nur Felder aus {@see FIELDS} und {@see GUARDIAN}. AHV-Nummer, Herkunft, Sprache, besondere Angaben und Schulfelder mit Hinweis auf
+ *   Förderung ({@see SECRET}) stehen in einer eigenen Spalte, nur bei eingeschaltetem zweitem Schalter und nur für {@see DeliveryReviews}.
+ *   Nie: Aufenthaltsbewilligung, Rückseite des Formulars und die Berechtigung der Eltern.
  * - Er endet mit der Lieferung: Abschluss, Ablauf, Wiederöffnen, Ende der Einschulung, andere Gemeinde, ausgeschalteter Bereich.
  */
 final class DeliveredState
@@ -33,13 +34,24 @@ final class DeliveredState
 
     public const GUARDIAN = ['relationship', 'last_name', 'first_name', 'mobile_phone', 'phone', 'work_phone', 'email', 'work_email', 'street_address', 'postal_code', 'locality'];
 
+    /** Gruppe der Freigabe → Felder der geschützten Spalte (Auflage 2723) */
+    public const SECRET = [
+        'ahv' => ['social_security_number'],
+        'special' => ['isr', 'isr_text', 'curriculum', 'curriculum_status', 'external_school', 'bista_school_type', 'religion', 'complaints', 'allergies', 'medication', 'diet', 'no_pork', 'food_allergies', 'diet_remarks', 'remarks'],
+        'origins' => ['nationality_code', 'nationality_code_text', 'place_of_origin', 'origin_country'],
+        'languages' => ['first_language_code', 'first_language_code_text', 'colloquial_language'],
+    ];
+
+    /** Nennen Ort oder Personen und können den Aufenthalt verraten: bei Schutz der Kontaktangaben ebenfalls leer (Auflage 2725) */
+    private const SECRET_CONTACT = ['external_school', 'isr_text', 'complaints', 'diet_remarks', 'remarks'];
+
     private const ADDRESS = ['street_address', 'postal_code', 'locality'];
 
     /** Zuordnung zu Klasse und Schulhaus, damit Umbenennen auch nach einer Änderung der Sekundarschule ankommt; nie ausgegeben */
     private const PLACE = ['class_id', 'school_id'];
 
     /** Adressen und Kommunikationswege, auch der Eltern und für den Notfall: leer, sobald ein Schutz gilt (SV7, Auflage 2698) */
-    private const CONTACT = '/^(street_address|postal_code|locality|country|phone|mobile_phone|email|emergency[12]_(person|phone)|guardian[12]_(mobile_phone|phone|work_phone|email|work_email|street_address|postal_code|locality))$/';
+    private const CONTACT = '/^(street_address|postal_code|locality|country|phone|mobile_phone|email|previous_school_location|emergency[12]_(person|phone)|guardian[12]_(mobile_phone|phone|work_phone|email|work_email|street_address|postal_code|locality))$/';
 
     /** Der Schutz überdauert das Löschen seiner Quelle (Auflage 2699) */
     private const WITHHELD = 'contacts_withheld';
@@ -102,7 +114,7 @@ final class DeliveredState
 
             return;
         }
-        $old = $entry->payload;
+        $old = $entry->payload + ($entry->protected_payload ?? []);
         $new = array_filter($values, fn (string $key): bool => ! str_starts_with($key, 'guardian'), ARRAY_FILTER_USE_KEY);
         // Klasse und Schulhaus ändert ein erneuter Import nie
         unset($new['class'], $new['school'], $new['class_id'], $new['school_id']);
@@ -218,6 +230,7 @@ final class DeliveredState
         }
         foreach (DeliveredStudent::query()->where('transition_student_id', $studentId)->lockForUpdate()->get() as $entry) {
             $entry->payload = self::withoutContacts($entry->payload) + [self::WITHHELD => true];
+            $entry->protected_payload = self::withoutSecretContacts($entry->protected_payload);
             $entry->save();
         }
     }
@@ -232,6 +245,7 @@ final class DeliveredState
     public static function forget(MunicipalityDelivery $delivery): void
     {
         self::entries($delivery)->delete();
+        DeliveryReviews::endDelivery($delivery);
     }
 
     /** Das Kind gehört zu einer anderen Gemeinde. */
@@ -248,6 +262,8 @@ final class DeliveredState
         foreach (MunicipalityDelivery::query()->whereIn('id', $ids)->with(['round', 'municipality'])->get() as $delivery) {
             if (! Features::deliveryLists() || ! self::readable($delivery)) {
                 $deleted += (int) self::entries($delivery)->delete();
+            } elseif (! Features::deliveryListsProtected()) {
+                self::entries($delivery)->whereNotNull('protected_payload')->update(['protected_payload' => null]);
             }
         }
 
@@ -274,6 +290,22 @@ final class DeliveredState
         return array_map(fn (string|bool|null $value): ?string => is_string($value) ? $value : null, $payload);
     }
 
+    /**
+     * Geschützte Angaben der gewünschten Gruppen; der Aufrufer prüft Freigabe und Bestätigung und schreibt zuerst das Protokoll.
+     *
+     * @param  list<string>  $groups  aus {@see SECRET}
+     * @return array<string, string|null>
+     */
+    public static function secret(DeliveredStudent $entry, array $groups, bool $protected): array
+    {
+        $secret = $entry->protected_payload ?? [];
+        if ($protected || ($entry->payload[self::WITHHELD] ?? false) === true) {
+            $secret = self::withoutSecretContacts($secret) ?? [];
+        }
+
+        return array_intersect_key($secret, array_flip(array_merge(...array_values(array_intersect_key(self::SECRET, array_flip($groups))))));
+    }
+
     private function of(TransitionStudent $student): ?DeliveredStudent
     {
         return self::entries($this->delivery)->where('transition_student_id', $student->id)->lockForUpdate()->first();
@@ -287,8 +319,15 @@ final class DeliveredState
     /** @param  array<array-key, mixed>  $values */
     private function save(DeliveredStudent $entry, array $values): void
     {
-        $payload = array_filter(array_replace($entry->payload, self::clean($values)), fn (mixed $value): bool => $value !== null);
-        $entry->payload = ($payload[self::WITHHELD] ?? false) === true ? self::withoutContacts($payload) : $payload;
+        $secret = self::only($values, array_merge(...array_values(self::SECRET)));
+        $payload = array_filter(array_replace($entry->payload, array_diff_key(self::clean($values), $secret)), fn (mixed $value): bool => $value !== null);
+        $withheld = ($payload[self::WITHHELD] ?? false) === true;
+        $entry->payload = $withheld ? self::withoutContacts($payload) : $payload;
+        if ($secret !== [] && Features::deliveryListsProtected()) {
+            $secret = array_filter(array_replace($entry->protected_payload ?? [], $secret), fn (?string $value): bool => $value !== null);
+            $secret = $withheld ? self::withoutSecretContacts($secret) : $secret;
+            $entry->protected_payload = $secret === [] ? null : $secret;
+        }
         $entry->save();
     }
 
@@ -300,14 +339,33 @@ final class DeliveredState
      */
     private static function clean(array $values): array
     {
-        $keys = [...self::FIELDS, ...self::PLACE];
+        $keys = [...self::FIELDS, ...self::PLACE, ...array_merge(...array_values(self::SECRET))];
         foreach ([1, 2] as $position) {
             foreach (self::GUARDIAN as $key) {
                 $keys[] = "guardian{$position}_{$key}";
             }
         }
 
+        return self::only($values, $keys);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $values
+     * @param  list<string>  $keys
+     * @return array<string, string|null>
+     */
+    private static function only(array $values, array $keys): array
+    {
         return array_map(fn (mixed $value): ?string => is_scalar($value) && trim((string) $value) !== '' ? trim((string) $value) : null, array_intersect_key($values, array_flip($keys)));
+    }
+
+    /**
+     * @param  array<string, string|null>|null  $secret
+     * @return array<string, string|null>|null
+     */
+    private static function withoutSecretContacts(?array $secret): ?array
+    {
+        return array_diff_key($secret ?? [], array_flip(self::SECRET_CONTACT)) ?: null;
     }
 
     /**

@@ -509,6 +509,8 @@ return [
         'escola_lists' => $switch(env('REGISTRY_ESCOLA_LISTS', false), false),
         // Listen der Primarschulgemeinde bis zum Abschluss der Lieferung (#1031), erst nach #22 und #45 einschalten
         'delivery_lists' => $switch(env('REGISTRY_DELIVERY_LISTS', false), false),
+        // dazu geschützte Angaben und Excel-Dateien mit Freigabe je Konto (#1031, Auflage 2733); wirkt nur mit delivery_lists
+        'delivery_lists_protected' => $switch(env('REGISTRY_DELIVERY_LISTS_PROTECTED', false), false),
         // Wege der Unterschrift neben dem Papier, das immer gilt (#347): Deepsign und Unterschriftsfeld vor Ort
         'deepsign' => $switch(env('REGISTRY_SIGNATURE_DEEPSIGN', false), false),
         'onsite_signature' => $switch(env('REGISTRY_SIGNATURE_ONSITE', false), false),

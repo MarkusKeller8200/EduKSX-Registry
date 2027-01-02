@@ -496,7 +496,7 @@ final class DeliveryListTest extends TestCase
         $this->list()->assertOk()->assertJsonCount(0, 'rows');
 
         $this->enter($this->office);
-        $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page->where('lists', [['id' => $this->round->id, 'name' => $this->round->name, 'classes' => []]]));
+        $this->get('/primar/gemeinde')->assertInertia(fn (AssertableInertia $page) => $page->where('lists', [['id' => $this->round->id, 'name' => $this->round->name, 'classes' => [], 'rights' => []]]));
         config(['registry.features.delivery_lists' => false]);
         $this->list()->assertNotFound();
         $this->list('personal')->assertNotFound();

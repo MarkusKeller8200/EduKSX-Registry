@@ -117,17 +117,19 @@ final class ReadLog
      * gemeinsamer Kennung, gemeinsam geschrieben oder gar nicht.
      *
      * @param  list<string>  $studentIds
+     * @param  'list'|'export'  $context
+     * @param  list<string>  $groups  dazu freigegebene Gruppen (DeliveryReviews::GROUPS), nie ein Hinweis auf geschützte Kontakte
      */
-    public static function deliveredStudents(array $studentIds, MunicipalityDelivery $delivery, User $user): void
+    public static function deliveredStudents(array $studentIds, MunicipalityDelivery $delivery, User $user, string $context = 'list', array $groups = ['personal']): void
     {
         $read = (string) Str::uuid7();
         $blocks = array_chunk($studentIds, 100) ?: [[]];
-        DB::transaction(function () use ($studentIds, $delivery, $user, $read, $blocks): void {
+        DB::transaction(function () use ($studentIds, $delivery, $user, $read, $blocks, $context, $groups): void {
             foreach ($blocks as $index => $ids) {
                 SecurityLog::record(self::ACTION_DELIVERED_STUDENTS, $delivery->organization_id, [
                     'read_id' => $read, 'block' => $index + 1, 'blocks' => count($blocks), 'count' => count($studentIds),
                     'delivery_id' => $delivery->id, 'municipality_id' => $delivery->sending_municipality_id, 'round_id' => $delivery->transition_round_id,
-                    'groups' => ['personal'], 'student_ids' => $ids,
+                    'context' => $context, 'groups' => $groups, 'student_ids' => $ids,
                 ], actor: new Actor('user', $user->id));
             }
         });

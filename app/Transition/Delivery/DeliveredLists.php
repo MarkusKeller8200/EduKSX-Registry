@@ -11,6 +11,7 @@ use App\Models\TransitionClass;
 use App\Models\TransitionClassTeacher;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Support\CodeNames;
 use App\Transition\Lists\StudentTable;
 use App\Transition\Manual\ManualEntry;
 use App\Transition\Parents\ContactProtection;
@@ -70,6 +71,37 @@ final class DeliveredLists
         'external_ref' => ['Externe ID', 'text', false],
     ];
 
+    /** Geschützte Spalten je Gruppe der Freigabe (Auflage 2723) */
+    private const SECRET = [
+        'ahv' => ['social_security_number' => ['AHV-Nummer', 'text', true]],
+        'special' => [
+            'isr' => ['ISR', 'text', true],
+            'isr_text' => ['ISR: Text der Liste', 'text', true],
+            'curriculum' => ['Klassenlehrplan', 'text', true],
+            'curriculum_status' => ['Lehrplanstatus', 'text', true],
+            'external_school' => ['Externe Schule', 'text', true],
+            'bista_school_type' => ['BISTA-Code Schulart', 'text', true],
+            'religion' => ['Konfession', 'text', true],
+            'complaints' => ['Beschwerden', 'text', true],
+            'allergies' => ['Allergien', 'text', true],
+            'medication' => ['Medikamente', 'text', true],
+            'diet' => ['Ernährungsform', 'text', true],
+            'no_pork' => ['Schweinefleisch-Verzicht', 'text', true],
+            'food_allergies' => ['Lebensmittel-Allergien', 'text', true],
+            'diet_remarks' => ['Bemerkungen Ernährung', 'text', true],
+            'remarks' => ['Bemerkungen', 'text', true],
+        ],
+        'origins' => [
+            'nationality' => ['Nationalität', 'text', true],
+            'place_of_origin' => ['Heimatort', 'text', true],
+            'origin_country' => ['Herkunftsland', 'text', true],
+        ],
+        'languages' => [
+            'first_language' => ['Erstsprache', 'text', true],
+            'colloquial_language' => ['Umgangssprache', 'text', true],
+        ],
+    ];
+
     private const STAFF = [
         'family_name' => ['Name', 'text', true],
         'given_name' => ['Vorname', 'text', true],
@@ -81,27 +113,62 @@ final class DeliveredLists
         'phone' => ['Telefon', 'text', true],
     ];
 
-    /** @return array{columns: list<Column>, rows: list<Row>} */
-    public static function students(User $user, MunicipalityDelivery $delivery): array
+    /**
+     * @param  'list'|'export'  $context
+     * @param  list<string>  $groups  geschützte Gruppen, deren Freigabe und Bestätigung der Aufrufer geprüft hat
+     * @return array{columns: list<Column>, rows: list<Row>}
+     */
+    public static function students(User $user, MunicipalityDelivery $delivery, string $context = 'list', array $groups = []): array
     {
-        $ids = array_values(DeliveredState::entries($delivery)->pluck('transition_student_id')->all());
-        ReadLog::deliveredStudents($ids, $delivery, $user);
-        // Schutz vor den Angaben lesen: «nicht eintretend» löscht den Vermerk und leert dabei die Kopie
-        $protected = ContactProtection::among($ids);
-        $entries = DeliveredState::entries($delivery)->whereIn('transition_student_id', $ids)->get();
-        $rows = array_values($entries->map(fn (DeliveredStudent $e): array => ['id' => $e->id] + self::student(DeliveredState::visible($e, isset($protected[$e->transition_student_id]))))->all());
+        $rows = self::read($user, $delivery, $context, ['personal', ...$groups], fn (DeliveredStudent $e, bool $protected): array => self::student(DeliveredState::visible($e, $protected))
+            + ($groups === [] ? [] : self::secret(DeliveredState::secret($e, $groups, $protected), $groups)));
         usort($rows, fn (array $a, array $b): int => self::key($a) <=> self::key($b));
 
-        return ['columns' => self::describe(self::columns()), 'rows' => $rows];
+        return ['columns' => self::describe(self::columns() + self::secretColumns($groups)), 'rows' => $rows];
+    }
+
+    /**
+     * Nur die geschützten Spalten zur schon geladenen Liste; Freigabe und neue Bestätigung prüft der Aufrufer.
+     *
+     * @param  non-empty-list<string>  $groups
+     * @return array{columns: list<Column>, rows: list<Row>}
+     */
+    public static function protected(User $user, MunicipalityDelivery $delivery, array $groups): array
+    {
+        return [
+            'columns' => self::describe(self::secretColumns($groups)),
+            'rows' => self::read($user, $delivery, 'list', $groups, fn (DeliveredStudent $e, bool $protected): array => self::secret(DeliveredState::secret($e, $groups, $protected), $groups)),
+        ];
+    }
+
+    /**
+     * Zuerst das Protokoll, dann lesen. Die geschützte Spalte lädt nur, wer eine ihrer Gruppen verlangt.
+     *
+     * @param  'list'|'export'  $context
+     * @param  list<string>  $groups
+     * @param  callable(DeliveredStudent, bool): Row  $values
+     * @return list<Row>
+     */
+    private static function read(User $user, MunicipalityDelivery $delivery, string $context, array $groups, callable $values): array
+    {
+        $ids = array_values(DeliveredState::entries($delivery)->pluck('transition_student_id')->all());
+        ReadLog::deliveredStudents($ids, $delivery, $user, $context, $groups);
+        // Schutz vor den Angaben lesen: «nicht eintretend» löscht den Vermerk und leert dabei die Kopie
+        $protected = ContactProtection::among($ids);
+        $entries = DeliveredState::entries($delivery)->whereIn('transition_student_id', $ids)
+            ->get(['id', 'transition_student_id', 'payload', ...($groups === ['personal'] ? [] : ['protected_payload'])]);
+
+        return array_values($entries->map(fn (DeliveredStudent $e): array => ['id' => $e->id] + $values($e, isset($protected[$e->transition_student_id])))->all());
     }
 
     /**
      * Eigenes Personal, nur was die Gemeinde auch heute schon auf ihren Seiten sieht (Auflage 2705): Lehrpersonen anderer Gemeinden fehlen,
      * ebenso Zugang, Anmeldung, Notizen und Anzahl Lernende.
      *
+     * @param  'list'|'export'  $context
      * @return array{columns: list<Column>, rows: list<Row>}
      */
-    public static function staff(User $user, MunicipalityDelivery $delivery): array
+    public static function staff(User $user, MunicipalityDelivery $delivery, string $context = 'list'): array
     {
         $classes = ManualEntry::classes($delivery)->with('school')->get()->keyBy('id');
         $teachers = ManualEntry::teachers($delivery)->get();
@@ -129,7 +196,7 @@ final class DeliveredLists
         }
         usort($rows, fn (array $a, array $b): int => self::key($a) <=> self::key($b));
         SecurityLog::record('delivery_lists.staff_read', $delivery->organization_id, [
-            'delivery_id' => $delivery->id, 'municipality_id' => $delivery->sending_municipality_id, 'round_id' => $delivery->transition_round_id, 'count' => count($rows),
+            'delivery_id' => $delivery->id, 'municipality_id' => $delivery->sending_municipality_id, 'round_id' => $delivery->transition_round_id, 'context' => $context, 'count' => count($rows),
         ], actor: new Actor('user', $user->id));
 
         return ['columns' => self::describe(self::STAFF), 'rows' => $rows];
@@ -146,6 +213,33 @@ final class DeliveredLists
         }
 
         return self::STUDENTS + $guardians + self::MORE;
+    }
+
+    /**
+     * @param  list<string>  $groups
+     * @return array<string, array{0: string, 1: string, 2: bool}>
+     */
+    private static function secretColumns(array $groups): array
+    {
+        return array_merge([], ...array_values(array_intersect_key(self::SECRET, array_flip($groups))));
+    }
+
+    /**
+     * @param  array<string, string|null>  $p
+     * @param  list<string>  $groups
+     * @return Row
+     */
+    private static function secret(array $p, array $groups): array
+    {
+        foreach (['isr', 'no_pork', 'food_allergies'] as $key) {
+            $p[$key] = match ($p[$key] ?? null) {
+                'yes' => 'Ja', 'no' => 'Nein', default => $p[$key] ?? null,
+            };
+        }
+        $p['nationality'] = CodeNames::country($p['nationality_code'] ?? null) ?? $p['nationality_code_text'] ?? null;
+        $p['first_language'] = CodeNames::language($p['first_language_code'] ?? null) ?? $p['first_language_code_text'] ?? null;
+
+        return array_replace(array_map(fn (): ?string => null, self::secretColumns($groups)), array_intersect_key($p, self::secretColumns($groups)));
     }
 
     /**

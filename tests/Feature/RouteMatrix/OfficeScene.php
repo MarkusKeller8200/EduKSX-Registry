@@ -5,6 +5,7 @@ namespace Tests\Feature\RouteMatrix;
 use App\Models\AccessLink;
 use App\Models\BoardHearing;
 use App\Models\ClassAssignmentVariant;
+use App\Models\DeliveryReviewGrant;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\LegalBasis;
@@ -86,6 +87,8 @@ trait OfficeScene
         $row = ImportRow::factory()->create(['import_run_id' => $run->id, 'error_codes' => ['missing_family_name']]);
         $delivery = (new MunicipalityDelivery)->forceFill(['transition_round_id' => $round, 'sending_municipality_id' => $municipality, 'due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now()]);
         $delivery->save();
+        $grant = (new DeliveryReviewGrant)->forceFill(['user_id' => $this->office('Lesen')->id, 'municipality_delivery_id' => $delivery->id, 'groups' => ['ahv'], 'mandate_reference' => 'GV-12', 'expires_at' => now()->addDays(7)]);
+        $grant->save();
         $variant = (new ClassAssignmentVariant)->forceFill(['transition_round_id' => $round, 'label' => 'A', 'origin' => 'empty']);
         $variant->save();
 
@@ -108,7 +111,7 @@ trait OfficeScene
         $this->values = [
             'round' => $round, 'class' => $this->primaryClass->id, 'student' => $student->id, 'teacher' => $teacher->id, 'link' => $link->id, 'municipality' => $municipality,
             'guardian' => $guardian->id, 'access' => $access->id, 'item' => $item->id, 'pending' => $pending->id, 'secondTalkRequest' => $request->id, 'talkTeacher' => $talkTeacher->id, 'wish' => $wish->id,
-            'run' => $run->id, 'row' => $row->id, 'delivery' => $delivery->id, 'variant' => $variant->id, 'original' => $original->id, 'basis' => $basis->id, 'release' => $release->id,
+            'run' => $run->id, 'row' => $row->id, 'delivery' => $delivery->id, 'grant' => $grant->id, 'variant' => $variant->id, 'original' => $original->id, 'basis' => $basis->id, 'release' => $release->id,
             'position' => '1', 'house' => $this->houseA->id, 'secondaryClass' => $this->class1a->id, 'school' => $this->primaryClass->sending_school_id,
         ];
     }

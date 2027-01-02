@@ -110,7 +110,10 @@ const VISIBLE_MS = 10 * 60 * 1000;
  * Geschützte Angaben nur im Arbeitsspeicher der Seite: weg nach zehn Minuten (nach Uhrzeit), beim Ausblenden, beim Wechsel von
  * Einschulung oder Register und beim Verlassen der Seite.
  */
-export function useProtectedTable(url: string) {
+export function useProtectedTable(
+    url: string,
+    what = 'AHV-Nummer und besondere Angaben wie Allergien oder Konfession sind besonders schützenswert.',
+) {
     const [state, setState] = useState<{
         url: string;
         table: PersonTable;
@@ -156,7 +159,7 @@ export function useProtectedTable(url: string) {
         try {
             const answer = await confirmed(
                 () => postJson<PersonTable>(url),
-                'AHV-Nummer und besondere Angaben wie Allergien oder Konfession sind besonders schützenswert. Jeder Abruf wird protokolliert.',
+                `${what} Jeder Abruf wird protokolliert.`,
             );
             if (answer?.ok && answer.data !== null) {
                 if (wanted.current === url) {
@@ -191,7 +194,7 @@ export function useProtectedTable(url: string) {
 /** Excel-Datei holen und speichern; Meldung bei einem Fehler, `true` nach dem Speichern, `null` beim Abbrechen. */
 export async function exportPersons(
     url: string,
-    body: Record<string, boolean>,
+    body: Record<string, boolean | string[]>,
 ): Promise<true | string | null> {
     const send = async (): Promise<Answer<unknown>> => {
         const result = await postFile(url, body, XLSX);

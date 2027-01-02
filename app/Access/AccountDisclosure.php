@@ -9,6 +9,7 @@ use App\Access\Ident\IdentReopening;
 use App\Access\Ident\IdentReplacement;
 use App\Access\Ident\IdentReturn;
 use App\Data\Purposes;
+use App\Models\DeliveryReviewGrant;
 use App\Models\LegalBasis;
 use App\Models\PlanningConfirmation;
 use App\Models\PrimaryOfficeProfile;
@@ -23,6 +24,7 @@ use App\Models\User;
 use App\Retention\RestrictionHold;
 use App\Support\DisclosureSections;
 use App\Transition\Calendar\ScheduleSubscriptions;
+use App\Transition\Delivery\DeliveryReviews;
 use App\Transition\Planning\PlanningChecklist;
 use EduKSX\Core\Access\Assignment;
 use EduKSX\Core\Access\Assignments;
@@ -75,6 +77,7 @@ final class AccountDisclosure
         'restriction' => ['Ihr Konto nicht löschen, solange seine Bearbeitung eingeschränkt ist.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', '30 Tage nach dem Ende der Einschränkung, spätestens mit dem Konto.'],
         'functions' => ['Rechte vergeben und nachweisen, wer wann welche hatte.', self::SECURITY, '5 Jahre nach dem Ende der Funktion oder der Ablehnung.'],
         'transition_access' => ['Zugang zum Übertritt über EduKSX-Ident, als Leitung der Schulverwaltung oder als Klassenlehrperson.', '§ 8 IDG (gesetzliche Aufgabe der Schule)', 'Bis der Zugang endet, längstens bis zum Enddatum oder zum Abschluss der Einschulung.'],
+        'delivery_reviews' => ['Geschützte Angaben der eigenen Lieferung nur mit Zustimmung einer zweiten Person zeigen.', self::SECURITY, '1 Jahr nach dem Ende, spätestens mit dem Konto oder der Einschulung.'],
         'role_requests' => ['Erweiterte Rechte nur mit Zustimmung einer zweiten Person vergeben.', self::SECURITY, '1 Jahr nach dem Entscheid, spätestens mit dem Konto.'],
     ];
 
@@ -109,6 +112,7 @@ final class AccountDisclosure
             self::section('functions', 'Funktionen', self::functions($user)),
             self::section('transition_access', 'Zugang zum Übertritt über EduKSX-Ident', self::transitionAccess($user)),
             self::section('role_requests', 'Rollenanträge', self::roleRequests($user)),
+            self::section('delivery_reviews', 'Freigaben geschützter Angaben der Lieferung', self::deliveryReviews($user)),
         ], fn (?array $section): bool => $section !== null));
     }
 
@@ -413,6 +417,27 @@ final class AccountDisclosure
                 'Übertragen' => $row->delegated_from !== null ? 'von '.self::SOMEONE : null,
                 'Überprüft am' => self::utc($row->reviewed_at),
                 'Beendet am' => self::utc($row->ended_at),
+            ])->all());
+    }
+
+    /** @return list<array<string, string|null>> */
+    private static function deliveryReviews(User $user): array
+    {
+        return array_values(DeliveryReviewGrant::query()->where('user_id', $user->id)->orderBy('created_at')->get()
+            ->map(fn (DeliveryReviewGrant $grant): array => [
+                'Angaben' => DeliveryReviews::labels($grant->groups),
+                'Beantragt am' => self::time($grant->created_at),
+                'Beantragt durch' => self::SOMEONE,
+                'Geschäftsnummer' => $grant->mandate_reference,
+                'Stand' => match ($grant->status) {
+                    'pending' => $grant->isOpen() ? 'offen' : 'verfallen',
+                    'approved' => 'freigegeben',
+                    'rejected' => 'abgelehnt',
+                    'ended' => 'beendet',
+                    default => 'verfallen',
+                },
+                'Entschieden am' => self::time($grant->decided_at),
+                'Beendet am' => self::time($grant->ended_at),
             ])->all());
     }
 

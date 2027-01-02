@@ -3,7 +3,7 @@ import { Alert, AlertDialog, Field, Input, Textarea } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
 import { EditSheet, SheetError } from '@/components/edit-sheet';
-import type { Round as ListRound } from '@/components/municipality-classes';
+import type { DeliveryRound } from '@/components/primary-delivery-lists';
 import { MailPreview } from '@/components/mail-preview';
 import { PrimaryBand } from '@/components/primary-band';
 import { MunicipalityCampus } from '@/components/primary-municipality-campus';
@@ -61,7 +61,7 @@ export default function PrimaryMunicipality({
     municipality: Municipality | null;
     people: Person[];
     rounds: Round[];
-    lists: ListRound[] | null;
+    lists: DeliveryRound[] | null;
     can_manage: boolean;
     pending_days: number;
     /** erst auf Abruf und nur für Admin (#918) */

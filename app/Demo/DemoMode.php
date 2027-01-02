@@ -110,6 +110,7 @@ final class DemoMode
             'registry.features.escola_lists' => false,
             // die Demodaten kommen nicht über eine Lieferung, die Listen wären leer (#1031)
             'registry.features.delivery_lists' => false,
+            'registry.features.delivery_lists_protected' => false,
             'registry.features.deepsign' => true,
             'registry.features.onsite_signature' => true,
             'outbox.target_url' => '',

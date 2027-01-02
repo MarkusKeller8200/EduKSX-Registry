@@ -75,16 +75,20 @@ export function ExcelExport({
     url,
     count,
     options,
+    groups,
 }: {
     url: string;
     /** Personen in der Datei; null, solange die Liste lädt */
     count: number | null;
     /** Umfang wählbar; `protected`: auch AHV-Nummer und besondere Angaben */
     options?: { protected: boolean };
+    /** geschützte Gruppen, einzeln wählbar, Vorgabe keine */
+    groups?: { value: string; label: string }[];
 }) {
     const [open, setOpen] = useState(false);
     const [all, setAll] = useState(false);
     const [withProtected, setWithProtected] = useState(false);
+    const [chosen, setChosen] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
@@ -96,7 +100,11 @@ export function ExcelExport({
         setOpen(false);
         const result = await exportPersons(
             url,
-            options ? { all, protected: withProtected } : {},
+            groups
+                ? { groups: chosen }
+                : options
+                  ? { all, protected: withProtected }
+                  : {},
         );
         setBusy(false);
         if (typeof result === 'string') {
@@ -117,6 +125,7 @@ export function ExcelExport({
                     onClick={() => {
                         setAll(false);
                         setWithProtected(false);
+                        setChosen([]);
                         setError(null);
                         setSaved(false);
                         setOpen(true);
@@ -159,7 +168,36 @@ export function ExcelExport({
                             onChange={(e) => setWithProtected(e.target.checked)}
                         />
                     ) : null}
-                    <Alert variant={withProtected ? 'warning' : 'info'}>
+                    {groups && groups.length > 0 ? (
+                        <fieldset className="flex flex-col gap-2">
+                            <legend className="mb-2 text-sm font-medium">
+                                Geschützte Angaben in der Datei
+                            </legend>
+                            {groups.map(({ value, label }) => (
+                                <Checkbox
+                                    key={value}
+                                    label={label}
+                                    checked={chosen.includes(value)}
+                                    onChange={(e) =>
+                                        setChosen(
+                                            e.target.checked
+                                                ? [...chosen, value]
+                                                : chosen.filter(
+                                                      (v) => v !== value,
+                                                  ),
+                                        )
+                                    }
+                                />
+                            ))}
+                        </fieldset>
+                    ) : null}
+                    <Alert
+                        variant={
+                            withProtected || chosen.length > 0
+                                ? 'warning'
+                                : 'info'
+                        }
+                    >
                         Die Datei liegt danach ungeschützt auf Ihrem Computer.
                         Nur am dafür vorgesehenen Ort der Schule ablegen, nicht
                         per E-Mail senden und nach Gebrauch löschen.

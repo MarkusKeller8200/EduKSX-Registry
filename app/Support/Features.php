@@ -19,6 +19,8 @@ namespace App\Support;
  *   damit dort niemand sein echtes Escola-Passwort eingibt.
  * - delivery_lists (`REGISTRY_DELIVERY_LISTS`, #1031): Listen «Lernende» und «Personal» der Primarschulgemeinde. Aus, bis Rechtsgrundlage und
  *   Folgenabschätzung geklärt sind (#22, #45, Auflage 2707); ausgeschaltet löscht der tägliche Lauf den gelieferten Stand.
+ * - delivery_lists_protected (`REGISTRY_DELIVERY_LISTS_PROTECTED`, #1031): in diesen Listen zusätzlich AHV-Nummer, Herkunft, Sprache und besondere
+ *   Angaben sowie Excel-Dateien, je Konto zu zweit freigegeben. Wirkt nur mit delivery_lists; aus, bis #22 und #45 geklärt sind (Auflage 2733).
  *
  * Wege der Unterschrift (#347, Entscheid 1): Die Unterschrift auf Papier (Dokumentcode und Scan) gilt immer und lässt
  * sich nicht abschalten. Die beiden anderen Wege sind Optionen, einzeln einstellbar, Vorgabe aus:
@@ -38,6 +40,8 @@ final class Features
     public const ESCOLA_LISTS = 'escola_lists';
 
     public const DELIVERY_LISTS = 'delivery_lists';
+
+    public const DELIVERY_LISTS_PROTECTED = 'delivery_lists_protected';
 
     public const DEEPSIGN = 'deepsign';
 
@@ -77,6 +81,12 @@ final class Features
     public static function deliveryLists(): bool
     {
         return self::enabled(self::DELIVERY_LISTS);
+    }
+
+    /** Nur zusammen mit den Listen selbst (Auflage 2733). */
+    public static function deliveryListsProtected(): bool
+    {
+        return self::deliveryLists() && self::enabled(self::DELIVERY_LISTS_PROTECTED);
     }
 
     public static function deepsign(): bool

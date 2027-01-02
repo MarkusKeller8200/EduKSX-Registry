@@ -37,6 +37,11 @@ final class SchoolRoutesTest extends RouteMatrixCase
             'POST /verwaltung/schulen/konten/{user}/bestaetigen', 'POST /verwaltung/schulen/konten/{user}/bestaetigung',
         ], as: 'Bearbeiten', tooLow: ['Lesen', 'Schulleitung'], foreign: 'Bearbeiten, andere Schule');
 
+        // Freigaben für die Listen der Gemeinde (#1031)
+        $this->guard($matrix, [
+            'GET|POST /verwaltung/schulen/{municipality}/freigaben', 'DELETE /verwaltung/schulen/{municipality}/freigaben/{grant}',
+        ], as: 'Administration', tooLow: ['Bearbeiten', 'Sekretariat', 'Schulleitung'], foreign: 'Administration, andere Schule');
+
         // Export und geschützte Angaben der Listen
         $this->guard($matrix, [
             'POST /verwaltung/schulen/{municipality}/einschulungen/{round}/listen/personal/excel', 'POST /verwaltung/schulen/{municipality}/einschulungen/{round}/listen/lernende/excel',

@@ -1,11 +1,16 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Alert } from '@eduksx/ui';
 import { PageBand, PageSection, TablePanel } from '@/components/page-layout';
+import DeliveryReviewTable from '@/components/delivery-review-table';
 import DeletionRequestTable from '@/components/deletion-request-table';
 import RoleRequestTable from '@/components/role-request-table';
 import UserAdminTabs from '@/components/user-admin-tabs';
 import AdministrationLayout from '@/layouts/administration-layout';
-import type { DeletionRequestRow, RoleRequestRow } from '@/types/accounts';
+import type {
+    DeletionRequestRow,
+    DeliveryReviewRow,
+    RoleRequestRow,
+} from '@/types/accounts';
 import type { SharedProps } from '@/types/shared';
 
 /**
@@ -17,10 +22,12 @@ import type { SharedProps } from '@/types/shared';
 export default function RoleRequests({
     openRequests,
     deletionRequests,
+    reviewRequests,
     requestDays,
 }: {
     openRequests: RoleRequestRow[];
     deletionRequests: DeletionRequestRow[];
+    reviewRequests: DeliveryReviewRow[];
     requestDays: number;
 }) {
     const { errors } = usePage<
@@ -51,6 +58,21 @@ export default function RoleRequests({
                     />
                 </TablePanel>
             </PageSection>
+            {reviewRequests.length > 0 ? (
+                <PageSection
+                    title="Listen der Primarschulgemeinden"
+                    description={`Personen einer Schulverwaltung sehen geschützte Angaben ihrer eigenen Lieferung erst, wenn eine zweite berechtigte Person es innert ${requestDays} Tagen bestätigt. Prüfen Sie über einen zweiten Weg, zum Beispiel am Telefon, dass die Person die Freigabe braucht.`}
+                    panel={false}
+                >
+                    <TablePanel>
+                        <DeliveryReviewTable
+                            caption="Offene Anträge für geschützte Angaben"
+                            reviews={reviewRequests}
+                            base="/admin/rollenantraege/freigabe"
+                        />
+                    </TablePanel>
+                </PageSection>
+            ) : null}
             {deletionRequests.length > 0 ? (
                 <PageSection
                     title="Löschung von Konten"

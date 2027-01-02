@@ -3,11 +3,15 @@
 namespace Tests\Feature\RouteMatrix;
 
 use App\Models\AccessLink;
+use App\Models\DeliveryReviewGrant;
 use App\Models\DocumentTemplateVersion;
 use App\Models\LetterTemplate;
+use App\Models\MunicipalityDelivery;
 use App\Models\RoleRequest;
 use App\Models\SchoolLogo;
+use App\Models\SendingMunicipality;
 use App\Models\TitleImage;
+use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use EduKSX\Core\Testing\RouteMatrix;
@@ -74,6 +78,7 @@ final class AdminRoutesTest extends RouteMatrixCase
         $this->guard($matrix, [
             'POST /admin/rollenantraege/loeschung/{user}/ablehnen', 'POST /admin/rollenantraege/loeschung/{user}/bestaetigen',
             'POST /admin/rollenantraege/{roleRequest}/ablehnen', 'POST /admin/rollenantraege/{roleRequest}/bestaetigen',
+            'POST /admin/rollenantraege/freigabe/{grant}/ablehnen', 'POST /admin/rollenantraege/freigabe/{grant}/bestaetigen',
         ], as: 'Schulleitung', tooLow: 'Sekretariat', foreign: 'Schulleitung, andere Schule');
 
         // Zugänge von Lehrpersonen und Eltern
@@ -145,6 +150,11 @@ final class AdminRoutesTest extends RouteMatrixCase
             'requested_by_id' => $this->office('Administration')->id, 'status' => 'pending', 'expires_at' => now()->addWeek(),
         ]);
         $request->save();
+        $municipality = SendingMunicipality::factory()->create(['name' => 'Primarschule Beispielhausen']);
+        $delivery = (new MunicipalityDelivery)->forceFill(['transition_round_id' => TransitionRound::factory()->open()->create()->id, 'sending_municipality_id' => $municipality->id, 'due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now()]);
+        $delivery->save();
+        $grant = (new DeliveryReviewGrant)->forceFill(['user_id' => $target->id, 'municipality_delivery_id' => $delivery->id, 'groups' => ['ahv'], 'mandate_reference' => 'GV-12', 'expires_at' => now()->addWeek()]);
+        $grant->save();
         $link = AccessLink::factory()->create();
         $student = TransitionStudent::factory()->create(['family_name' => 'Erfundenkind', 'given_name' => 'Anna']);
         $template = LetterTemplate::query()->forceCreate(['label' => 'Eigener Brief', 'recipients' => 'Eltern', 'body' => 'Erfundener Text']);
@@ -154,7 +164,7 @@ final class AdminRoutesTest extends RouteMatrixCase
             'from_address' => 'registry@schule.example', 'created_at' => now(), 'updated_at' => now()]);
         SchoolLogo::store(self::jpeg());
         $this->values = [
-            'user' => $target->id, 'roleRequest' => $request->id, 'link' => $link->id, 'person' => $link->transition_teacher_id, 'key' => $template->key(), 'version' => $version->id,
+            'user' => $target->id, 'roleRequest' => $request->id, 'grant' => $grant->id, 'link' => $link->id, 'person' => $link->transition_teacher_id, 'key' => $template->key(), 'version' => $version->id,
             'image' => $image->id, 'connection' => $connection, 'path' => 'liste',
         ];
     }

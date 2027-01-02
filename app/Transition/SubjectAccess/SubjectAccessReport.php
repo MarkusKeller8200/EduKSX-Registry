@@ -633,9 +633,11 @@ final class SubjectAccessReport
         $listed = fn (): array => $s->details->personal ?? [];
         $categories[] = $this->category('languages', 'Sprache', 'student_languages.read_protected', fn (): array => $this->nonEmpty([
             [...$this->fields(['Erstsprache' => $s->first_language_code]), ...$this->detailFields(array_intersect_key($listed(), array_flip(self::LANGUAGE_DETAILS)))],
+            ...$this->deliveredSecret($s, 'languages'),
         ]));
         $categories[] = $this->category('origins', 'Herkunft', 'student_origins.read_protected', fn (): array => $this->nonEmpty([
             [...$this->fields(['Nationalität' => $s->nationality_code]), ...$this->detailFields(array_intersect_key($listed(), array_flip(self::ORIGIN_DETAILS)))],
+            ...$this->deliveredSecret($s, 'origins'),
         ]));
 
         $categories[] = $this->category('details', 'Weitere Angaben der Gemeindeliste', 'transition_students.read_personal', fn (): array => $this->nonEmpty([
@@ -643,25 +645,27 @@ final class SubjectAccessReport
         ]));
 
         $categories[] = $this->category('ahv', 'AHV-Nummer', 'transition_students.read_ahv_sensitive', function () use ($s): array {
-            if ($s->social_security_number === null) {
+            $delivered = $this->deliveredSecret($s, 'ahv');
+            if ($s->social_security_number === null && $delivered === []) {
                 return [];
             }
             $this->reads['ahv'] = true;
 
-            return [$this->fields(['AHV-Nummer' => $s->social_security_number])];
+            return [$this->fields(['AHV-Nummer' => $s->social_security_number]), ...$delivered];
         });
 
         $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste', 'transition_students.read_special_details', function () use ($s): array {
             $special = $s->details->special ?? [];
             $isr = $s->details?->isr;
-            if ($special === [] && $isr === null) {
+            $delivered = $this->deliveredSecret($s, 'special');
+            if ($special === [] && $isr === null && $delivered === []) {
                 return [];
             }
             $this->reads['special_details'] = true;
 
             return [[...$this->fields(['Integrierte Sonderschulung (ISR)' => match ($isr) {
                 'yes' => 'ja', 'no' => 'nein', default => $isr,
-            }]), ...$this->detailFields($special, true)]];
+            }]), ...$this->detailFields($special, true)], ...$delivered];
         });
 
         $categories[] = $this->category('guardians', 'Erziehungsberechtigte', 'transition_students.read_personal', fn (): array => $s->guardians->sortBy('position')
@@ -1652,6 +1656,28 @@ final class SubjectAccessReport
         }
 
         return $entry;
+    }
+
+    /**
+     * Geschützte Angaben im gelieferten Stand, in der Kategorie mit demselben Recht (#1031, Auflage 2732).
+     *
+     * @return list<list<array{label: string, value: string}>>
+     */
+    private function deliveredSecret(TransitionStudent $s, string $group): array
+    {
+        $entries = [];
+        foreach (DeliveredStudent::query()->where('transition_student_id', $s->id)->whereNotNull('protected_payload')->get() as $delivered) {
+            $values = DeliveredState::secret($delivered, [$group], ! $this->isStudentRequest() && ContactProtection::applies($s));
+            foreach (['isr', 'no_pork', 'food_allergies'] as $key) {
+                $values[$key] = match ($values[$key] ?? null) {
+                    'yes' => 'ja', 'no' => 'nein', default => $values[$key] ?? null,
+                };
+            }
+            $values = ['nationality_text' => $values['nationality_code_text'] ?? null, 'first_language_text' => $values['first_language_code_text'] ?? null] + array_diff_key($values, ['nationality_code_text' => true, 'first_language_code_text' => true]);
+            $entries[] = array_map(fn (array $field): array => ['label' => 'Gelieferter Stand der Primarschule: '.$field['label'], 'value' => $field['value']], $this->detailFields($values, true));
+        }
+
+        return $this->nonEmpty($entries);
     }
 
     /**

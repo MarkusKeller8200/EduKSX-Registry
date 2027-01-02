@@ -33,7 +33,8 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 - **Listen der Primarschulgemeinde (#1031):** Die Schulverwaltung einer Primarschulgemeinde sieht bis zum Abschluss ihrer Lieferung alle gelieferten Kinder und ihr
   Personal als Tabelle. Die Liste zeigt nur, was die Gemeinde selbst erfasst oder hochgeladen hat; Änderungen der Sekundarschule erscheinen nicht. AHV-Nummer, Herkunft,
-  Sprache und besondere Angaben stehen nie darin. Jeder Abruf wird protokolliert. Der Schalter ist ab Werk aus. **Beim Update:** eine Migration. Das Recht der
+  Sprache, besondere Angaben und Excel-Dateien gibt die Sekundarschule zu zweit für einzelne Konten und eine Lieferung frei; jeder Abruf davon verlangt eine neue
+  Bestätigung mit dem zweiten Faktor. Jeder Abruf wird protokolliert. Beide Schalter sind ab Werk aus. **Beim Update:** zwei Migrationen. Das Recht der
   Schulverwaltung heisst neu auch «ansehen»: Das Manifest der Rollen ist neu freizugeben.
 - **Elternzugang ohne Brief mit voller Sicht (#1046):** Wer sich ohne Brief anmeldet, sieht dasselbe wie mit Brief. Was die Person sendet, gilt erst, wenn die Schule es
   mit ihr persönlich oder am Telefon bestätigt hat; bis dahin steht es getrennt unter «Rückmeldungen der Eltern» oder bei der Klassenlehrperson. Ein Nein zu Aufnahmen

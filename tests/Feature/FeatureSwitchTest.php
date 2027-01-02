@@ -35,16 +35,16 @@ final class FeatureSwitchTest extends TestCase
     public function test_vorgabe_im_betrieb_ist_aus_und_die_demo_schaltet_ein(): void
     {
         $config = (string) file_get_contents(config_path('registry.php'));
-        foreach (['class_assignment' => 'REGISTRY_CLASS_ASSIGNMENT', 'career' => 'REGISTRY_CAREER', 'escola_transfer' => 'REGISTRY_ESCOLA_TRANSFER', 'escola_lists' => 'REGISTRY_ESCOLA_LISTS', 'delivery_lists' => 'REGISTRY_DELIVERY_LISTS', 'deepsign' => 'REGISTRY_SIGNATURE_DEEPSIGN', 'onsite_signature' => 'REGISTRY_SIGNATURE_ONSITE'] as $feature => $variable) {
+        foreach (['class_assignment' => 'REGISTRY_CLASS_ASSIGNMENT', 'career' => 'REGISTRY_CAREER', 'escola_transfer' => 'REGISTRY_ESCOLA_TRANSFER', 'escola_lists' => 'REGISTRY_ESCOLA_LISTS', 'delivery_lists' => 'REGISTRY_DELIVERY_LISTS', 'delivery_lists_protected' => 'REGISTRY_DELIVERY_LISTS_PROTECTED', 'deepsign' => 'REGISTRY_SIGNATURE_DEEPSIGN', 'onsite_signature' => 'REGISTRY_SIGNATURE_ONSITE'] as $feature => $variable) {
             $this->assertStringContainsString("'".$feature."' => \$switch(env('".$variable."', false), false)", $config);
             config(['registry.features.'.$feature => false]);
             $this->assertFalse(Features::enabled($feature));
         }
-        $this->assertSame(['class_assignment' => false, 'career' => false, 'escola_transfer' => false, 'escola_lists' => false, 'delivery_lists' => false, 'deepsign' => false, 'onsite_signature' => false], Features::all());
+        $this->assertSame(['class_assignment' => false, 'career' => false, 'escola_transfer' => false, 'escola_lists' => false, 'delivery_lists' => false, 'delivery_lists_protected' => false, 'deepsign' => false, 'onsite_signature' => false], Features::all());
         config(['registry.features.escola_lists' => true, 'registry.features.delivery_lists' => true]);
         DemoMode::applyConfig();
         // Escola-Passwörter gehören nie in die Demo (#896)
-        $this->assertSame(['class_assignment' => true, 'career' => true, 'escola_transfer' => true, 'escola_lists' => false, 'delivery_lists' => false, 'deepsign' => true, 'onsite_signature' => true], Features::all());
+        $this->assertSame(['class_assignment' => true, 'career' => true, 'escola_transfer' => true, 'escola_lists' => false, 'delivery_lists' => false, 'delivery_lists_protected' => false, 'deepsign' => true, 'onsite_signature' => true], Features::all());
         // unbekannter Bereich gilt als aus
         $this->assertFalse(Features::enabled('gibt_es_nicht'));
     }

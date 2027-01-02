@@ -229,6 +229,7 @@ final class PageAccess
                 'Personen und Auskunft' => ['read' => ['admin.personen.index', 'admin.personen.search']],
                 'Auskunft zu Personen ohne Konto' => ['read' => ['admin.personen.auskunft'], 'create' => ['admin.personen.auskunft.request'], 'sub' => true],
                 'Rollen und Berechtigungen' => ['read' => ['admin.rollen', 'admin.rollen.seiten']],
+                'Freigaben für die Listen einer Schulgemeinde' => ['read' => ['verwaltung.schulen.freigaben.index'], 'create' => ['verwaltung.schulen.freigaben.store'], 'delete' => ['verwaltung.schulen.freigaben.destroy'], 'sub' => true],
                 'Rollenanträge' => ['read' => ['admin.rollenantraege.index'], 'update' => ['admin.rollenantraege.*']],
                 'Titelbilder' => ['read' => ['admin.titelbilder'], 'create' => ['admin.titelbilder.store'], 'update' => ['admin.titelbilder.update', 'admin.titelbilder.animate'], 'delete' => ['admin.titelbilder.destroy']],
             ],

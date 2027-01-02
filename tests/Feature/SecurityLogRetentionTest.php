@@ -81,6 +81,7 @@ final class SecurityLogRetentionTest extends TestCase
     public function test_frist_je_aktion(): void
     {
         $long = [
+            'delivery_reviews.requested', 'delivery_reviews.approved', 'delivery_reviews.rejected', 'delivery_reviews.expired', 'delivery_reviews.ended',
             'roles.requested', 'roles.approved', 'roles.changed', 'roles.rejected', 'roles.request_expired',
             'account.created', 'account.disabled', 'account.enabled',
             'account.deletion_requested', 'account.deletion_executed', 'account.deletion_rejected', 'account.kept', 'account.reopening_requested', 'account.reopening_rejected',

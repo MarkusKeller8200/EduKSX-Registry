@@ -128,6 +128,8 @@ class OrganizationController extends Controller
             // Lehrpersonen und Schulleitungen nur mit invitations.write (Auflagen 1595, 1596), sonst null
             'people' => $actor instanceof User && AccountRights::granted($actor, 'invitations.write')
                 ? (object) $people->overview($municipality, array_column($overview['rounds'], 'id')) : null,
+            // Freigaben geschützter Angaben in den Listen der Gemeinde (#1031)
+            'can_release' => Features::deliveryListsProtected() && $actor instanceof User && AccountRights::has($actor, 'users.manage'),
             // Register «Lernende» und «Personal» (#1029): nur die Rechte, die Daten kommen auf Abruf (MunicipalityListController)
             'lists' => [
                 'students' => $actor instanceof User && AccountRights::has($actor, 'transition_students.read_personal'),

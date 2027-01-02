@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\RouteMatrix;
 
+use App\Models\DeliveryReviewGrant;
 use App\Models\ImportRow;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
@@ -54,6 +55,11 @@ final class PrimaryRoutesTest extends RouteMatrixCase
             'POST /primar/einschulungen/{round}/liste/escola/anmelden', 'POST /primar/einschulungen/{round}/liste/escola/methode', 'POST /primar/einschulungen/{round}/liste/escola/code',
             'POST /primar/einschulungen/{round}/liste/escola/code/erneut', 'POST /primar/einschulungen/{round}/liste/escola/laden', 'POST /primar/einschulungen/{round}/liste/escola/excel',
         ], as: 'Schulverwaltung', tooLow: $tooLow, foreign: 'Gemeinde ohne Auftrag');
+        // Geschützte Angaben und Dateien: nur das freigegebene Konto (#1031)
+        $this->guard($matrix, [
+            'POST /primar/einschulungen/{round}/listen/lernende/geschuetzt', 'POST /primar/einschulungen/{round}/listen/lernende/excel' => ['data' => ['groups' => []]],
+            'POST /primar/einschulungen/{round}/listen/personal/excel',
+        ], as: 'Schulverwaltung', tooLow: [$tooLow, 'Admin der Gemeinde'], foreign: 'Gemeinde ohne Auftrag');
         $this->guard($matrix, ['POST /primar/einschulungen/{round}/liste/escola/abmelden'], as: 'Schulverwaltung', tooLow: $tooLow,
             because: 'beendet nur die eigene Anmeldung bei Escola, ohne die Einschulung zu lesen; die Zielseite prüft den Auftrag');
 
@@ -100,6 +106,9 @@ final class PrimaryRoutesTest extends RouteMatrixCase
         $head = SendingSchoolHead::query()->create(['transition_round_id' => $round->id, 'sending_school_id' => $school->id, 'given_name' => 'Hanna', 'family_name' => 'Hausleitung', 'email' => 'hanna@beispielhausen.example']);
         $run = ImportRun::factory()->create(['transition_round_id' => $round->id, 'sending_municipality_id' => $own->id, 'started_by_id' => $this->accounts['Schulverwaltung'], 'status' => 'preview', 'report' => ['lines' => []]]);
         $row = ImportRow::factory()->create(['import_run_id' => $run->id, 'error_codes' => ['missing_family_name']]);
+        (new DeliveryReviewGrant)->forceFill(['user_id' => $this->accounts['Schulverwaltung'], 'municipality_delivery_id' => MunicipalityDelivery::query()->where('sending_municipality_id', $own->id)->sole()->id,
+            'groups' => ['ahv', 'export'], 'mandate_reference' => 'GV-12', 'status' => 'approved', 'decided_at' => now(), 'expires_at' => now()->addDay()])->save();
+
         $this->values = [
             'round' => $round->id, 'school' => $school->id, 'class' => $class->id, 'teacher' => $teacher->id, 'student' => $student->id, 'head' => $head->id,
             'run' => $run->id, 'row' => $row->id, 'person' => $this->accounts['Schulverwaltung'],

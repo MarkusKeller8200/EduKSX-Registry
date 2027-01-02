@@ -108,6 +108,7 @@ use App\Http\Controllers\Verwaltung\ClassReviewController;
 use App\Http\Controllers\Verwaltung\ContactProtectionController;
 use App\Http\Controllers\Verwaltung\DataTransferController;
 use App\Http\Controllers\Verwaltung\DeliveryController;
+use App\Http\Controllers\Verwaltung\DeliveryReviewController;
 use App\Http\Controllers\Verwaltung\DocumentIntakeController;
 use App\Http\Controllers\Verwaltung\EscolaBatchController;
 use App\Http\Controllers\Verwaltung\EscolaController;
@@ -452,6 +453,12 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         Route::middleware([EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS, 'throttle:60,1'])->prefix('einschulungen/{round}/listen')->whereUuid('round')->name('listen.')->group(function (): void {
             Route::post('/lernende', [PrimaryDeliveryListController::class, 'students'])->name('lernende');
             Route::post('/personal', [PrimaryDeliveryListController::class, 'staff'])->name('personal');
+            // Geschützte Angaben und Dateien (Auflagen 2723–2733): eigener Schalter, Freigabe je Konto, neue Bestätigung je Abruf (darum block())
+            Route::middleware(EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS_PROTECTED)->group(function (): void {
+                Route::post('/lernende/geschuetzt', [PrimaryDeliveryListController::class, 'protected'])->middleware('throttle:20,1,delivery-lists-protected')->name('lernende.geschuetzt')->block(30, 10);
+                Route::post('/lernende/excel', [PrimaryDeliveryListController::class, 'exportStudents'])->middleware('throttle:10,1,delivery-lists-export')->name('lernende.excel')->block(30, 10);
+                Route::post('/personal/excel', [PrimaryDeliveryListController::class, 'exportStaff'])->middleware('throttle:10,1,delivery-lists-export')->name('personal.excel')->block(30, 10);
+            });
         });
         // Gemeinde und Personen (#159 Teil A): lesen alle der Gemeinde; erfassen nur Primar-Admin mit frischem 2. Faktor
         Route::get('/gemeinde', [PrimaryMunicipalityController::class, 'index'])->name('gemeinde');
@@ -653,6 +660,14 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::get('/', [PrimaryOfficeController::class, 'index'])->name('index');
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
+            // Freigabe geschützter Angaben in den Listen der Schulgemeinde (#1031, Auflage 2727): beantragen und beenden
+            Route::middleware(['can:users.manage', EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS_PROTECTED])->whereUuid(['municipality', 'grant'])->group(function (): void {
+                Route::get('/{municipality}/freigaben', [DeliveryReviewController::class, 'index'])->name('freigaben.index');
+                Route::middleware('two-factor.fresh')->group(function (): void {
+                    Route::post('/{municipality}/freigaben', [DeliveryReviewController::class, 'store'])->name('freigaben.store');
+                    Route::delete('/{municipality}/freigaben/{grant}', [DeliveryReviewController::class, 'destroy'])->name('freigaben.destroy');
+                });
+            });
             // Vereinbarung als PDF (#585): herunterladen; senden mit frischem zweitem Faktor (Auflage 1622)
             Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('agreement.download');
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')
@@ -1389,6 +1404,11 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::middleware('two-factor.fresh')->group(function (): void {
                 Route::post('/{roleRequest}/bestaetigen', [UserController::class, 'approve'])->name('approve');
                 Route::post('/{roleRequest}/ablehnen', [UserController::class, 'reject'])->name('reject');
+                // Geschützte Angaben in den Listen einer Schulgemeinde: zweite Person (#1031, Auflage 2727)
+                Route::middleware(EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS_PROTECTED)->whereUuid('grant')->group(function (): void {
+                    Route::post('/freigabe/{grant}/bestaetigen', [DeliveryReviewController::class, 'approve'])->name('freigabe.approve');
+                    Route::post('/freigabe/{grant}/ablehnen', [DeliveryReviewController::class, 'reject'])->name('freigabe.reject');
+                });
                 // Löschung eines geschützten Kontos: zweite Person (#436, Auflage 1340)
                 Route::post('/loeschung/{user}/bestaetigen', [UserController::class, 'confirmDeletion'])->name('deletion.confirm');
                 Route::post('/loeschung/{user}/ablehnen', [UserController::class, 'rejectDeletion'])->name('deletion.reject');

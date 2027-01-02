@@ -42,6 +42,7 @@ const source = (changes: Partial<Source> = {}): Source => ({
     not_entering: {
         at: null,
         can_mark: false,
+        delivery_copy: false,
         ask_others: false,
         preview: null,
         escola_open: 0,

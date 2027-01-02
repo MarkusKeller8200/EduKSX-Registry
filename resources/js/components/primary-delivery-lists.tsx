@@ -42,7 +42,7 @@ export type ListKind = keyof typeof LIST_TITLES;
 
 const ABOUT: Record<ListKind, string> = {
     lernende:
-        'Zeigt, was Ihre Schulgemeinde seit dem Öffnen der Lieferung selbst erfasst oder hochgeladen hat, bis die Lieferung abgeschlossen ist. Änderungen der Sekundarschule erscheinen hier nicht. AHV-Nummer, Herkunft, Sprache und besondere Angaben stehen nie in dieser Liste. Kontaktangaben können fehlen. Jeder Abruf wird protokolliert.',
+        'Zeigt, was Ihre Schulgemeinde selbst erfasst oder hochgeladen hat, bis die Lieferung abgeschlossen ist. Früher Geliefertes kann fehlen. Änderungen der Sekundarschule erscheinen hier nicht. AHV-Nummer, Herkunft, Sprache und besondere Angaben stehen nie in dieser Liste. Kontaktangaben können fehlen. Jeder Abruf wird protokolliert.',
     personal:
         'Zeigt die Klassenlehrpersonen und Schulleitungen Ihrer Schulgemeinde und die Personen Ihrer Schulverwaltung, bis die Lieferung abgeschlossen ist. Die Liste dient dazu, die Lieferung zu prüfen. Jeder Abruf wird protokolliert.',
 };
@@ -116,6 +116,13 @@ function ListTable({
     return (
         <>
             <ListBar rounds={rounds} round={round} onRound={onRound} />
+            {list.table?.rows.length === 0 ? (
+                <Alert>
+                    {kind === 'lernende'
+                        ? 'Noch keine Lernenden geliefert. Erfassen Sie ein Kind oder laden Sie Ihre Klassenliste hoch; danach erscheint es hier.'
+                        : 'Noch kein Personal erfasst. Lehrpersonen und Schulleitungen erfassen Sie unter «Klassen».'}
+                </Alert>
+            ) : null}
             <DataTable
                 key={`${url}:${list.table === null}`}
                 caption={`${LIST_TITLES[kind]} der Lieferung`}

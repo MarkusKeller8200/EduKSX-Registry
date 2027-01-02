@@ -26,9 +26,11 @@ const problem = (status: number): string =>
         ? 'Zu viele Anfragen. Bitte in einer Minute nochmals.'
         : status === 401 || status === 419
           ? 'Die Sitzung ist abgelaufen. Bitte laden Sie die Seite neu und melden Sie sich wieder an.'
-          : status === 403
-            ? 'Dafür fehlt Ihnen die Berechtigung.'
-            : FAILED;
+          : status === 404
+            ? 'Diese Liste ist nicht mehr verfügbar. Bitte laden Sie die Seite neu.'
+            : status === 403
+              ? 'Dafür fehlt Ihnen die Berechtigung.'
+              : FAILED;
 
 /** Liste beim Öffnen laden; ein Wechsel der Adresse (Einschulung) verwirft die alte. */
 export function usePersonTable(url: string) {

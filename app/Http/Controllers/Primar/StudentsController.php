@@ -554,6 +554,10 @@ class StudentsController extends Controller
         $marked = ParentAccess::query()->whereIn('transition_guardian_id', $existing->pluck('id'))
             ->whereNotNull('no_access_at')->lockForUpdate()->pluck('transition_guardian_id')->all();
         foreach ($existing as $position => $guardian) {
+            // Kontakt von anderer Seite: Die Person bleibt, ihr Kontakt auch. Zuerst, damit die Meldung bei jedem Schutz der Kontakte gleich ist (#1031)
+            if (in_array($position, $free, true) && DeliveryFields::hidden($guardian) !== [] && ! $same($guardian, $byPosition[$position] ?? null)) {
+                throw ValidationException::withMessages(['student' => self::GUARDIAN_COMPLETED]);
+            }
             if (in_array($guardian->id, $marked, true) && in_array($position, $free, true) && ! $same($guardian, $byPosition[$position] ?? null)) {
                 // Schlüssel «student»: die Seite zeigt ihn als Meldung über dem Formular
                 throw ValidationException::withMessages(['student' => self::GUARDIAN_LOCKED]);
@@ -563,10 +567,6 @@ class StudentsController extends Controller
             if (! $guardian->parental() && in_array($position, $free, true) && ! in_array('authority', DeliveryFields::hidden($guardian), true)
                 && (! $same($guardian, $values) || ($wanted !== null && $guardian->authority->below($wanted)))) {
                 throw ValidationException::withMessages(['student' => self::GUARDIAN_RESTRICTED]);
-            }
-            // Kontakt von anderer Seite: Die Person bleibt, ihr Kontakt auch
-            if (in_array($position, $free, true) && DeliveryFields::hidden($guardian) !== [] && ! $same($guardian, $byPosition[$position] ?? null)) {
-                throw ValidationException::withMessages(['student' => self::GUARDIAN_COMPLETED]);
             }
         }
         foreach ($free as $position) {

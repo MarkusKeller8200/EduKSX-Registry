@@ -52,8 +52,8 @@ Connectors-API braucht `ESCOLA_DOKUMENTE=1`, `ESCOLA_SCHREIBEN=1` und einen API-
 Projektverantwortliche:r ein. Der `scheduler` meldet abgelaufene Escola-Anmeldungen jede Minute ab
 (`registry:escola-abmelden`); er muss laufen.
 Listen «Lernende» und «Personal» der Primarschulgemeinde (#1031): ab Werk aus, `REGISTRY_DELIVERY_LISTS=true` nur mit erfundenen Angaben, bis #22 und #45
-geklärt sind (Auflage 2707). Sie zeigen nur, was ab dem Einschalten geliefert wird. Nach dem Ausschalten löscht der tägliche Lauf
-`registry:lieferungen-abschliessen` den gelieferten Stand.
+geklärt sind (Auflage 2707). Sie zeigen nur, was ab dem Einschalten geliefert wird. Nach dem Ausschalten
+`registry:lieferungen-abschliessen` ausführen (läuft sonst täglich): Es löscht den gelieferten Stand, sonst erschiene er nach erneutem Einschalten unvollständig.
 Klassenlisten aus Escola laden (#896): ab Werk aus. Zum Testen mit erfundenen Kindern `REGISTRY_ESCOLA_LISTS=true` setzen und bei der Schulgemeinde ein
 Kürzel der Escola eintragen (Code `123456`). In Produktion braucht es zusätzlich `REGISTRY_ESCOLA_LISTS_DRIVER=connectors`,
 `ESCOLA_LISTS_CONNECTOR_API_KEY` (eigener Schlüssel, trägt Projektverantwortliche:r ein) und `ESCOLA_CONNECTOR_URL` mit https; einschalten erst nach den

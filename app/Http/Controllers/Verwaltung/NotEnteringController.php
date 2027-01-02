@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\HouseScope;
 use App\Http\Controllers\Controller;
+use App\Models\DeliveredStudent;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Transition\Process\NotEnteringService;
@@ -37,7 +38,8 @@ class NotEnteringController extends Controller
         }
 
         $user = $request->user();
-        $message = 'Als nicht eintretend markiert. Erweiterte Personalien, Eltern, AHV-Nummer und Beilage «Fördermassnahmen» sind gelöscht.';
+        $message = 'Als nicht eintretend markiert. Erweiterte Personalien, Eltern, AHV-Nummer und Beilage «Fördermassnahmen» sind gelöscht.'
+            .(DeliveredStudent::query()->where('transition_student_id', $student->id)->exists() ? ' Die Liste der Primarschule bleibt bis zum Abschluss ihrer Lieferung.' : '');
         // Anzahlen schliessen die Rückseite ein: ohne Recht für die Rückseite weder ob noch wie viele, nur ein fester
         // Hinweis (Z7, #202, Auflage 632)
         if (! $user instanceof User || ! HouseScope::granted($user, $student, 'transition_students.read_special_needs')) {

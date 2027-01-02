@@ -141,9 +141,8 @@ class ClassesController extends Controller
                 throw ValidationException::withMessages(['name' => 'Das Schulhaus gehört auch zu einer anderen Einschulung. Den Namen ändert dort die Sekundarschule.']);
             }
             $this->assertSchoolNameFree($delivery, $name, $target->id);
-            $before = $target->name;
             ManualEntry::unique('name', 'Dieses Schulhaus gibt es in Ihrer Schulgemeinde schon.', fn () => $target->fill(['name' => $name])->save());
-            self::delivered($delivery)?->renamedSchool($before, $target);
+            self::delivered($delivery)?->renamedSchool($target);
         });
         ManualEntry::log('school_updated', $user, $delivery, ['school_id' => $target->id, 'fields' => ['name']]);
 
@@ -201,12 +200,11 @@ class ClassesController extends Controller
             }
             $school = $this->ownSchool($delivery, $schoolId);
             $this->assertClassNameFree($delivery, $school, $name, $fresh->id);
-            $before = DeliveredState::place($fresh);
             $fresh->fill(['name' => $name, 'sending_school_id' => $school->id]);
             $fields = array_values(array_intersect(array_keys($fresh->getDirty()), ['name', 'sending_school_id']));
             ManualEntry::unique('name', 'Diese Klasse gibt es im Schulhaus schon.', fn () => $fresh->save());
             if ($fields !== []) {
-                self::delivered($delivery)?->renamedClass($before, DeliveredState::place($fresh->setRelation('school', $school)));
+                self::delivered($delivery)?->renamedClass($fresh->id, $fresh->setRelation('school', $school));
             }
 
             return $fields;
@@ -230,8 +228,9 @@ class ClassesController extends Controller
                 throw ValidationException::withMessages(['class' => $locked]);
             }
             $students = $fresh->students()->count();
-            self::delivered($delivery)?->renamedClass(DeliveredState::place($fresh), DeliveredState::place(null));
             $fresh->delete();
+            // nach den Kindern: gleiche Reihenfolge der Sperren wie bei «nicht eintretend»
+            self::delivered($delivery)?->renamedClass($target->id, null);
 
             return $students;
         });

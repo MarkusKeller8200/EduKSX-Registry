@@ -63,9 +63,9 @@ final class DeliveredLists
         'emergency2_phone' => ['Notfall 2: Nummer', 'text', false],
         'call_name' => ['Rufname', 'text', false],
         'all_given_names' => ['Alle Vornamen', 'text', false],
-        'moved_in_on' => ['Zuzug', 'text', false],
-        'entry_on' => ['Eintritt', 'text', false],
-        'kindergarten_entry_on' => ['Eintritt Kindergarten', 'text', false],
+        'moved_in_on' => ['Zuzug', 'date', false],
+        'entry_on' => ['Eintritt', 'date', false],
+        'kindergarten_entry_on' => ['Eintritt Kindergarten', 'date', false],
         'previous_school_location' => ['Schulort Vorjahr', 'text', false],
         'external_ref' => ['Externe ID', 'text', false],
     ];
@@ -84,10 +84,11 @@ final class DeliveredLists
     /** @return array{columns: list<Column>, rows: list<Row>} */
     public static function students(User $user, MunicipalityDelivery $delivery): array
     {
-        $entries = DeliveredState::entries($delivery)->get();
-        $ids = array_values($entries->pluck('transition_student_id')->all());
+        $ids = array_values(DeliveredState::entries($delivery)->pluck('transition_student_id')->all());
         ReadLog::deliveredStudents($ids, $delivery, $user);
+        // Schutz vor den Angaben lesen: «nicht eintretend» löscht den Vermerk und leert dabei die Kopie
         $protected = ContactProtection::among($ids);
+        $entries = DeliveredState::entries($delivery)->whereIn('transition_student_id', $ids)->get();
         $rows = array_values($entries->map(fn (DeliveredStudent $e): array => ['id' => $e->id] + self::student(DeliveredState::visible($e, isset($protected[$e->transition_student_id]))))->all());
         usort($rows, fn (array $a, array $b): int => self::key($a) <=> self::key($b));
 

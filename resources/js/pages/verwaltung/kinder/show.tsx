@@ -93,6 +93,9 @@ import { SignedOriginals } from '@/components/signed-originals';
 import { hasChanges } from '@/lib/form-changes';
 import { afterSave } from '@/lib/after-save';
 
+const DELIVERY_COPY =
+    'Die Liste mit den Angaben, welche die Primarschule geliefert hat, bleibt für sie bis zum Abschluss ihrer Lieferung.';
+
 const TAB_TITLES: Record<DossierTab, string> = {
     uebersicht: 'Übersicht',
     personalien: 'Personalien',
@@ -1168,7 +1171,7 @@ function StudentPage(props: DossierProps) {
             id="not-entering-heading"
             number={sectionNumber(7)}
             title="Kind tritt nicht in die Sekundarschule ein"
-            description="Zum Beispiel bei Wegzug. Die erweiterten Personalien, die Angaben der Eltern, die AHV-Nummer und die Beilage «Fördermassnahmen» werden sofort und endgültig gelöscht. Ein Grund wird nicht erfasst."
+            description={`Zum Beispiel bei Wegzug. Die erweiterten Personalien, die Angaben der Eltern, die AHV-Nummer und die Beilage «Fördermassnahmen» werden sofort und endgültig gelöscht. Ein Grund wird nicht erfasst.${props.not_entering.delivery_copy ? ` ${DELIVERY_COPY}` : ''}`}
             columns={1}
         >
             {errors.not_entering ? (

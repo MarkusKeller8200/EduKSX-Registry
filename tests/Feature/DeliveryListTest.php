@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\TwoFactor;
+use App\Http\Controllers\Primar\StudentsController;
 use App\Models\DeliveredStudent;
 use App\Models\ImportRun;
 use App\Models\MunicipalityDelivery;
@@ -18,12 +19,15 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionStudentDetail;
 use App\Models\TransitionTeacher;
 use App\Models\User;
+use App\Retention\Categories\PersonalCategory;
 use App\Retention\RetentionCatalog;
 use App\Transition\Delivery\DeliveredState;
+use App\Transition\Delivery\DeliveryFields;
 use App\Transition\Delivery\MunicipalityDeliveries;
 use App\Transition\Import\ImportFields;
 use App\Transition\Process\NotEnteringService;
 use App\Transition\SubjectAccess\SubjectAccessReport;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -252,6 +256,88 @@ final class DeliveryListTest extends TestCase
         $this->assertSame('000 999 99 99', TransitionStudent::query()->sole()->phone);
     }
 
+    public function test_import_folgt_klasse_person_und_eigenem_namen(): void
+    {
+        $head = 'Name;Vorname;Geburtsdatum;Telefon;Schulhaus;Klasse;Name Mutter;Vorname Mutter;E-Mail Mutter;Name Vater;Vorname Vater';
+        $this->import("{$head}\r\nNeuimport;Lou;12.03.2015;;schulhaus lindenhof;6A;Neuimport;Eva;;;\r\n");
+        $this->assertSame(['6a', 'Schulhaus Lindenhof'], [$this->row()['class'], $this->row()['school']]);
+        // die Sek benennt um, danach die Gemeinde: Die Liste folgt ihr
+        $this->class->refresh()->fill(['name' => '6x'])->save();
+        $this->assertSame('6a', $this->row()['class']);
+        $this->put($this->url('/klassen/'.$this->class->id), ['name' => '6b', 'school_id' => $this->school->id, 'lock_version' => $this->class->refresh()->lock_version])->assertSessionHasNoErrors();
+        $this->assertSame('6b', $this->row()['class']);
+
+        // die Sek korrigiert den Vornamen; die zweite Datei nennt die Mutter auf dem anderen Platz
+        $student = TransitionStudent::query()->sole();
+        $entry = DeliveredStudent::query()->sole();
+        $student->fill(['given_name' => 'Louise'])->save();
+        DeliveryFields::record(fn () => DeliveredState::recording($this->round->id, $this->municipality->id)?->repeated($student, [
+            'family_name' => 'Neuimport', 'given_name' => 'Lou', 'born_on' => '2015-03-12', 'phone' => '000 222 33 44', 'class' => '6z',
+            'guardian1_last_name' => 'Neuimport', 'guardian1_first_name' => 'Max', 'guardian2_last_name' => 'Neuimport', 'guardian2_first_name' => 'Eva', 'guardian2_email' => 'eva@familie.example',
+        ]));
+        $row = $this->row();
+        $this->assertSame(['000 222 33 44', '6b', 'Neuimport Eva', 'eva@familie.example', null], [$row['phone'], $row['class'], $row['guardian1_name'], $row['guardian1_email'], $row['guardian2_name']]);
+
+        // ein anderes Kind füllt nichts
+        DeliveryFields::record(fn () => DeliveredState::recording($this->round->id, $this->municipality->id)?->repeated($student, ['family_name' => 'Anders', 'given_name' => 'Lou', 'born_on' => '2015-03-12', 'locality' => 'Anderswo']));
+        $this->assertSame($entry->refresh()->payload['phone'], '000 222 33 44');
+        $this->assertNull($this->row()['locality']);
+
+        $this->delete($this->url('/klassen/'.$this->class->id))->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$this->row()['class'], $this->row()['school']]);
+    }
+
+    public function test_umbenennen_stellt_entfernte_kontakte_nicht_wieder_her(): void
+    {
+        $student = $this->record();
+        $student->forceFill(['contact_protected_at' => now()])->save();
+        $done = false;
+        // «nicht eintretend» läuft an, nachdem das Umbenennen die Einträge gesucht hat
+        DB::listen(function ($query) use (&$done, $student): void {
+            if (! $done && str_starts_with($query->sql, 'select "id" from "delivered_students"')) {
+                $done = true;
+                DeliveredState::keepProtection($student->id);
+            }
+        });
+        $this->put($this->url('/klassen/'.$this->class->id), ['name' => '6b', 'school_id' => $this->school->id, 'lock_version' => $this->class->refresh()->lock_version])->assertSessionHasNoErrors();
+        $this->assertTrue($done);
+        $payload = DeliveredStudent::query()->sole()->payload;
+        $this->assertSame(['6b', true, false], [$payload['class'], $payload['contacts_withheld'] ?? null, isset($payload['street_address'])]);
+    }
+
+    public function test_meldung_beim_aendern_einer_person_ist_bei_jedem_vermerk_gleich(): void
+    {
+        $student = $this->record();
+        $guardian = TransitionGuardian::query()->sole();
+        $access = (new ParentAccess)->forceFill(['transition_student_id' => $student->id, 'transition_guardian_id' => $guardian->id]);
+        $access->save();
+        foreach (['student', 'guardian', 'access'] as $mark) {
+            $student->refresh()->forceFill(['contact_protected_at' => $mark === 'student' ? now() : null])->save();
+            $guardian->refresh()->forceFill(['no_delivery_at' => $mark === 'guardian' ? now() : null])->save();
+            $access->refresh()->forceFill(['no_access_at' => $mark === 'access' ? now() : null])->save();
+            $this->assertNull($this->row()['street_address'], $mark);
+            $this->put($this->url('/kinder/'.$student->id), $this->child(['guardians' => [], 'lock_version' => $student->refresh()->lock_version]))
+                ->assertSessionHasErrors(['student' => StudentsController::GUARDIAN_COMPLETED]);
+        }
+    }
+
+    public function test_loeschfrist_entfernt_die_kopie(): void
+    {
+        $student = $this->record();
+        $erase = new \ReflectionMethod(PersonalCategory::class, 'erase');
+        $erase->invoke(app(PersonalCategory::class), $student, CarbonImmutable::now());
+        $this->assertSame(0, DeliveredStudent::query()->count());
+    }
+
+    public function test_neue_frist_nach_dem_ablauf_zeigt_frueheres_nicht(): void
+    {
+        $this->record();
+        $this->delivery->refresh()->forceFill(['due_on' => now()->subDays(40)->toDateString()])->save();
+        app(MunicipalityDeliveries::class)->changeDue($this->office, $this->delivery->refresh(), now()->addDays(5));
+        $this->assertSame(0, DeliveredStudent::query()->count());
+        $this->list()->assertOk()->assertJsonCount(0, 'rows');
+    }
+
     public function test_ohne_eingabe_der_gemeinde_entsteht_nichts(): void
     {
         $student = TransitionStudent::factory()->create(['transition_class_id' => $this->class->id, 'transition_round_id' => $this->round->id, 'sending_municipality_id' => $this->municipality->id]);
@@ -455,6 +541,10 @@ final class DeliveryListTest extends TestCase
         $person = $delivered(SubjectAccessReport::forGuardian($admin, $student, $max, 'AUS-1'));
         $this->assertStringContainsString('max.talweg@familie.example', $person);
         $this->assertStringNotContainsString('Sonnenberg', $person);
+
+        // die Sek korrigiert den Namen: Hinweis statt «Keine Angaben»
+        $max->fill(['last_name' => 'Talweger'])->save();
+        $this->assertStringContainsString('anderem Namen', $delivered(SubjectAccessReport::forGuardian($admin, $student->refresh(), $max, 'AUS-1')));
 
         $student->forceFill(['contact_protected_at' => now()])->save();
         $this->assertStringNotContainsString('Erfundenweg', $delivered(SubjectAccessReport::forStudent($admin, $student, 'guardian_1', 'AUS-1', false)));

@@ -60,15 +60,7 @@ final class ExistingStudentFiller
         return $changed || $details || $guardians;
     }
 
-    /** Dasselbe Kind wie in der Zeile (Name, Vorname, Geburtsdatum), sonst null; eine blosse Ähnlichkeit zählt nicht. */
-    public static function known(ImportRow $row): ?TransitionStudent
-    {
-        $student = TransitionStudent::query()->find($row->existing_student_id);
-
-        return $student !== null && self::same($student, array_map(fn (string|int|null $value): string => trim((string) $value), $row->values)) ? $student : null;
-    }
-
-    /** @param  array<array-key, string>  $v */
+    /** @param  array<string, string>  $v */
     private static function same(TransitionStudent $student, array $v): bool
     {
         return NameKey::normalize($student->family_name) === NameKey::normalize($v['family_name'] ?? '')

@@ -49,7 +49,7 @@ final class ImportApplier
                 $lines[] = ImportReport::line($row, $include);
                 if (! $include) {
                     $counts['skipped']++;
-                    if ($delivered !== null && $row->duplicate_kind === 'existing' && ! $row->hasErrors() && ($known = ExistingStudentFiller::known($row)) !== null) {
+                    if ($delivered !== null && $row->duplicate_kind === 'existing' && ! $row->hasErrors() && ($known = TransitionStudent::query()->find($row->existing_student_id)) !== null) {
                         $delivered->repeated($known, $row->values);
                     }
                     if ($row->duplicate_kind === 'existing' && ! $row->hasErrors() && ExistingStudentFiller::fill($row)) {
@@ -147,7 +147,8 @@ final class ImportApplier
                     'phone' => $nullable('phone'),
                     'external_ref' => $nullable('external_ref'),
                 ]);
-                $delivered?->created($student, $row->values);
+                // Bezeichnung der zugeordneten Klasse, damit die Liste ihrem Umbenennen folgt; ohne Klasse bleibt der Text der Datei
+                $delivered?->created($student, array_replace($row->values, $classId === null ? [] : DeliveredState::place(TransitionClass::query()->with('school')->findOrFail($classId))));
                 $counts['students']++;
                 if ($classId === null) {
                     $counts['unassigned']++;

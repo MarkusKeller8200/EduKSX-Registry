@@ -1208,8 +1208,7 @@ final class SubjectAccessReport
 
         $categories[] = $this->category('delivered', 'Eigene Angaben im gelieferten Stand der Primarschule', 'transition_students.read_personal', fn (): array => DeliveredStudent::query()
             ->where('transition_student_id', $s->id)->get()->map(fn (DeliveredStudent $d): array => DeliveredState::visible($d, false))
-            ->filter(fn (array $values): bool => self::deliveredAs($guardian, $values))
-            ->map(fn (array $values): array => $this->deliveredGuardian($guardian, $values))->values()->all());
+            ->map(fn (array $values): array => $this->deliveredPerson($guardian, $values))->values()->all());
 
         $categories[] = $this->category('parent_access', 'Elternzugang', 'transition_students.read_personal', function () use ($s, $guardian): array {
             $access = ParentAccess::query()->where('transition_student_id', $s->id)->where('transition_guardian_id', $guardian->id)->first();
@@ -1643,41 +1642,59 @@ final class SubjectAccessReport
             },
         ]);
         array_push($entry, ...$this->detailFields(array_filter($values, fn (string $key): bool => preg_match('/^(guardian|family_name$|given_name$|class$|school$|gender$)/', $key) !== 1, ARRAY_FILTER_USE_KEY)));
+        $own = $this->isStudentRequest() ? null : $s->guardians->first(fn (TransitionGuardian $g): bool => ! $this->isOtherGuardian($g->position));
+        $place = $own === null ? null : self::deliveredPlace($own, $values);
         foreach ([1, 2] as $position) {
-            $own = array_filter($values, fn (?string $value, string $key): bool => $value !== null && str_starts_with($key, "guardian{$position}_"), ARRAY_FILTER_USE_BOTH);
-            if ($own === []) {
+            if (DeliveredState::guardianName($values, $position) === '') {
                 continue;
             }
-            $guardian = $s->guardians->firstWhere('position', $position);
-            if ($this->isStudentRequest() || $this->isOtherGuardian($position) || $guardian === null || ! self::deliveredAs($guardian, $values)) {
-                array_push($entry, ...$this->fields([$this->guardianLabel($position) => self::RECORDED]));
-            } else {
-                array_push($entry, ...$this->deliveredGuardian($guardian, $values));
-            }
+            array_push($entry, ...($position === $place ? $this->deliveredGuardian($position, $values) : $this->fields([$this->guardianLabel($position) => self::RECORDED])));
         }
 
         return $entry;
     }
 
     /**
-     * Steht im gelieferten Stand auf dem Platz dieser Person noch dieselbe Person?
+     * Platz dieser Person im gelieferten Stand, nach Name: Plätze und Namen kann die Sekundarschule inzwischen geändert haben.
      *
      * @param  array<string, string|null>  $values
      */
-    private static function deliveredAs(TransitionGuardian $g, array $values): bool
+    private static function deliveredPlace(TransitionGuardian $g, array $values): ?int
     {
-        $name = fn (?string $last, ?string $first): string => NameKey::normalize($last.$first);
+        $name = NameKey::normalize($g->last_name.$g->first_name);
+        foreach ([1, 2] as $position) {
+            if ($name !== '' && DeliveredState::guardianName($values, $position) === $name) {
+                return $position;
+            }
+        }
 
-        return $name($g->last_name, $g->first_name) === $name($values["guardian{$g->position}_last_name"] ?? null, $values["guardian{$g->position}_first_name"] ?? null);
+        return null;
+    }
+
+    /**
+     * Eigene Angaben der Person; unter anderem Namen geliefert: ein Hinweis statt «Keine Angaben» (Auflage 2706).
+     *
+     * @param  array<string, string|null>  $values
+     * @return list<array{label: string, value: string}>
+     */
+    private function deliveredPerson(TransitionGuardian $g, array $values): array
+    {
+        $place = self::deliveredPlace($g, $values);
+        if ($place !== null) {
+            return $this->deliveredGuardian($place, $values);
+        }
+
+        return DeliveredState::guardianName($values, 1).DeliveredState::guardianName($values, 2) === '' ? []
+            : $this->fields(['Hinweis' => 'Geliefert ist eine Person mit anderem Namen. Vor der Übergabe prüfen, ob es dieselbe Person ist.']);
     }
 
     /**
      * @param  array<string, string|null>  $values
      * @return list<array{label: string, value: string}>
      */
-    private function deliveredGuardian(TransitionGuardian $g, array $values): array
+    private function deliveredGuardian(int $position, array $values): array
     {
-        $prefix = "guardian{$g->position}_";
+        $prefix = "guardian{$position}_";
         $own = array_filter($values, fn (string $key): bool => str_starts_with($key, $prefix), ARRAY_FILTER_USE_KEY);
         $own[$prefix.'relationship'] = RelationshipType::tryFrom($own[$prefix.'relationship'] ?? '')?->label();
 

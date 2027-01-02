@@ -33,6 +33,11 @@ final class DeliveredState
 
     public const GUARDIAN = ['relationship', 'last_name', 'first_name', 'mobile_phone', 'phone', 'work_phone', 'email', 'work_email', 'street_address', 'postal_code', 'locality'];
 
+    private const ADDRESS = ['street_address', 'postal_code', 'locality'];
+
+    /** Zuordnung zu Klasse und Schulhaus, damit Umbenennen auch nach einer Änderung der Sekundarschule ankommt; nie ausgegeben */
+    private const PLACE = ['class_id', 'school_id'];
+
     /** Adressen und Kommunikationswege, auch der Eltern und für den Notfall: leer, sobald ein Schutz gilt (SV7, Auflage 2698) */
     private const CONTACT = '/^(street_address|postal_code|locality|country|phone|mobile_phone|email|emergency[12]_(person|phone)|guardian[12]_(mobile_phone|phone|work_phone|email|work_email|street_address|postal_code|locality))$/';
 
@@ -77,7 +82,8 @@ final class DeliveredState
 
     /**
      * Erneut gelieferte Zeile zu einem bestehenden Kind: Wie beim Bestand füllt sie nur Leeres, die Adresse nur als Ganzes und eine Person nur
-     * auf freiem Platz oder bei gleichem Namen. Ob sie im Bestand etwas ändert, spielt keine Rolle.
+     * auf freiem Platz oder bei gleichem Namen. Ob sie im Bestand etwas ändert, spielt keine Rolle. Ob es dasselbe Kind ist, entscheidet die
+     * Kopie, sonst hinge die Liste von einer Namenskorrektur der Sekundarschule ab.
      *
      * @param  array<array-key, mixed>  $values
      */
@@ -85,26 +91,65 @@ final class DeliveredState
     {
         $values = self::clean($values);
         $entry = $this->of($student);
+        $known = $entry->payload ?? ['family_name' => $student->family_name, 'given_name' => $student->given_name, 'born_on' => $student->born_on->toDateString()];
+        $name = fn (array $from): array => [NameKey::normalize($from['family_name'] ?? ''), NameKey::normalize($from['given_name'] ?? ''), $from['born_on'] ?? null];
+        if ($name($known) !== $name($values)) {
+            return;
+        }
         if ($entry === null) {
             $this->save($this->entry($student), $values);
 
             return;
         }
         $old = $entry->payload;
+        $new = array_filter($values, fn (string $key): bool => ! str_starts_with($key, 'guardian'), ARRAY_FILTER_USE_KEY);
         // Klasse und Schulhaus ändert ein erneuter Import nie
-        unset($values['class'], $values['school']);
-        foreach (['', 'guardian1_', 'guardian2_'] as $prefix) {
-            if (array_filter(['street_address', 'postal_code', 'locality'], fn (string $key): bool => isset($old[$prefix.$key])) !== []) {
-                unset($values[$prefix.'street_address'], $values[$prefix.'postal_code'], $values[$prefix.'locality']);
-            }
-        }
+        unset($new['class'], $new['school']);
         foreach ([1, 2] as $position) {
-            $name = fn (array $from): string => NameKey::normalize(($from["guardian{$position}_last_name"] ?? '').($from["guardian{$position}_first_name"] ?? ''));
-            if (isset($old["guardian{$position}_last_name"]) && $name($old) !== $name($values)) {
-                $values = array_filter($values, fn (string $key): bool => ! str_starts_with($key, "guardian{$position}_"), ARRAY_FILTER_USE_KEY);
+            $place = self::guardianPlace($old, $values, $position);
+            if ($place !== null) {
+                foreach (self::GUARDIAN as $key) {
+                    $new["guardian{$place}_{$key}"] ??= $values["guardian{$position}_{$key}"] ?? null;
+                }
             }
         }
-        $this->save($entry, array_filter($values, fn (?string $value, string $key): bool => $value !== null && ! isset($old[$key]), ARRAY_FILTER_USE_BOTH));
+        foreach (['', 'guardian1_', 'guardian2_'] as $prefix) {
+            if (array_filter(self::ADDRESS, fn (string $key): bool => isset($old[$prefix.$key])) !== []) {
+                $new = array_diff_key($new, array_flip(array_map(fn (string $key): string => $prefix.$key, self::ADDRESS)));
+            }
+        }
+        $this->save($entry, array_filter($new, fn (?string $value, string $key): bool => $value !== null && ! isset($old[$key]), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /**
+     * Platz in der Kopie für die Person, die in der Zeile auf $position steht: zuerst nach Name, sonst der gleiche Platz, wenn er frei ist.
+     *
+     * @param  array<string, string|bool>  $old
+     * @param  array<string, string|null>  $values
+     */
+    private static function guardianPlace(array $old, array $values, int $position): ?int
+    {
+        $name = self::guardianName($values, $position);
+        if ($name === '') {
+            return null;
+        }
+        foreach ([1, 2] as $place) {
+            if (self::guardianName($old, $place) === $name) {
+                return $place;
+            }
+        }
+
+        return self::guardianName($old, $position) === '' ? $position : null;
+    }
+
+    /**
+     * Name der Person auf einem Platz zum Vergleichen; leer, wenn er frei ist.
+     *
+     * @param  array<string, string|bool|null>  $values
+     */
+    public static function guardianName(array $values, int $position): string
+    {
+        return NameKey::normalize(($values["guardian{$position}_last_name"] ?? '').($values["guardian{$position}_first_name"] ?? ''));
     }
 
     /**
@@ -127,36 +172,33 @@ final class DeliveredState
         $this->changed($student, self::place($class));
     }
 
-    /** @return array{class: string|null, school: string|null} */
+    /** @return array{class: string|null, school: string|null, class_id: string|null, school_id: string|null} */
     public static function place(?TransitionClass $class): array
     {
-        return ['class' => $class?->name, 'school' => $class?->school->name];
+        return ['class' => $class?->name, 'school' => $class?->school->name, 'class_id' => $class?->id, 'school_id' => $class?->sending_school_id];
+    }
+
+    /** Die Gemeinde benennt die Klasse um, verschiebt oder löscht sie (null): ihre Kinder ziehen mit. */
+    public function renamedClass(string $classId, ?TransitionClass $after): void
+    {
+        $this->relabel('class_id', $classId, self::place($after));
+    }
+
+    public function renamedSchool(SendingSchool $after): void
+    {
+        $this->relabel('school_id', $after->id, ['school' => $after->name]);
     }
 
     /**
-     * Die Gemeinde benennt Klasse oder Schulhaus um oder löscht die Klasse: Einträge mit der bisherigen Bezeichnung ziehen mit.
+     * Jeden Eintrag erst unter der Sperre lesen: Ein Schutz, der inzwischen Kontaktangaben entfernt hat, darf nicht verloren gehen (2699).
      *
-     * @param  array{class: string|null, school: string|null}  $before
-     * @param  array{class: string|null, school: string|null}  $after
-     */
-    public function renamedClass(array $before, array $after): void
-    {
-        $this->relabel($before, $after);
-    }
-
-    public function renamedSchool(string $before, SendingSchool $after): void
-    {
-        $this->relabel(['school' => $before], ['school' => $after->name]);
-    }
-
-    /**
-     * @param  array<string, string|null>  $before
      * @param  array<string, string|null>  $after
      */
-    private function relabel(array $before, array $after): void
+    private function relabel(string $key, string $id, array $after): void
     {
-        foreach (self::entries($this->delivery)->lazyById(200) as $entry) {
-            if (array_intersect_key($entry->payload, $before) == $before) {
+        foreach (self::entries($this->delivery)->orderBy('id')->pluck('id') as $entryId) {
+            $entry = DeliveredStudent::query()->whereKey($entryId)->lockForUpdate()->first();
+            if ($entry !== null && ($entry->payload[$key] ?? null) === $id) {
                 $this->save($entry, $after);
             }
         }
@@ -224,7 +266,7 @@ final class DeliveredState
     {
         $payload = $entry->payload;
         $payload = $protected || ($payload[self::WITHHELD] ?? false) === true ? self::withoutContacts($payload) : $payload;
-        unset($payload[self::WITHHELD]);
+        unset($payload[self::WITHHELD], $payload['class_id'], $payload['school_id']);
 
         return array_map(fn (string|bool|null $value): ?string => is_string($value) ? $value : null, $payload);
     }
@@ -255,7 +297,7 @@ final class DeliveredState
      */
     private static function clean(array $values): array
     {
-        $keys = self::FIELDS;
+        $keys = [...self::FIELDS, ...self::PLACE];
         foreach ([1, 2] as $position) {
             foreach (self::GUARDIAN as $key) {
                 $keys[] = "guardian{$position}_{$key}";

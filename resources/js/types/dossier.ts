@@ -205,6 +205,8 @@ export type DossierProps = {
 export type NotEntering = {
     at: string | null;
     can_mark: boolean;
+    /** die Liste der Primarschule bleibt bis zum Abschluss ihrer Lieferung (#1031) */
+    delivery_copy: boolean;
     /** ohne das Recht: Hinweis, wer das Kind markieren kann */
     ask_others: boolean;
     preview: {

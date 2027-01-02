@@ -569,7 +569,7 @@ final class AdminUsersTest extends TestCase
         $this->travel(25)->hours();
         $this->flushSession();
         $this->signIn('admin');
-        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'sl-neu@example.org'])->assertRedirect();
+        $this->put('/admin/benutzer/'.$target->id, ['name' => $target->name, 'email' => 'sl-neu@example.org', 'check' => 'in_person'])->assertSessionHasNoErrors();
         $this->assertSame('sl-neu@example.org', $target->refresh()->email);
     }
 

@@ -3,6 +3,7 @@
 use App\Demo\DemoMode;
 use App\Support\Organization;
 use App\Transition\TransitionReporting;
+use EduKSX\Core\Access\RestrictionWithdrawals;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Schedule;
 
@@ -21,6 +22,10 @@ $perSchool('registry:rollenantraege-aufraeumen')->dailyAt('03:17')->name('regist
 
 // Mitteilungen zu überfälligen Zuweisungen nachholen (#322, Auflage 1360)
 $perSchool('registry:mitteilungen-nachholen', true)->dailyAt('08:05')->name('registry-review-notices-retry')->withoutOverlapping();
+
+// Wechsel bei Zuordnung und Manifest täglich festhalten (#1048): Auf der Seite «Schulpräsidium» sperrt ein Wechsel das Bestätigen 30 Tage ab der
+// ersten Beobachtung. Der Core tut es erst mit den Tabellen der eingeschränkten Bearbeitung (#783); dann entfällt diese Zeile.
+Schedule::call(static fn () => RestrictionWithdrawals::observe())->dailyAt('05:42')->name('registry-authority-watch')->withoutOverlapping()->onOneServer();
 
 // Bestätigte Löschungen aus dem Bestandsabgleich mit EduKSX-Ident sperren und melden (#431); der Abgleich läuft bis 05:00 Uhr
 Schedule::command('registry:ident-geloeschte-melden')->dailyAt('05:40')->name('registry-ident-deletions')->withoutOverlapping();

@@ -295,7 +295,10 @@ final class IdentAccounts implements AccountResolver, EmergencyAccounts, EndsFed
     /** Das eigene Passwort bleibt als Anmeldung; lokale Anmeldungen sperrt die Registry noch nicht (#28). Ohne eines löst niemand direkt (VK5). */
     public function hasOtherLogin(Authenticatable $account, string $provider): bool
     {
-        return AuthMode::current() === 'local' && ! self::user($account)->isIdentOnly();
+        $user = self::user($account);
+
+        // nach dem Rückweg von Ident auch im Modus `mixed`, sobald das Konto ein eigenes Passwort hat (AU4)
+        return ! $user->isIdentOnly() && (AuthMode::current() === 'local' || AuthMode::returnsToLocal($user->id));
     }
 
     public function mayManageLinks(Authenticatable $manager, Authenticatable $account): bool

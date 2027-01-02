@@ -441,6 +441,23 @@ Status: Im Test. Der Knopf folgt mit der nächsten Version von `@eduksx/ui`; der
   diese Werte trägt die Administration sie je Verbindung ein.
 - Verlangt Microsoft eine neue Anmeldung, warten E-Mails bis zu 3 Tage. Danach gelten sie als fehlgeschlagen.
 
+## Beilage «Fördermassnahmen» ohne Konto (#1044)
+
+Status: Im Test. Eine Migration (`2027_01_02_290000`), ein neuer Wert in der `.env`.
+
+- `REGISTRY_GUEST_SPECIAL_NEEDS=true` schaltet den Weg ein, ab Werk aus. Er wirkt nur mit `REGISTRY_ACCESS_CORE=ein`. Mit echten Daten erst einschalten, wenn die
+  Auflagen 2721 und 2722 erfüllt sind (Folgenabschätzung, Datenschutzseite) und der Druck gebaut ist.
+- **Nur mit `REGISTRY_ACCESS_CORE=ein` oder `vorbereiten`:** Das Manifest hat neue Rechte und zwei neue Rollen. Nach dem Update unter «Freigabe» neu freigeben.
+- **Einschalten** können die Leitung der Schülerverwaltung und die Schulleitung, immer zu zweit; den **Code nennt** das Sekretariat. Beides auf der Seite der Klasse unter
+  «Beilage «Fördermassnahmen» ohne Konto».
+- Eingeschaltet gibt es die bisherige Beilage mit Code per E-Mail nirgends mehr, auch nicht im Testbetrieb.
+- **Nur mit den Formularen V8 einschalten:** Auf dem bisherigen Blatt hat je Massnahmenart nur eine Zeile Platz; Angaben einer zweiten Lehrperson werden dort gekürzt.
+- **Bereits gedruckte Beilagen** mit mehreren Einträgen derselben Massnahmenart gelten nach dem Update als veraltet: vorher einlesen oder neu drucken.
+- **Vor dem Einschalten** laufende Aufträge bei Deepsign zur Beilage auf der Seite des Kindes prüfen und zurückziehen (Auflage 2710).
+- **Vor dem Ausschalten** alle Freigaben auf den Seiten der Klassen beenden. Sonst gelten sie nach dem Einschalten wieder; nur der Abschluss der Klasse beendet sie auch ausgeschaltet.
+- Bestehende Angaben bleiben. Speichert eine Lehrperson danach zum ersten Mal, stehen sie für die Schule als «unbekannt, vor der Umstellung erfasst» daneben.
+- **Zurück auf die Version davor:** Die Migration lässt sich erst zurücknehmen, wenn keine Fassung mehr gespeichert ist.
+
 ## Update auf `eduksx/core` 0.23.0 (#1031)
 
 Status: Im Test. Eine Migration (`2027_01_02_280000`), keine neuen Werte in der `.env`.

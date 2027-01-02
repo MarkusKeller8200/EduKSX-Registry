@@ -9,6 +9,10 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Beilage «Fördermassnahmen» mit Code der Sekundarschule (#1044):** Abgebende Lehrpersonen ohne Konto können die Beilage wieder ausfüllen. Zwei Personen der Schule
+  schalten sie je Lehrperson ein, das Sekretariat nennt am Telefon oder persönlich einen Code, und die Beilage ist 15 Minuten offen. Jede Lehrperson hat ihre eigenen
+  Angaben und sieht jene der anderen in derselben Klasse nur zum Lesen. Widersprechen sie sich, zeigt die Registry der Schule beide. Ab Werk ausgeschaltet; nur mit dem neuen
+  Rollenmodell. Der Druck folgt. **Beim Update:** eine Migration; im neuen Rollenmodell die Rechte neu freigeben.
 - **Mailversand mit «Mit Microsoft anmelden» (#1071):** Ein Versandkonto bei Microsoft 365 lässt sich anmelden, statt Zugangsdaten einer App von Hand einzutragen. Die
   Registry darf danach nur als dieses Postfach senden und nichts lesen. Die Zustimmung eines Microsoft-Admins geht im selben Ablauf. Läuft die Anmeldung ab, warten
   E-Mails bis zu 3 Tage und die Administration sieht auf jeder Seite eine Warnung. Der bisherige Weg bleibt. **Noch ohne Knopf:** Er folgt mit der nächsten Version

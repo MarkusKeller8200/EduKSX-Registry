@@ -119,6 +119,7 @@ use App\Http\Controllers\Verwaltung\ExitOutcomeController;
 use App\Http\Controllers\Verwaltung\FormReviewController;
 use App\Http\Controllers\Verwaltung\FormTemplateController;
 use App\Http\Controllers\Verwaltung\GuardianDeliveryController;
+use App\Http\Controllers\Verwaltung\GuestSpecialNeedsController;
 use App\Http\Controllers\Verwaltung\HandoverConsentController;
 use App\Http\Controllers\Verwaltung\IdentOrganizationController;
 use App\Http\Controllers\Verwaltung\ImportController;
@@ -790,6 +791,16 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             // fehlende Unterschriften der Eltern (#326, U69)
             Route::post('/einschulungen/{round}/erinnerungen-unterschriften', [TransitionRoundController::class, 'remindSignatures'])->middleware('throttle:10,1')->name('runden.remind-signatures');
             Route::get('/einschulungen/{round}/erinnerungen-unterschriften', [TransitionRoundController::class, 'signatureReminderPreview'])->whereUuid('round')->middleware('throttle:60,1')->name('runden.remind-signatures.preview');
+        });
+        // Beilage «Fördermassnahmen» ohne Konto (#1044, UT9): einschalten zu zweit, beenden, Code nennen
+        Route::whereUuid(['class', 'link'])->prefix('/klassen/{class}/beilage')->name('klassen.beilage.')->controller(GuestSpecialNeedsController::class)->group(function (): void {
+            Route::get('/', 'show')->middleware('throttle:60,1')->name('show');
+            Route::middleware(['can:guest_access.sensitive_entry', 'two-factor.fresh', 'throttle:30,1'])->group(function (): void {
+                Route::post('/', 'store')->name('store');
+                Route::post('/bestaetigen', 'confirm')->name('confirm');
+                Route::delete('/{link}', 'destroy')->name('destroy');
+            });
+            Route::post('/{link}/code', 'code')->middleware(['can:guest_access.issue_code', 'two-factor.fresh', 'throttle:20,1'])->name('code');
         });
         // E-Mail-Adresse der Klassenlehrperson ändern (C3, #18): nur transition_rounds.admin (#85, Auflage 137)
         Route::put('/lehrpersonen/{teacher}/email', [TransitionClassController::class, 'changeEmail'])->middleware('can:transition_rounds.admin')->name('lehrpersonen.email');
@@ -1535,6 +1546,10 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::post('/kinder/{student}/eltern-mail/{document}/senden', [ParentMailController::class, 'send'])->whereIn('document', DocumentPath::DECISIONS)->middleware('throttle:10,1')->name('uebertritt.student.parent-mail.send');
         Route::get('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'show'])->name('uebertritt.special-needs');
         Route::put('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'update'])->name('uebertritt.special-needs.update');
+        // Beilage ohne Konto (#1044): nur Selbsterfasstes löschen, Code der Schulverwaltung
+        Route::delete('/kinder/{student}/rueckseite', [SpecialNeedsController::class, 'destroy'])->name('uebertritt.special-needs.destroy');
+        Route::get('/kinder/{student}/rueckseite/code', [SpecialNeedsController::class, 'code'])->name('uebertritt.special-needs.code');
+        Route::post('/kinder/{student}/rueckseite/code', [SpecialNeedsController::class, 'confirmCode'])->middleware('throttle:10,1')->name('uebertritt.special-needs.code.confirm');
         Route::get('/kinder/{student}/rueckseite.pdf', [SpecialNeedsController::class, 'pdf'])->middleware('throttle:60,1')->name('uebertritt.special-needs.pdf');
         // Vorschau einer Mail vor dem Versand (#837)
         Route::post('/vorschau/mail/{key}/{variant?}', [MailPreviewController::class, 'teacher'])->where(['key' => '[a-z0-9-]+', 'variant' => '[a-z_]+'])->middleware('throttle:120,1')->name('uebertritt.mail-preview');

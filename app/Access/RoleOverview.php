@@ -32,6 +32,8 @@ final class RoleOverview
         'primary_office_inviter' => ['sek', self::NO_LEARNERS],
         'transition_access_reviewer' => ['sek', self::NO_LEARNERS],
         'delivery_reviewer' => ['primar', 'Schulgemeinde'],
+        'guest_entry_releaser' => ['sek', self::NO_LEARNERS],
+        'guest_code_issuer' => ['sek', self::NO_LEARNERS],
     ];
 
     /** Texte der bisherigen Rollen, die der neue Zuschnitt nicht kennt oder anders fasst */
@@ -72,6 +74,7 @@ final class RoleOverview
         'primary_office_inviter' => 'editor', 'transition_access_reviewer' => 'reader',
         'primary_staff_manager' => 'primary_office', 'primary_proposer' => 'primary_office',
         'delivery_reviewer' => 'primary_office',
+        'guest_entry_releaser' => 'school_head', 'guest_code_issuer' => 'secretariat',
         'subject_access' => 'secretariat',
     ];
 

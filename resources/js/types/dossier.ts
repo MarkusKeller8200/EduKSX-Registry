@@ -69,7 +69,11 @@ export type StudentView = {
         special_attention: boolean | null;
         special_attention_note: string | null;
         records_access: string | null;
+        /** Widersprüche zwischen mehreren Lehrpersonen, mit Herkunft (#1044) */
+        conflicts: string[];
     } | null;
+    /** solange special_needs null ist (#1044): wer noch nicht fertig ist und ob sich Angaben widersprechen, ohne Inhalt */
+    special_needs_open?: { unfinished: string[]; conflict: boolean };
 };
 
 export type NumberNoteKind =

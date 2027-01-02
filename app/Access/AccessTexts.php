@@ -34,6 +34,8 @@ final class AccessTexts implements DescribesRights
         'primary_office' => ['Schulverwaltung Primarschule', 'Liefert die Liste der eigenen Schulgemeinde.'],
         'primary_staff_manager' => ['Personen der eigenen Schulgemeinde', 'Erfasst Personen der eigenen Primarschulgemeinde.'],
         'primary_proposer' => ['Zugänge vorschlagen', 'Schlägt Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vor.'],
+        'guest_entry_releaser' => ['Beilage ohne Konto freigeben', 'Schaltet abgebenden Lehrpersonen ohne Konto die Beilage «Fördermassnahmen» ein oder bestätigt das als zweite Person. Sieht keine Beilage.'],
+        'guest_code_issuer' => ['Code für die Beilage nennen', 'Nennt Lehrpersonen ohne Konto den Code für die Beilage «Fördermassnahmen». Sieht keine Beilage.'],
         'delivery_reviewer' => ['Prüfung der eigenen Lieferung', 'Sieht geschützte Angaben im gelieferten Stand der eigenen Schulgemeinde, je Lieferung zu zweit freigegeben.'],
         'transition_teacher' => ['Abgebende Lehrperson', 'Bearbeitet die Übertrittsformulare der eigenen Klasse.'],
     ];

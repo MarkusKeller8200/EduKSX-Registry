@@ -64,6 +64,7 @@ use App\Transition\RoundLock;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
 use App\Transition\SocialSecurityNumbers;
+use App\Transition\SpecialNeeds\GuestSpecialNeeds;
 use App\Transition\StudentView;
 use App\Transition\SubjectAccess\SubjectAccessReport;
 use Closure;
@@ -183,6 +184,7 @@ class TransitionClassController extends Controller
             'classes' => $sight->classes($round->classes())->with('school.municipality')->get()
                 ->sortBy(fn (TransitionClass $c): string => NameKey::normalize($c->school->municipality->name.' '.$c->school->name.' '.$c->name), SORT_NATURAL)
                 ->map(fn (TransitionClass $c): array => ['id' => $c->id, 'name' => $c->name, 'school' => $c->school->name, 'municipality' => $c->school->municipality->name])->values()->all(),
+            'supplement_page' => GuestSpecialNeeds::visible($user, $class),
             // ohne Rückseite in der Einschulung (#124, M6, Entscheid B) keine Spalte «Rückseite auf Papier»; ohne Recht für
             // die Rückseite ebenso (Z7, #202, Auflage 632: die Spalte verriete, für wen sie erforderlich ist)
             'special_needs_page' => $class->round->special_needs_page && $withSpecialNeeds,

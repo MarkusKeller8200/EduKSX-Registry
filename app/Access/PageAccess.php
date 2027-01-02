@@ -93,6 +93,7 @@ final class PageAccess
                     'update' => ['verwaltung.klassen.remind', 'verwaltung.klassen.deadline', 'verwaltung.runden.remind', 'verwaltung.runden.remind-signatures', 'verwaltung.lehrpersonen.email', 'verwaltung.zugaenge.unlock', 'verwaltung.zugaenge.revoke'],
                     'house' => true,
                 ],
+                'Beilage «Fördermassnahmen» ohne Konto' => ['read' => ['verwaltung.klassen.beilage.show'], 'create' => ['verwaltung.klassen.beilage.store', 'verwaltung.klassen.beilage.code'], 'update' => ['verwaltung.klassen.beilage.confirm'], 'delete' => ['verwaltung.klassen.beilage.destroy'], 'sub' => true],
                 'Kind (Detailseite)' => [
                     'read' => ['verwaltung.kinder.show'],
                     'create' => ['verwaltung.kinder.wishes.store'],
@@ -267,7 +268,7 @@ final class PageAccess
                     'delete' => ['uebertritt.student.wishes.destroy', 'uebertritt.student.parent-mail.destroy'],
                     'sub' => true,
                 ],
-                'Beilage «Fördermassnahmen»' => ['read' => ['uebertritt.special-needs'], 'update' => ['uebertritt.special-needs.update'], 'sub' => true],
+                'Beilage «Fördermassnahmen»' => ['read' => ['uebertritt.special-needs', 'uebertritt.special-needs.code'], 'update' => ['uebertritt.special-needs.update', 'uebertritt.special-needs.code.confirm'], 'delete' => ['uebertritt.special-needs.destroy'], 'sub' => true],
                 'Statistik' => ['read' => ['uebertritt.statistics']],
                 'Ablauf und Leitfaden' => ['read' => ['uebertritt.workflow', 'uebertritt.leitfaden']],
                 'Übertrittskalender' => ['read' => ['uebertritt.schedule'], 'create' => ['uebertritt.schedule.subscribe'], 'delete' => ['uebertritt.schedule.unsubscribe']],

@@ -644,6 +644,16 @@ final class RegistryDataClasses
                 'recommendation' => self::S,
                 'lock_version' => self::I,
             ],
+            // Fassungen der Beilage je Lehrperson (#1044)
+            'transition_special_needs' => $standard + [
+                'transition_student_id' => self::I,
+                'origin' => self::I,
+                'transition_class_id' => self::I,
+                'transition_teacher_id' => self::I,
+                'content' => self::S,
+                'completed_at' => self::S,
+                'lock_version' => self::I,
+            ],
             'import_runs' => $standard + [
                 'transition_round_id' => self::I,
                 'sending_municipality_id' => self::I,

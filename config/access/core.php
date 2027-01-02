@@ -33,6 +33,12 @@ $sensitive = fn (string $label, string $protection = 'normal', string $category 
 // Zusatzrolle der abgebenden Schulverwaltung (#1031, Core E133): nur die eigene Lieferung, mit Ende, frischem zweitem Faktor und Protokoll
 $delivery = ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization'], 'step_up' => true, 'audit' => true];
 
+// Ausnahme für abgebende Lehrpersonen ohne Konto (UT9 b): Zweck und Felder je Recht
+$guest = fn (string $label, string $purpose): array => $right($label, more: [
+    'actors' => ['guest'], 'scope_types' => ['organization', 'transition_class'], 'sensitive' => true, 'approval' => true, 'audit' => true, 'expiry_required' => true,
+    'guest_entry' => ['purpose' => $purpose, 'fields' => ['measure_type', 'detail', 'started_in', 'provider_name', 'recommendation', 'disadvantage_compensation', 'disadvantage_compensation_note', 'special_attention', 'special_attention_note', 'teacher_signed_on', 'completeness_confirmed_on', 'records_access']],
+]);
+
 $reader = ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'];
 $editor = [
     ...$reader,
@@ -171,6 +177,14 @@ return [
         // abgebende Lehrperson: höchstens, was der Link erlaubt, ohne Rückseite und AHV-Nummer (P2, Auflage 1540)
         'transition_classes.write_own' => $right('Übertrittsformulare der eigenen Klasse bearbeiten, ohne Rückseite und AHV-Nummer', more: ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'transition_class']]),
 
+        // Beilage «Fördermassnahmen» im Zugang ohne Konto (#1044, KONZEPT-IDENT UT9): nur abgebende Lehrpersonen mit Link, je Kind, nach der
+        // Freigabe durch zwei Personen und mit einem Code der Schulverwaltung. In keiner Rolle (Core GuestEntries)
+        'special_needs.read_own' => $guest('Selbst erfasste Fördermassnahmen eines Kindes lesen', 'Eigene Angaben prüfen und ergänzen'),
+        'special_needs.read_class' => $guest('Fördermassnahmen eines Kindes lesen, die andere Lehrpersonen derselben Klasse erfasst haben', 'Angaben in der Klasse abstimmen, damit die Beilage vollständig ist'),
+        'special_needs.write_own' => $guest('Fördermassnahmen eines Kindes erfassen, selbst Erfasstes ändern und löschen', 'Fördermassnahmen für den Übertritt an die Sekundarschule erfassen'),
+        'guest_access.sensitive_entry' => $right('Beilage «Fördermassnahmen» für Lehrpersonen ohne Konto einschalten, bestätigen und beenden', 'access', 'privileged', ['audit' => true]),
+        'guest_access.issue_code' => $right('Lehrpersonen ohne Konto den Code für die Beilage «Fördermassnahmen» nennen', 'access', 'privileged', ['audit' => true]),
+
         // Technik: keine Daten und keine Anzahl von Lernenden (Auflage 1330)
         'settings.write' => $right('Einstellungen ändern', 'technical', 'privileged'),
         'system.read' => $right('Systemzustand und Sicherungen ansehen', 'technical', 'privileged'),
@@ -240,6 +254,9 @@ return [
         'primary_office_inviter' => ['primary_offices.invite'],
         // eigene Rolle: Rechte der Verwaltung von Zugängen stehen nie bei Fachrechten (E21, R6)
         'transition_access_reviewer' => ['transition_proposals.decide', 'primary_leads.invite'],
+        // zwei Rollen: Einschalten und Code nennen sind getrennt, keine gibt Einblick in die Beilage (#1044)
+        'guest_entry_releaser' => ['guest_access.sensitive_entry'],
+        'guest_code_issuer' => ['guest_access.issue_code'],
         'primary_office' => ['primary_deliveries.write'],
         'primary_staff_manager' => ['primary_staff.manage'],
         // nur über die Zusatzrolle: keine andere Funktion darf sie erhalten (Core F152)
@@ -251,15 +268,15 @@ return [
     // Vorlage; die Schule passt sie auf der Seite «Zuordnung» an. «reader» und «developer» haben keine Vorgabe
     'function_roles' => [
         'administration.clerk' => ['editor', 'primary_office_inviter'],
-        'administration.pupils' => ['secretariat', 'primary_office_inviter', 'transition_access_reviewer'],
-        'administration.pupils_head' => ['manager', 'primary_office_inviter', 'transition_access_reviewer'],
+        'administration.pupils' => ['secretariat', 'primary_office_inviter', 'transition_access_reviewer', 'guest_code_issuer'],
+        'administration.pupils_head' => ['manager', 'primary_office_inviter', 'transition_access_reviewer', 'guest_entry_releaser'],
         'ict.system_admin' => ['technician'],
         'org_admin' => ['account_manager'],
         'board.president' => ['approver'],
         'governance.data_owner' => ['approver'],
         'governance.data_protection_officer' => ['audit_hold'],
         'governance.security_officer' => ['audit_hold'],
-        'pedagogy.principal' => ['school_head'],
+        'pedagogy.principal' => ['school_head', 'guest_entry_releaser'],
         'administration.special_needs' => ['special_needs'],
         'pedagogy.special_needs_teacher' => ['special_needs'],
         'governance.subject_access' => ['subject_access'],

@@ -13,6 +13,7 @@ use App\Support\Organization;
 use App\Transition\Form\DocumentCodes;
 use App\Transition\Handover\HandoverConsent;
 use App\Transition\Parents\ImageConsent;
+use App\Transition\SpecialNeeds\SpecialNeedsVersions;
 use EduKSX\Core\Security\SecurityLog;
 
 /**
@@ -143,10 +144,18 @@ final class StudentView
                     'special_attention' => $form->special_attention,
                     'special_attention_note' => $form->special_attention_note,
                     'records_access' => $form->records_access_status !== null ? RecordsAccessStatus::tryFrom($form->records_access_status)?->label() : null,
+                    // verschiedene Angaben mehrerer Lehrpersonen (#1044): beide Werte mit Herkunft, keiner gilt
+                    'conflicts' => SpecialNeedsVersions::conflicts($student),
                 ];
                 ReadLog::specialNeeds($context, [$student->id], $student->transition_round_id);
             } else {
                 $view['special_needs'] = null;   // noch nicht abgeschlossen bzw. Unterschrift nicht bestätigt
+                // ohne Inhalt: woran es liegt, bevor das Blatt zur Unterschrift geht (#1044)
+                $open = ['unfinished' => SpecialNeedsVersions::unfinished($student), 'conflict' => SpecialNeedsVersions::conflicts($student) !== []];
+                $view['special_needs_open'] = $open;
+                if ($open['unfinished'] !== [] || $open['conflict']) {
+                    ReadLog::specialNeeds($context, [$student->id], $student->transition_round_id);
+                }
             }
         }
 

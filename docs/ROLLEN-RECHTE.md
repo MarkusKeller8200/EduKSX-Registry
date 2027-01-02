@@ -19,6 +19,8 @@
 | `class_assignments.write` | Lernende einteilen, Sek-Klassen des eigenen Schulhauses erfassen | `registry:class_assignments.write` | normal, besonders schützenswert |  |  | ✓ | ✓ |  |  |  |  |  | – |
 | `developer.read` | Technische Angaben ansehen (Entwickler, nicht in Produktion) | `registry:developer.admin` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
 | `escola_transfers.write` | Signierte Dokumente ins Escola-Dossier übertragen | `registry:escola_transfers.write` | privileged |  |  | ✓ |  |  |  |  |  |  | ✓ |
+| `guest_access.issue_code` | Lehrpersonen ohne Konto den Code für die Beilage «Fördermassnahmen» nennen | `registry:guest_access.write` | normal |  |  |  |  |  |  |  |  |  | ✓ |
+| `guest_access.sensitive_entry` | Beilage «Fördermassnahmen» für Lehrpersonen ohne Konto einschalten, bestätigen und beenden | `registry:guest_access.write` | normal |  |  |  |  |  |  |  |  |  | ✓ |
 | `imports.write` | Schülerlisten importieren | `registry:imports.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `invitations.write` | Zugänge der Klassenlehrpersonen versenden, widerrufen und entsperren, Erinnerungen senden | `registry:invitations.write` | normal |  | ✓ | ✓ |  |  | ✓ |  |  |  | ✓ |
 | `learners.delete` | Ausgetretene Personen der Schullaufbahn nach Ablauf der Frist löschen (mit Ereignissen, Klassen und Massnahmen) | `registry:learners.write` | privileged |  |  | ✓ |  |  | ✓ |  |  |  | ✓ |

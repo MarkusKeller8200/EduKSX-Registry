@@ -116,7 +116,7 @@ final class RoleOverviewTest extends TestCase
         $this->assertSame(['read'], $this->access('Kind (Detailseite)', 'reader'));
         $this->assertSame(['read'], $this->access('Schulgemeinde', 'primary_office'));
         $this->assertSame(['read', 'create', 'update', 'delete'], $this->access('Schulgemeinde', 'primary_office_admin'));
-        $this->assertSame(['read', 'update'], $this->access('Beilage «Fördermassnahmen»', 'teacher'));
+        $this->assertSame(['read', 'update', 'delete'], $this->access('Beilage «Fördermassnahmen»', 'teacher'));
     }
 
     public function test_loeschen_und_dateien_mit_besonderen_angaben(): void

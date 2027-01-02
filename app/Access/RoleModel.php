@@ -468,6 +468,25 @@ final class RoleModel
     }
 
     /**
+     * Baustein des Core ausführen, der das Recht der angemeldeten Person selbst prüft (#1044): mit ihrem zweiten Faktor. Danach gelten wieder
+     * die Gates der Registry.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $step
+     * @return T
+     */
+    public static function withClaims(Closure $step): mixed
+    {
+        AccessGates::register(fn (mixed $user): ?RoleClaim => $user instanceof User ? self::claim($user, self::secondFactorAt($user)) : null);
+        try {
+            return $step();
+        } finally {
+            self::defineGates();
+        }
+    }
+
+    /**
      * Nennt das Token von Ident Rollen, die nicht zum Konto passen ({@see fitting()})? Dann die passenden mit ihrem spätesten
      * Ende (null = unbefristet), sonst null. Die Übersicht des Core kennt diese Regel der Registry nicht.
      *

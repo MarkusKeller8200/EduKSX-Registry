@@ -30,6 +30,7 @@ use App\Transition\ReopenReason;
 use App\Transition\RoundLock;
 use App\Transition\Scan\PaperScans;
 use App\Transition\SchoolModel;
+use App\Transition\SpecialNeeds\SpecialNeedsVersions;
 use EduKSX\Core\Data\SocialSecurityNumber;
 use EduKSX\Core\Security\SecurityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -526,6 +527,8 @@ final class TransitionFormService
                 throw ValidationException::withMessages(['measures' => self::FURTHER_CLOSED]);
             }
             TransitionMeasure::query()->where('transition_student_id', $student->id)->get()->each->delete();
+            // nur ohne echte Daten: Nach dem Ausschalten von #1044 gelten die früheren Fassungen nicht mehr
+            SpecialNeedsVersions::forget($student->id);
             /** @var list<array<string, mixed>> $measures */
             $measures = (array) ($data['measures'] ?? []);
             foreach ($measures as $measure) {

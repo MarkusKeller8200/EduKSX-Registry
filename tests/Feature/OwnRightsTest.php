@@ -66,7 +66,7 @@ final class OwnRightsTest extends TestCase
         $this->login($user);
 
         $data = $this->data();
-        $this->assertEqualsCanonicalizing(['Sekretariat', 'Schulgemeinden einladen', 'Zugänge der abgebenden Schulen'], array_column($data['roles'], 'name'));
+        $this->assertEqualsCanonicalizing(['Sekretariat', 'Schulgemeinden einladen', 'Zugänge der abgebenden Schulen', 'Code für die Beilage nennen'], array_column($data['roles'], 'name'));
         $secretariat = $data['roles'][array_search('Sekretariat', array_column($data['roles'], 'name'), true)];
         $this->assertSame('2031-07-31', $secretariat['valid_until']);
         $this->assertSame('local', $secretariat['origin']);

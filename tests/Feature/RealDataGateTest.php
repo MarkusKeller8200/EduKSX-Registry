@@ -312,7 +312,7 @@ final class RealDataGateTest extends TestCase
             'primar.abschliessen', 'primar.klassen.*', 'primar.lehrpersonen.*', 'primar.schulhaeuser.*', 'primar.schulleitungen.*', 'primar.gemeinde.*', 'primar.listen.*',
             'uebertritt.logout', 'uebertritt.code.*', 'uebertritt.invitation', 'uebertritt.slots.*', 'uebertritt.class.choose', 'uebertritt.calendar-feed.update', 'uebertritt.schedule.subscribe', 'uebertritt.mail-preview',
             'verwaltung.runden.*', 'verwaltung.abschluss.transfer.confirm', 'verwaltung.lieferungen.*', 'verwaltung.schulhaus-regeln.*', 'verwaltung.leitungen.*', 'verwaltung.sek-klassen.*',
-            'verwaltung.formulare.*', 'verwaltung.halt.kennung', 'verwaltung.einladungen.store', 'verwaltung.klassen.remind', 'verwaltung.klassen.deadline', 'verwaltung.lehrpersonen.email', 'verwaltung.rechte.freigabe.*',
+            'verwaltung.formulare.*', 'verwaltung.halt.kennung', 'verwaltung.einladungen.store', 'verwaltung.klassen.remind', 'verwaltung.klassen.deadline', 'verwaltung.klassen.beilage.*', 'verwaltung.lehrpersonen.email', 'verwaltung.rechte.freigabe.*',
             'verwaltung.rechtsgrundlagen.*', 'verwaltung.schulen.*', 'verwaltung.terminplan.abo', 'verwaltung.uebertritt-zugaenge.*', 'verwaltung.vorschlaege.*', 'verwaltung.second_talk_requests.done', 'verwaltung.second_talk_teachers.update', 'verwaltung.zugaenge.*',
         ];
         $missing = $names = [];

@@ -125,6 +125,9 @@ return [
         'transition_proposals.write' => ['scope_action' => 'write', 'label' => 'Lehrpersonen der eigenen Primarschulgemeinde für einen Zugang über EduKSX-Ident vorschlagen'],
         'transition_proposals.decide' => ['scope_action' => 'write', 'label' => 'Vorschläge der Primarschulgemeinden prüfen und den Code zum Einlösen senden'],
         'primary_leads.invite' => ['scope_action' => 'write', 'label' => 'Leitung einer Primarschulgemeinde für einen Zugang über EduKSX-Ident einladen'],
+        // nur im neuen Rollenmodell vergeben, heute an keine Rolle (#1044)
+        'guest_access.sensitive_entry' => ['scope_action' => 'write', 'label' => 'Beilage «Fördermassnahmen» für Lehrpersonen ohne Konto einschalten, bestätigen und beenden'],
+        'guest_access.issue_code' => ['scope_action' => 'write', 'label' => 'Lehrpersonen ohne Konto den Code für die Beilage «Fördermassnahmen» nennen'],
         'transition_assignments.grant' => ['scope_action' => 'admin', 'label' => 'Zugänge des Übertritts an EduKSX-Ident übergeben und beenden'],
         'transition_classes.write_own' => ['scope_action' => 'write', 'label' => 'Übertrittsformulare der eigenen Klasse bearbeiten, ohne Rückseite und AHV-Nummer'],
         // ZE2-Gespräche planen (#114): Seite verlangt zusätzlich placement_decisions.read_sensitive (Auflage 261)

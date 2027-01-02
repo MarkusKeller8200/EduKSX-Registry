@@ -4,8 +4,9 @@
  * Eingaben werden nirgends zwischengespeichert, und die Aktion wird nicht automatisch nachgeholt (KONZEPT-ADMIN AD8).
  */
 export type StepUpRequest = {
-    /** `code`: Authenticator-App; `ident`: bei EduKSX-Ident in einem neuen Tab; `mail`: Code per E-Mail (Rückseite) */
-    step_up: 'code' | 'ident' | 'mail';
+    /** `code`: Authenticator-App; `ident`: bei EduKSX-Ident in einem neuen Tab; `mail`: Code per E-Mail (Rückseite);
+     * `office`: Code der Sekundarschule am Telefon (Rückseite ohne Konto, #1044) */
+    step_up: 'code' | 'ident' | 'mail' | 'office';
     /** Prüfadresse (POST) bzw. bei `ident` die Seite für den neuen Tab */
     url: string;
     /** nur `mail`: Code anfordern (POST) */
@@ -39,7 +40,10 @@ export function isStepUpRequest(data: unknown): data is StepUpRequest {
 
     // nur eigene Pfade: `url` wird aufgerufen und bei `ident` verlinkt
     return (
-        (kind === 'code' || kind === 'ident' || kind === 'mail') &&
+        (kind === 'code' ||
+            kind === 'ident' ||
+            kind === 'mail' ||
+            kind === 'office') &&
         typeof url === 'string' &&
         /^\/(?!\/)/.test(url)
     );

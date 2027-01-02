@@ -4,6 +4,7 @@ namespace App\Transition\Form;
 
 use App\Models\PlacementDecision;
 use App\Models\TransitionGuardian;
+use App\Models\TransitionMeasure;
 use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Signature\OnsiteSignatures;
@@ -16,6 +17,7 @@ use App\Transition\ParentConsent;
 use App\Transition\Parents\ContactProtection;
 use App\Transition\Process\ConversationMode;
 use App\Transition\Process\TalkWaiver;
+use App\Transition\Recommendation;
 use App\Transition\RelationshipType;
 use App\Transition\SchoolModel;
 use Illuminate\Http\Request;
@@ -282,6 +284,13 @@ class FormPdf
         return [[OverlayPdf::layout(self::LAYOUT_SPECIAL_NEEDS), FormsV8::protect($student, $values), $code, $this->marks($student, DocumentCodes::SPECIAL_NEEDS, $withOnsite), ['preview' => $output === Output::Preview]]];
     }
 
+    /** Weiterer Eintrag derselben Art als Text: Im Formular gibt es je Art eine Zeile. */
+    public static function furtherMeasure(TransitionMeasure $measure): string
+    {
+        return implode(', ', array_filter([$measure->detail, $measure->started_in === null ? null : 'seit '.$measure->started_in, $measure->provider_name,
+            $measure->recommendation === null ? null : 'Empfehlung: '.(Recommendation::tryFrom($measure->recommendation)?->label() ?? $measure->recommendation)]));
+    }
+
     /** @return array<string, string|bool|null> */
     public function specialNeedsValues(TransitionStudent $student): array
     {
@@ -289,15 +298,17 @@ class FormPdf
         $form = $student->form;
         $values = [];
         // je Art die erste Massnahme (eine Zeile im Formular)
-        foreach ($student->measures->unique('measure_type') as $measure) {
-            $type = MeasureType::tryFrom($measure->measure_type);
+        foreach ($student->measures->groupBy('measure_type') as $name => $rows) {
+            $measure = $rows->firstOrFail();
+            $type = MeasureType::tryFrom((string) $name);
             if ($type === null) {
                 continue;
             }
             $key = $type->value;
             $values[$key] = true;
             $values[$key.'_since'] = $measure->started_in;
-            $values[$key.'_person'] = implode(' · ', array_filter([$measure->detail, $measure->provider_name]));
+            // weitere Einträge derselben Art, z. B. von einer zweiten Lehrperson (#1044)
+            $values[$key.'_person'] = implode(' · ', array_filter([$measure->detail, $measure->provider_name, ...$rows->slice(1)->map(self::furtherMeasure(...))->all()]));
             if ($measure->recommendation !== null) {
                 $values[$key.'_'.$measure->recommendation] = true;
             }

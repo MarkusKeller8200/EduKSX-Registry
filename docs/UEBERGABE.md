@@ -75,7 +75,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Gesprächstermin bei geschützten Kontaktangaben nur für die buchende oder vereinbarte Person (#1074, U189, Auflagen 2734–2742, eine Migration). Restrisiko in die Folgenabschätzung aufnehmen (2741, #45) | Im Test |
 | Standortgespräch bei geschützten Kontaktangaben nur für die vereinbarte Person (#1080, U190, Auflage 2742, eine Migration) | Im Test |
 | Freigaben zu #1031 im Rollenmodell: Zusatzrolle `transition.delivery_reviewer` aus Core 0.23.0 mit eigener Grundzuweisung je Freigabe (Auflagen 2786–2789, Migration `2027_01_02_280000`). Das Manifest ist neu freizugeben | Im Test |
-| Im Rollenmodell erreicht «Rollenanträge» nur, wer auch eine Seite der Administration öffnen darf, zum Beispiel die Schulleitung. Eine zweite Person mit nur «Präsidium» oder «Datenverantwortung» kann dort nichts bestätigen | Offen |
+| Im Rollenmodell erreicht «Rollenanträge» nur, wer auch eine Seite der Administration öffnen darf, zum Beispiel die Schulleitung. Eine zweite Person mit nur «Präsidium» oder «Datenverantwortung» kann dort nichts bestätigen (#1094) | Offen |
 | #1057 (amtliche Listen) zurückgestellt, Entscheid Projektverantwortliche:r 02.01.2027. Auslöser: Ein Modul braucht die Listen wirklich, am ehesten Connect. Die eigenen Listen für Länder und Sprachen (#965) genügen heute | Offen (zurückgestellt) |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)

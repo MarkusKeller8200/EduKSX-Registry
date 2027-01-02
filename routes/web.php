@@ -656,20 +656,21 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
             Route::post('/importe/{run}/uebernehmen', [ImportController::class, 'apply'])->name('import.apply');
             Route::post('/importe/{run}/verwerfen', [ImportController::class, 'discard'])->name('import.discard');
         });
+        // Freigabe geschützter Angaben in den Listen der Schulgemeinde (#1031, Auflage 2727): beantragen und beenden. Nicht hinter
+        // organizations.write: Im Rollenmodell verwaltet die Zugänge eine andere Funktion als die Schulgemeinden
+        Route::middleware(['can:users.manage', EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS_PROTECTED])->prefix('schulen')->name('schulen.')->whereUuid(['municipality', 'grant'])->group(function (): void {
+            Route::get('/{municipality}/freigaben', [DeliveryReviewController::class, 'index'])->name('freigaben.index');
+            Route::middleware('two-factor.fresh')->group(function (): void {
+                Route::post('/{municipality}/freigaben', [DeliveryReviewController::class, 'store'])->name('freigaben.store');
+                Route::delete('/{municipality}/freigaben/{grant}', [DeliveryReviewController::class, 'destroy'])->name('freigaben.destroy');
+            });
+        });
         // Schulen erfassen (#157, #158): Primarschulgemeinden mit Domain, Konten der Schulverwaltung und Einladung.
         // Recht organizations.write (admin, Schulverwaltung Sek); Lesen und Schreiben wie bisher (#44, AD15)
         Route::middleware('can:organizations.write')->prefix('schulen')->name('schulen.')->group(function (): void {
             Route::get('/', [PrimaryOfficeController::class, 'index'])->name('index');
             Route::get('/{municipality}', [OrganizationController::class, 'show'])->whereUuid('municipality')->name('show');
             Route::get('/{municipality}/importprofil', [OrganizationController::class, 'profilePage'])->whereUuid('municipality')->name('profile.show');
-            // Freigabe geschützter Angaben in den Listen der Schulgemeinde (#1031, Auflage 2727): beantragen und beenden
-            Route::middleware(['can:users.manage', EnsureFeatureEnabled::class.':'.Features::DELIVERY_LISTS_PROTECTED])->whereUuid(['municipality', 'grant'])->group(function (): void {
-                Route::get('/{municipality}/freigaben', [DeliveryReviewController::class, 'index'])->name('freigaben.index');
-                Route::middleware('two-factor.fresh')->group(function (): void {
-                    Route::post('/{municipality}/freigaben', [DeliveryReviewController::class, 'store'])->name('freigaben.store');
-                    Route::delete('/{municipality}/freigaben/{grant}', [DeliveryReviewController::class, 'destroy'])->name('freigaben.destroy');
-                });
-            });
             // Vereinbarung als PDF (#585): herunterladen; senden mit frischem zweitem Faktor (Auflage 1622)
             Route::get('/{municipality}/vereinbarung.{format}', [AgreementController::class, 'download'])->whereUuid('municipality')->whereIn('format', ['pdf', 'docx'])->middleware('throttle:60,1')->name('agreement.download');
             Route::post('/{municipality}/vereinbarung/senden', [AgreementController::class, 'send'])->whereUuid('municipality')

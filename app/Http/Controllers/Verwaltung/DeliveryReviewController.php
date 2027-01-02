@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Access\AccountRights;
-use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryReviewGrant;
@@ -12,6 +11,7 @@ use App\Models\RoleRequest;
 use App\Models\SendingMunicipality;
 use App\Models\User;
 use App\Transition\Delivery\DeliveredState;
+use App\Transition\Delivery\DeliveryReviewRoles;
 use App\Transition\Delivery\DeliveryReviews;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +35,8 @@ class DeliveryReviewController extends Controller
 
         return Inertia::render('verwaltung/schulen/freigaben', [
             'municipality' => ['id' => $municipality->id, 'name' => $municipality->name],
+            'back' => $user->can('organizations.write') ? ['href' => route('verwaltung.schulen.show', $municipality, false), 'label' => $municipality->name]
+                : ['href' => route('admin.benutzer.index', absolute: false), 'label' => 'Benutzer'],
             'groups' => self::options(),
             'deliveries' => $deliveries->map(fn (MunicipalityDelivery $d): array => [
                 'id' => $d->id, 'name' => $d->round->name,
@@ -42,7 +44,7 @@ class DeliveryReviewController extends Controller
             ])->values()->all(),
             'grants' => $grants->map(fn (DeliveryReviewGrant $g): array => self::props($g, $user))->values()->all(),
             'request_days' => RoleRequests::validDays(),
-            'role_model' => RoleModel::active(),
+            'unavailable' => DeliveryReviewRoles::unavailable(),
         ]);
     }
 

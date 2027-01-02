@@ -30,6 +30,9 @@ $right = fn (string $label, string $category = 'functional', string $protection 
 // besonders schützenswert: Vergabe nur zu zweit, jeder Zugriff im Sicherheitsprotokoll (M6)
 $sensitive = fn (string $label, string $protection = 'normal', string $category = 'functional'): array => $right($label, $category, $protection, ['sensitive' => true, 'approval' => true, 'audit' => true]);
 
+// Zusatzrolle der abgebenden Schulverwaltung (#1031, Core E133): nur die eigene Lieferung, mit Ende, frischem zweitem Faktor und Protokoll
+$delivery = ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization'], 'step_up' => true, 'audit' => true];
+
 $reader = ['transition_rounds.read', 'placement_decisions.read', 'career_events.read'];
 $editor = [
     ...$reader,
@@ -62,6 +65,15 @@ return [
         // Primarschulgemeinde: Zuweisung immer mit Enddatum (M20); die Bindung an die Gemeinde prüft jede Abfrage.
         // Aus EduKSX-Ident nur zusammen mit dem Übertritt, den die Zuweisung nennt (UT8, App\Transition\TransitionTokens)
         'primary_deliveries.write' => $right('Liste der eigenen Primarschulgemeinde hochladen, von Hand erfassen und bis zum Abschluss ansehen', more: ['expiry_required' => true, 'scope_types' => ['organization', 'transition', 'sending_organization']]),
+
+        // Listen der eigenen Lieferung (#1031, DB-Standard RS12): nur über die Zusatzrolle, nie aus EduKSX-Ident. Jede Gruppe ist zusätzlich
+        // einzeln freigegeben (App\Transition\Delivery\DeliveryReviews)
+        'delivery_lists.read' => $right('Gelieferter Stand der eigenen Primarschulgemeinde: Grundrecht, zeigt allein keine Angaben', more: ['step_up' => false] + $delivery),
+        'delivery_lists.read_ahv_sensitive' => [...$sensitive('AHV-Nummer im gelieferten Stand der eigenen Primarschulgemeinde lesen'), ...$delivery],
+        'delivery_lists.read_special_details' => [...$sensitive('Besondere Angaben im gelieferten Stand der eigenen Primarschulgemeinde lesen'), ...$delivery],
+        'delivery_lists.read_origins_protected' => $right('Herkunft im gelieferten Stand der eigenen Primarschulgemeinde lesen', protection: 'privileged', more: ['elevated' => true, 'export' => false, 'base_ability' => 'delivery_lists.read'] + $delivery),
+        'delivery_lists.read_languages_protected' => $right('Sprache im gelieferten Stand der eigenen Primarschulgemeinde lesen', protection: 'privileged', more: ['elevated' => true, 'export' => false, 'base_ability' => 'delivery_lists.read'] + $delivery),
+        'delivery_lists.export' => [...$sensitive('Gelieferten Stand der eigenen Primarschulgemeinde als Excel-Datei herunterladen', 'privileged'), ...$delivery],
 
         // Erhöhter Schutz (E77, DB-Standard B2b RS7, DB-E36): je Zweck ein Recht, nur Schulverwaltung für Lernende
         // Der Core verlangt je Ressource ein Grundrecht (E77 h); allein zeigt es nichts
@@ -230,6 +242,8 @@ return [
         'transition_access_reviewer' => ['transition_proposals.decide', 'primary_leads.invite'],
         'primary_office' => ['primary_deliveries.write'],
         'primary_staff_manager' => ['primary_staff.manage'],
+        // nur über die Zusatzrolle: keine andere Funktion darf sie erhalten (Core F152)
+        'delivery_reviewer' => ['delivery_lists.read', 'delivery_lists.read_ahv_sensitive', 'delivery_lists.read_special_details', 'delivery_lists.read_origins_protected', 'delivery_lists.read_languages_protected', 'delivery_lists.export'],
         // nur aus EduKSX-Ident (RoleModel::fitting): Leitung der Gemeinde und abgebende Lehrperson
         'primary_proposer' => ['transition_proposals.write'],
         'transition_teacher' => ['transition_classes.write_own'],
@@ -252,6 +266,7 @@ return [
         'transition.administration' => ['primary_office'],
         // «primary_staff_manager» gilt nur bei Konten der Registry, «primary_proposer» nur aus EduKSX-Ident (Auflagen 1544, 1545)
         'transition.administration_head' => ['primary_office', 'primary_staff_manager', 'primary_proposer'],
+        'transition.delivery_reviewer' => ['delivery_reviewer'],
         'transition.teacher' => ['transition_teacher'],
     ],
 ];

@@ -2,7 +2,7 @@
 
 Stand: **2026-12-30 (Version 0.10.0)** – Release 0.10.0 vom 30.12.2026, nächste Version 0.11.0 (Meilenstein Nr. 17),
 daneben Meilenstein «Echtbetrieb» (Nr. 5). Neu mit 0.6.0: Anmeldung und Konten über EduKSX-Ident (#430–#434, #436), Rollenmodell
-aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.22.0, `@eduksx/ui` 0.18.0.
+aus dem Core (#322), Auskunft (#272, #486); siehe die Nachträge ab 2026-12-22. `eduksx/core` 0.23.0, `@eduksx/ui` 0.18.0.
 DEV wird bei jedem Push auf `main` ausgerollt, wenn `ci` grün ist.
 [PROJEKTSTAND.md](PROJEKTSTAND.md) (aktuell), [PROJEKTSTAND-ARCHIV.md](PROJEKTSTAND-ARCHIV.md) (Verlauf), Konzepte in
 `docs/KONZEPT-*.md`. Bei jeder Übergabe nachführen.
@@ -74,7 +74,8 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Listen der Primarschulgemeinde mit geschützten Angaben und Excel-Dateien (#1031, U188, Auflagen 2698–2707, 2723–2733, zwei Migrationen). Schalter `REGISTRY_DELIVERY_LISTS` und `REGISTRY_DELIVERY_LISTS_PROTECTED` bleiben aus bis #22 und #45 (2707, 2733) | Im Test |
 | Gesprächstermin bei geschützten Kontaktangaben nur für die buchende oder vereinbarte Person (#1074, U189, Auflagen 2734–2742, eine Migration). Restrisiko in die Folgenabschätzung aufnehmen (2741, #45) | Im Test |
 | Standortgespräch bei geschützten Kontaktangaben nur für die vereinbarte Person (#1080, U190, Auflage 2742, eine Migration) | Im Test |
-| Freigaben zu #1031 im Rollenmodell: Rolle `transition.delivery_reviewer` aus Core #698 übernehmen, sobald veröffentlicht; bis dahin dort gesperrt. Die Grundzuweisung braucht dafür Übertritt und Schulgemeinde als Geltungsbereich, die Seite des Core setzt nur einen; die Registry legt sie selbst an und beendet die Zusatzrolle beim Abschluss der Lieferung | Offen |
+| Freigaben zu #1031 im Rollenmodell: Zusatzrolle `transition.delivery_reviewer` aus Core 0.23.0 mit eigener Grundzuweisung je Freigabe (Auflagen 2786–2788, Migration `2027_01_02_280000`). Das Manifest ist neu freizugeben | Im Test |
+| Im Rollenmodell erreicht «Rollenanträge» nur, wer auch eine Seite der Administration öffnen darf, zum Beispiel die Schulleitung. Eine zweite Person mit nur «Präsidium» oder «Datenverantwortung» kann dort nichts bestätigen | Offen |
 | #1057 (amtliche Listen) zurückgestellt, Entscheid Projektverantwortliche:r 02.01.2027. Auslöser: Ein Modul braucht die Listen wirklich, am ehesten Connect. Die eigenen Listen für Länder und Sprachen (#965) genügen heute | Offen (zurückgestellt) |
 
 ## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)

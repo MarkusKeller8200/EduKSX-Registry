@@ -85,6 +85,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - **Zugang mit Link und Code (#440):** Anmeldung, Sperre und Sitzung von Klassenlehrpersonen und Eltern laufen über den gemeinsamen Kern. Der Code per E-Mail hat neu acht
   Zeichen, der Code vom Brief 13. Links und Briefe gelten höchstens 90 Tage. **Beim Update:** vier Migrationen; alle bisherigen Links, Kalenderabos und Briefe enden und
   müssen neu verschickt werden (siehe `DEPLOY.md`).
+- **Freigaben für die Listen der Primarschulgemeinde auch im neuen Rollenmodell (#1031):** Jede Freigabe erhält dort die Zusatzrolle «Prüfung der eigenen Lieferung» aus dem
+  gemeinsamen Kern 0.23.0. Sie entsteht zu zweit, gilt nur für diese Lieferung und endet mit ihr. Die Seite «Freigaben für die Listen» öffnet neu, wer Benutzer verwaltet,
+  auch vom Konto der Person aus. **Beim Update:** eine Migration; im neuen Rollenmodell die Rechte neu freigeben.
 - **Gemeinsamer Kern auf Stand 0.22.0 (#1048):** Ein Antrag auf eine Zuweisung in der Rechteverwaltung, den niemand entscheidet, verfällt neu nach 30 Tagen und wird nach
   weiteren 30 Tagen gelöscht; die Datenauskunft nennt ihn «verfallen». Die neuen Funktionen des Kerns bleiben ausgeschaltet.
 - Zugänge von Klassenlehrpersonen entsperren oder widerrufen (#1051): Das verlangt neu den zweiten Faktor, auch auf den Klassenseiten. Die Bestätigung gilt 60 Minuten.

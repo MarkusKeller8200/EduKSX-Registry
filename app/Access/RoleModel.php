@@ -688,6 +688,30 @@ final class RoleModel
     }
 
     /**
+     * Hat das Konto dieses Recht in genau diesem Geltungsbereich (#1031)? Für Rechte der Zusatzrolle, die {@see scopes()} nie nennt. Nur
+     * voraussichtlich, ohne zweiten Faktor und ohne Protokoll; vor dem Lesen entscheidet {@see allowsWithin()}.
+     *
+     * @param  array<string, list<string>>  $scopes
+     */
+    public static function showsWithin(User $user, string $ability, array $scopes): bool
+    {
+        return self::active() && self::allows(['scopes' => $scopes] + self::view($user), $ability);
+    }
+
+    /**
+     * Wie {@see showsWithin()}, verbindlich: mit frischem zweitem Faktor und Eintrag im Sicherheitsprotokoll.
+     *
+     * @param  array<string, list<string>>  $scopes
+     * @param  list<string>  $records  IDs
+     */
+    public static function allowsWithin(User $user, string $ability, array $scopes, array $records): bool
+    {
+        $claim = self::active() ? self::claim($user, self::secondFactorAt($user)) : null;
+
+        return $claim !== null && AccessCheck::decide($claim, new AccessRequest($ability, $claim->organizationId, $scopes, $records))->allowed;
+    }
+
+    /**
      * Geltungsbereiche eines Primar-Kontos, immer aus dem Konto. Bei lokalen Rollen die Kennung der eigenen Gemeinde auf der Plattform, bei
      * Rollen aus Ident die geprüften Kennungen des Übertritts und der Gemeinde darin ({@see fitting()}).
      *

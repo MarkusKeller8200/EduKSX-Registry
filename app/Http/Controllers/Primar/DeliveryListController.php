@@ -51,6 +51,7 @@ class DeliveryListController extends Controller
         if (! PurposeConfirmation::consume($request, $purpose)) {
             return PurposeConfirmation::ask($request, $purpose);
         }
+        abort_unless(DeliveryReviews::confirmed($user, $delivery, $groups), 403);
 
         return response()->json(DeliveredLists::protected($user, $delivery, $groups), headers: self::HEADERS);
     }
@@ -69,6 +70,7 @@ class DeliveryListController extends Controller
         if (! PurposeConfirmation::consume($request, $purpose)) {
             return PurposeConfirmation::ask($request, $purpose);
         }
+        abort_unless(DeliveryReviews::confirmed($user, $delivery, ['export', ...$groups]), 403);
 
         return PersonFile::response('Lernende', 'lernende', $round, DeliveredLists::students($user, $delivery, 'export', $groups));
     }
@@ -81,6 +83,7 @@ class DeliveryListController extends Controller
         if (! PurposeConfirmation::consume($request, $purpose)) {
             return PurposeConfirmation::ask($request, $purpose);
         }
+        abort_unless(DeliveryReviews::confirmed($user, $delivery, ['export']), 403);
 
         return PersonFile::response('Personal', 'personal', $round, DeliveredLists::staff($user, $delivery, 'export'));
     }

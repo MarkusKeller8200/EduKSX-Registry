@@ -5,7 +5,6 @@ namespace App\Transition\Delivery;
 use App\Access\AccountAdministration;
 use App\Access\AccountLog;
 use App\Access\AccountRights;
-use App\Access\RoleModel;
 use App\Access\RoleRequests;
 use App\Mail\RoleRequestMail;
 use App\Models\DeliveryReviewGrant;
@@ -28,7 +27,8 @@ use Illuminate\Validation\ValidationException;
  * {@see RoleRequests}). Nur lokale Konten der Schulverwaltung mit zweitem Faktor, nie über EduKSX-Ident. Die Freigabe endet mit der
  * Lieferung und mit jeder Änderung am Zugang, wird bei jedem Abruf neu geprüft und lebt nie von selbst wieder auf.
  *
- * Mit dem Rollenmodell ({@see RoleModel::active()}) gilt sie nicht: Dort kommt das Recht aus einer Rolle des Core (Core #698).
+ * Mit dem Rollenmodell gehört zu jeder Freigabe zusätzlich eine Rolle des Core, die mit ihr endet ({@see DeliveryReviewRoles}). Beim
+ * Wechsel des Modells enden bestehende Freigaben und sind neu zu beantragen.
  */
 final class DeliveryReviews
 {
@@ -46,7 +46,7 @@ final class DeliveryReviews
     /** Lassen sich geschützte Angaben zurzeit überhaupt freigeben? */
     public static function available(): bool
     {
-        return Features::deliveryListsProtected() && ! RoleModel::active();
+        return Features::deliveryListsProtected();
     }
 
     /**
@@ -63,13 +63,24 @@ final class DeliveryReviews
         if ($grant === null) {
             return [];
         }
-        if (self::accountBlockReason($user, $delivery) !== null) {
+        if (! DeliveryReviewRoles::fits($grant) || self::accountBlockReason($user, $delivery) !== null) {
             self::close([$grant], 'account');
 
             return [];
         }
 
-        return array_values(array_intersect(array_keys(self::GROUPS), SocialSecurityNumbers::enabled() ? $grant->groups : array_diff($grant->groups, ['ahv'])));
+        return array_values(array_filter(array_intersect(array_keys(self::GROUPS), SocialSecurityNumbers::enabled() ? $grant->groups : array_diff($grant->groups, ['ahv'])),
+            fn (string $group): bool => DeliveryReviewRoles::shows($user, $delivery, self::GROUPS[$group][1])));
+    }
+
+    /**
+     * Entscheid nach der Bestätigung mit dem zweiten Faktor, im Rollenmodell mit einem Eintrag je Recht. Die Gruppen stammen aus {@see rights()}.
+     *
+     * @param  list<string>  $groups
+     */
+    public static function confirmed(User $user, MunicipalityDelivery $delivery, array $groups): bool
+    {
+        return array_all($groups, fn (string $group): bool => DeliveryReviewRoles::allows($user, $delivery, self::GROUPS[$group][1]));
     }
 
     /** Weshalb dieses Konto keine Freigabe erhalten oder behalten kann; null = möglich. */
@@ -82,6 +93,7 @@ final class DeliveryReviews
             $user->isUnconfirmed() => 'Die Person hat ihre E-Mail-Adresse noch nicht bestätigt.',
             ! $user->hasTwoFactor() => 'Der zweite Faktor ist noch nicht eingerichtet.',
             ! $delivery->grants($user) => 'Das Konto hat keinen Zugang zu dieser Lieferung.',
+            ! DeliveryReviewRoles::hasBase($user) => 'Das Konto hat keine befristete Funktion der Schulverwaltung.',
             default => null,
         };
     }
@@ -111,7 +123,10 @@ final class DeliveryReviews
             'requested_by_id' => $actor->id, 'expires_at' => now()->addDays(RoleRequests::validDays()),
         ]);
         try {
-            DB::transaction(fn (): bool => $grant->save());
+            DB::transaction(function () use ($grant, $actor, $target): void {
+                $grant->save();
+                DeliveryReviewRoles::request($actor, $grant, $target);
+            });
         } catch (UniqueConstraintViolationException) {
             $this->deny('user_id', 'Für dieses Konto besteht schon ein offener Antrag oder eine Freigabe. Bitte zuerst zurückziehen oder beenden.');
         }
@@ -128,7 +143,7 @@ final class DeliveryReviews
             ! $actor->isActive() || ! AccountRights::has($actor, 'roles.confirm') => 'Für diesen Schritt fehlt das Recht.',
             $actor->id === $grant->requested_by_id => 'Die Bestätigung muss eine zweite Person geben, nicht die antragstellende.',
             $actor->id === $grant->user_id => 'Über einen Antrag für das eigene Konto entscheidet eine andere Person.',
-            default => RoleRequests::secondPersonBlockReason($actor, $grant->requested_by_id),
+            default => RoleRequests::secondPersonBlockReason($actor, $grant->requested_by_id) ?? DeliveryReviewRoles::approverBlockReason($actor, $grant),
         };
     }
 
@@ -153,6 +168,10 @@ final class DeliveryReviews
             if ($reason !== null) {
                 $this->deny('request', $reason);
             }
+            if (! DeliveryReviewRoles::fits($locked)) {
+                $this->deny('request', 'Der Antrag gilt nicht mehr. Bitte ablehnen und neu stellen.');
+            }
+            DeliveryReviewRoles::approve($actor, $locked);
             $locked->forceFill(['status' => 'approved', 'decided_by_id' => $actor->id, 'decided_at' => now()])->save();
             self::log('approved', $locked, $actor, ['second_person' => true]);
         });
@@ -172,6 +191,7 @@ final class DeliveryReviews
             }
             $withdrawn = $actor->id === $locked->requested_by_id;
             $locked->forceFill(['status' => 'rejected', 'decided_by_id' => $withdrawn ? null : $actor->id, 'decided_at' => now()])->save();
+            DeliveryReviewRoles::end($locked);
             self::log('rejected', $locked, $actor, ['withdrawn' => $withdrawn]);
         });
         self::notify('rejected', $grant);
@@ -219,6 +239,7 @@ final class DeliveryReviews
             $reason = match (true) {
                 ! self::available() => 'switched_off',
                 ! DeliveredState::readable($grant->delivery) => 'delivery',
+                ! DeliveryReviewRoles::fits($grant) => 'role',
                 self::accountBlockReason($grant->target, $grant->delivery) !== null => 'account',
                 default => null,
             };
@@ -262,6 +283,7 @@ final class DeliveryReviews
                 }
                 $pending = $locked->status === 'pending';
                 $locked->forceFill($pending ? ['status' => 'expired', 'decided_at' => now(), 'end_reason' => $reason] : ['status' => 'ended', 'ended_at' => now(), 'end_reason' => $reason])->save();
+                DeliveryReviewRoles::end($locked);
                 self::log($pending ? 'expired' : 'ended', $locked, $actor, ['reason' => $reason]);
 
                 return 1;
@@ -296,8 +318,9 @@ final class DeliveryReviews
 
     private function denyUnavailable(string $field, MunicipalityDelivery $delivery): void
     {
-        if (RoleModel::active()) {
-            $this->deny($field, 'Mit den Funktionen aus dem Rollenmodell ist diese Freigabe noch nicht möglich.');
+        $reason = DeliveryReviewRoles::unavailable();
+        if ($reason !== null) {
+            $this->deny($field, $reason);
         }
         if (! Features::deliveryListsProtected() || ! DeliveredState::readable($delivery)) {
             $this->deny($field, 'Diese Lieferung ist nicht mehr offen.');

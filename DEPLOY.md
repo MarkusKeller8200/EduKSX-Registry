@@ -441,6 +441,14 @@ Status: Im Test. Der Knopf folgt mit der nächsten Version von `@eduksx/ui`; der
   diese Werte trägt die Administration sie je Verbindung ein.
 - Verlangt Microsoft eine neue Anmeldung, warten E-Mails bis zu 3 Tage. Danach gelten sie als fehlgeschlagen.
 
+## Update auf `eduksx/core` 0.23.0 (#1031)
+
+Status: Im Test. Eine Migration (`2027_01_02_280000`), keine neuen Werte in der `.env`.
+
+- **Nur mit `REGISTRY_ACCESS_CORE=ein` oder `vorbereiten`:** Das Manifest hat sechs neue Rechte und eine neue Rolle. Nach dem Update unter «Freigabe» neu freigeben;
+  bis dahin lassen sich keine geschützten Angaben für die Listen einer Primarschulgemeinde freigeben (Auflage 2787).
+- **Beim Wechsel des Rollenmodells** enden bestehende Freigaben für diese Listen. Die Schule beantragt sie neu (Auflage 2786).
+
 ## Update auf `eduksx/core` 0.22.0 (#1048)
 
 Status: Im Test.

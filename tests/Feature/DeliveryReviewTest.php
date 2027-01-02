@@ -36,25 +36,27 @@ use Tests\TestCase;
  * Geschützte Angaben und Excel-Dateien in den Listen der Primarschulgemeinde (#1031, DB-Standard RS12, Auflagen 2723–2733): je Konto,
  * Lieferung und Gruppe zu zweit freigegeben, je Abruf neu bestätigt. Alle Angaben sind erfunden.
  */
-final class DeliveryReviewTest extends TestCase
+class DeliveryReviewTest extends TestCase
 {
     use RefreshDatabase;
 
-    private TransitionRound $round;
+    protected const PERSONA_DENIAL = 'Testpersonen';
 
-    private SendingMunicipality $municipality;
+    protected TransitionRound $round;
 
-    private MunicipalityDelivery $delivery;
+    protected SendingMunicipality $municipality;
 
-    private TransitionStudent $student;
+    protected MunicipalityDelivery $delivery;
 
-    private User $office;
+    protected TransitionStudent $student;
 
-    private User $admin;
+    protected User $office;
 
-    private User $second;
+    protected User $admin;
 
-    private string $ahv;
+    protected User $second;
+
+    protected string $ahv;
 
     protected function setUp(): void
     {
@@ -74,7 +76,19 @@ final class DeliveryReviewTest extends TestCase
         $this->deliver([]);
     }
 
-    private function officeOf(SendingMunicipality $municipality, string $email): User
+    /** Ohne Recht, Benutzer zu verwalten. */
+    protected function demote(User $user): void
+    {
+        $user->forceFill(['role' => 'reader'])->save();
+    }
+
+    /** @param  array<string, mixed>  $more */
+    protected function staff(string $role, array $more = []): User
+    {
+        return User::factory()->withTwoFactor()->create(['role' => $role] + $more);
+    }
+
+    protected function officeOf(SendingMunicipality $municipality, string $email): User
     {
         $office = User::factory()->withTwoFactor()->make(['email' => $email, 'role' => 'primary_office']);
         $office->forceFill(['sending_municipality_id' => $municipality->id, 'last_login_on' => today()])->save();
@@ -82,7 +96,7 @@ final class DeliveryReviewTest extends TestCase
         return $office;
     }
 
-    private function deliveryOf(SendingMunicipality $municipality, User $office): MunicipalityDelivery
+    protected function deliveryOf(SendingMunicipality $municipality, User $office): MunicipalityDelivery
     {
         $delivery = new MunicipalityDelivery(['transition_round_id' => $this->round->id, 'sending_municipality_id' => $municipality->id]);
         $delivery->forceFill(['due_on' => now()->addDays(10)->toDateString(), 'invited_at' => now(), 'invited_user_id' => $office->id])->save();
@@ -91,7 +105,7 @@ final class DeliveryReviewTest extends TestCase
     }
 
     /** @param  array<string, string>  $more  wie aus der Datei der Gemeinde */
-    private function deliver(array $more): void
+    protected function deliver(array $more): void
     {
         DeliveryFields::record(fn () => DeliveredState::recording($this->round->id, $this->municipality->id)?->created($this->student, $more + [
             'family_name' => 'Sonnenberg', 'given_name' => 'Lia', 'born_on' => '2015-04-12', 'phone' => '000 000 00 00', 'previous_school_location' => 'Vorjahresort',
@@ -100,7 +114,7 @@ final class DeliveryReviewTest extends TestCase
         ]));
     }
 
-    private function enter(User $user): static
+    protected function enter(User $user): static
     {
         $user->refresh();
         $this->flushSession()->actingAs($user)->withSession([TwoFactor::SESSION_CONFIRMED => now()->getTimestamp()]);
@@ -109,7 +123,7 @@ final class DeliveryReviewTest extends TestCase
     }
 
     /** @param  list<string>  $groups */
-    private function grant(array $groups, ?User $office = null, ?MunicipalityDelivery $delivery = null): DeliveryReviewGrant
+    protected function grant(array $groups, ?User $office = null, ?MunicipalityDelivery $delivery = null): DeliveryReviewGrant
     {
         $office ??= $this->office;
         $reviews = app(DeliveryReviews::class);
@@ -120,7 +134,7 @@ final class DeliveryReviewTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $body */
-    private function fetch(string $path, array $body = []): TestResponse
+    protected function fetch(string $path, array $body = []): TestResponse
     {
         return $this->postJson('/primar/einschulungen/'.$this->round->id.'/listen/'.$path, $body);
     }
@@ -130,7 +144,7 @@ final class DeliveryReviewTest extends TestCase
      *
      * @param  array<string, mixed>  $body
      */
-    private function confirmed(string $path, array $body = [], ?User $user = null): TestResponse
+    protected function confirmed(string $path, array $body = [], ?User $user = null): TestResponse
     {
         $user ??= $this->office;
         $question = $this->fetch($path, $body)->assertStatus(423);
@@ -141,7 +155,7 @@ final class DeliveryReviewTest extends TestCase
         return $this->fetch($path, $body);
     }
 
-    private function sheet(TestResponse $response): string
+    protected function sheet(TestResponse $response): string
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'liste-');
         file_put_contents($path, (string) $response->assertOk()->getContent());
@@ -275,7 +289,7 @@ final class DeliveryReviewTest extends TestCase
         $this->assertArrayNotHasKey('remarks', DeliveredStudent::query()->sole()->protected_payload ?? []);
     }
 
-    private function deliverAgain(): void
+    protected function deliverAgain(): void
     {
         DeliveryFields::record(fn () => DeliveredState::recording($this->round->id, $this->municipality->id)?->changed($this->student->refresh(), ['remarks' => 'wieder mit Ort']));
     }
@@ -334,7 +348,7 @@ final class DeliveryReviewTest extends TestCase
         $reviews->reject($this->second, $second);
         $this->assertSame('rejected', $second->refresh()->status);
         $third = $reviews->request($this->admin, $this->office, $this->delivery, ['ahv'], 'GV-14');
-        $this->admin->forceFill(['role' => 'reader'])->save();
+        $this->demote($this->admin);
         $this->enter($this->second)->post('/admin/rollenantraege/freigabe/'.$third->id.'/bestaetigen')->assertSessionHasErrors('request');
         $this->assertSame([], DeliveryReviews::rights($this->office, $this->delivery));
     }
@@ -368,7 +382,7 @@ final class DeliveryReviewTest extends TestCase
     public function test_testpersonen_entscheiden_nicht_ueber_echte_konten(): void
     {
         config(['registry.test_mode.enabled' => true]);
-        $persona = User::factory()->withTwoFactor()->create(['role' => 'school_head', 'email' => 'leitung@'.TestMode::PERSONA_DOMAIN, 'is_test_persona' => true]);
+        $persona = $this->staff('school_head', ['email' => 'leitung@'.TestMode::PERSONA_DOMAIN, 'is_test_persona' => true]);
         $grant = $this->grant(['ahv']);
         $pending = app(DeliveryReviews::class)->request($this->admin, $this->officeOf($this->municipality, 'b.huber@beispielhausen.example'), $this->delivery, ['ahv'], 'GV-15');
         foreach ([fn () => app(DeliveryReviews::class)->end($persona, $grant), fn () => app(DeliveryReviews::class)->reject($persona, $pending)] as $step) {
@@ -376,7 +390,7 @@ final class DeliveryReviewTest extends TestCase
                 $step();
                 $this->fail('Testperson durfte entscheiden');
             } catch (ValidationException $e) {
-                $this->assertStringContainsString('Testpersonen', $e->getMessage());
+                $this->assertStringContainsString(static::PERSONA_DENIAL, $e->getMessage());
             }
         }
         $this->assertSame(['approved', 'pending'], [$grant->refresh()->status, $pending->refresh()->status]);
@@ -489,7 +503,7 @@ final class DeliveryReviewTest extends TestCase
         $this->assertStringNotContainsString($this->ahv, (string) json_encode($admin));
         $this->assertSame('omitted', $admin['ahv']['status']);
 
-        $secretariat = $report(User::factory()->withTwoFactor()->create(['role' => 'secretariat']));
+        $secretariat = $report($this->staff('secretariat'));
         $this->assertStringContainsString('Gelieferter Stand der Primarschule: AHV-Nummer', (string) json_encode($secretariat['ahv'], JSON_UNESCAPED_UNICODE));
         $this->assertStringContainsString($this->ahv, (string) json_encode($secretariat['ahv']));
         $this->assertStringContainsString('Erdnüsse', (string) json_encode($secretariat['special_details'], JSON_UNESCAPED_UNICODE));

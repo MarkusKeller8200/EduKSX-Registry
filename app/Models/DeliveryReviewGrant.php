@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string $municipality_delivery_id
  * @property list<string> $groups
  * @property string $mandate_reference
+ * @property string|null $base_assignment_id Grundzuweisung im Rollenmodell, nur für diese Freigabe
+ * @property string|null $assignment_id Zusatzrolle im Rollenmodell (Core E133)
  * @property string|null $requested_by_id
  * @property 'pending'|'approved'|'rejected'|'expired'|'ended' $status
  * @property string|null $decided_by_id

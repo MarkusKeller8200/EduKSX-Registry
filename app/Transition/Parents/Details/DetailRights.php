@@ -75,7 +75,7 @@ final class DetailRights
             // Schule und Unterricht prüft die Klassenlehrperson
             DetailFields::SCHOOL => false,
             DetailFields::CONTACT, DetailFields::EMERGENCY => $this->home,
-            default => $field !== DetailFields::SOCIAL_SECURITY_NUMBER || (SocialSecurityNumbers::enabled() && ! SocialSecurityNumbers::recorded($this->access->student)),
+            default => $field !== DetailFields::SOCIAL_SECURITY_NUMBER || (SocialSecurityNumbers::enabled() && ! SocialSecurityNumbers::answered($this->access->student)),
         };
     }
 

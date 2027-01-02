@@ -9,16 +9,15 @@ use App\Retention\RestrictionHold;
 use App\Support\Organization;
 use App\Transition\Bista;
 use App\Transition\SocialSecurityNumbers;
-use EduKSX\Core\Access\ProcessingRestricted;
 use EduKSX\Core\Access\ProcessingRestrictionLifted;
 use EduKSX\Core\Access\ProcessingRestrictions;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\ApprovesTexts;
+use Tests\Concerns\RestrictsStudents;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -28,7 +27,7 @@ use Tests\TestCase;
  */
 final class SocialSecurityNumberSwitchTest extends TestCase
 {
-    use ApprovesTexts, RefreshDatabase, TransitionFixtures;
+    use ApprovesTexts, RefreshDatabase, RestrictsStudents, TransitionFixtures;
 
     private string $number;
 
@@ -44,19 +43,6 @@ final class SocialSecurityNumberSwitchTest extends TestCase
     {
         $this->app['env'] = 'production';
         $this->withoutMiddleware([RealDataLock::class, PreventRequestForgery::class]);
-    }
-
-    private function restrict(TransitionStudent $student): string
-    {
-        foreach (['2026_12_18_001100_create_processing_restrictions_table', '2026_12_18_004100_create_processing_restriction_watch_table'] as $file) {
-            (require base_path('vendor/eduksx/core/database/migrations/processing-restrictions/'.$file.'.php'))->up();
-        }
-        $id = (string) Str::uuid7();
-        DB::table(ProcessingRestrictions::TABLE)->insert(['id' => $id, 'organization_id' => Organization::id(), 'resource' => RestrictionHold::STUDENTS, 'record_id' => $student->id,
-            'case_ref' => 'GV-2027-1', 'review_on' => now()->addYear()->toDateString(), 'created_at' => now('UTC')->toDateTimeString(), 'updated_at' => now('UTC')->toDateTimeString()]);
-        event(new ProcessingRestricted(Organization::id(), $id, RestrictionHold::STUDENTS, $student->id));
-
-        return $id;
     }
 
     public function test_ohne_echte_daten_ist_das_feld_an(): void
@@ -131,7 +117,7 @@ final class SocialSecurityNumberSwitchTest extends TestCase
         DB::table('transition_students')->where('id', $this->student->id)->update(['bista_missing_mask' => 0]);
         $this->student->refresh();
         $this->assertSame([], SocialSecurityNumbers::missing($this->student));
-        $id = $this->restrict($this->student);
+        $id = $this->restrictStudent($this->student);
         $this->assertTrue(SocialSecurityNumbers::withheld($this->student));
         $this->assertNull(SocialSecurityNumbers::output($this->student));
         $this->assertSame([], SocialSecurityNumbers::invalid($this->student));
@@ -139,7 +125,7 @@ final class SocialSecurityNumberSwitchTest extends TestCase
         $this->assertSame(1, SocialSecurityNumbers::incomplete(TransitionStudent::query()->whereKey($this->student->id))->count());
 
         $this->signInTeacher();
-        $this->get('/uebertritt/kinder/'.$this->student->id)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('social_security_number.recorded', false));
+        $this->get('/uebertritt/kinder/'.$this->student->id)->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->where('social_security_number.state', 'missing'));
 
         DB::table(ProcessingRestrictions::TABLE)->where('id', $id)->delete();
         event(new ProcessingRestrictionLifted(Organization::id(), $id, RestrictionHold::STUDENTS, $this->student->id));

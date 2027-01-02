@@ -39,7 +39,7 @@ final class StudentRoutesTest extends RouteMatrixCase
             'POST /verwaltung/kinder/{student}/elternmeldungen/uebernehmen', 'POST /verwaltung/kinder/{student}/elternmeldungen/zweite-person/uebernehmen',
             'POST /verwaltung/kinder/{student}/elternmeldungen/zweite-person/verwerfen', 'POST /verwaltung/kinder/{student}/wuensche',
         ], as: 'Sekretariat', tooLow: ['Bearbeiten', 'Sonderpädagogik'], foreign: 'Sekretariat, andere Schule');
-        $this->guard($matrix, ['PUT /verwaltung/kinder/{student}/ahv-nummer'], as: 'Sekretariat', tooLow: ['Administration', 'Bearbeiten'], foreign: 'Sekretariat, andere Schule');
+        $this->guard($matrix, ['PUT /verwaltung/kinder/{student}/ahv-nummer', 'POST /verwaltung/kinder/{student}/ahv-nummer/geprueft'], as: 'Sekretariat', tooLow: ['Administration', 'Bearbeiten'], foreign: 'Sekretariat, andere Schule');
 
         // Zuteilung, Schulpflege und Zweitgespräch: placement_decisions.read_sensitive
         $this->guard($matrix, [

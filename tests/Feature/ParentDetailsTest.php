@@ -19,9 +19,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ParentAccessFixtures;
+use Tests\Concerns\RestrictsStudents;
 use Tests\Concerns\TransitionFixtures;
 use Tests\TestCase;
 
@@ -31,7 +33,7 @@ use Tests\TestCase;
  */
 final class ParentDetailsTest extends TestCase
 {
-    use ParentAccessFixtures, RefreshDatabase, TransitionFixtures;
+    use ParentAccessFixtures, RefreshDatabase, RestrictsStudents, TransitionFixtures;
 
     private const HOME = ['street_address' => 'Musterweg 1', 'postal_code' => '8888', 'locality' => 'Musterhausen'];
 
@@ -303,6 +305,26 @@ final class ParentDetailsTest extends TestCase
         $this->post('/verwaltung/elternmeldungen/'.$item->id.'/uebernehmen')->assertSessionHasNoErrors();
         $this->assertSame('756.9217.0769.85', $this->student->refresh()->social_security_number);
         $this->assertDoesNotMatchRegularExpression(self::NUMBER, (string) DB::table('security_events')->pluck('details')->implode(' '));
+    }
+
+    /** #1081, Auflage 2754: Für die Eltern ist ein Nachtrag zu einer gesperrten Nummer nach der Übernahme erledigt; überschrieben wird nie. */
+    public function test_nachtrag_zu_einer_gesperrten_ahv_nummer(): void
+    {
+        $number = (string) $this->student->social_security_number;
+        $this->signInParent();
+        $this->assertNotNull(self::row($this->details(), 'AHV-Nummer')['value']);
+        $this->restrictStudent($this->student);
+        $this->assertNull(self::row($this->details(), 'AHV-Nummer')['value']);
+        $this->report('student', ['social_security_number' => '756.9217.0769.85'])->assertSessionHasNoErrors();
+        $item = ParentReportItem::query()->sole();
+        $this->secretariat();
+        $this->post('/verwaltung/elternmeldungen/'.$item->id.'/uebernehmen')->assertSessionHasNoErrors();
+        $student = $this->student->refresh();
+        $this->assertSame([$number, 'supplement_ignored'], [$student->social_security_number, $student->social_security_number_note]);
+        $this->flushSession();
+        Inertia::flushShared();   // gemeinsame Angaben der vorigen Anfrage bleiben im Test sonst stehen
+        $this->signInParentAgain();
+        $this->assertSame('Erfasst (hier nicht angezeigt)', self::row($this->details(), 'AHV-Nummer')['value']);
     }
 
     public function test_kontaktschutz_setzen_nur_verwaltung_ohne_wert_im_protokoll(): void

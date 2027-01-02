@@ -121,7 +121,7 @@ final class DetailPage
                 'label' => DetailFields::labels($target)[$field],
                 // die AHV-Nummer verlässt den Server nie (Auflagen 737, 2213)
                 'value' => match (true) {
-                    $number => ! SocialSecurityNumbers::recorded($this->access->student) ? null : 'Erfasst (hier nicht angezeigt)',
+                    $number => ! SocialSecurityNumbers::answered($this->access->student) ? null : 'Erfasst (hier nicht angezeigt)',
                     default => DetailFields::display($target, $field, $value),
                 },
                 'type' => DetailFields::type($target, $field),

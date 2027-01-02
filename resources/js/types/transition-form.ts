@@ -95,6 +95,13 @@ export type TransitionFormData = {
 
 export type Option = { value: string; label: string };
 
+export type TeacherNumber = {
+    /** received: nachgetragen, mismatch: als falsch gemeldet; beides prüft die Schulverwaltung */
+    state: 'missing' | 'recorded' | 'received' | 'mismatch';
+    editable: boolean;
+    viewable: boolean;
+};
+
 export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     relationships: { value: string; label: string }[];
     authorities: { value: string; label: string }[];
@@ -103,9 +110,9 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     talk_mail: TalkMail | null;
     /** Herkunft nur bis zum Abschluss der Klasse (RS10) */
     origin_visible: boolean;
-    /** AHV-Nummer (RS11): nur ob sie fehlt und ob sie hier nachgetragen werden kann, nie der Wert */
+    /** AHV-Nummer (RS11, #1081): nur der Stand, nie der Wert; zum Kontrollieren lädt ihn die Seite auf Knopfdruck */
     /** null: mit einem Zugang über EduKSX-Ident nie sichtbar (#510, Auflage 1540) */
-    social_security_number: { recorded: boolean; editable: boolean } | null;
+    social_security_number: TeacherNumber | null;
     /** all: Zugang über EduKSX-Ident, ohne Rückseite und AHV-Nummer; special_needs: mit echten Daten ohne Konto, nur ohne Rückseite (#1044) */
     protected_elsewhere: 'all' | 'special_needs' | null;
     /** ohne Formular der Sekundarschule null (#124, M6) */

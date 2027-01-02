@@ -511,6 +511,9 @@ final class RegistryDataClasses
                 'born_on' => self::P,
                 // K3 AHV-Nummer und K2 erweiterte Personalien (nur «changed» in der Historie)
                 'social_security_number' => self::S,
+                // Nachtrag oder Abweichung (#1081): nur Art und Zeitpunkt
+                'social_security_number_note' => self::S,
+                'social_security_number_noted_at' => self::S,
                 'nationality_code' => self::S,
                 'first_language_code' => self::S,
                 'street_address' => self::P,

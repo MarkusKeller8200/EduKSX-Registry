@@ -810,6 +810,9 @@ Route::middleware(['auth', 'two-factor'])->group(function (): void {
         // AHV-Nummer erfassen, korrigieren, löschen (RS11): Schulverwaltung für Lernende
         Route::put('/kinder/{student}/ahv-nummer', [SocialSecurityNumberController::class, 'update'])->whereUuid('student')
             ->middleware(['can:transition_students.write_ahv_sensitive', 'throttle:30,1'])->name('kinder.ssn');
+        // Nachtrag oder gemeldete Abweichung geprüft (#1081)
+        Route::post('/kinder/{student}/ahv-nummer/geprueft', [SocialSecurityNumberController::class, 'settle'])->whereUuid('student')
+            ->middleware(['can:transition_students.write_ahv_sensitive', 'throttle:30,1'])->name('kinder.ssn.settle');
         // Resultat nach dem Abschluss (#324, U65): Gymiprüfung, Sportschule, Privatschule
         Route::put('/kinder/{student}/resultat', [ExitOutcomeController::class, 'update'])->whereUuid('student')->middleware('can:transition_rounds.write')->name('kinder.exit-outcome');
         Route::get('/kinder/{student}', [TransitionClassController::class, 'student'])->middleware('can:placement_decisions.read')->name('kinder.show');
@@ -1495,6 +1498,9 @@ Route::middleware([TransitionHeaders::class, EncryptHistoryMiddleware::class])->
         Route::put('/kinder/{student}', [StudentController::class, 'update'])->name('uebertritt.student.update');
         // fehlende AHV-Nummer nachtragen (RS11): eigener Endpunkt, die Antwort enthält den Wert nie
         Route::put('/kinder/{student}/ahv-nummer', [StudentController::class, 'recordSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn');
+        // erfasste AHV-Nummer kontrollieren (#1081, AH4): anzeigen mit Eintrag im Protokoll, Abweichung melden
+        Route::post('/kinder/{student}/ahv-nummer/anzeigen', [StudentController::class, 'showSocialSecurityNumber'])->middleware('throttle:60,1')->name('uebertritt.student.ssn.show');
+        Route::post('/kinder/{student}/ahv-nummer/abweichung', [StudentController::class, 'reportSocialSecurityNumber'])->middleware('throttle:20,1')->name('uebertritt.student.ssn.report');
         Route::post('/kinder/{student}/abschliessen', [StudentController::class, 'submit'])->name('uebertritt.student.submit');
         Route::get('/kinder/{student}/formular.pdf', [StudentController::class, 'pdf'])->middleware('throttle:60,1')->name('uebertritt.student.pdf');
         Route::get('/kinder/{student}/entscheid-{decision}.pdf', [StudentController::class, 'placementDecisionPdf'])->whereIn('decision', DocumentPath::DECISIONS)->middleware('throttle:60,1')->name('uebertritt.student.placement-decision-pdf');

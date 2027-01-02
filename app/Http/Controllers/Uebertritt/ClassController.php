@@ -90,7 +90,7 @@ class ClassController extends Controller
                     ];
                 }
 
-                $ssnMissing = $protected && ! $submitted && SocialSecurityNumbers::enabled() && ! SocialSecurityNumbers::recorded($student);
+                $ssnMissing = $protected && ! $submitted && SocialSecurityNumbers::enabled() && ! SocialSecurityNumbers::answered($student);
 
                 return [
                     ...$base,

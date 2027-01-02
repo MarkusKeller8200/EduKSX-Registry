@@ -652,7 +652,10 @@ final class SubjectAccessReport
             }
             $this->reads['ahv'] = true;
 
-            return [$this->fields(['AHV-Nummer' => $s->social_security_number]), ...$delivered];
+            return [$this->fields([
+                'AHV-Nummer' => $s->social_security_number,
+                'Nachtrag oder Abweichung gemeldet am' => $s->social_security_number_noted_at?->timezone('Europe/Zurich')->format('d.m.Y H:i'),
+            ]), ...$delivered];
         });
 
         $categories[] = $this->category('special_details', 'Besondere Angaben der Gemeindeliste', 'transition_students.read_special_details', function () use ($s): array {

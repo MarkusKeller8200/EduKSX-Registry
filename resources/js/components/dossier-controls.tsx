@@ -6,12 +6,17 @@ import {
     Field,
     Input,
     NativeSelect,
+    formatDateTime,
 } from '@eduksx/ui';
 import { useState } from 'react';
 import { SaveButton } from '@/components/save-button';
 import { AUTHORITY_HINT } from '@/lib/guardian-authority';
 import { hasChanges } from '@/lib/form-changes';
-import type { Guardian, SocialSecurityNumberProps } from '@/types/dossier';
+import type {
+    Guardian,
+    NumberNoteKind,
+    SocialSecurityNumberProps,
+} from '@/types/dossier';
 
 /**
  * «Kontaktangaben schützen» (#841, Auflage 2214): Der Elternzugang zeigt dann keiner Person Adresse, Telefon und Notfallkontakte des
@@ -350,6 +355,28 @@ export function NoDeliveryToggle({
     );
 }
 
+/** Nachtrag oder Abweichung zur AHV-Nummer (#1081) */
+export const NUMBER_NOTES: Record<
+    NumberNoteKind,
+    { title: string; short: string; text: string }
+> = {
+    supplement: {
+        title: 'AHV-Nummer nachgetragen',
+        short: 'nachgetragen',
+        text: 'Die fehlende Nummer wurde nachgetragen und gespeichert. Bitte prüfen.',
+    },
+    supplement_ignored: {
+        title: 'Nachtrag zur AHV-Nummer nicht gespeichert',
+        short: 'Nachtrag nicht gespeichert',
+        text: 'Es war schon eine Nummer erfasst, darum wurde der Nachtrag nicht gespeichert. Wer ihn gemacht hat, erfährt das nicht. Bitte die erfasste Nummer prüfen.',
+    },
+    mismatch: {
+        title: 'AHV-Nummer als falsch gemeldet',
+        short: 'als falsch gemeldet',
+        text: 'Die Klassenlehrperson hat gemeldet, dass die erfasste Nummer nicht stimmt. Bitte mit den Eltern klären und berichtigen.',
+    },
+};
+
 /** AHV-Nummer erfassen, korrigieren oder löschen (RS11); leer speichern löscht sie. */
 export function SocialSecurityNumberEditor({
     studentId,
@@ -362,6 +389,7 @@ export function SocialSecurityNumberEditor({
 }) {
     const [open, setOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [settling, setSettling] = useState(false);
     const form = useForm({ social_security_number: current ?? '' });
     const save = (remove = false) =>
         new Promise<void>((resolve) => {
@@ -385,6 +413,39 @@ export function SocialSecurityNumberEditor({
             {info.problem ? (
                 <Alert variant="warning" title="AHV-Nummer prüfen">
                     {info.problem}
+                </Alert>
+            ) : null}
+            {info.note !== null ? (
+                <Alert
+                    variant="warning"
+                    title={NUMBER_NOTES[info.note.kind].title}
+                >
+                    <p>{NUMBER_NOTES[info.note.kind].text}</p>
+                    {info.note.at !== null ? (
+                        <p>Eingegangen am {formatDateTime(info.note.at)}.</p>
+                    ) : null}
+                    {info.editable ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="mt-2"
+                            loading={settling}
+                            onClick={() =>
+                                router.post(
+                                    `/verwaltung/kinder/${studentId}/ahv-nummer/geprueft`,
+                                    { version: info.version },
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                        onStart: () => setSettling(true),
+                                        onFinish: () => setSettling(false),
+                                    },
+                                )
+                            }
+                        >
+                            Geprüft, Nummer stimmt
+                        </Button>
+                    ) : null}
                 </Alert>
             ) : null}
             {info.duplicates.length > 0 ? (

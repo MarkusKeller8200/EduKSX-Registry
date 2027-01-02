@@ -7,6 +7,7 @@ import {
     NativeSelect,
     SearchField,
     cn,
+    formatDateTime,
 } from '@eduksx/ui';
 import { useStil } from '@eduksx/ui/experimental';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import { AssignStudentsSheet } from '@/components/assign-students-sheet';
 import { AssignTeacherSheet } from '@/components/assign-teacher-sheet';
 import { BulkInvitationsPanel } from '@/components/bulk-invitations';
 import { ClassAccessSheet, sendBlocked } from '@/components/class-access-sheet';
+import { NUMBER_NOTES } from '@/components/dossier-controls';
 import { EmptyResult } from '@/components/empty-result';
 import { PageSection } from '@/components/page-layout';
 import { PictureHero } from '@/components/picture-hero';
@@ -25,6 +27,7 @@ import {
 import { REVIEW_STATES } from '@/components/review-status';
 import { RoundPicker } from '@/components/round-picker';
 import { useOpened } from '@/hooks/use-opened';
+import { TextLink } from '@/components/text-link';
 import AdminLayout from '@/layouts/admin-layout';
 import { plural } from '@/lib/class-review';
 import { ensureStepUp } from '@/lib/step-up';
@@ -36,6 +39,7 @@ import type {
     ReviewMunicipality,
     ReviewStatus,
 } from '@/types/class-review';
+import type { NumberNoteKind } from '@/types/dossier';
 import type { SharedProps } from '@/types/shared';
 
 const STATUSES: ReviewStatus[] = ['open', 'error', 'changed', 'checked'];
@@ -50,6 +54,7 @@ export default function ClassReviewList({
     can_review: canReview,
     with_addresses: withNames,
     municipalities,
+    number_notes: numberNotes,
     bulk,
 }: {
     round: AccessRound & { closed: boolean };
@@ -57,6 +62,14 @@ export default function ClassReviewList({
     can_review: boolean;
     with_addresses: boolean;
     municipalities: ReviewMunicipality[];
+    /** Nachträge und gemeldete Abweichungen zur AHV-Nummer, nur Sekretariat (#1081) */
+    number_notes: {
+        id: string;
+        name: string;
+        class: string;
+        kind: NumberNoteKind;
+        at: string | null;
+    }[];
     bulk: BulkInvitations | null;
 }) {
     const { auth, errors } = usePage<
@@ -319,6 +332,40 @@ export default function ClassReviewList({
                     )}
                 </section>
             )}
+            {numberNotes.length > 0 ? (
+                <PageSection
+                    number={classic ? 2 : undefined}
+                    title="AHV-Nummern prüfen"
+                    description={
+                        <p>
+                            Diese Nummern wurden nachgetragen oder als falsch
+                            gemeldet. Prüfen Sie sie auf der Seite des Kindes.
+                        </p>
+                    }
+                >
+                    <ul className="flex flex-col divide-y divide-border">
+                        {numberNotes.map((note) => (
+                            <li
+                                key={note.id}
+                                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm"
+                            >
+                                <TextLink
+                                    href={`/verwaltung/kinder/${note.id}#ahv-heading`}
+                                >
+                                    {note.name}
+                                </TextLink>
+                                <span>{note.class}</span>
+                                <span>{NUMBER_NOTES[note.kind].short}</span>
+                                {note.at !== null ? (
+                                    <span className="text-muted-foreground">
+                                        {formatDateTime(note.at)}
+                                    </span>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ul>
+                </PageSection>
+            ) : null}
             {canReview && round.reopened ? (
                 <Alert variant="info">
                     Nach dem Wiederöffnen gibt es keinen Sammelversand. Links

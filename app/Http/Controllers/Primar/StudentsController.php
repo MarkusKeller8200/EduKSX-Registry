@@ -33,6 +33,7 @@ use App\Transition\NameKey;
 use App\Transition\Parents\AddressRelease;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\RelationshipType;
+use App\Transition\SocialSecurityNumberNotes;
 use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\SocialSecurityNumber;
@@ -248,7 +249,7 @@ class StudentsController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
-        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($student, $studentValues, $values, $given): void {
+        $this->entry->write($user, $delivery, function (MunicipalityDelivery $delivery) use ($user, $student, $studentValues, $values, $given): void {
             // hat die Sek eine Angabe inzwischen ergänzt, überschreibt der Nachtrag sie nicht
             $student = $this->students($delivery)->whereKey($student->id)->lockForUpdate()->firstOrFail();
             if (array_diff_key($values, $given($student)) !== []) {
@@ -260,7 +261,13 @@ class StudentsController extends Controller
                 $detail->fill($details)->save();
             }
             $plain = array_diff_key($studentValues, array_flip(['gender', 'isr']));
-            $student->forceFill($plain);
+            $own = $plain;
+            if (isset($plain['social_security_number']) && SocialSecurityNumbers::withheld($student)) {
+                // gesperrt: nie überschreiben, der Stand danach ist für die Schulgemeinde derselbe (#1081, Auflage 2754)
+                SocialSecurityNumberNotes::supplement($student, $plain['social_security_number'], new Actor('user', $user->id));
+                unset($own['social_security_number']);
+            }
+            $student->forceFill($own);
             // die AHV-Nummer steht nicht auf dem Formular (RS11)
             self::delivered($delivery)?->changed($student, $plain + $details);
             $onForm = array_diff(array_keys($student->getDirty()), ['social_security_number']) !== [];

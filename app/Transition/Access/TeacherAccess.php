@@ -82,6 +82,15 @@ final readonly class TeacherAccess
     }
 
     /**
+     * Die AHV-Nummer zur Kontrolle anzeigen (#1081, AH4)? Nur mit einem Link (UT14) und nur in Umgebungen ohne echte Daten: Der Code per
+     * E-Mail genügt dafür nicht (UT9 m, Auflage 2755). Eine fehlende nachtragen geht weiter mit jedem Link.
+     */
+    public function readsSocialSecurityNumber(): bool
+    {
+        return $this->source instanceof AccessLink && RoleModel::withoutRealData();
+    }
+
+    /**
      * Beilage «Fördermassnahmen» (K4) öffnen und bearbeiten? Nie über EduKSX-Ident (Auflage 1540) und mit einem Link nur in Umgebungen
      * ohne echte Daten: Der Code per E-Mail genügt dafür nicht mehr (#1044, UT9 d, Auflage 2720). Sonst fehlt sie ganz, auch als Stand,
      * Zähler, PDF und Unterschrift.

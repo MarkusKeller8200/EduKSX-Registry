@@ -21,6 +21,7 @@ use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\RelationshipType;
 use App\Transition\RoundLock;
+use App\Transition\SocialSecurityNumberNotes;
 use App\Transition\SocialSecurityNumbers;
 use EduKSX\Core\Data\Actor;
 use EduKSX\Core\Data\DataChanges;
@@ -685,6 +686,12 @@ final class ParentReports
             if ($item->field === DetailFields::SOCIAL_SECURITY_NUMBER) {
                 if (! SocialSecurityNumbers::enabled()) {
                     throw ValidationException::withMessages(['report' => 'Die AHV-Nummer ist ausgeschaltet, bis die Schule die Verwendung bestätigt hat.']);
+                }
+                // gesperrt: nicht überschreiben, für die Eltern gilt der Nachtrag als erledigt (#1081, Auflage 2754)
+                if (SocialSecurityNumbers::withheld($student)) {
+                    SocialSecurityNumberNotes::supplement($student, $value, $user === null ? null : new Actor('user', $user->id));
+
+                    return;
                 }
                 // Eltern tragen nur eine fehlende Nummer nach
                 if ($student->social_security_number !== null) {

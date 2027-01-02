@@ -34,6 +34,7 @@ const source = (changes: Partial<Source> = {}): Source => ({
         editable: true,
         deletable: false,
         version: 1,
+        note: null,
         problem: null,
         duplicates: [],
     },

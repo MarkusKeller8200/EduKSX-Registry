@@ -85,6 +85,15 @@ final class SocialSecurityNumbers
         return trim((string) $student->social_security_number) !== '' && ! self::withheld($student);
     }
 
+    /**
+     * Für Klassenlehrperson, Eltern und Schulgemeinde: erfasst oder nachgetragen? Ein Nachtrag zählt auch, wenn die Nummer gesperrt ist;
+     * sonst verriete der Stand die Sperre (Auflage 2753).
+     */
+    public static function answered(TransitionStudent $student): bool
+    {
+        return self::recorded($student) || $student->social_security_number_noted_at !== null;
+    }
+
     /** Wert für Dateien; null bei ausgeschaltetem Feld und bei einer Sperre */
     public static function output(TransitionStudent $student): ?string
     {
@@ -98,9 +107,13 @@ final class SocialSecurityNumbers
      */
     public static function missing(TransitionStudent $student): array
     {
-        return Bista::missing(self::enabled() && self::withheld($student)
-            ? $student->bista_missing_mask | Bista::BITS[self::FIELD]
-            : $student->bista_missing_mask & self::counted());
+        $mask = $student->bista_missing_mask & self::counted();
+
+        return Bista::missing(match (true) {
+            ! self::enabled() || ! self::withheld($student) => $mask,
+            $student->social_security_number_noted_at !== null => $mask & ~Bista::BITS[self::FIELD],
+            default => $mask | Bista::BITS[self::FIELD],
+        });
     }
 
     /** @return list<string> erfasst, aber ungültig (#904); nie bei einer Sperre */
@@ -118,11 +131,16 @@ final class SocialSecurityNumbers
     public static function incomplete(Builder $query): Builder
     {
         return $query->where(function (Builder $q): void {
-            $q->whereRaw('(bista_missing_mask & ?) <> 0', [self::counted()]);
             $withheld = self::enabled() ? array_keys(self::withheldIds()) : [];
-            if ($withheld !== []) {
-                $q->orWhereIn('transition_students.id', $withheld);
+            if ($withheld === []) {
+                $q->whereRaw('(bista_missing_mask & ?) <> 0', [self::counted()]);
+
+                return;
             }
+            $q->where(fn (Builder $open) => $open->whereNotIn('transition_students.id', $withheld)->whereRaw('(bista_missing_mask & ?) <> 0', [self::counted()]))
+                ->orWhere(fn (Builder $closed) => $closed->whereIn('transition_students.id', $withheld)
+                    ->where(fn (Builder $gap) => $gap->whereNull('social_security_number_noted_at')
+                        ->orWhereRaw('(bista_missing_mask & ?) <> 0', [self::counted() & ~Bista::BITS[self::FIELD]])));
         });
     }
 

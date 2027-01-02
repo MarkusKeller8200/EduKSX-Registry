@@ -484,7 +484,11 @@ final class IdentLoginTest extends TestCase
         Http::fake(['*' => Http::response('', 503)]);
 
         $this->get('/anmelden/extern/ident')->assertRedirect('/anmelden');
-        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true)->where('identReason', fn (string $reason): bool => str_contains($reason, 'zurzeit gestört')));
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identFailed', true)->where('identReason', fn (string $reason): bool => str_contains($reason, 'zurzeit gestört') && str_contains($reason, 'zuständige Stelle Ihrer Schule')));
+        // mit der Stelle des Betriebs (#1048)
+        config(['eduksx.federation.support' => 'Informatikdienst, support@schule.example']);
+        $this->get('/anmelden/extern/ident')->assertRedirect('/anmelden');
+        $this->get('/anmelden')->assertInertia(fn (Assert $p) => $p->where('identReason', fn (string $reason): bool => str_ends_with($reason, 'Fragen beantwortet: Informatikdienst, support@schule.example')));
         $user = $this->person();
         $this->post('/anmelden', ['email' => $user->email, 'password' => UserFactory::PASSWORD])->assertRedirect('/anmelden/code');
     }

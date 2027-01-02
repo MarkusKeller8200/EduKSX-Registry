@@ -592,6 +592,13 @@ export function sekNav(
                 href: '/verwaltung/rechte/ueberpruefung',
                 icon: icon(ListChecks),
             },
+            // nur für das Schulpräsidium (#1048)
+            has(can, 'access_authority.open') && {
+                id: 'schulpraesidium',
+                label: 'Schulpräsidium',
+                href: '/verwaltung/rechte/schulpraesidium',
+                icon: icon(ShieldCheck),
+            },
             // nur solange das neue Rollenmodell vorbereitet wird oder gilt (#322)
             has(can, 'access_proposals.open') && {
                 id: 'rollen-vorschlaege',

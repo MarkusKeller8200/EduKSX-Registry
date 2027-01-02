@@ -213,7 +213,8 @@ final class EscolaListTest extends TestCase
         foreach (array_unique(['import_runs', 'import_rows', 'escola_transfers', ...array_values($tables)]) as $table) {
             $purpose = Purposes::all()[$table] ?? null;
             $this->assertNotNull($purpose, $table);
-            $this->assertNotSame('', trim($purpose['purpose']).trim($purpose['retention']), $table);
+            $this->assertNotSame('', trim($purpose['purpose']), $table);
+            $this->assertNotSame('', trim($purpose['retention']), $table);
         }
     }
 

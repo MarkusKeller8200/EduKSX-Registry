@@ -1,3 +1,3 @@
 # ZAP-Regeln (#1047): Regel-ID<TAB>IGNORE|WARN|FAIL<TAB>Begründung. IGNORE nur mit Begründung; nie Einzelheiten zu einer offenen Lücke
-10038	IGNORE	Inhaltsregeln laufen bis zur Umstellung nur meldend (EDUKSX_CONTENT_POLICY=report); danach diese Zeile entfernen
-10055	IGNORE	durchgesetzt sind frame-ancestors, frame-src, object-src und base-uri, der Rest meldet nur; danach diese Zeile entfernen
+10038	IGNORE	Inhaltsregeln: Umstellung geplant, siehe DEPLOY.md; danach diese Zeile entfernen
+10055	IGNORE	Inhaltsregeln: Umstellung geplant, siehe DEPLOY.md; danach diese Zeile entfernen

@@ -27,19 +27,31 @@ esac
 
 mkdir -p "$ORDNER"
 ORDNER=$(cd "$ORDNER" && pwd)
-cp "$HIER/regeln.tsv" "$ORDNER/regeln.tsv"
-chmod a+rwx "$ORDNER"
-rm -f "$ORDNER/bericht.json"
+# der Container schreibt als anderer Benutzer: nur der innere Ordner ist offen, der äussere gehört der Person allein
+chmod 700 "$ORDNER"
+INNEN="$ORDNER/wrk"
+rm -rf "$INNEN" && mkdir "$INNEN" && chmod a+rwx "$INNEN"
+rm -f "$ORDNER/bericht.json" "$ORDNER/bericht.html"
+
+cp "$HIER/regeln.tsv" "$INNEN/regeln.tsv"
 
 ZUSATZ=()
 # Kopfzeile, mit der Cloudflare den Scan durchlässt (docs/PENTEST-SELBST.md); nur Buchstaben und Ziffern, weil ZAP den Wert als Konfiguration liest
 if [ -n "${ZAP_SCAN_HEADER:-}" ]; then
   [[ "$ZAP_SCAN_HEADER" =~ ^[A-Za-z0-9]{20,100}$ ]] || { echo "ZAP_SCAN_HEADER: 20 bis 100 Buchstaben und Ziffern" >&2; exit 2; }
   R='-config replacer.full_list(0)'
-  ZUSATZ=(-z "$R.description=scan $R.enabled=true $R.matchtype=REQ_HEADER $R.matchstr=X-Zap-Scan $R.regex=false $R.replacement=$ZAP_SCAN_HEADER")
+  ZUSATZ=(-z "$R.description=scan $R.enabled=true $R.matchtype=REQ_HEADER $R.matchstr=X-Zap-Scan $R.regex=false $R.url=https://registry-test.eduksx.ch.* $R.replacement=$ZAP_SCAN_HEADER")
 fi
 
+# Eine Sperrseite gälte sonst als bestandener Scan. Der Wert geht über die Standardeingabe, nie in die Prozessliste
+STATUS=$(if [ -n "${ZAP_SCAN_HEADER:-}" ]; then printf 'header = "X-Zap-Scan: %s"\n' "$ZAP_SCAN_HEADER"; fi | curl -sS --max-time 20 -K - -o /dev/null -w '%{http_code}' "$ZIEL/" || true)
+case "$STATUS" in
+  200 | 302) ;;
+  *) echo "Die Registry antwortet nicht wie erwartet: Der Scan startet nicht." >&2; exit 3 ;;
+esac
+
 # -I: Warnungen brechen nicht ab; bewertet wird der Bericht (bewerten.py)
-docker run --rm -v "$ORDNER:/zap/wrk:rw" "$IMAGE" "$SKRIPT" -t "$ZIEL" -c regeln.tsv \
+docker run --rm -v "$INNEN:/zap/wrk:rw" "$IMAGE" "$SKRIPT" -t "$ZIEL" -c regeln.tsv \
   -r bericht.html -J bericht.json -I -j "${ZUSATZ[@]}" || true
+cp "$INNEN"/bericht.* "$ORDNER/" 2>/dev/null || true
 [ -s "$ORDNER/bericht.json" ] || { echo "Kein Bericht: Der Scan kam nicht zustande." >&2; exit 3; }

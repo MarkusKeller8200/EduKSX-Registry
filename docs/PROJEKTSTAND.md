@@ -7,6 +7,8 @@
 
 ## Umgesetzt
 
+> 2027-01-02: Core 0.21.0 (#440, erster Teil), Angriffstests und Scan (#1047), besondere Angaben aus Escola nur mit Wahl (#1058, Auflagen 2653, 2654). Neun Migrationen aus dem Core. Status: Im Test.
+>
 > 2027-01-01: Auskunftsseiten in Sitemap und «Zugriff je Seite» nach den betroffenen Personen benannt (#1053). Nur Bezeichnungen, Rechte und Adressen unverändert. Keine Migration. Status: Im Test.
 >
 > 2027-01-01: Benutzerverwaltung mit den Registern «Konten», «Klassenlehrpersonen» und «Eltern», mit Suche und Filtern (#1051). AD121, Auflagen 2650–2652, `AccessRegister`, `NameSearch`. Keine Migration. Status: Im Test.

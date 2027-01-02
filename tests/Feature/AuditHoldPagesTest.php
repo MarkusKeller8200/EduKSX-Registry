@@ -72,11 +72,11 @@ final class AuditHoldPagesTest extends TestCase
             $id = $this->assign($this->admin, $user, $role);
             $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
             // niemand genehmigt den eigenen Antrag
-            $this->as($this->admin)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->version($id))->assertSessionHasErrors('schritt');
+            $this->as($this->admin)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasErrors('schritt');
             // den Schritt des Core lässt AuditHoldPages nicht zu: Neu vergeben geht nur über das Formular
             $this->as($this->president)->post(self::ASSIGNMENTS."/$id/neu-vergeben")->assertSessionHasErrors('schritt');
             $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
-            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->version($id))->assertSessionHasNoErrors();
+            $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasNoErrors();
             $this->assertSame(Assignments::ACTIVE, Assignments::state($id));
         }
     }
@@ -293,7 +293,7 @@ final class AuditHoldPagesTest extends TestCase
         $target = User::factory()->role('reader')->create();
         $id = $this->assign($this->admin, $target, 'governance.security_officer');
         $target->forceFill(['disabled_at' => now()])->save();
-        $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->version($id))->assertSessionHasErrors('schritt');
+        $this->as($this->president)->post(self::ASSIGNMENTS."/$id/genehmigen", $this->entryState($id))->assertSessionHasErrors('schritt');
         $this->assertSame(Assignments::REQUESTED, Assignments::state($id));
     }
 

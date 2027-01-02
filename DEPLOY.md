@@ -415,7 +415,7 @@ ausführenden Person, 2 bis 8 Buchstaben und Ziffern, kein Name. Gibt der Befehl
 1. Die erste Person startet den Befehl. Er stellt nur einen Antrag.
 2. Eine andere Person startet denselben Befehl mit ihrem Kürzel und zusätzlich `--bestaetigen`, bevor der Antrag verfällt. Erst dann wirkt er.
 
-Zu zweit gehen `registry:halt-einrichten`, `eduksx:admin-entsperren`, `eduksx:zweiter-faktor`, `eduksx:notfallkonto zuruecksetzen` und das Anlegen eines
+Zu zweit gehen `registry:halt-einrichten`, `eduksx:bestandsabgleich` mit `--freigeben`, `--verwerfen` oder `--vermerke-aufheben`, `eduksx:verknuepfungen-pruefen` mit `--loesen` oder `--geklaert`, `eduksx:admin-entsperren`, `eduksx:zweiter-faktor`, `eduksx:notfallkonto zuruecksetzen` und das Anlegen eines
 Notfallkontos. Bei der ersten Einrichtung reicht auf dev und test eine Person, im Betrieb nicht. `eduksx:notfallkonto sperren` und
 `entfernen` sowie `eduksx:rollen-uebernehmen` gehen allein. Jeder Lauf steht im Sicherheitsprotokoll und geht an `EDUKSX_COMMAND_CONTACT`, auch ein
 abgewiesener. Ohne diese Adresse (oder `EDUKSX_ACCOUNT_CONTACT`) und ohne eingerichteten Mailversand gehen im Betrieb keine Befehle zu zweit.
@@ -440,6 +440,8 @@ Neun Migrationen laufen beim Start des Containers. Danach gilt:
   gesperrt hat (Sperren von früher), öffnet nur der Befehl `registry:konto-anlegen <E-Mail> --entsperren`.
 - **Ist `EDUKSX_ERASURE_KEY` gesetzt** und hat das Löschregister Einträge: im Wartungsmodus aktualisieren, `eduksx:loeschregister --anwenden --probelauf`
   prüfen, dann `--anwenden`. Vorher antwortet die Registry mit 503.
+- **Mit `REGISTRY_ACCESS_CORE=ein`:** Die Rechte der Registry haben sich geändert (Kennzeichen bei zwei Exportrechten). Unter «Freigabe» die neue Fassung beantragen, eine
+  zweite Person bestätigt sie; bis dahin warten diese beiden Rechte.
 - Unter Administration › System die neuen Zeilen zu Ruheregister, Befehlen, Browser-Rechten und Inhaltsregeln prüfen.
 
 Zurück auf ein älteres Image geht es nur mit der Sicherung von vor dem Update.
@@ -607,7 +609,7 @@ Primar-Verwaltung fragt die Registry nicht nach. Vor der Zuordnung einrichten:
 4. Nach der Zuordnung einmal von Hand: `eduksx:bestandsabgleich`. System zeigt danach den letzten erfolgreichen Lauf.
 
 Meldet «System» ungewöhnlich viele Abweichungen: `eduksx:bestandsabgleich --status` zeigt die Kennung des Laufs. Mit der Schule klären,
-dann `--freigeben` oder `--verwerfen`, je mit `--lauf=… --person=<Konto-ID> --grund=…`. Ruht der Zugang zu Unrecht bei vielen Konten:
+dann `--freigeben` oder `--verwerfen`, je mit `--lauf=… --person=<Konto-ID> --grund=… --auftrag=… --kuerzel=…`, bestätigt von einer zweiten Person mit `--bestaetigen`. Ruht der Zugang zu Unrecht bei vielen Konten:
 Ursache in Ident beheben und `eduksx:bestandsabgleich` erneut starten; die Ruhe endet mit diesem Lauf (wurde Ident selbst zurückgespielt, mit dem übernächsten). Kommt niemand mehr hinein, helfen
 die Notfallkonten. Dauerhaft ausschalten: Schalter leeren, dann
 `eduksx:bestandsabgleich --vermerke-aufheben --person=… --grund=… --auftrag=… --kuerzel=…`, sonst bleibt der Zugang ruhender Konten zu.

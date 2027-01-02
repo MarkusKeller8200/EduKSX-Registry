@@ -110,7 +110,8 @@ final class AuditHoldPages
         }
 
         // Kontosperre erst aufheben, wenn das Konto in der Registry wieder aktiv ist
-        if ($route === 'eduksx.access.assignments.lock' && $request->route('step') === 'entsperren' && ! $this->active($request->input('konto'))) {
+        if ($route === 'eduksx.access.assignments.lock' && $request->route('step') === 'entsperren'
+            && self::may($user, AccessAdministration::ASSIGNMENTS_SUSPEND) && ! $this->active($request->input('konto'))) {
             return redirect()->route('eduksx.access.assignments')->withErrors(['schritt' => 'Zu dieser Kennung gibt es kein aktives Konto der Verwaltung. Zuerst das Konto unter Administration › Benutzer entsperren.']);
         }
 
@@ -130,7 +131,8 @@ final class AuditHoldPages
     /** Ohne das Recht prüft die Registry nichts vorab: Der Core weist ab, für jede Eingabe gleich. */
     private static function may(User $user, string $right): bool
     {
-        return AccessAdmin::allows(Organization::id(), $user->id, $right);
+        // in einer Sitzung über Ident zählt der Core die Rechte aus dem Token: vorab prüfen, sobald einer der beiden Wege das Recht gibt
+        return AccessAdmin::allows(Organization::id(), $user->id, $right) || AccessAdmin::allowsAssignments(Organization::id(), $user->id, $right);
     }
 
     private function active(mixed $account): bool

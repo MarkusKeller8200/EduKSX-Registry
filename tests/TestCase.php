@@ -63,7 +63,7 @@ abstract class TestCase extends BaseTestCase
      *
      * @return array{stand: string}
      */
-    protected function version(string $id): array
+    protected function entryState(string $id): array
     {
         return ['stand' => (string) DB::table('access_assignments')->where('id', $id)->value('lock_version')];
     }

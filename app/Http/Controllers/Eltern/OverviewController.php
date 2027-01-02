@@ -10,6 +10,7 @@ use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentSession;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Details\DetailRights;
 use App\Transition\Parents\ParentDates;
 use App\Transition\Parents\ParentPortal;
@@ -97,6 +98,10 @@ class OverviewController extends Controller
 
     private static function preliminaryTalk(TransitionStudent $student): ?string
     {
+        // geschützte Kontaktangaben (#1074): Die Klassenlehrperson sagt das Datum selbst
+        if (ContactProtection::applies($student)) {
+            return null;
+        }
         $form = $student->form;
         $date = $form?->preliminary_talk_planned_on?->toDateString();
 

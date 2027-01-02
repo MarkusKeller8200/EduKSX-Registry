@@ -16,6 +16,7 @@ use App\Transition\Access\TeacherAccess;
 use App\Transition\Deadline;
 use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
+use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\RoundLock;
 use EduKSX\Core\Security\SecurityLog;
@@ -72,10 +73,11 @@ final class TalkDateMails
             return null;
         }
         $accesses = self::accesses($student);
+        $protected = ContactProtection::applies($student);
 
         return [
             'date' => self::date($student),
-            'parents' => ! ParentAccessService::enabled() ? [] : array_values($student->guardians->sortBy('position')->map(function (TransitionGuardian $g) use ($accesses): array {
+            'parents' => ! ParentAccessService::enabled() ? [] : array_values($student->guardians->sortBy('position')->map(function (TransitionGuardian $g) use ($accesses, $protected): array {
                 $access = $accesses->get($g->id);
 
                 return [
@@ -86,6 +88,8 @@ final class TalkDateMails
                         ! ParentInvitations::mailable($access, $g) => ParentAccessService::status($access, $g)['label'],
                         // ohne Brief weist nur das Postfach aus (#745, Auflage 2187)
                         $access !== null && LoginWithoutLetter::applies($access) => 'ohne Brief, bitte selbst informieren',
+                        // Kontaktangaben geschützt (#1074)
+                        $protected => 'bitte selbst informieren',
                         default => null,
                     },
                     'sent_on' => self::day($access?->talk_mail_at),
@@ -149,6 +153,9 @@ final class TalkDateMails
         $count = 0;
         $later = [];
         $accesses = self::accesses($student);
+        if (ContactProtection::applies($student)) {
+            return [0, []];
+        }
         foreach ($student->guardians as $guardian) {
             $access = $accesses->get($guardian->id);
             if ($access === null || ! $guardian->parental() || ! ParentInvitations::mailable($access, $guardian) || LoginWithoutLetter::applies($access)) {

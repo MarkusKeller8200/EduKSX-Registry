@@ -11,6 +11,7 @@ use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
 use App\Models\ConversationWaiver;
 use App\Models\ParentAccess;
+use App\Models\TransitionForm;
 use App\Models\TransitionGuardian;
 use App\Models\User;
 use App\Transition\Parents\Invitations\ParentInvitations;
@@ -25,6 +26,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ParentAccessFixtures;
@@ -325,6 +327,61 @@ final class AppointmentSightTest extends TestCase
         $this->book()->assertSessionHasNoErrors();
         $this->assertSame(0, ConversationWaiver::query()->count());
         $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->where('booking.waiver_lifted', true));
+    }
+
+    public function test_verzicht_aus_der_schutzzeit_bleibt_danach_verborgen(): void
+    {
+        $this->protect();
+        $this->as($this->father);
+        $this->post('/eltern/termin/verzicht', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->protect(false);
+        $this->as($this->mother);
+        $this->book()->assertSessionHasNoErrors();
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->where('booking.waiver_lifted', false));
+        Mail::assertSent(ParentBookingMail::class, 1);
+        Mail::assertSent(ParentBookingMail::class, fn (ParentBookingMail $m): bool => ! $m->waiverLifted && $m->hasTo('erika.elternteil@eltern.example'));
+        $this->assertSight($this->father, false);
+    }
+
+    public function test_verzicht_neben_termin_aus_der_schutzzeit_bleibt_nach_der_absage_verborgen(): void
+    {
+        $this->protect();
+        $this->as($this->mother);
+        $this->book();
+        $this->protect(false);
+        $this->as($this->father);
+        $this->post('/eltern/termin/verzicht', ['confirm' => true])->assertSessionHasNoErrors();
+        $this->assertTeacherSees(false, ['Emil Vaterteil']);
+        $this->as($this->mother);
+        $this->delete('/eltern/termin')->assertSessionHasNoErrors();
+        $this->get('/eltern/termin')->assertInertia(fn (AssertableInertia $p) => $p->where('waived', false));
+    }
+
+    public function test_einzige_person_mit_elterlicher_sorge_sieht_den_termin_ohne_angabe(): void
+    {
+        $this->father->delete();
+        $this->protect();
+        app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(8), null, 0);
+        $this->assertSight($this->mother, true);
+    }
+
+    public function test_offene_terminplanung_traegt_eine_ersetzte_person_nicht_wieder_ein(): void
+    {
+        $appointment = app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(8), null, 0, agreedWith: $this->father->id);
+        $this->father->refresh()->forceFill(['last_name' => 'Andersson', 'first_name' => 'Anton'])->save();
+        $this->expectException(ValidationException::class);
+        app(ConversationAppointments::class)->save($this->student->refresh(), now()->addDays(9), null, $appointment->lock_version, known: $appointment->id, agreedWith: $this->father->id);
+    }
+
+    public function test_standortgespraech_bei_schutz_nicht_online(): void
+    {
+        $this->student->refresh()->form?->delete();
+        $form = new TransitionForm;
+        $form->forceFill(['transition_student_id' => $this->student->id, 'preliminary_talk_planned_on' => now()->addDays(5)->toDateString(), 'preliminary_talk_shared_at' => now()])->save();
+        $this->as($this->mother);
+        $this->get('/eltern/uebersicht')->assertInertia(fn (AssertableInertia $p) => $p->where('preliminary_talk', now()->addDays(5)->toDateString()));
+        $this->protect();
+        $this->get('/eltern/uebersicht')->assertInertia(fn (AssertableInertia $p) => $p->where('preliminary_talk', null));
     }
 
     /** @param  list<string>  $open */

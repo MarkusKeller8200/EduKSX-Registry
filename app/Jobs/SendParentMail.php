@@ -90,7 +90,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
 
     public int $tries = 5;
 
-    /** Absage (#1074): Diese Person hatte gebucht. Der Termin ist beim Versand schon gelöscht. Nicht im Konstruktor, damit bereits eingereihte Aufträge gelten. */
+    /** Absage (#1074): Diese Person hatte gebucht oder ihn vereinbart. Der Termin ist beim Versand schon gelöscht. Nicht im Konstruktor, damit bereits eingereihte Aufträge gelten. */
     public bool $own = false;
 
     public function __construct(
@@ -228,7 +228,7 @@ final class SendParentMail implements ShouldBeEncrypted, ShouldQueue
             return ParentAccessService::confirmed($access, $access->guardian) ? null : 'address';
         }
         if ($this->type === self::TALK_DATE) {
-            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant) {
+            if ($access->locked_at !== null || LoginWithoutLetter::applies($access) || TalkDateMails::date($access->student) !== $this->variant || $access->talk_mail_for?->toDateString() !== $this->variant || ContactProtection::applies($access->student)) {
                 return 'stale';
             }
 

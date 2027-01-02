@@ -174,6 +174,7 @@ final class SubjectAccessReport
         'Notiz der Klassenlehrperson Primar: betrifft die Lehrperson.',
         'Interne Kennungen, Prüfsummen, Codes und Links (Deepsign, Escola, connect, Elternzugang).',
         self::COPIES_NOT_INCLUDED,
+        'Hinweise der Klassenlehrperson, dass ein Verzicht auf einen Termin zu klären ist.',
         'Bild bzw. eingetippter Name der Unterschrift vor Ort: nur ob und wann unterschrieben wurde.',
     ];
 

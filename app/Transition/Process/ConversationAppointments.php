@@ -7,6 +7,7 @@ use App\Models\ConversationAppointment;
 use App\Models\ConversationSlot;
 use App\Models\ConversationSlotBooking;
 use App\Models\ParentAccess;
+use App\Models\TransitionGuardian;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
@@ -69,6 +70,7 @@ final class ConversationAppointments
         self::assertWritable($student);
         try {
             $appointment = DB::transaction(function () use ($student, $scheduledAt, $place, $version, $known, $minutes, $agreedWith): ConversationAppointment {
+                AppointmentSight::lockStudent($student->id);
                 $appointment = ConversationAppointment::query()->where('transition_student_id', $student->id)->lockForUpdate()->first();
                 if ($appointment === null) {
                     if ($version !== 0) {
@@ -120,6 +122,7 @@ final class ConversationAppointments
         try {
             $appointment = DB::transaction(function () use ($student, $slot, $place, $version, $known, $agreedWith): ConversationAppointment {
                 RoundLock::assertAccessible($student->transition_round_id, 'slot');
+                AppointmentSight::lockStudent($student->id);
                 // Reihenfolge der Sperren wie in book(): zuerst das Fenster, dann der Termin
                 /** @var ConversationSlot|null $fresh */
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->first();
@@ -212,6 +215,7 @@ final class ConversationAppointments
         try {
             [$appointment, $lifted] = DB::transaction(function () use ($student, $slot, $shown, $access): array {
                 RoundLock::assertAccessible($student->transition_round_id, 'slot');
+                AppointmentSight::lockStudent($student->id);
                 /** @var ConversationSlot|null $fresh */
                 $fresh = ConversationSlot::query()->whereKey($slot->id)->lockForUpdate()->first();
                 if ($fresh === null || $fresh->released_at === null || ! self::beforeChangeLimit($fresh->starts_at)) {
@@ -249,7 +253,7 @@ final class ConversationAppointments
                 // zuerst der Termin: Wer gleichzeitig einen Verzicht bestätigt, findet ihn
                 $appointment->forceFill(['scheduled_at' => $fresh->starts_at, 'duration_minutes' => $fresh->duration_minutes, 'place' => $fresh->place,
                     'booked_by_guardian_id' => $access?->transition_guardian_id, 'agreed_with_guardian_id' => null,
-                    'restricted' => $appointment->restricted || ContactProtection::applies($student)])->save();
+                    'restricted' => AppointmentSight::perPerson($student)])->save();
                 $lifted = false;
                 if ($access !== null) {
                     $lifted = ConversationWaivers::liftByBooking($student, $access);
@@ -319,7 +323,13 @@ final class ConversationAppointments
      */
     private static function persons(ConversationAppointment $appointment, TransitionStudent $student, string|false|null $agreedWith): array
     {
-        return ['restricted' => $appointment->restricted || ContactProtection::applies($student)]
+        // bei einer einzigen Person mit elterlicher Sorge ist klar, mit wem, auch ohne das Feld (Verschieben im Kalender)
+        $parents = $student->guardians->filter(fn (TransitionGuardian $g): bool => $g->parental());
+        if ($agreedWith === false && $appointment->agreed_with_guardian_id === null && $parents->count() === 1) {
+            $agreedWith = $parents->firstOrFail()->id;
+        }
+
+        return ['restricted' => AppointmentSight::perPerson($student)]
             + ($agreedWith === false || $appointment->booked_by_guardian_id !== null ? [] : ['agreed_with_guardian_id' => $agreedWith]);
     }
 

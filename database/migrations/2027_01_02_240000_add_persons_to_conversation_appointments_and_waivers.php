@@ -2,6 +2,7 @@
 
 use EduKSX\Core\Database\StrictSchema;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -37,12 +38,20 @@ return new class extends Migration
             $t->dropUnique('conversation_waivers_student_unique');
             $t->unique(['organization_id', 'transition_student_id', 'transition_guardian_id'], 'conversation_waivers_person_unique');
         });
+        // Kinder, deren Kontaktangaben schon geschützt sind: Termin und Verzicht bleiben auch nach dem Ende des Schutzes je Person
+        foreach (['conversation_appointments', 'conversation_waivers'] as $table) {
+            DB::table($table)->where(fn (Builder $q) => $q
+                ->whereIn('transition_student_id', DB::table('transition_students')->whereNotNull('contact_protected_at')->select('id'))
+                ->orWhereIn('transition_student_id', DB::table('transition_guardians')->whereNotNull('no_delivery_at')->select('transition_student_id'))
+                ->orWhereIn('transition_student_id', DB::table('parent_accesses')->whereNotNull('no_access_at')->select('transition_student_id')))
+                ->update(['restricted' => true]);
+        }
     }
 
     public function down(): void
     {
-        if (DB::table('conversation_waivers')->whereNotNull('transition_guardian_id')->exists() || DB::table('conversation_appointments')->where('restricted', true)->exists()) {
-            throw new RuntimeException('Es bestehen Verzichte je Person oder geschützte Termine. Rückgängig machen würde sie allen zeigen – abgebrochen.');
+        if (DB::table('conversation_waivers')->where('restricted', true)->exists() || DB::table('conversation_appointments')->where('restricted', true)->exists()) {
+            throw new RuntimeException('Es bestehen geschützte Verzichte oder geschützte Termine. Rückgängig machen würde sie allen zeigen – abgebrochen.');
         }
         Schema::table('conversation_waivers', function (Blueprint $t): void {
             $t->dropUnique('conversation_waivers_person_unique');

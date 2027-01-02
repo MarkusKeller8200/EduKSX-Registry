@@ -426,7 +426,7 @@ final class ConversationSlots
             }
             AppointmentConfirmations::mark($access, $variant === SendParentMail::BOOKED ? $student->conversationAppointment : null);
             $dispatch = ParentAccessService::dispatchRecord($student, (string) $guardian->email, SendParentMail::BOOKING);
-            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::BOOKING, '', $variant, $appointment?->booked_by_guardian_id === $guardian->id)->afterCommit();
+            SendParentMail::dispatch($dispatch->id, $dispatch->organization_id, $access->id, SendParentMail::BOOKING, '', $variant, $appointment?->knownTo() === $guardian->id)->afterCommit();
             $count++;
         }
 

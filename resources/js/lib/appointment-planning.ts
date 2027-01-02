@@ -107,7 +107,8 @@ export const storedDraft = (s: PlanningStudent, carry: Carry): Draft =>
               appointment_id: s.appointment_id,
               date: '',
               time: '',
-              agreed_with: '',
+              // bei einer einzigen Person vorgewählt
+              agreed_with: s.persons.length === 1 ? s.persons[0].id : '',
               ...carry,
           }
         : {

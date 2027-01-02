@@ -8,7 +8,6 @@ use App\Models\ParentAccess;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
-use App\Transition\Parents\ContactProtection;
 use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Process\ConversationAppointments;
 use App\Transition\RoundLock;
@@ -62,6 +61,7 @@ final class ConversationWaivers
     {
         DB::transaction(function () use ($student, $access, $confirmed): void {
             RoundLock::assertAccessible($student->transition_round_id, 'waiver');
+            AppointmentSight::lockStudent($student->id);
             if (! $confirmed) {
                 self::assertPossible($student, $access);
             }
@@ -69,7 +69,7 @@ final class ConversationWaivers
                 // über das Modell (Historie); gleichzeitiges Erfassen verhindert der Unique-Index
                 $waiver = new ConversationWaiver;
                 $waiver->forceFill(['transition_round_id' => $student->transition_round_id, 'transition_student_id' => $student->id,
-                    'transition_guardian_id' => $access->transition_guardian_id, 'restricted' => ContactProtection::applies($student), 'waived_at' => now()])->save();
+                    'transition_guardian_id' => $access->transition_guardian_id, 'restricted' => AppointmentSight::perPerson($student), 'waived_at' => now()])->save();
             }
         });
         SecurityLog::record('conversation.waived', Organization::id(), ['parent_access_id' => $access->id, 'by' => $confirmed ? 'confirmation' : 'parent', 'login' => $access->login_mode]);

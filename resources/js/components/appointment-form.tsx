@@ -146,7 +146,7 @@ export function AppointmentForm({
                         lock_version: draft.lock_version,
                         appointment_id: draft.appointment_id,
                         place: draft.place,
-                        ...(student.persons.length > 1 && !student.agreed_fixed
+                        ...(student.persons.length > 0 && !student.agreed_fixed
                             ? { agreed_with: draft.agreed_with || null }
                             : {}),
                         ...(chosen
@@ -340,7 +340,7 @@ export function AppointmentForm({
                         ))}
                     </datalist>
                 </div>
-                {student.persons.length > 1 ? (
+                {student.persons.length > 0 ? (
                     <div className={inline ? undefined : 'col-span-full'}>
                         <AgreedWith
                             student={student}

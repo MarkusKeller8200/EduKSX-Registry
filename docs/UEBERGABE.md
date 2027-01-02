@@ -23,6 +23,16 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | Entscheide per Kachel am 02.01.2027: #1044 Lehrperson druckt die Rückseite weiterhin, Lehrpersonen derselben Klasse sehen gegenseitig ihre Angaben, auch das Sekretariat erhält das unterschriebene Blatt (Text in UT9); #1046 Nein zu Bildern gilt sofort, Ja erst bestätigt; #1031 Kopie bleibt auch bei «nicht eintretend» bis zum Abschluss | Offen |
 | #440, #1046, #1031: Plan liegt vor; #1057 wartet auf Core #676 | Offen |
 
+## Nachtrag 2027-01-02: Betriebsvertrag (0.11.0)
+
+| Punkt | Status |
+| --- | --- |
+| Dokumentvorlage `vertrag-betrieb` und Seite Administration › Betriebsvertrag (#1061); AD122, Auflagen 2660–2665, Migration `2027_01_02_100000` | Im Test |
+| Namen und Telefonnummern verschlüsselt, in der Auskunft, Löschung 30 Tage nach dem Vertragsende (Entscheide Projektverantwortliche:r, 02.01.2027) | Im Test |
+| Neue Angabe im Vertrag: in `OperatingContractFields` und als Platzhalter im Text ergänzen; ein Test prüft, dass beide übereinstimmen | – |
+| Vertragstext durch eine externe Fachperson prüfen lassen, danach den Standard der Vorlage nachführen | Offen |
+| Angaben der eigenen Schule auf der Seite erfassen und den Vertrag unterschreiben lassen | Offen |
+
 ## Nachtrag 2027-01-01: Benutzerverwaltung (0.11.0)
 
 | Punkt | Status |

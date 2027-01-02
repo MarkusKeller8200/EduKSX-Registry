@@ -91,6 +91,7 @@ final class SitemapTest extends TestCase
         '/verwaltung/elternzugaenge/{access}', '/verwaltung/elternzugaenge/{access}/verlauf',   // Angaben im Fenster «Zugang ansehen» (#916)
         '/verwaltung/schulen/{municipality}/ident-organisationen',   // JSON im Fenster «Organisation in EduKSX-Ident» (#1045)
         '/verwaltung/schulen/{municipality}/vereinbarung.{format}', '/admin/mail/dokumente/{key}/vorschau.pdf',   // #585
+        '/admin/betriebsvertrag/bestaetigen', '/admin/betriebsvertrag/vertrag.{format}',   // Weiterleitung und Download (#1061)
         '/verwaltung/vorlagen/{template}', '/uebertritt/vorlagen/{template}', '/demo/beispieldateien/{file}',
         '/demo/postfach/{mail}/anhang/{index}', '/uebertritt/terminfenster/kalender/belegt',
         // JSON zum Korrigieren und Vergleichen im Import (#627)

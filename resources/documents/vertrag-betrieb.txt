@@ -1,0 +1,179 @@
+# Vertrag über das Bearbeiten von Personendaten im Auftrag: Betrieb von EduKSX-Registry
+
+zwischen
+
+**{traegerschaft}**
+{strasse}, {plz_ort}
+vertreten durch: {behoerde}
+nachfolgend «Schule»
+
+und
+
+**{firma}**
+{firma_strasse}, {firma_plz_ort}
+nachfolgend «Firma»
+
+## 1. Gegenstand und Umfang
+
+Die Firma stellt der Schule die Anwendung EduKSX-Registry (nachfolgend «Registry») bereit und betreibt sie. {server_regelung} Die Produktion läuft unter {adresse_produktion}, der Test unter {adresse_test}. Zum Betrieb gehören Einrichtung, Aktualisierung, Überwachung, Datensicherung, Wiederherstellung und Unterstützung bei Störungen.
+
+Die Registry unterstützt den Übertritt von der Primarschule in die Sekundarschule. Anhang 1 nennt Daten, betroffene Personen und Fristen. Der Test enthält nur erfundene Angaben. Für weitere Funktionen, etwa digitale Unterschrift, Übertragung an Escola, Online-Zugang für Eltern, Klasseneinteilung oder Schullaufbahn, braucht es vorher eine schriftliche Ergänzung dieses Vertrags.
+
+## 2. Verantwortung und Verfügungsmacht
+
+Die Schule bleibt für die Bearbeitung verantwortlich (§ 6 IDG). Alle Daten gehören in ihre Verfügungsmacht. Die Firma bearbeitet sie nur nach diesem Vertrag und nach schriftlichen Weisungen der Schule. Hält sie eine Weisung für rechtswidrig, teilt sie das sofort mit und wartet den Entscheid der Schule ab.
+
+## 3. Zweckbindung
+
+Die Firma verwendet die Daten nur für den Betrieb der Registry für die Schule. Sie nutzt sie nicht für eigene Zwecke, Werbung, Auswertungen, die Entwicklung mit echten Daten oder das Training von Systemen der künstlichen Intelligenz. Sie gibt sie Dritten nur bekannt, wenn die Schule es anordnet oder ein Gesetz es verlangt. Im zweiten Fall informiert sie die Schule vorher, soweit das zulässig ist.
+
+## 4. Geheimhaltung
+
+Die Firma und alle von ihr eingesetzten Personen behandeln die Daten vertraulich und unterstehen der Schweigepflicht wie die Mitarbeitenden der Schule (Amtsgeheimnis, Art. 320 StGB). Wer Zugang erhält, unterschreibt vorher eine Geheimhaltungserklärung. Die Pflicht gilt nach dem Vertragsende weiter.
+
+## 5. Zugriff der Firma
+
+- Die Firma greift nur zu, wenn es für Betrieb, Störungsbehebung oder eine Weisung nötig ist.
+- Zugang haben nur namentlich genannte Personen, mit persönlichem Schlüssel über ein geschütztes Netz (VPN). Die Liste erhält die Schule bei jeder Änderung.
+- Muss die Firma Inhalte von Personendaten ansehen, holt sie vorher die Zustimmung der Schule ein. In dringenden Fällen informiert sie unverzüglich danach.
+- Jeder Zugriff auf den Server wird protokolliert.
+- Werkzeuge der künstlichen Intelligenz erhalten keinen Zugang zu echten Daten, Datenbanken, Sicherungen oder Protokollen mit Personendaten. Die Firma richtet dafür eine technische Sperre ein und belegt sie der Schule, bevor echte Daten bearbeitet werden.
+
+## 6. Informationssicherheit
+
+Die Firma hält die Massnahmen in Anhang 3 ein und passt sie dem Stand der Technik an. Änderungen dürfen den Schutz nicht verringern. Wesentliche Änderungen teilt sie der Schule vorher mit.
+
+## 7. Ort der Bearbeitung
+
+Personendaten der Registry und ihre Sicherungen werden ausschliesslich in der Schweiz gespeichert und bearbeitet. Ein Zugriff aus dem Ausland oder eine Bekanntgabe ins Ausland braucht die vorherige schriftliche Zustimmung der Schule. Ausgenommen ist der Versand von E-Mails über den Dienst in Anhang 2. Diese E-Mails enthalten keine besonderen Personendaten. Anhang 2 nennt Dienste mit Auslandbezug und was sie sehen.
+
+## 8. Weitere Beauftragte
+
+{dienstleister_regelung}
+
+Die Schule stimmt den Unterauftragnehmern in Anhang 2 zu. Neue oder andere setzt die Firma nur mit vorheriger schriftlicher Zustimmung der Schule ein. Sie überbindet ihnen die Pflichten aus diesem Vertrag und haftet für sie wie für sich selbst.
+
+In den Hilfsdiensten nach Anhang 2 bearbeitet die Firma keine Personendaten der Registry.
+
+## 9. Vorfälle
+
+Die Firma informiert die Kontaktperson der Schule sofort nach dem Erkennen, sobald Personendaten betroffen sein könnten, zuerst telefonisch und danach schriftlich. Eine erste Meldung darf unvollständig sein. Sie nennt Art, Zeitpunkt und Umfang des Vorfalls, betroffene Daten und getroffene Massnahmen.
+
+Die Firma dämmt den Schaden ein, sichert Nachweise und liefert die Angaben für eine Meldung an die zuständige Datenschutzstelle (§ 12a IDG). Ob gemeldet wird und wer informiert wird, entscheidet die Schule. Nachweise mit Personendaten löscht die Firma {nachweis_monate} Monate nach Abschluss des Vorfalls. Eine Bereitschaft rund um die Uhr ist nicht vereinbart.
+
+- **Kontakt der Schule:** {kontakt_schule}
+- **Vertretung:** {kontakt_schule_vertretung}
+- **Kontakt der Firma:** {kontakt_firma}
+- **Vertretung bei Notfällen:** {kontakt_firma_vertretung}
+
+## 10. Auskunft, Berichtigung und Löschung
+
+Gesuche betroffener Personen beantwortet die Schule. Gehen sie bei der Firma ein, leitet diese sie ohne Verzug weiter, spätestens innert {gesuch_tage} Arbeitstagen, und antwortet nicht selbst. Dasselbe gilt für Gesuche um Informationszugang. Die Firma unterstützt die Schule mit den nötigen Auszügen, Berichtigungen und Löschungen.
+
+## 11. Kontrolle
+
+Die Schule, von ihr beauftragte Prüfstellen und die zuständige Datenschutzstelle dürfen die Einhaltung jederzeit prüfen. Die Firma gewährt Einsicht in Nachweise, Protokolle und Einstellungen. Sie legt der Schule jährlich einen kurzen Bericht vor: Zugriffe, Vorfälle, Aktualisierungen, Wiederherstellungstests und Änderungen bei den Beauftragten.
+
+## 12. Leistungen und Vergütung
+
+{kosten_regelung} Die Firma erhält eine Pauschale pro lernende Person. Weitere Funktionen und Dienstleistungen vergütet die Schule nach Aufwand, wenn sie den Auftrag vorher schriftlich erteilt hat. Beträge, Zählweise, Wartungs- und Reaktionszeiten stehen in Anhang 4.
+
+## 13. Haftung und Sanktionen
+
+Die Firma haftet nach den gesetzlichen Bestimmungen, bei leichter Fahrlässigkeit bis höchstens CHF {haftung_obergrenze}. Verletzt sie Geheimhaltung, Zweckbindung oder Datensicherheit schuldhaft, schuldet sie eine Konventionalstrafe von CHF {konventionalstrafe} je Fall. Die Zahlung befreit nicht von den Pflichten; weiterer Schadenersatz bleibt vorbehalten.
+
+## 14. Dauer und Kündigung
+
+Der Vertrag beginnt mit der Unterschrift beider Parteien und gilt unbefristet. Beide Parteien können ihn mit einer Frist von {kuendigung_monate} Monaten auf das Ende eines Schuljahrs kündigen. Bei schwerer Verletzung der Ziffern 3 bis 9 kann die Schule ihn fristlos auflösen.
+
+## 15. Rückgabe und Löschung am Ende
+
+- Die Firma übergibt der Schule innert {rueckgabe_tage} Tagen alle Daten in einem gängigen, lesbaren Format, dazu die Zugänge und die Schlüssel der Sicherungen.
+- Die Schule bestätigt schriftlich, dass die Übergabe vollständig ist, und entscheidet über ein Angebot an das Archiv.
+- Danach löscht die Firma alle Kopien und Zugänge und bestätigt das schriftlich. Sicherungen laufen spätestens nach 30 Tagen aus.
+- {server_ende}
+
+## 16. Schlussbestimmungen
+
+Die Anhänge sind Teil des Vertrags. Er geht allgemeinen Geschäftsbedingungen der Firma vor. Änderungen brauchen die Schriftform. Ergänzend gelten die AGB Auslagerung Informatikleistungen des Kantons Zürich (V1.1, Regierungsratsbeschluss Nr. 670/2015). Anwendbar ist ausschliesslich schweizerisches Recht. Gerichtsstand ist {gerichtsstand}. Tritt das revidierte IDG in Kraft, prüfen beide Parteien den Vertrag und passen ihn an.
+
+Wer auch für die Firma arbeitet, unterschreibt nicht für die Schule.
+
+## Unterschriften
+
+{unterschriften}
+
+**Genehmigung der vorgesetzten Stelle (§ 25 Abs. 3 IDV):** Beschluss vom ______________________ durch: {behoerde}
+
+---
+
+# Anhang 1: Daten, Betroffene und Fristen
+
+Betroffen sind Kinder im Übertritt, ihre Erziehungsberechtigten, Lehrpersonen und Schulleitungen der Primarschulen sowie Mitarbeitende der Schule und der Primarschulgemeinden. «Stichtag» ist der Beginn des Schuljahrs, in dem das Kind in die Sekundarschule eintritt. Besondere Personendaten im Sinn von § 3 IDG sind mit «besonders» bezeichnet.
+
+- **Personalien der Kinder, Erziehungsberechtigte, Nationalität, Erstsprache:** gelöscht 3 Monate nach dem Stichtag
+- **AHV-Nummer** (besonders geschützt): gelöscht 3 Monate nach dem Stichtag
+- **Konfession, Beschwerden, Allergien, Medikamente, Ernährung (auch Verzicht auf Schweinefleisch), integrierte Sonderschulung** (besonders): gelöscht 3 Monate nach dem Stichtag
+- **Beilage «Fördermassnahmen» mit sonderpädagogischen Massnahmen** (besonders): gelöscht am 31. Oktober des ersten Schuljahrs in der Sekundarschule
+- **Zuteilungsentscheide, Verfahren vor der Schulpflege, Rekurs, Bemerkungen und Aktennotizen** (je nach Inhalt besonders): gelöscht 3 Monate nach dem Stichtag
+- **Gescannte und unterschriebene Formulare** (je nach Inhalt besonders): gelöscht 3 Monate nach dem Stichtag, «Fördermassnahmen» am 31. Oktober
+- **Terminplanung, Zuteilungswünsche, Anfragen, Versandprotokoll** (je nach Inhalt besonders): gelöscht 30 Tage nach dem Stichtag
+- **Kontaktdaten der Lehrpersonen und Schulleitungen:** gelöscht 3 Monate nach dem Stichtag
+- **Unterzeichnende und Kontakte dieses Vertrags, Name und Adresse der Firma:** gelöscht 30 Tage nach dem Ende des Vertrags
+- **Konten, Rollen und Sicherheitsprotokoll:** Protokoll in der Regel 365 Tage, Einträge zu Konten und Rechten 5 Jahre; Konten nach eigenen Fristen
+- **Statistik je Schuljahr:** bleibt, sie enthält nur Anzahlen
+
+Läuft ein Rekurs oder die Rekursfrist, bleiben die Daten des Kindes länger gespeichert, ausser den Fördermassnahmen. Tritt ein Kind nicht in die Schule ein, werden erweiterte Personalien, AHV-Nummer, besondere Angaben und Fördermassnahmen sofort gelöscht. In den Sicherungen verschwinden gelöschte Daten der Registry spätestens nach 30 Tagen. Sicherungen der Servereinstellungen ohne diese Daten bleiben bis zu 6 Monate.
+
+---
+
+# Anhang 2: Beauftragte und Hilfsdienste
+
+## Direkt von der Schule beauftragt
+
+{beauftragte_schule}
+
+## Unterauftragnehmer der Firma
+
+{beauftragte_firma}
+
+## Hilfsdienste ohne Personendaten der Registry
+
+{hilfsdienste}
+
+---
+
+# Anhang 3: Technische und organisatorische Massnahmen
+
+- **Trennung:** eigene Datenbank, eigene Schlüssel und eigener Sicherungsspeicher nur für die Schule
+- **Übertragung:** verschlüsselte Verbindung (HTTPS), kein zwischengeschalteter Dienst eines Dritten
+- **Ablage:** heikle Felder wie Zuteilung, besondere Angaben und Fördermassnahmen in der Datenbank zusätzlich verschlüsselt
+- **Anmeldung:** Verwaltung und Administration nur mit zweitem Faktor; heikle Aktionen verlangen ihn erneut
+- **Rollen:** Rechte nach Aufgabe; AHV-Nummer, besondere Angaben und Fördermassnahmen nur für bestimmte Rollen
+- **Serverzugang:** direkter Zugang nur über VPN und mit Schlüssel
+- **Protokolle:** Zugriffsprotokolle mit IP-Adressen nur auf dem Server der Registry, im Protokollspeicher höchstens 14 Tage
+- **Sicherung:** verschlüsselt, Daten der Registry höchstens 30 Tage, in der Schweiz
+- **Wiederherstellung:** monatlicher Test für Datenbank und Dateien
+- **Aktualisierung:** zuerst auf dem Test, dann auf der Produktion; nur geprüfte Versionen mit Herkunftsnachweis
+- **Überwachung:** Erreichbarkeit, Auslastung und Erfolg der Sicherung mit Alarm
+- **Löschung:** täglicher Lauf nach den Fristen in Anhang 1, mit Nachweis ohne Namen
+- **Vorfälle:** Vorfallplan mit Stellvertretung und Übung
+
+Beim Abschluss des Vertrags noch nicht umgesetzt, mit Termin:
+
+{offene_massnahmen}
+
+---
+
+# Anhang 4: Vergütung und Leistungszeiten
+
+- **Pauschale:** CHF {pauschale} pro lernende Person und Schuljahr
+- **Zählweise:** Lernende im Übertritt auf das betreffende Schuljahr, Stand {zaehlstand}. Jede Person zählt einmal.
+- **Inbegriffen:** Betrieb, Aktualisierung, Überwachung, Sicherung, Wiederherstellung und Unterstützung bei Störungen nach Ziffer 1
+- **Weitere Funktionen und Dienstleistungen:** nach Aufwand, CHF {stundenansatz} pro Stunde, nur nach schriftlichem Auftrag
+- **Mehrwertsteuer:** {mehrwertsteuer}
+- **Rechnung:** einmal pro Schuljahr, zahlbar innert 30 Tagen
+- **Wartungszeiten:** {wartungszeiten}
+- **Reaktion auf Störungen:** {reaktionszeit}
+
+Stand: {datum}

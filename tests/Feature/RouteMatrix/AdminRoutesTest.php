@@ -80,6 +80,11 @@ final class AdminRoutesTest extends RouteMatrixCase
         $this->guard($matrix, [
             'GET|POST /admin/benutzer/eltern', 'GET|POST /admin/benutzer/klassenlehrpersonen',
         ], as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat']);
+
+        // Betriebsvertrag mit Namen und Telefonnummern (#1061)
+        $this->guard($matrix, ['GET /admin/betriebsvertrag', 'PUT /admin/betriebsvertrag', 'GET /admin/betriebsvertrag/bestaetigen'], as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat']);
+        $this->guard($matrix, ['GET /admin/betriebsvertrag/vertrag.{format}' => ['params' => ['format' => 'pdf']]],
+            as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat'], because: 'die Adresse nennt nur das Format; der Vertrag ist immer der der eigenen Schule');
         $this->guard($matrix, [
             'POST /admin/benutzer/klassenlehrpersonen/{link}/entsperren', 'POST /admin/benutzer/klassenlehrpersonen/{link}/widerrufen',
         ], as: 'Administration', tooLow: ['Schulleitung', 'Sekretariat'], foreign: 'Administration, andere Schule');

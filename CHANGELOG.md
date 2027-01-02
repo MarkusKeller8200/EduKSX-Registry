@@ -9,6 +9,9 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 
 ### Neu
 
+- **Betriebsvertrag (#1061):** Unter «Administration» gibt es neu die Seite «Betriebsvertrag» für den Vertrag der Schule mit der Firma, welche die Registry betreibt.
+  Die Seite fragt alle fehlenden Angaben ab und erzeugt den Vertrag als PDF oder Word, mit Vorschau. Fehlt etwas, steht «Entwurf» darauf. Den Text ändert die
+  Schule unter «Dokumente». Namen und Telefonnummern sind verschlüsselt gespeichert und werden 30 Tage nach dem Vertragsende gelöscht.
 - **Benutzerverwaltung für alle Personen mit Anmeldung (#1051):** Unter Administration › «Benutzer» stehen neu auch Klassenlehrpersonen und Eltern, je in einem
   eigenen Register mit Suche und Filtern. Zugänge von Klassenlehrpersonen lassen sich dort entsperren und widerrufen. Bei den Eltern nennt die Liste das Kind nicht;
   «Zugang öffnen» führt zur Seite «Elternzugänge». Die Konten haben neu ebenfalls eine Suche sowie Filter nach Rolle und Zustand.
@@ -40,7 +43,7 @@ Danach unter der neuen Version zuerst «**In Kürze**» schreiben (einfache Spra
 - Auskunft nach § 20 IDG, beim Kind und in der Schullaufbahn: vier aufklappbare Bereiche mit Bearbeitungsstand (#1021). Der Download ist erst frei,
   wenn alle Pflichtangaben stehen; der Hinweis zur vertraulichen Übergabe bleibt immer sichtbar. Fehlende Leserechte stehen in einem eigenen Hinweis.
 - Sitemap und «Zugriff je Seite»: Die Auskunftsseiten heissen nach den Personen, um die es geht (#1053): «Auskunft zum Kind oder zu den Eltern», «Auskunft zu Lernenden
-  (Schullaufbahn)» und «Auskunft zu Lehrpersonen und Schulleitungen ohne Konto».
+  (Schullaufbahn)» und «Auskunft zu Personen ohne Konto».
 - Suche ohne Treffer: Der Hinweis mit «Suche und Filter zurücksetzen» kommt in sechs Tabellen aus dem gemeinsamen Baustein (#1035).
 - E-Mail-Versand: Die erlaubten Ports des Mailservers stehen nur noch an einer Stelle (#1037).
 

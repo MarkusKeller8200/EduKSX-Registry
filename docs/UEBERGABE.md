@@ -54,7 +54,7 @@ Auftrag Projektverantwortliche:r: «Alle Issue bei denen keine Dritte braucht fr
 | PostgreSQL: eigene Funktion `lower(uuid)` als Übergang (Migration `2027_01_02_110000`), bis EduKSX-Core #696 gelöst ist; gelöst mit Core 0.22.0. Erst nach dem Release 0.11.0 mit einer eigenen Migration entfernen, sonst scheitert der Rückweg auf ein Image mit Core 0.21.0 | Offen |
 | #1044, Schritt 1: Beilage «Fördermassnahmen» im Zugang ohne Konto mit echten Daten gesperrt (`TeacherAccess::specialNeeds()`, Auflagen 2709, 2720), keine Migration | Im Test |
 | #1081, AHV-Nummer (U191, Auflagen 2748–2759, 2763, Migration `2027_01_02_260000`): einzige Stelle für Schalter und Sperre ist `SocialSecurityNumbers` | Im Test |
-| #1081, weitere Angaben nur mit Ja der Eltern (UT13, U193, Auflagen 2768–2776, Migration `2027_01_02_270000`). Neue Angabe am Kind: in `HandoverFields` einteilen; neue Ausgabestelle: `HandoverConsent::limit()` oder `allows()`; geänderter Text des Blatts: neue Fassung in `HandoverConsent::TEXT` | Im Test |
+| #1081, weitere Angaben nur mit Ja der Eltern (UT13, U193, Auflagen 2777–2785, Migration `2027_01_02_270000`). Neue Angabe am Kind: in `HandoverFields` einteilen; neue Ausgabestelle: `HandoverConsent::limit()` oder `allows()`; geänderter Text des Blatts: neue Fassung in `HandoverConsent::TEXT` | Im Test |
 | Liste der notwendigen Fördermassnahmen, die ohne Ja weitergehen: genehmigt die Schule; bis dahin in `HandoverFields::WITH_CONSENT` | Offen |
 | #1081, Unterschrift auf dem Blatt «Personaldaten» mit AHV-Nummer, auf Papier (U192, Auflagen 2764–2767, `DataConfirmation`) | Im Test |
 | Dasselbe Blatt über Deepsign (#1090, `triage`): braucht Vertrag, Datenort Schweiz, Folgenabschätzung, zweiten Faktor und Löschung bei Deepsign | Offen |

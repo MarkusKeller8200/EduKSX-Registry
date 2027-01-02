@@ -476,7 +476,7 @@ Ist eine Klasse schon abgeschlossen, löscht der nächste tägliche Lauf (03:35)
 3. Antworten einholen und auf der Seite des Kindes unter «Weitere Angaben der bisherigen Schule» erfassen.
 4. Den Zeitplan wieder starten, höchstens wenige Tage später: Solange er steht, laufen auch alle anderen Löschfristen nicht.
 
-Früher unterschriebene Entscheide können Bemerkungen enthalten (Auflage 2775): vor dem Betrieb mit echten Daten löschen. Liegt die Beilage
+Früher unterschriebene Entscheide können Bemerkungen enthalten (Auflage 2784): vor dem Betrieb mit echten Daten löschen. Liegt die Beilage
 «Fördermassnahmen» schon in Escola, steht sie nach einem Nein unter «Escola-Entfernung offen».
 
 ## Update auf `eduksx/core` 0.21.0 (#440)

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Verwaltung;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParentPendingSubmission;
 use App\Models\ParentReportItem;
 use App\Models\TransitionRound;
 use App\Models\TransitionStudent;
 use App\Models\User;
 use App\Signature\SignatureWorkflow;
 use App\Transition\Parents\Details\DetailFields;
+use App\Transition\Parents\Pending\PendingInbox;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Reports\ParentReportInbox;
 use App\Transition\Parents\Reports\ParentReports;
 use Illuminate\Http\RedirectResponse;
@@ -33,9 +36,36 @@ class ParentReportController extends Controller
             'rounds' => TransitionRound::query()->orderByDesc('school_year_start')->get()
                 ->map(fn (TransitionRound $r): array => ['id' => $r->id, 'school_year' => $r->schoolYearLabel('lang')])->values()->all(),
             'messages' => ParentReportInbox::open($round, $user),
+            // ohne Brief gesendet, gilt erst nach der Bestätigung (#1046)
+            'pending' => PendingInbox::office($round, $user),
+            'pending_statement' => PendingSubmissions::STATEMENT,
             'decided' => ParentReportInbox::decided($round),
             'retention_days' => ParentReports::RETENTION_DAYS,
         ]);
+    }
+
+    /** Eingabe ohne Brief bestätigen (#1046): nur mit dem bestätigten Wortlaut, Gesuche nur mit den Rechten dafür. */
+    public function confirmSubmission(Request $request, ParentPendingSubmission $pending, PendingSubmissions $submissions): RedirectResponse
+    {
+        self::authorizeSubmission($request, $pending);
+        $request->validate(['statement' => ['accepted']], ['statement.accepted' => 'Bitte bestätigen Sie die Aussage.']);
+        $submissions->confirm($pending);
+
+        return back()->with('status', 'Bestätigt. Die Eingabe gilt jetzt.');
+    }
+
+    public function discardSubmission(Request $request, ParentPendingSubmission $pending, PendingSubmissions $submissions): RedirectResponse
+    {
+        self::authorizeSubmission($request, $pending);
+        $submissions->discard($pending);
+
+        return back()->with('status', 'Verworfen. Die Eingabe gilt nicht und ist gelöscht.');
+    }
+
+    private static function authorizeSubmission(Request $request, ParentPendingSubmission $pending): void
+    {
+        $user = self::user($request);
+        abort_unless($user !== null && PendingInbox::allowed($pending, $user), 404);
     }
 
     public function accept(Request $request, ParentReportItem $item, ParentReports $reports): RedirectResponse

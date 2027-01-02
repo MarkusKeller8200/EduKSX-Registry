@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Uebertritt;
 
 use App\Http\Controllers\Controller;
 use App\Models\ParentAccess;
+use App\Models\ParentPendingSubmission;
 use App\Models\TransitionGuardian;
 use App\Models\TransitionStudent;
 use App\Support\Organization;
@@ -14,6 +15,8 @@ use App\Transition\Parents\Access\LoginWithoutLetter;
 use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Invitations\ParentInvitations;
 use App\Transition\Parents\Letter\ParentLetterPdf;
+use App\Transition\Parents\Pending\PendingInbox;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Preinfo\ParentPreinformation;
 use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Slots\ConversationSlots;
@@ -40,7 +43,7 @@ class ParentAccessController extends Controller
     public function index(Request $request): InertiaResponse
     {
         $class = TransitionSession::access($request)->transitionClass();
-        $students = $class->students()->entering()->with(['guardians', 'conversationAppointment'])
+        $students = $class->students()->entering()->with(['guardians', 'parentAccesses', 'conversationAppointment'])
             ->orderBy('family_name')->orderBy('given_name')->get();
         // je Klasse vorab geladen (keine Abfrage je Kind): Zugänge, Stand der Angaben, Vorinformation
         $ids = array_values($students->map(fn (TransitionStudent $s): string => $s->id)->all());
@@ -71,6 +74,9 @@ class ParentAccessController extends Controller
             ],
             // Wortlaut, den die Klassenlehrperson für die Anmeldung ohne Brief bestätigt (#745); null = nicht eingeschaltet
             'without_letter_statement' => LoginWithoutLetter::allowed() ? LoginWithoutLetter::STATEMENT : null,
+            // ohne Brief gesendet, gilt erst nach der Bestätigung (#1046)
+            'pending' => PendingInbox::teacher($ids),
+            'pending_statement' => PendingSubmissions::STATEMENT,
             'students' => $students->map(fn (TransitionStudent $student): array => [
                 'id' => $student->id,
                 // Einladung (#226 E3): nicht eingeladen / eingeladen am / Termin seither geändert
@@ -266,6 +272,30 @@ class ParentAccessController extends Controller
         return back()->with('status', 'Auf Brief umgestellt. Bitte drucken Sie den Codebrief und senden Sie den Link neu.');
     }
 
+    /** Eingabe ohne Brief bestätigen (#1046): nur mit dem bestätigten Wortlaut. */
+    public function confirmSubmission(Request $request, ParentPendingSubmission $pending, PendingSubmissions $submissions): RedirectResponse
+    {
+        $this->authorizeSubmission($request, $pending);
+        $request->validate(['statement' => ['accepted']], ['statement.accepted' => 'Bitte bestätigen Sie die Aussage.']);
+        $submissions->confirm($pending, $this->actor($request));
+
+        return back()->with('status', 'Bestätigt. Die Eingabe gilt jetzt.');
+    }
+
+    public function discardSubmission(Request $request, ParentPendingSubmission $pending, PendingSubmissions $submissions): RedirectResponse
+    {
+        $this->authorizeSubmission($request, $pending);
+        $submissions->discard($pending, $this->actor($request));
+
+        return back()->with('status', 'Verworfen. Die Eingabe gilt nicht und ist gelöscht.');
+    }
+
+    private function authorizeSubmission(Request $request, ParentPendingSubmission $pending): void
+    {
+        StudentController::authorizeStudent($request, $pending->student);
+        abort_unless(in_array($pending->kind, PendingSubmissions::TEACHER, true), 404);
+    }
+
     public function noAccess(Request $request, TransitionGuardian $guardian, ParentAccessService $accesses): RedirectResponse
     {
         $this->authorizeGuardian($request, $guardian);
@@ -282,7 +312,9 @@ class ParentAccessController extends Controller
      */
     private static function withoutLetter(?ParentAccess $access, TransitionGuardian $guardian): array
     {
-        $possible = LoginWithoutLetter::allowed() && $access !== null && ! LoginWithoutLetter::applies($access)
+        $possible = LoginWithoutLetter::allowed() && $access !== null
+            // nach 90 Tagen bestätigt die Klassenlehrperson den Weg neu
+            && (! LoginWithoutLetter::applies($access) || LoginWithoutLetter::expired($access))
             && LoginWithoutLetter::problem($access, $guardian) === null;
 
         return [

@@ -259,6 +259,12 @@ class TransitionStudent extends Model
         return $this->hasMany(TransitionGuardian::class)->chaperone('student')->orderBy('position');
     }
 
+    /** @return HasMany<ParentAccess, $this> */
+    public function parentAccesses(): HasMany
+    {
+        return $this->hasMany(ParentAccess::class);
+    }
+
     /** @return HasOne<SecondaryClassAssignment, $this> Einteilung in Sek-Schulhaus und Sek-Klasse (#31) */
     public function classAssignment(): HasOne
     {

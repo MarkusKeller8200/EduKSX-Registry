@@ -75,6 +75,8 @@ class AppointmentController extends Controller
                     'booked_online' => $appointment?->bookedOnline() ?? false,
                     // Hinweise auf Überschneidungen, ohne das andere Kind zu nennen (Auflage 1876)
                     'conflicts' => $conflicts->get($student->id, []),
+                    // die Buchung hat einen Verzicht aufgehoben (RO21 c); nie, wer
+                    'waiver_lifted' => $appointment !== null && $appointment->waiver_lifted,
                     // Termin liegt in einem Gesprächsfenster (#684)
                     'in_slot' => $appointment?->booking !== null,
                     // Eltern verzichten auf einen Termin (#294 L8)

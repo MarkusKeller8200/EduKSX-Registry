@@ -26,10 +26,13 @@ type OwnWish = {
     kind_label: string;
     /** null bei «mit / nicht mit Kind»: Der Name wird nicht mehr angezeigt */
     detail: string | null;
-    reason: string | null;
-    /** eigener Hinweis; null auch bei «mit Kind», dort zeigen wir ihn nicht mehr */
-    note: string | null;
     received_on: string | null;
+    /** ohne Brief gesendet, gilt erst nach der Bestätigung durch die Schule (#1046) */
+    pending: boolean;
+    /** der Rückzug wartet auf diese Bestätigung */
+    withdrawing: boolean;
+    /** ein neues Gesuch derselben Art wartet und ersetzt dieses */
+    replaced: boolean;
 };
 
 type Props = {
@@ -73,8 +76,10 @@ export default function ParentWishes({
     const [withdrawing, setWithdrawing] = useState<OwnWish | null>(null);
     const form = useForm(EMPTY);
     // auch Meldungen vom Zurückziehen, das nicht über das Formular läuft
-    const errors = usePage<{ errors: Record<string, string | undefined> }>()
-        .props.errors;
+    const { errors, parentLimited: limited } = usePage<{
+        errors: Record<string, string | undefined>;
+        parentLimited?: boolean;
+    }>().props;
     const { data, setData } = form;
     const withStudent =
         data.kind === 'with_student' || data.kind === 'not_with_student';
@@ -147,28 +152,32 @@ export default function ParentWishes({
                                             'Eingegangen am {0}',
                                             formatDate(wish.received_on),
                                         )}
-                                        {wish.reason
-                                            ? t('. Grund: {0}', ts(wish.reason))
-                                            : ''}
                                     </p>
-                                    {wish.note ? (
-                                        <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                                            {t('Ihr Hinweis: {0}', wish.note)}
-                                        </p>
+                                    {wish.pending || wish.withdrawing ? (
+                                        <Badge variant="warning">
+                                            {wish.pending
+                                                ? t('Wartet auf Bestätigung')
+                                                : t(
+                                                      'Rückzug wartet auf Bestätigung',
+                                                  )}
+                                        </Badge>
+                                    ) : null}
+                                    {wish.replaced ? (
+                                        <Badge variant="info">
+                                            {t(
+                                                'Wird durch Ihr neues Gesuch ersetzt',
+                                            )}
+                                        </Badge>
                                     ) : null}
                                     {wish.detail === null ? (
                                         <p className="text-sm text-muted-foreground">
-                                            {wish.kind === 'not_with_student'
-                                                ? t(
-                                                      'Der Name ist bei der Schule. Hier wird er zum Schutz des anderen Kindes nicht mehr angezeigt.',
-                                                  )
-                                                : t(
-                                                      'Der Name und ein allfälliger Hinweis sind bei der Schule. Hier werden sie zum Schutz des anderen Kindes nicht mehr angezeigt.',
-                                                  )}
+                                            {t(
+                                                'Der Name ist bei der Schule. Hier wird er zum Schutz des anderen Kindes nicht mehr angezeigt.',
+                                            )}
                                         </p>
                                     ) : null}
                                 </div>
-                                {open ? (
+                                {open && !wish.withdrawing && !wish.replaced ? (
                                     <Button
                                         variant="outline"
                                         size="lg"
@@ -185,6 +194,13 @@ export default function ParentWishes({
                         ))}
                     </ul>
                 )}
+                {wishes.length > 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        {t(
+                            'Einen Grund oder Hinweis zeigen wir nach dem Senden nicht mehr an.',
+                        )}
+                    </p>
+                ) : null}
                 <p className="text-sm text-muted-foreground">
                     {open
                         ? t(
@@ -391,9 +407,15 @@ export default function ParentWishes({
                     isOpen ? null : setWithdrawing(null)
                 }
                 title={t('Gesuch zurückziehen?')}
-                description={t(
-                    'Das Gesuch wird sofort gelöscht. Bis zur Frist können Sie ein neues stellen.',
-                )}
+                description={
+                    limited && !withdrawing?.pending
+                        ? t(
+                              'Das Gesuch gilt weiter, bis die Schule den Rückzug mit Ihnen bestätigt hat.',
+                          )
+                        : t(
+                              'Das Gesuch wird sofort gelöscht. Bis zur Frist können Sie ein neues stellen.',
+                          )
+                }
                 confirmLabel={t('Zurückziehen')}
                 tone="destructive"
                 onConfirm={() => {

@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $target student, guardian, second_guardian
  * @property string $field
  * @property string|null $new_value
+ * @property bool $without_letter ohne Brief gesendet (#1046)
  * @property string $status open, accepted, rejected
  * @property Carbon|null $decided_at
  * @property string|null $decided_by_id
@@ -58,6 +59,7 @@ class ParentReportItem extends Model
         return [
             'new_value' => 'encrypted',
             'decided_at' => 'datetime',
+            'without_letter' => 'boolean',
             'lock_version' => 'integer',
         ];
     }

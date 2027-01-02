@@ -330,10 +330,10 @@ final class RealDataGateTest extends TestCase
         foreach ([...RealDataLock::BLOCKED, ...RealDataLock::ALLOWED, ...$free] as $pattern) {
             $this->assertNotEmpty(array_filter($names, fn (string $name): bool => Str::is($pattern, $name)), $pattern.' trifft keine Route');
         }
-        foreach (['verwaltung.kinder.not-entering', 'verwaltung.kinder.ssn', 'eltern.details.report', 'verwaltung.parent_reports.accept'] as $name) {
+        foreach (['verwaltung.kinder.not-entering', 'verwaltung.kinder.ssn', 'eltern.details.report', 'verwaltung.parent_reports.accept', 'verwaltung.parent_reports.discard_submission', 'uebertritt.parents.discard-submission'] as $name) {
             $this->assertFalse(RealDataLock::covers('POST', Route::getRoutes()->getByName($name)), $name);
         }
-        foreach (['verwaltung.parent_reports.accept_second', 'eltern.details.second', 'uebertritt.student.update', 'primar.escola.load', 'verwaltung.escola.transfer'] as $name) {
+        foreach (['verwaltung.parent_reports.accept_second', 'verwaltung.parent_reports.confirm_submission', 'uebertritt.parents.confirm-submission', 'eltern.details.second', 'uebertritt.student.update', 'primar.escola.load', 'verwaltung.escola.transfer'] as $name) {
             $this->assertTrue(RealDataLock::covers('POST', Route::getRoutes()->getByName($name)), $name);
         }
     }

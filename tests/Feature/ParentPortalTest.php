@@ -113,7 +113,7 @@ final class ParentPortalTest extends TestCase
         $this->assertStringNotContainsString('Schulzimmer', (string) ParentInvitations::appointmentText($this->student->refresh(), true));
     }
 
-    public function test_ohne_brief_kein_kontakt_und_neutrale_kalenderdatei(): void
+    public function test_ohne_brief_mit_kontakt_und_neutraler_kalenderdatei(): void
     {
         app(Settings::class)->set([RegistrySettings::PARENT_LOGIN_WITHOUT_LETTER => true], null);
         $this->confirmAddress($this->mother);
@@ -129,7 +129,7 @@ final class ParentPortalTest extends TestCase
         $this->book();
 
         foreach (['uebersicht', 'termin'] as $page) {
-            $this->get('/eltern/'.$page)->assertInertia(fn (AssertableInertia $p) => $p->where('teachers', null)->where('appointment.past', false));
+            $this->get('/eltern/'.$page)->assertInertia(fn (AssertableInertia $p) => $p->where('teachers.0.email', 'klp.6a@example.org')->where('appointment.past', false));
         }
         $ics = (string) $this->get('/eltern/termin/kalender')->assertDownload('gespraech.ics')->getContent();
         $this->assertStringContainsString("SUMMARY:Gespräch\r\n", $ics);

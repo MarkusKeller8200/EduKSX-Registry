@@ -14,6 +14,8 @@ import {
 } from '@/components/invitation-text';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { ParentContacts, personen } from '@/components/parent-contacts';
+import { PendingSubmissions } from '@/components/pending-submissions';
+import type { PendingSubmission } from '@/components/pending-submissions';
 import { PictureHero } from '@/components/picture-hero';
 import TransitionLayout from '@/layouts/transition-layout';
 import { kindern } from '@/lib/kinder';
@@ -57,6 +59,8 @@ export default function TransitionParents({
     confirmable,
     preview,
     without_letter_statement: statement,
+    pending,
+    pending_statement: pendingStatement,
     students,
 }: {
     class: { name: string; school: string };
@@ -66,6 +70,8 @@ export default function TransitionParents({
     preview: InvitationPreview;
     /** Wortlaut für «Ohne Brief anmelden» (#745), null = nicht eingeschaltet */
     without_letter_statement: string | null;
+    pending: PendingSubmission[];
+    pending_statement: string;
     students: ParentStudent[];
 }) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -212,6 +218,11 @@ export default function TransitionParents({
                     {error}
                 </Alert>
             ) : null}
+            <PendingSubmissions
+                entries={pending}
+                statement={pendingStatement}
+                base="/uebertritt/eltern/eingaben"
+            />
             {classic ? (
                 <>
                     {contacts}

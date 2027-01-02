@@ -65,7 +65,11 @@ export function hintsOf(message: ParentMessage): string[] {
     if (message.blocked !== null) {
         return [message.blocked];
     }
-    const hints: string[] = [];
+    const hints: string[] = message.without_letter
+        ? [
+              'Die Person meldet sich ohne Brief an. Bitte fragen Sie vor dem Übernehmen persönlich oder über eine bereits bekannte Telefonnummer nach.',
+          ]
+        : [];
     if (message.kind === 'note') {
         return [
             'Dieser Hinweis ändert keine Personalien. Was nötig ist, tragen Sie selbst nach.',

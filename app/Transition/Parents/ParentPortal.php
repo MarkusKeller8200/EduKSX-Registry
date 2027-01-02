@@ -7,7 +7,6 @@ use App\Models\TransitionStudent;
 use App\Models\TransitionTeacher;
 use App\Support\PrivacyNotice;
 use App\Support\RegistrySettings;
-use App\Transition\Parents\Access\LoginWithoutLetter;
 
 /**
  * Gemeinsame Angaben der Seiten des Elternzugangs (#838, U120): Kopf mit Vornamen des Kindes und Schuljahr, Kontakt zur
@@ -37,16 +36,12 @@ final class ParentPortal
     }
 
     /**
-     * Klassenlehrpersonen des Kindes mit Name und dienstlicher E-Mail-Adresse, nie Telefon oder Notiz (Auflage 2210). Ohne Brief
-     * (#745) null: Dort weist nur das Postfach aus, und wer unterrichtet, verrät die Klasse. Bei geschützten Kontaktangaben leer (#884).
+     * Klassenlehrpersonen des Kindes mit Name und dienstlicher E-Mail-Adresse, nie Telefon oder Notiz (Auflage 2210). Bei geschützten Kontaktangaben leer (#884).
      *
-     * @return list<array{name: string, email: string}>|null
+     * @return list<array{name: string, email: string}>
      */
-    public static function teachers(ParentAccess $access): ?array
+    public static function teachers(ParentAccess $access): array
     {
-        if (LoginWithoutLetter::applies($access)) {
-            return null;
-        }
         // leer wie bei einer Klasse ohne zugeteilte Lehrperson, der Schutz bleibt unerkannt (Auflage 2214)
         if (ContactProtection::applies($access->student)) {
             return [];

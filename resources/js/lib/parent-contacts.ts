@@ -74,6 +74,7 @@ const SHORT: Record<string, string> = {
     'Neuen Link senden …': 'Neuer Link …',
     'Bestätigung anfordern': 'Anfrage senden',
     'Ohne Brief anmelden …': 'Ohne Brief …',
+    'Ohne Brief neu bestätigen …': 'Neu bestätigen …',
     'Auf Brief umstellen …': 'Auf Brief …',
     'Zugang widerrufen …': 'Widerrufen …',
     'Widerruf aufheben …': 'Aufheben …',
@@ -113,7 +114,9 @@ export function contactActions(g: Guardian): ContactActionItem[] {
     const next: ContactAction | null = settled
         ? null
         : g.state === 'blocked'
-          ? 'with_letter'
+          ? g.without_letter_email !== null
+              ? 'without_letter'
+              : 'with_letter'
           : g.has_email && !g.confirmed
             ? 'confirm'
             : !g.has_code && !g.without_letter
@@ -147,7 +150,9 @@ export function contactActions(g: Guardian): ContactActionItem[] {
         ['new_code', 'Neuer Code …', g.has_code && !g.no_delivery && !revoked],
         [
             'without_letter',
-            'Ohne Brief anmelden …',
+            g.without_letter
+                ? 'Ohne Brief neu bestätigen …'
+                : 'Ohne Brief anmelden …',
             g.without_letter_email !== null,
         ],
         ['with_letter', 'Auf Brief umstellen …', g.without_letter],
@@ -186,7 +191,9 @@ export function contactNote(g: Guardian): string | null {
     }
 
     if (g.state === 'blocked') {
-        return 'Der Weg ist ausgeschaltet, oder die andere Person hat dieselbe E-Mail-Adresse.';
+        return g.without_letter_email !== null
+            ? 'Die Anmeldung ohne Brief gilt 90 Tage und ist abgelaufen. Bitte neu bestätigen.'
+            : 'Die Anmeldung ohne Brief ist zurzeit nicht möglich. Bitte verwenden Sie den Brief.';
     }
 
     return g.state === 'revoked'

@@ -186,7 +186,6 @@ export type TransitionFormProps = Omit<TransitionFormData, 'remarks'> & {
     parent_reports: {
         open: boolean;
         confirmed_on: string | null;
-        partial: boolean;
     } | null;
     /** Bildverwendung (#878): geltendes Ergebnis; null = Elternzugang aus */
     image_consent: ImageConsent | null;

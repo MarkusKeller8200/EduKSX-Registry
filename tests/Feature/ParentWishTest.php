@@ -107,7 +107,8 @@ final class ParentWishTest extends TestCase
         $this->assertStringNotContainsString('Bruder', (string) DB::table('placement_wishes')->value('reason_note'));
         $this->assertStringNotContainsString('Bruder', (string) json_encode(DB::table('data_changes')->get()));
         $this->assertStringNotContainsString('Bruder', (string) json_encode(DB::table('security_events')->get()));
-        $this->get('/eltern/gesuch')->assertInertia(fn (AssertableInertia $page) => $page->where('wishes.0.note', 'Der Bruder ist in der 2. Klasse.'));
+        // nach dem Senden erscheint der Hinweis nicht mehr (#1046)
+        $this->assertStringNotContainsString('Der Bruder', (string) $this->get('/eltern/gesuch')->assertInertia(fn (AssertableInertia $page) => $page->has('wishes', 1)->missing('wishes.0.note'))->getContent());
 
         $this->post('/eltern/gesuch', ['reason_code' => ''] + $values)->assertSessionHasErrors('reason_code');
         $this->post('/eltern/gesuch', ['reason_note' => str_repeat('a', 301)] + $values)->assertSessionHasErrors('reason_note');

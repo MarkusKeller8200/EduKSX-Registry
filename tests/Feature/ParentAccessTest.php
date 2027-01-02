@@ -871,6 +871,8 @@ final class ParentAccessTest extends TestCase
         (require base_path('database/migrations/2026_12_28_100100_add_talk_date_mails.php'))->down();
         (require base_path('database/migrations/2026_12_28_090200_add_access_code_to_email_dispatches.php'))->down();
         (require base_path('database/migrations/2026_12_28_000300_add_class_announcement_for_parents.php'))->down();
+        // unbestätigte Eingaben (#1046) verweisen auf den Zugang: zuerst zurück
+        (require base_path('database/migrations/2027_01_02_200000_create_parent_pending_submissions_table.php'))->down();
         // abhängige Tabellen zuerst zurück (PostgreSQL verweigert sonst das Löschen wegen der Fremdschlüssel)
         $dependents = array_map(fn (string $name): Migration => require base_path("database/migrations/{$name}.php"), [
             '2026_12_28_101100_create_parent_person_invitations',

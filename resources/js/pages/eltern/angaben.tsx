@@ -60,7 +60,7 @@ type Props = Omit<DetailChoices, 'birthMonth'> & {
     images: ImageAnswers | null;
     office: { name: string; phone: string; email: string } | null;
     session: ParentSessionTime;
-    /** Anmeldung ohne Brief: nur ein Teil der Angaben (#745) */
+    /** Anmeldung ohne Brief: Kontaktangaben nur zum Lesen (#1046) */
     limited: boolean;
     /** nur informationsberechtigt: lesen, nichts melden (#877) */
     read_only: boolean;
@@ -158,7 +158,7 @@ export default function ParentDetails(props: Props) {
                       )}
                 {limited
                     ? t(
-                          ' Weil Sie sich ohne Brief anmelden, sehen Sie hier nur einen Teil der Angaben.',
+                          ' Adresse, Telefonnummern, E-Mail-Adressen und Notfallkontakte ändern Sie ohne Brief nur direkt bei der Schule.',
                       )
                     : null}
             </p>
@@ -249,13 +249,9 @@ export default function ParentDetails(props: Props) {
                                 : null}
                         </p>
                         <p>
-                            {limited
-                                ? t(
-                                      'Mit dem Knopf bestätigen Sie, dass die gezeigten Angaben stimmen.',
-                                  )
-                                : t(
-                                      'Mit dem Knopf bestätigen Sie, dass alle gezeigten Angaben stimmen.',
-                                  )}{' '}
+                            {t(
+                                'Mit dem Knopf bestätigen Sie, dass alle gezeigten Angaben stimmen.',
+                            )}{' '}
                             {t(
                                 'Was Sie als Korrektur gemeldet haben, prüft die Schule.',
                             )}

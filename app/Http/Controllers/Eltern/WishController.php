@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\RegistrySettings;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\ParentPortal;
+use App\Transition\Parents\Pending\PendingSubmissions;
 use App\Transition\Parents\Wishes\ParentWishes;
 use App\Transition\Process\PlacementWishes;
 use App\Transition\Process\WishReason;
@@ -44,19 +45,20 @@ class WishController extends Controller
     public function store(Request $request, ParentWishes $wishes): RedirectResponse
     {
         self::assertEnabled();
-        $wishes->save(ParentSession::access($request), $request->all());
+        $access = ParentSession::access($request);
+        $wishes->save($access, $request->all());
 
-        return redirect('/eltern/gesuch')->with('status', 'Ihr Gesuch ist eingegangen.');
+        return redirect('/eltern/gesuch')->with('status', PendingSubmissions::needed($access) ? PendingSubmissions::RECEIVED : 'Ihr Gesuch ist eingegangen.');
     }
 
     public function destroy(Request $request, string $wish, ParentWishes $wishes): RedirectResponse
     {
         self::assertEnabled();
-        if (! $wishes->withdraw(ParentSession::access($request), $wish)) {
-            abort(404);
-        }
+        $access = ParentSession::access($request);
+        $result = $wishes->withdraw($access, $wish);
+        abort_if($result === null, 404);
 
-        return redirect('/eltern/gesuch')->with('status', 'Ihr Gesuch ist zurückgezogen und gelöscht.');
+        return redirect('/eltern/gesuch')->with('status', $result === ParentWishes::PENDING ? PendingSubmissions::RECEIVED : 'Ihr Gesuch ist zurückgezogen und gelöscht.');
     }
 
     private static function assertEnabled(): void

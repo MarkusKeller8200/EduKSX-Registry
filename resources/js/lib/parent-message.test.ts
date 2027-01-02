@@ -8,6 +8,7 @@ const message = (more: Partial<ParentMessage> = {}): ParentMessage => ({
     kind: 'person',
     url: '/verwaltung/elternmeldungen/m1',
     invited: false,
+    without_letter: false,
     student_id: 's1',
     student: 'Lina Beispiel',
     class_name: '6a, Schulhaus Muster',

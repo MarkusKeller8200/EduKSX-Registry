@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Eltern\AccessController as ParentLoginController;
-use App\Http\Controllers\Eltern\ClassController;
-use App\Http\Controllers\Eltern\DetailsController;
 use App\Http\Controllers\Eltern\OverviewController;
 use App\Jobs\SendParentLoginCode;
 use App\Jobs\SendParentMail;
@@ -14,6 +12,7 @@ use App\Mail\ParentBookingMail;
 use App\Mail\ParentInvitationMail;
 use App\Mail\ParentOneTimeCodeMail;
 use App\Models\ParentAccess;
+use App\Models\ParentReportItem;
 use App\Models\TransitionStudent;
 use App\Support\RegistrySettings;
 use App\Transition\ClassAssignment\ClassAnnouncement;
@@ -23,13 +22,11 @@ use App\Transition\Parents\Access\ParentAccessService;
 use App\Transition\Parents\Access\ParentAccessToken;
 use App\Transition\Parents\Access\ParentSession;
 use App\Transition\Parents\Invitations\ParentInvitations;
-use App\Transition\Parents\Reports\ParentReports;
 use App\Transition\Parents\Slots\AppointmentIcs;
 use App\Transition\Process\TalkDateMails;
 use EduKSX\Core\Settings\Settings;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -303,67 +300,71 @@ final class ParentLoginWithoutLetterTest extends TestCase
         }
     }
 
-    public function test_sicht_ist_auf_die_liste_beschraenkt(): void
+    public function test_nur_geprueft_freigegebene_seiten_sind_ohne_brief_offen(): void
     {
         app(Settings::class)->set([RegistrySettings::PARENT_WISHES => true], null);
         $this->signInWithoutLetter();
         // jede Route des Elternzugangs mit Sitzung, die nicht auf der Liste steht, gibt 404
-        $checked = 0;
+        $closed = [];
         foreach (Route::getRoutes() as $route) {
             $name = (string) $route->getName();
             if (! str_starts_with($name, 'eltern.') || ! in_array('App\Http\Middleware\EnsureParentSession', $route->gatherMiddleware(), true) || in_array($name, LoginWithoutLetter::ROUTES, true)) {
                 continue;
             }
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
-                $this->call($method, '/'.str_replace('{wish}', $this->mother->id, $route->uri()))->assertNotFound();
-                $checked++;
+                $this->call($method, '/'.$route->uri())->assertNotFound();
             }
+            $closed[] = $name;
         }
-        $this->assertGreaterThanOrEqual(6, $checked);
-
-        $overview = $this->get('/eltern/uebersicht')->viewData('page')['props'];
-        $this->assertSame([], array_diff(array_keys($overview), ['errors', 'name', 'auth', 'testMode', 'demo', 'flash', 'footer', 'shell', 'appearance', 'titlePictures', 'parentWishes', 'parentLimited', 'parentReadOnly', 'parentLanguages', ...OverviewController::PROPS]));
-        $this->assertNull($overview['other_person']);
-        $this->assertNull($overview['preliminary_talk']);
-        $this->assertNull($overview['provisional']);
-        $this->assertNull($overview['sections']['response']);
-        $this->assertNull($overview['sections']['wishes']);
-
-        $details = $this->get('/eltern/angaben')->viewData('page')['props'];
-        $this->assertSame([], array_diff(DetailsController::PROPS, array_keys($details)));
-        $rows = collect($details['areas'])->flatMap(fn (array $a): array => $a['rows']);
-        $this->assertSame(['family_name', 'given_name', 'last_name', 'first_name', 'email', 'mobile_phone'], $rows->pluck('field')->all());
-        $this->assertSame('… 01', $rows->firstWhere('field', 'mobile_phone')['value']);
-        foreach (['sharing', 'office', 'suggestions'] as $prop) {
-            $this->assertNull($details[$prop], $prop);
-        }
-        $this->post('/eltern/angaben/bestaetigen', ['area' => 'school'])->assertNotFound();
-        $this->assertNull($details['other_person']);
-        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['born_on' => '2015-03-12']])->assertNotFound();
-        $this->post('/eltern/angaben/korrektur', ['target' => 'guardian', 'values' => ['mobile_phone' => '079 000 00 77']])->assertSessionHasNoErrors();
-        $rows = collect($this->get('/eltern/angaben')->viewData('page')['props']['areas'])->flatMap(fn (array $a): array => $a['rows']);
-        $this->assertSame('… 77', $rows->firstWhere('field', 'mobile_phone')['reported']);
-        $this->get('/eltern/termin')->assertOk();
+        // zweite Person und Adresse bleiben mit nur einem Faktor zu (Auflage 2217)
+        $this->assertSame([], array_diff(['eltern.details.address', 'eltern.details.second', 'eltern.details.invitation'], $closed));
     }
 
-    public function test_klassenzuteilung_nur_per_brief(): void
+    public function test_gleiche_sicht_wie_mit_brief_aber_kontaktangaben_nur_zum_lesen(): void
+    {
+        app(Settings::class)->set([RegistrySettings::PARENT_WISHES => true], null);
+        $page = fn (string $url): array => $this->get($url)->assertOk()->viewData('page')['props'];
+        $this->signInParent();
+        $overview = $page('/eltern/uebersicht');
+        $details = $page('/eltern/angaben');
+        $this->travel(2)->minutes();
+        $this->enable();
+        app(ParentAccessService::class)->sendLink($this->mother);
+        $mail = Mail::sent(ParentAccessMail::class)->last();
+        $this->assertInstanceOf(ParentAccessMail::class, $mail);
+        $this->flushSession();
+        $this->askForCode(self::fragmentToken($mail->link));
+        $this->post('/eltern/einmalcode', ['code' => $this->lastOneTimeCode()])->assertRedirect('/eltern/uebersicht');
+
+        $this->assertEquals(array_diff_key(array_intersect_key($overview, array_flip(OverviewController::PROPS)), ['session' => 1]),
+            array_diff_key(array_intersect_key($page('/eltern/uebersicht'), array_flip(OverviewController::PROPS)), ['session' => 1]));
+        $rows = fn (array $props): array => collect($props['areas'])->flatMap(fn (array $a): array => $a['rows'])->map(fn (array $row): array => [$row['target'], $row['field'], $row['label'], $row['value']])->all();
+        $now = $page('/eltern/angaben');
+        $this->assertTrue($now['limited']);
+        $this->assertSame($rows($details), $rows($now));
+        $correctable = collect($now['areas'])->flatMap(fn (array $a): array => $a['rows'])->filter(fn (array $row): bool => $row['correctable'])->map(fn (array $row): string => $row['target'].'.'.$row['field']);
+        $this->assertContains('student.born_on', $correctable);
+        foreach (['guardian.email', 'guardian.mobile_phone', 'guardian.street_address', 'student.street_address', 'student.emergency1_phone'] as $field) {
+            $this->assertNotContains($field, $correctable);
+            [$target, $name] = explode('.', $field);
+            $this->post('/eltern/angaben/korrektur', ['target' => $target, 'values' => [$name => '079 000 00 77']])->assertNotFound();
+        }
+        $this->post('/eltern/angaben/korrektur', ['target' => 'student', 'values' => ['born_on' => '2015-03-13']])->assertSessionHasNoErrors();
+        $this->assertTrue(ParentReportItem::query()->sole()->without_letter);
+        // die Meldung allein bestätigt den Bereich nicht
+        $this->assertNull($this->access()->confirmed_areas);
+        $this->assertGreaterThan(0, DB::table('security_events')->where('action', 'parent_access.viewed')->count());
+        $this->assertStringNotContainsString('eltern.example', (string) DB::table('security_events')->where('action', 'parent_access.viewed')->pluck('details')->implode('|'));
+    }
+
+    public function test_klassenzuteilung_auch_ohne_brief_und_mail_nennt_sie_nicht(): void
     {
         $this->prepareWithoutLetter();
         $student = TransitionStudent::query()->with('guardians')->findOrFail($this->student->id);
-        $person = (new \ReflectionMethod(ClassAnnouncement::class, 'person'))->invoke(null, $student, $this->mother, $this->access(), null, false);
-        $this->assertSame(['none', 'per Brief'], [$person['state'], $person['label']]);
-    }
-
-    public function test_klasse_im_elternzugang_zeigt_ohne_brief_keine_zuteilung(): void
-    {
-        $this->signInWithoutLetter();
-        $controller = new ClassController;
-        $request = Request::create('/eltern/klasse');
-        $request->setLaravelSession(session()->driver());
-        $request->headers->set('X-Inertia', 'true');
-        $request->attributes->set(ParentSession::ATTRIBUTE, $this->access());
-        $this->assertNull(json_decode((string) $controller($request)->toResponse($request)->getContent(), true)['props']['assignment']);
-        // eine schon eingereihte Mail zur Klassenzuteilung geht nicht mehr hinaus
+        $person = fn (bool $protected): array => (new \ReflectionMethod(ClassAnnouncement::class, 'person'))->invoke(null, $student, $this->mother, $this->access(), null, $protected);
+        $this->assertSame('open', $person(false)['state']);
+        $this->assertSame(['none', 'per Brief'], [$person(true)['state'], $person(true)['label']]);
+        // ausserhalb des Fensters geht eine eingereihte Mail nicht hinaus
         $this->assertSame('stale', $this->skipReason(SendParentMail::CLASS_ANNOUNCEMENT));
     }
 
@@ -374,6 +375,42 @@ final class ParentLoginWithoutLetterTest extends TestCase
         $job = new SendParentMail('x', 'x', 'x', $type, $token['token'], $variant);
 
         return (new \ReflectionMethod($job, 'skipReason'))->invoke($job, $this->access());
+    }
+
+    public function test_schutzvermerk_sperrt_ohne_den_grund_zu_nennen(): void
+    {
+        $this->signInWithoutLetter();
+        $this->student->forceFill(['contact_protected_at' => now()])->save();
+        $this->get('/eltern/uebersicht')->assertRedirect('/eltern/abgemeldet');
+        app(LoginWithoutLetter::class)->disable($this->access(), false, app(ParentAccessService::class));
+        try {
+            $this->enable();
+            $this->fail('Trotz Schutzvermerk eingerichtet.');
+        } catch (ValidationException $e) {
+            $this->assertSame([LoginWithoutLetter::UNAVAILABLE], $e->errors()['parent_access']);
+            $this->assertStringNotContainsString('chutz', LoginWithoutLetter::UNAVAILABLE);
+        }
+    }
+
+    public function test_hoechstens_90_tage_danach_neu_bestaetigen(): void
+    {
+        $this->prepareWithoutLetter();
+        $this->travel(LoginWithoutLetter::MAX_DAYS - 1)->days();
+        $this->assertTrue(LoginWithoutLetter::holds($this->access(), $this->mother));
+        $this->travel(2)->days();
+        $this->assertFalse(LoginWithoutLetter::holds($this->access(), $this->mother));
+        $this->assertFalse(ParentAccessService::usable($this->access()));
+        $this->assertSame('blocked', ParentAccessService::status($this->access(), $this->mother)['state']);
+        $this->enable();
+        $this->assertTrue($this->access()->login_mode_confirmed_at?->isToday());
+        $this->assertTrue(LoginWithoutLetter::holds($this->access(), $this->mother));
+    }
+
+    public function test_wortlaut_nennt_bestaetigung_postfach_und_rueckkehr(): void
+    {
+        foreach (['persönlich oder über eine bereits bekannte Telefonnummer', 'nicht per E-Mail', 'nur sie das Postfach liest', 'die Zuteilung und die Gesuche', 'jederzeit ohne Nachteil'] as $part) {
+            $this->assertStringContainsString($part, LoginWithoutLetter::STATEMENT);
+        }
     }
 
     public function test_kein_link_und_keine_einladung_solange_der_weg_nicht_moeglich_ist(): void
@@ -411,19 +448,6 @@ final class ParentLoginWithoutLetterTest extends TestCase
         $this->assertSame('ohne Brief, bitte selbst informieren', collect($props['parents'] ?? [])->firstWhere('name', 'Erika Elternteil')['reason'] ?? null);
         $this->assertSame([0, []], (new \ReflectionMethod(TalkDateMails::class, 'sendParents'))->invoke(app(TalkDateMails::class), $this->student->fresh(), '2027-02-01'));
         $this->assertSame('stale', $this->skipReason(SendParentMail::TALK_DATE, '2027-02-01'));
-    }
-
-    public function test_angaben_stimmen_ohne_brief_zaehlt_nur_als_teilweise(): void
-    {
-        $this->signInWithoutLetter();
-        $this->access()->forceFill(['personal_data_confirmed_at' => now()])->save();
-        $this->assertTrue(ParentReports::teacherStatus($this->student)['partial']);
-        // zurück auf Brief: Die Person bestätigt nochmals, jetzt alle Angaben
-        app(LoginWithoutLetter::class)->disable($this->access(), false, app(ParentAccessService::class));
-        $this->assertSame([null, false], array_values(array_diff_key(ParentReports::teacherStatus($this->student), ['open' => 0])));
-        $this->access()->forceFill(['personal_data_confirmed_at' => now()])->save();
-        $this->assertFalse(ParentReports::teacherStatus($this->student)['partial']);
-        $this->assertNotNull(ParentReports::teacherStatus($this->student)['confirmed_on']);
     }
 
     public function test_terminmails_und_kalenderdatei_nennen_den_zweck_nicht(): void
